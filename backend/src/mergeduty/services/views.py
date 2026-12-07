@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta
 
@@ -727,12 +728,18 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
 
 # ------------------------------------------------------------------ fake Slack
 
+def _mentions(ctx: Ctx, lines: list[str]) -> list[str]:
+    """The fake chat shows Slack mentions the way Slack does: <@U123> becomes @Name."""
+    ids = {p.chat_user_id: p.display_name.split()[0] for p in ctx.s.people if p.chat_user_id}
+    return [re.sub(r"<@(\w+)>", lambda m: f"@{ids.get(m.group(1), m.group(1))}", ln) for ln in lines]
+
+
 def slack_message(ctx: Ctx, m) -> S.SlackMessage:  # noqa: ANN001
     at = m.at.astimezone(ctx.tz)
     return S.SlackMessage(
         id=m.id, at=m.at, time_label=at.strftime("%H:%M"),
         day_label="Today" if at.date() == ctx.today else f"{at.strftime('%A')} {at.day} {at.strftime('%B')}",
-        channel=m.channel, to=m.to, kind=m.kind, lines=m.lines,
+        channel=m.channel, to=m.to, kind=m.kind, lines=_mentions(ctx, m.lines),
         buttons=[S.SlackButton(label=b.label, action=b.action, style=b.style, mr_id=b.mr_id,
                                done=f"{b.action}:{b.mr_id}" in m.done or b.action in m.done) for b in m.buttons])
 

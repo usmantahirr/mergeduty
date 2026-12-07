@@ -1,0 +1,20 @@
+id: morning_dm_master
+title: Morning DM, merge master
+group: Daily
+trigger: daily_run
+audience: merge_master
+channels: [slack_dm, email]
+required_fields: [rotation.name, queue.count]
+locked: false
+limits: { max_lines: 8 }
+buttons: [open_queue, hand_over]
+body: |
+  You're today's merge master for {{ rotation.name }} (secondary: {{ secondary.first_name | default("nobody") }}).
+  {% if queue.oldest %}{{ queue.count }} open MRs · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}{% else %}No open MRs right now.{% endif %}
+
+  {% if queue.attention %}
+  Needs attention first:
+  {% for item in queue.attention %}
+    {{ item.ref }} {{ item.reason }}
+  {% endfor %}
+  {% endif %}

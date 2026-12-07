@@ -1,0 +1,5 @@
+High destroy in !919 "Add alert topic for partners": `module.partners.aws_sqs_queue.legacy` in prod. Not declared in the MR. Check what depends on it.
+Why: Stateful resource: aws_sqs_queue may hold data; not declared in the MR
+--- email ---
+High destroy in !919 "Add alert topic for partners": `module.partners.aws_sqs_queue.legacy` in prod. Not declared in the MR. Check what depends on it.
+Why: Stateful resource: aws_sqs_queue may hold data; not declared in the MR

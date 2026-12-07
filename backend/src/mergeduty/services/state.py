@@ -248,6 +248,15 @@ class RotationSettings(BaseModel):
     team_groups: list[TeamGroup] = Field(default_factory=list)
 
 
+class TemplateVersion(BaseModel):
+    body: str
+    buttons: list[str]
+    channels: list[str]
+    author: str
+    at: datetime
+    note: str = ""
+
+
 class State(BaseModel):
     version: int = 0
     seq: int = 0
@@ -268,6 +277,7 @@ class State(BaseModel):
     author_teams: dict[str, str] = Field(default_factory=dict)  # manual author -> team, overrides GitLab groups
     gitlab_groups: dict[str, list[str]] = Field(default_factory=dict)  # fake GitLab: person -> group paths
     calendar_unreadable: list[str] = Field(default_factory=list)  # fake Google Calendar: 404 for these people
+    template_versions: dict[str, list[TemplateVersion]] = Field(default_factory=dict)  # dashboard edits
     daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
 
     def next_id(self, prefix: str) -> str:

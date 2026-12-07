@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from ..domain import render, rotation
 from ..domain.calendar import workdays
 from ..domain.checklist import label as field_label
+from . import templates as tpl
 from .facts import Ctx
 from .state import (
     Activity,
@@ -163,8 +164,7 @@ def coach(ctx: Ctx, mr: MRState) -> None:
     if key in mr.coached:
         return
     mr.coached.append(key)
-    send(ctx, mr.author, "coaching",
-         render.coaching_dm(ref(mr), [field_label(m) for m in missing], ctx.s.rotation.template_url),
+    send(ctx, mr.author, "coaching", tpl.render_message(ctx, "missing_info_author", mr=mr),
          mr_ids=[mr.id], dedupe_key=f"coach:{mr.id}:{key}")
     activity(ctx, "coaching", f"{ctx.s.name(mr.author)} told {ref(mr)} is missing "
              f"{', '.join(field_label(m).lower() for m in missing)} (DM).", mr.id)
@@ -180,11 +180,14 @@ def destroy_alert(ctx: Ctx, mr: MRState) -> None:
     if "destroy-review" not in mr.labels:
         mr.labels.append("destroy-review")
     item = top[0]
-    text = render.destroy_alert(ref(mr), mr.title, item.level, item.address, item.env, not item.declared)
+    t = tpl.effective(ctx, "critical_destroy_alert")
+    lines = tpl.render_message(ctx, "critical_destroy_alert", mr=mr)
     _, secondary = ctx.pair_today()
-    for p in dict.fromkeys(x for x in (mr.assignee, secondary) if x):
-        send(ctx, p, "destroy_alert", [text], buttons=mr_buttons(ctx, mr), mr_ids=[mr.id])
-    post_channel(ctx, "destroy_alert", text, [mr.id])
+    if "slack_dm" in t.channels:
+        for p in dict.fromkeys(x for x in (mr.assignee, secondary) if x):
+            send(ctx, p, "destroy_alert", lines, buttons=tpl.buttons_for(ctx, t, mr), mr_ids=[mr.id])
+    if "slack_channel" in t.channels:
+        send(ctx, ctx.s.rotation.team_channel, "destroy_alert", lines, channel="channel", mr_ids=[mr.id])
     activity(ctx, "destroy", f"{item.level} destroy flagged on {ref(mr)}: {item.address.split('.')[-2]}.", mr.id)
 
 
@@ -212,9 +215,11 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
         overflow = any(r == "overflow" for _, r in items)
         lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m, _ in items], overflow)
         if len(items) <= 3:
+            t = tpl.effective(ctx, "new_mr_dm")
             for m, _ in items:
-                send(ctx, person, "new_mr", render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m))], overflow),
-                     buttons=mr_buttons(ctx, m), mr_ids=[m.id])
+                send(ctx, person, "new_mr",
+                     tpl.render_message(ctx, "new_mr_dm", {"assignment": {"overflow": overflow}}, mr=m),
+                     buttons=tpl.buttons_for(ctx, t, m), mr_ids=[m.id])
         else:
             send(ctx, person, "new_mr_batch", lines, buttons=[Button(label="Open queue", action="open_queue")],
                  mr_ids=[m.id for m, _ in items])
@@ -252,17 +257,20 @@ def morning_messages(ctx: Ctx, d: date) -> None:
     attn = attention_items(ctx)
     name = ctx.s.rotation.name
     mx = ctx.s.rotation.overflow_max_open
-    for person, role, other in ((master, "master", secondary), (secondary, "secondary", master)):
+    del o, n, attn, name, mx, age
+    for person, role in ((master, "master"), (secondary, "secondary")):
         if not person:
             continue
-        lines = render.morning_dm(role, name, ctx.s.name(other) if other else None, n, ref(o) if o else None, age,
-                                  attn, mx)
-        buttons = [Button(label="Open queue", action="open_queue", style="primary")]
-        if role == "master" and secondary:
-            buttons.append(Button(label=f"I'm out today, hand to {ctx.s.name(secondary)}", action="handover"))
-        send(ctx, person, f"morning_{role}", lines, buttons=buttons, dedupe_key=f"morning:{d}:{person}")
-        send(ctx, person, f"morning_{role}", lines, channel="email", dedupe_key=f"email:{d}:{person}")
-    post_channel(ctx, "morning", render.channel_post(master, secondary, n, age))
+        t = tpl.effective(ctx, f"morning_dm_{role}")
+        lines = tpl.render_message(ctx, t.id)
+        buttons = [b for b in tpl.buttons_for(ctx, t) if b.action != "handover" or secondary]
+        if "slack_dm" in t.channels:
+            send(ctx, person, f"morning_{role}", lines, buttons=buttons, dedupe_key=f"morning:{d}:{person}")
+        if "email" in t.channels:
+            send(ctx, person, f"morning_{role}", tpl.render_message(ctx, t.id, mode="email"), channel="email",
+                 dedupe_key=f"email:{d}:{person}")
+    send(ctx, ctx.s.rotation.team_channel, "morning", tpl.render_message(ctx, "daily_channel_post"),
+         channel="channel")
     who = " and ".join(ctx.s.name(p) for p in (master, secondary) if p) or "nobody (understaffed)"
     activity(ctx, "morning", f"Morning messages sent to {who}: Slack DM, channel and email.")
 
@@ -409,7 +417,12 @@ def handover(ctx: Ctx, actor: str, role: str, out_today: bool = False) -> str:
     for p, lines in render.handover_dms(ctx.s.name(old), ctx.s.name(plan.master),
                                         ctx.s.name(plan.secondary) if plan.secondary else None, moved).items():
         pid = next((x for x in (old, plan.master, plan.secondary) if x and ctx.s.name(x) == p), None)
-        if pid:
+        if pid and pid == plan.master:
+            t = tpl.effective(ctx, "handover_notice")
+            lines = tpl.render_message(ctx, t.id, {"handover": {"from": ctx.s.name(old), "to": ctx.s.name(pid),
+                                                                "moved": moved}})
+            send(ctx, pid, "handover", lines, buttons=tpl.buttons_for(ctx, t))
+        elif pid:
             send(ctx, pid, "handover", lines)
     post_channel(ctx, "handover", f"Handover: @{plan.master} is merge master for the rest of today"
                  f"{f', @{plan.secondary} is secondary' if plan.secondary else ''}.")
@@ -502,10 +515,14 @@ def request_swap(ctx: Ctx, requester: str, my_date: date, other: str, other_date
     req = SwapRequest(id=ctx.s.next_id("swap"), requester=requester, requester_date=my_date, other=other,
                       other_date=other_date, at=ctx.now)
     ctx.s.swaps.append(req)
-    send(ctx, other, "swap_request", render.swap_request_dm(ctx.s.name(requester), fmt_day(my_date),
-                                                            fmt_day(other_date)),
-         buttons=[Button(label="Accept", action=f"accept_swap:{req.id}", style="primary"),
-                  Button(label="Decline", action=f"decline_swap:{req.id}")])
+    t = tpl.effective(ctx, "swap_request")
+    lines = tpl.render_message(ctx, t.id, {"swap": {"requester": ctx.s.name(requester), "their_day": fmt_day(my_date),
+                                                   "your_day": fmt_day(other_date)}})
+    buttons = tpl.buttons_for(ctx, t, swap_id=req.id)
+    for b in buttons:
+        if b.action.startswith("accept_swap"):
+            b.style = "primary"
+    send(ctx, other, "swap_request", lines, buttons=buttons)
     audit(ctx, requester, "engineer", "rotation.swap_request", "swap", req.id,
           f"{ctx.s.name(requester)} asked {ctx.s.name(other)} to swap {fmt_day(my_date)} for {fmt_day(other_date)}")
     return f"Swap request sent to {ctx.s.name(other)}."
@@ -612,8 +629,11 @@ def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source
     mr.escalation = Escalation(owner=owner, opened_by=actor, opened_at=ctx.now, tagged=[mr.author, *f.owners],
                                note=note)
     _decision(ctx, mr, "escalate", actor, note or "Escalated to the area owners.", source)
-    post_channel(ctx, "escalation", render.escalation_post(ref(mr), mr.title, mr.author, f.owners, owner, note or None),
-                 [mr.id])
+    tags = " ".join(f"@{p}" for p in [mr.author, *f.owners])
+    send(ctx, ctx.s.rotation.team_channel, "escalation",
+         tpl.render_message(ctx, "escalation_post", {"escalation": {"owner": ctx.s.name(owner) if owner else None,
+                                                                     "tagged": tags, "note": note or None}}, mr=mr),
+         channel="channel", mr_ids=[mr.id])
     for p in dict.fromkeys([*f.owners, owner]):
         if p and p != actor:
             send(ctx, p, "escalation", [f"{ctx.s.name(actor)} escalated {ref(mr)} \"{mr.title}\" and tagged you."],

@@ -1,0 +1,13 @@
+id: missing_info_author
+title: Missing information, to the author
+group: Authors
+trigger: checklist_failed
+audience: mr_author
+channels: [slack_dm]
+required_fields: [mr.ref, missing.list]
+locked: false
+limits: { max_lines: 3 }
+buttons: []
+body: |
+  Your MR {{ mr.ref }} is missing: {{ missing.list }}.
+  Add them to the description{% if template.link %} (template: {{ template.link }}){% endif %}. The reviewer can't decide without them.

@@ -801,3 +801,75 @@ class SlackActionBody(BaseModel):
     message_id: str
     action: str
     person: str
+
+
+# ------------------------------------------------------------------ message templates
+
+class TemplateSummary(BaseModel):
+    id: str
+    title: str
+    group: str
+    channels: list[str]
+    locked: bool
+    edited: bool
+
+
+class FieldInfo(BaseModel):
+    name: str
+    source: str
+    nullable: bool
+    example: str
+    note: str
+    group: str
+
+
+class ActionInfo(BaseModel):
+    id: str
+    label: str
+    who: str
+
+
+class CheckView(BaseModel):
+    key: str
+    label: str
+    ok: bool
+    detail: str
+
+
+class VersionInfo(BaseModel):
+    n: int
+    author: str
+    at: datetime
+    note: str
+    body: str
+
+
+class TemplateDetail(BaseModel):
+    id: str
+    title: str
+    group: str
+    trigger: str
+    audience: str
+    channels: list[str]
+    required_fields: list[str]
+    locked: bool
+    max_lines: int | None
+    buttons: list[str]
+    body: str
+    default_body: str
+    edited: bool
+    versions: list[VersionInfo]
+    fields: list[FieldInfo]
+    actions: list[ActionInfo]
+    checks: list[CheckView]
+    ok: bool
+    preview_slack: list[str]
+    preview_email: list[str]
+    preview_buttons: list[str]
+
+
+class TemplateEdit(BaseModel):
+    body: str
+    buttons: list[str]
+    channels: list[str]
+    note: str = ""

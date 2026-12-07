@@ -1,0 +1,9 @@
+Last week in Platform infra:
+Median wait for a first review: 1.2 h (working hours).
+Past the target: .
+Destroys: 4, of which undeclared: 1.
+--- email ---
+Last week in Platform infra:
+Median wait for a first review: 1.2 h (working hours).
+Past the target: .
+Destroys: 4, of which undeclared: 1.

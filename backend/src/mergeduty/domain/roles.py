@@ -32,6 +32,8 @@ PERMISSIONS: dict[str, frozenset[Role]] = {
     "read.settings": STAFF,
     "read.audit": frozenset({Role.admin, Role.manager}),
     "read.repos": frozenset({Role.admin, Role.manager}),
+    "read.templates": frozenset({Role.admin, Role.manager}),
+    "templates.edit": frozenset({Role.admin, Role.manager}),
     "read.my_duty": frozenset({Role.manager, Role.engineer}),
     # engineer actions
     "mr.take": frozenset({Role.manager, Role.engineer}),

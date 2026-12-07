@@ -1,0 +1,12 @@
+id: escalation_post
+title: Escalation, team channel
+group: Alerts
+trigger: escalate_pressed
+audience: team_channel
+channels: [slack_channel]
+required_fields: [mr.ref, escalation.tagged]
+locked: false
+limits: { max_lines: 4 }
+buttons: [open_mr]
+body: |
+  Escalated {{ mr.ref }} "{{ mr.title }}". {{ escalation.tagged }} please confirm.{% if escalation.note %} Reviewer note: {{ escalation.note }}{% endif %}{% if escalation.owner %} Escalation owner: {{ escalation.owner }}.{% endif %}

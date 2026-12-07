@@ -70,6 +70,14 @@ Every field is defined once in `domain/render/fields.py` with its type, whether 
 | `bot.high`, `.medium`, `.low`, `.open` | Claude review bot's GitLab notes and discussions | yes | Counts only; never quote the bot's text in a message. |
 | `summary.line1` | LLM, from facts | no | Falls back to `mr.title` when the LLM is off or fails. |
 | `template.link` | settings: link to the MR description template | yes | |
+| `rotation.overflow` | settings: overflow threshold | no | |
+| `assignment.overflow` | assignment: the master was past the threshold | no | true / false |
+| `mr.facts` | computed: areas · envs · destroys · findings | no | One line, e.g. "partners · prod · 1 destroy · 0 findings". |
+| `handover.from`, `.to`, `.moved` | rotation change (ROT-5) | yes | `moved` = open MRs that moved. |
+| `swap.requester`, `.their_day`, `.your_day` | swap request (ROT-9) | yes | |
+| `escalation.owner`, `.tagged`, `.note` | escalation record (E-3, E-4) | yes | `tagged` is built from mentions, never typed. |
+| `digest.median_wait`, `.breaches`, `.destroys`, `.undeclared` | metrics rollup, last week | yes | `breaches` is empty until a target is set. |
+| `connection.system`, `.problem`, `.fix` | connection checks | yes | `problem` says what we can't do ("can't read Hal's calendar"), never a guess at why. |
 
 Adding a field: define it in `fields.py` with source, type, nullable and an example; add a unit test; add a row
 here. Never compute a value inside a template.

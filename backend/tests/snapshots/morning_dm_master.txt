@@ -1,0 +1,11 @@
+You're today's merge master for Platform infra (secondary: Eli).
+5 open MRs · oldest !624, waiting 1 d 7 h
+Needs attention first:
+  !624 escalated, still open
+  !919 undeclared destroy (1 resource), request information
+--- email ---
+You're today's merge master for Platform infra (secondary: Eli).
+5 open MRs · oldest !624, waiting 1 d 7 h
+Needs attention first:
+  !624 escalated, still open
+  !919 undeclared destroy (1 resource), request information

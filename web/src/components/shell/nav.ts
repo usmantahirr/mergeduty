@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { href: "/people", label: "People and repos", roles: [...MGR, "admin"], group: "work" },
   { href: "/owners", label: "Owners", roles: ADM, group: "admin" },
   { href: "/settings", label: "Settings", roles: ADM, group: "admin" },
+  { href: "/templates", label: "Message templates", roles: [...ADM, "manager"], group: "admin" },
   { href: "/audit", label: "Audit log", roles: [...ADM, "manager"], group: "admin" },
   { href: "/slack", label: "Chat (demo)", roles: ALL, group: "demo" },
   { href: "/demo", label: "Demo controls", roles: [...MGR, "admin"], group: "demo" },

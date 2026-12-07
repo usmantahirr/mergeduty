@@ -746,6 +746,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{tid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_templates__tid__get"];
+        /** Save Template */
+        put: operations["save_template_api_templates__tid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{tid}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Template */
+        post: operations["check_template_api_templates__tid__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{tid}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Template */
+        post: operations["reset_template_api_templates__tid__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{tid}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Template */
+        post: operations["test_template_api_templates__tid__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/slack": {
         parameters: {
             query?: never;
@@ -889,6 +975,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionInfo */
+        ActionInfo: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Who */
+            who: string;
+        };
         /** ActionResult */
         ActionResult: {
             /**
@@ -1106,6 +1201,17 @@ export interface components {
             /** Where */
             where: string;
         };
+        /** CheckView */
+        CheckView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /** Detail */
+            detail: string;
+        };
         /** ClockBody */
         ClockBody: {
             /**
@@ -1251,6 +1357,21 @@ export interface components {
             secondary: number;
             /** Out Days */
             out_days: number;
+        };
+        /** FieldInfo */
+        FieldInfo: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Example */
+            example: string;
+            /** Note */
+            note: string;
+            /** Group */
+            group: string;
         };
         /** FieldRate */
         FieldRate: {
@@ -2403,6 +2524,80 @@ export interface components {
             /** Mr Ids */
             mr_ids: string[];
         };
+        /** TemplateDetail */
+        TemplateDetail: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Group */
+            group: string;
+            /** Trigger */
+            trigger: string;
+            /** Audience */
+            audience: string;
+            /** Channels */
+            channels: string[];
+            /** Required Fields */
+            required_fields: string[];
+            /** Locked */
+            locked: boolean;
+            /** Max Lines */
+            max_lines: number | null;
+            /** Buttons */
+            buttons: string[];
+            /** Body */
+            body: string;
+            /** Default Body */
+            default_body: string;
+            /** Edited */
+            edited: boolean;
+            /** Versions */
+            versions: components["schemas"]["VersionInfo"][];
+            /** Fields */
+            fields: components["schemas"]["FieldInfo"][];
+            /** Actions */
+            actions: components["schemas"]["ActionInfo"][];
+            /** Checks */
+            checks: components["schemas"]["CheckView"][];
+            /** Ok */
+            ok: boolean;
+            /** Preview Slack */
+            preview_slack: string[];
+            /** Preview Email */
+            preview_email: string[];
+            /** Preview Buttons */
+            preview_buttons: string[];
+        };
+        /** TemplateEdit */
+        TemplateEdit: {
+            /** Body */
+            body: string;
+            /** Buttons */
+            buttons: string[];
+            /** Channels */
+            channels: string[];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** TemplateSummary */
+        TemplateSummary: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Group */
+            group: string;
+            /** Channels */
+            channels: string[];
+            /** Locked */
+            locked: boolean;
+            /** Edited */
+            edited: boolean;
+        };
         /** TicketView */
         TicketView: {
             /** Key */
@@ -2478,6 +2673,22 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VersionInfo */
+        VersionInfo: {
+            /** N */
+            n: number;
+            /** Author */
+            author: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Note */
+            note: string;
+            /** Body */
+            body: string;
         };
         /** VersionView */
         VersionView: {
@@ -4248,6 +4459,220 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_templates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_templates__tid__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_template_api_templates__tid__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_template_api_templates__tid__check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_template_api_templates__tid__reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_template_api_templates__tid__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */

@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from . import engine, fields  # noqa: F401
+
 WORKDAY_MINUTES = 9 * 60
 
 
@@ -142,29 +144,8 @@ class Attention:
     text: str
 
 
-def morning_dm(role: str, rotation: str, other: str | None, open_count: int, oldest_ref: str | None,
-               oldest_age: str | None, attention: Sequence[Attention], max_open: int) -> list[str]:
-    """At most 8 lines (N-2)."""
-    if role == "master":
-        first = f"You're today's merge master for {rotation} (secondary: {other or 'nobody'})."
-    else:
-        first = (f"You're today's secondary for {rotation}. You cover if the queue grows past {max_open} "
-                 f"or {other or 'the master'} hands over.")
-    lines = [first]
-    if open_count:
-        lines.append(f"{open_count} open MRs · oldest {oldest_ref}, waiting {oldest_age}")
-    else:
-        lines.append("No open MRs right now.")
-    if attention:
-        lines.append("Needs attention first:")
-        lines += [f"  {a.ref} {a.text}" for a in attention[:4]]
-    return lines[:8]
 
 
-def channel_post(master: str | None, secondary: str | None, open_count: int, oldest_age: str | None) -> str:
-    pair = f"@{master} (master) · @{secondary} (secondary)" if master else "nobody is on duty (understaffed)"
-    tail = f" {open_count} open, oldest {oldest_age}." if open_count else " Queue is empty."
-    return f"Merge duty today: {pair}.{tail}"
 
 
 def new_mr_dm(items: Sequence[tuple[str, str, str]], overflow: bool = False) -> list[str]:
@@ -178,11 +159,6 @@ def new_mr_dm(items: Sequence[tuple[str, str, str]], overflow: bool = False) -> 
     return lines
 
 
-def coaching_dm(ref: str, missing_labels: Sequence[str], template_url: str) -> list[str]:
-    """N-6: once per missing set."""
-    items = ", ".join(m.lower() for m in missing_labels)
-    return [f"Your MR {ref} is missing: {items}.",
-            f"Add them to the description (template: {template_url}). The reviewer can't decide without them."]
 
 
 def request_info_comment(author: str, missing_labels: Sequence[str], undeclared: Sequence[str],
@@ -198,16 +174,6 @@ def request_info_comment(author: str, missing_labels: Sequence[str], undeclared:
     return "\n".join(lines)
 
 
-def escalation_post(ref: str, title: str, author: str, owners: Sequence[str], owner: str | None,
-                    note: str | None) -> str:
-    """E-3: team channel post tagging the requester and the area owners."""
-    tags = " ".join(f"@{o}" for o in [author, *owners])
-    text = f'Escalated {ref} "{title}". {tags} please confirm.'
-    if note:
-        text += f" Reviewer note: {note}"
-    if owner:
-        text += f" Escalation owner: @{owner}."
-    return text
 
 
 def handover_dms(old: str, new_master: str, new_secondary: str | None, moved: int) -> dict[str, list[str]]:
@@ -234,13 +200,8 @@ def reassign_dms(day: str, old_master: str | None, old_secondary: str | None, ma
     return out
 
 
-def destroy_alert(ref: str, title: str, level: str, address: str, env: str, undeclared: bool) -> str:
-    tail = " Not declared in the MR." if undeclared else ""
-    return f"{level} destroy in {ref} \"{title}\": `{address}` in {env}.{tail} Check what depends on it."
 
 
-def swap_request_dm(requester: str, their_day: str, your_day: str) -> list[str]:
-    return [f"{requester} asks to swap duty: they take your {your_day}, you take their {their_day}."]
 
 
 def out_dm(person: str, start: str, end: str, by: str) -> list[str]:

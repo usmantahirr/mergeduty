@@ -12,6 +12,7 @@ from .. import schemas as S
 from ..auth import Caller, caller, require
 from ..domain.roles import Role, permissions_for
 from ..services import ops, views
+from ..services import templates as tpl
 from ..services.facts import Ctx
 from ..services.runtime import Runtime
 from ..services.state import AreaRuleModel, EnvRuleModel, RepoSettings
@@ -353,6 +354,48 @@ def rules_preview(body: S.RulesPreviewBody, _: Caller = Depends(require("read.se
 def audit(actor: str | None = None, action: str | None = None, q: str | None = None,
           _: Caller = Depends(require("read.audit"))) -> S.AuditView:
     return rt().read(lambda ctx: views.audit_view(ctx, actor, action, q))
+
+
+# ------------------------------------------------------------------ message templates
+
+@router.get("/templates", response_model=list[S.TemplateSummary], tags=["templates"])
+def list_templates(_: Caller = Depends(require("read.templates"))) -> list[S.TemplateSummary]:
+    def fn(ctx: Ctx) -> list[S.TemplateSummary]:
+        order = ["Daily", "MRs", "Alerts", "Authors", "Rotation"]
+        out = [S.TemplateSummary(id=t.id, title=t.title, group=t.group, channels=t.channels, locked=t.locked,
+                                 edited=bool(ctx.s.template_versions.get(t.id)))
+               for t in (tpl.effective(ctx, k) for k in tpl.defaults())]
+        return sorted(out, key=lambda t: (order.index(t.group) if t.group in order else 9, t.title))
+    return rt().read(fn)
+
+
+@router.get("/templates/{tid}", response_model=S.TemplateDetail, tags=["templates"])
+def get_template(tid: str, _: Caller = Depends(require("read.templates"))) -> S.TemplateDetail:
+    if tid not in tpl.defaults():
+        raise HTTPException(404, "No such template.")
+    return rt().read(lambda ctx: tpl.detail(ctx, tid))
+
+
+@router.post("/templates/{tid}/check", response_model=S.TemplateDetail, tags=["templates"])
+def check_template(tid: str, body: S.TemplateEdit, _: Caller = Depends(require("read.templates"))) -> S.TemplateDetail:
+    if tid not in tpl.defaults():
+        raise HTTPException(404, "No such template.")
+    return rt().read(lambda ctx: tpl.detail(ctx, tid, tpl.edited(ctx, tid, body)))
+
+
+@router.put("/templates/{tid}", response_model=S.ActionResult, tags=["templates"])
+def save_template(tid: str, body: S.TemplateEdit, c: Caller = Depends(require("templates.edit"))) -> S.ActionResult:
+    return run(lambda ctx: tpl.save(ctx, tid, body, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/templates/{tid}/reset", response_model=S.ActionResult, tags=["templates"])
+def reset_template(tid: str, c: Caller = Depends(require("templates.edit"))) -> S.ActionResult:
+    return run(lambda ctx: tpl.reset(ctx, tid, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/templates/{tid}/test", response_model=S.ActionResult, tags=["templates"])
+def test_template(tid: str, body: S.TemplateEdit, c: Caller = Depends(require("templates.edit"))) -> S.ActionResult:
+    return run(lambda ctx: tpl.send_test(ctx, tid, body, c.actor))
 
 
 # ------------------------------------------------------------------ demo: fake Slack and controls

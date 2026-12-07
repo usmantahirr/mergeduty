@@ -1,0 +1,12 @@
+id: swap_request
+title: Swap request
+group: Rotation
+trigger: swap_requested
+audience: other_engineer
+channels: [slack_dm]
+required_fields: [swap.requester, swap.their_day, swap.your_day]
+locked: false
+limits: { max_lines: 3 }
+buttons: [accept_swap, decline_swap]
+body: |
+  {{ swap.requester }} asks to swap duty: they take your {{ swap.your_day }}, you take their {{ swap.their_day }}.

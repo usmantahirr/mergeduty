@@ -1,0 +1,3 @@
+New MR for you: !919 "Add alert topic for partners" · partners · prod · 1 destroy · 0 findings
+--- email ---
+New MR for you: !919 "Add alert topic for partners" · partners · prod · 1 destroy · 0 findings

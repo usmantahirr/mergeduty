@@ -1,5 +1,5 @@
 # MergeDuty Phase 0: demo API over sample data + the dashboard.
-.PHONY: dev api web install check test lint typecheck build reset
+.PHONY: dev api web install check test lint typecheck build reset check-templates
 
 install:
 	cd backend && uv sync
@@ -28,7 +28,11 @@ typecheck:
 test:
 	cd backend && uv run pytest -q
 
-check: api lint typecheck test
+## Render every message template against the sample data; fails on undefined fields, limits, broken buttons.
+check-templates:
+	cd backend && uv run python -m mergeduty.tools.check_templates
+
+check: api lint typecheck test check-templates
 
 ## Static dashboard build, served by FastAPI at http://localhost:8000
 build:

@@ -1,0 +1,5 @@
+Your MR !918 is missing: rollback plan.
+Add them to the description (template: https://gitlab.example.com/help/mr-template). The reviewer can't decide without them.
+--- email ---
+Your MR !918 is missing: rollback plan.
+Add them to the description (template: https://gitlab.example.com/help/mr-template). The reviewer can't decide without them.

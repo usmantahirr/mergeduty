@@ -147,6 +147,15 @@ MergeDuty reads them; it never runs its own code review.
 | D-7 | S | MR detail page: assignment history, summary, checklist, decision, hint, timeline. | Page shows all assignment reasons. |
 | D-8 | S | Export metrics as CSV. | CSV download for a week. |
 
+## 10b. Message templates (decided 7 Dec, docs/MESSAGE-TEMPLATES.md)
+
+| ID | P | Requirement | Acceptance check |
+|---|---|---|---|
+| T-1 | M | Every DM, channel post and email is rendered from a template (YAML default, or the latest dashboard version) through one engine: Jinja2 sandbox, StrictUndefined, field values escaped for Slack. | Editing the morning DM changes the next 08:45 message; `make check-templates` renders all templates against sample data. |
+| T-2 | M | Managers and admins edit templates in the dashboard; a save is refused unless every check passes (fields exist, renders with today's data, required fields kept, line and length limits, buttons from the catalogue, no @here, no exclamation marks or emoji). | A body with an unknown field or "!" can't be saved (422). |
+| T-3 | M | Saves are versioned with author and note; "Reset to default" returns to the YAML file; locked templates keep their required fields. | Removing `change.address` from the destroy alert fails the check. |
+| T-4 | S | "Send a test to me" sends the draft to the editor's own DMs. | The test message appears in the editor's chat. |
+
 ## 11. Metrics
 
 Definitions are fixed so numbers compare over time.

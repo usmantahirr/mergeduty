@@ -1,0 +1,11 @@
+id: daily_channel_post
+title: Team channel, daily post
+group: Daily
+trigger: daily_run
+audience: team_channel
+channels: [slack_channel]
+required_fields: [master.mention, queue.count]
+locked: false
+buttons: []
+body: |
+  Merge duty today: {{ master.mention }} (master) · {% if secondary %}{{ secondary.mention }} (secondary){% else %}nobody as secondary{% endif %}. {% if queue.oldest %}{{ queue.count }} open, oldest {{ queue.oldest.wait }}.{% else %}Queue is empty.{% endif %}

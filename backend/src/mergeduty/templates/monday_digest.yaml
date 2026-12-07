@@ -1,0 +1,15 @@
+id: monday_digest
+title: Monday digest, to the manager
+group: Daily
+trigger: monday_0830
+audience: manager
+channels: [email, slack_dm]
+required_fields: [rotation.name]
+locked: false
+limits: { max_lines: 8 }
+buttons: []
+body: |
+  Last week in {{ rotation.name }}:
+  Median wait for a first review: {{ digest.median_wait | default("no reviews") }} (working hours).
+  Past the target: {{ digest.breaches | default("no target set") }}.
+  Destroys: {{ digest.destroys | default(0) }}, of which undeclared: {{ digest.undeclared | default(0) }}.

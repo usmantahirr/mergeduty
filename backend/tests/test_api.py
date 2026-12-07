@@ -251,3 +251,19 @@ def test_settings_admin_only_and_repo_rules_change_areas(client: TestClient) -> 
     mr = client.get("/api/mrs/messaging-919", headers=ADMIN).json()
     assert "everything" in mr["summary_lines"][1]
     assert client.get("/api/audit", headers=ADMIN).json()["rows"][0]["action"] == "repos.edit"
+
+
+def test_templates_edit_save_reset(client: TestClient) -> None:
+    assert client.get("/api/templates", headers=DEE).status_code == 403
+    d = client.get("/api/templates/morning_dm_master", headers=MAX).json()
+    assert d["ok"] and d["preview_slack"][0].startswith("You're today's merge master")
+    bad = {"body": "Hi {{ nope.x }}", "buttons": [], "channels": ["slack_dm"]}
+    assert client.put("/api/templates/morning_dm_master", json=bad, headers=MAX).status_code == 422
+    good = {"body": d["body"].replace("You're today's merge master", "Good morning: you're merge master"),
+            "buttons": d["buttons"], "channels": d["channels"], "note": "warmer"}
+    assert client.put("/api/templates/morning_dm_master", json=good, headers=MAX).status_code == 200
+    client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
+    dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
+    assert any(m["lines"][0].startswith("Good morning") for m in dms if m["kind"] == "morning_master")
+    assert client.post("/api/templates/morning_dm_master/reset", headers=MAX).status_code == 200
+    assert not client.get("/api/templates/morning_dm_master", headers=MAX).json()["edited"]

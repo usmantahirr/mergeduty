@@ -146,10 +146,6 @@ def test_l7_two_not_useful_votes_suppress() -> None:
     assert hints.best_hint(a, past, suppressed=frozenset({"m-1"})) is None
 
 
-def test_n2_morning_dm_at_most_8_lines() -> None:
-    attn = [render.Attention(f"!{i}", "x") for i in range(10)]
-    lines = render.morning_dm("master", "Platform infra", "Bo", 12, "!812", "2 h 10 m", attn, 8)
-    assert len(lines) <= 8 and lines[0] == "You're today's merge master for Platform infra (secondary: Bo)."
 
 
 def test_duration_labels() -> None:

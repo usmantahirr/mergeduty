@@ -1,0 +1,12 @@
+id: handover_notice
+title: Handover, to the new merge master
+group: Rotation
+trigger: handover
+audience: people_affected
+channels: [slack_dm]
+required_fields: [handover.from]
+locked: false
+limits: { max_lines: 3 }
+buttons: [open_queue]
+body: |
+  {{ handover.from }} handed over: you're today's merge master.{% if handover.moved %} {{ handover.moved }} open MRs moved to you.{% endif %}
