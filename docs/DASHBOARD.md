@@ -1,5 +1,9 @@
 # Dashboard
 
+Visual design (four core screens, clickable, built on the sample data): https://claude.ai/artifact/9Evgi4Bu7CnxSYUS86Uiv5
+Look: Inter, neutral grey ground, white cards, one indigo accent (#4F46E5); red only for undeclared destroys and
+escalations, amber for missing information and long waits, green for healthy.
+
 The dashboard is the part people see and judge the product by. It should feel like a polished product (think
 Linear or Vercel), not an internal admin page: fast, calm, dense where it matters, live.
 
