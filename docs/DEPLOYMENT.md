@@ -102,7 +102,7 @@ fails, restart the previous tag and exit non-zero so the pipeline goes red.
 ## Backups and restore
 
 - Nightly `pg_dump` to S3 (systemd timer), plus the EBS volume itself.
-- Restore: `scripts/restore.sh <s3-key>` into an empty database, restart. Tested in milestone 13 and again
+- Restore: `scripts/restore.sh <s3-key>` into an empty database, restart. Tested in milestone 12 and again
   before go-live.
 - If everything is lost: `terraform apply`, restore the latest dump, deploy. GitLab still holds the MRs, and the
   poll rebuilds anything newer than the dump.
