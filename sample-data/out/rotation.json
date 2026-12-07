@@ -1,0 +1,32 @@
+{
+  "id": "platform-infra",
+  "name": "Platform infra",
+  "time_zone": "Europe/Amsterdam",
+  "working_days": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "notify_at": "08:45",
+  "holiday_calendar": "nl",
+  "pool": [
+    "ada",
+    "bo",
+    "cy",
+    "dee",
+    "eli",
+    "fay",
+    "gus",
+    "hal",
+    "ivy"
+  ],
+  "manager": "max",
+  "team_channel": "#platform-infra",
+  "launched_on": "2026-11-09",
+  "overflow": {
+    "max_open": 8
+  },
+  "turnaround_target_minutes": null
+}

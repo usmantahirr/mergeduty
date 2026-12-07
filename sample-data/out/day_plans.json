@@ -1,0 +1,149 @@
+[
+  {
+    "date": "2026-11-09",
+    "master": "ada",
+    "secondary": "bo",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-10",
+    "master": "bo",
+    "secondary": "cy",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-11",
+    "master": "cy",
+    "secondary": "dee",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-12",
+    "master": "dee",
+    "secondary": "eli",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-13",
+    "master": "eli",
+    "secondary": "fay",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-16",
+    "master": "fay",
+    "secondary": "gus",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-17",
+    "master": "gus",
+    "secondary": "ivy",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-18",
+    "master": "ivy",
+    "secondary": "ada",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-19",
+    "master": "ada",
+    "secondary": "bo",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-20",
+    "master": "bo",
+    "secondary": "cy",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-23",
+    "master": "cy",
+    "secondary": "dee",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-24",
+    "master": "dee",
+    "secondary": "eli",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-25",
+    "master": "eli",
+    "secondary": "fay",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-26",
+    "master": "fay",
+    "secondary": "gus",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-27",
+    "master": "gus",
+    "secondary": "hal",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-11-30",
+    "master": "hal",
+    "secondary": "ivy",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-12-01",
+    "master": "ivy",
+    "secondary": "ada",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-12-02",
+    "master": "ada",
+    "secondary": "bo",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-12-03",
+    "master": "bo",
+    "secondary": "cy",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-12-04",
+    "master": "cy",
+    "secondary": "dee",
+    "source": "auto",
+    "pinned": false
+  },
+  {
+    "date": "2026-12-07",
+    "master": "dee",
+    "secondary": "eli",
+    "source": "auto",
+    "pinned": false
+  }
+]

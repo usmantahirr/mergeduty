@@ -1,0 +1,5499 @@
+{
+  "messaging!801": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!802": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!803": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!501": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!804": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!805": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!806": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!807": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!808": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!502": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!809": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!503": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!504": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!505": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!810": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!506": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!811": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!812": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!813": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!507": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!814": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!508": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!509": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!510": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!815": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!511": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!512": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!513": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!514": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!515": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!516": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!517": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!816": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!518": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!519": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!520": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!521": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!522": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!523": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!524": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!525": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!526": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!527": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!817": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!818": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!819": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!820": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!528": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!529": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!821": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!530": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!531": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!822": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!532": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!823": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!824": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!533": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!534": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!535": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!536": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!825": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!826": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!827": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!828": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!537": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!538": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!539": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!540": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!541": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!542": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!543": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!544": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!545": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!829": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!830": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!831": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!546": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!832": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!547": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!548": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!549": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!833": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!834": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!550": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!835": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!836": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!837": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!838": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!839": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!840": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!841": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!551": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!552": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!553": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!554": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!842": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!843": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!844": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!555": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!845": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!846": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!556": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!557": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!847": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!848": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!558": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!849": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!559": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!560": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!561": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!850": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!562": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!851": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!852": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!853": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!563": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!564": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!854": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!565": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!855": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!566": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!856": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!567": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!568": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!569": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!570": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!571": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!572": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!857": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!858": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!859": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!573": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!860": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!574": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!575": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!861": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!862": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!576": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!577": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!863": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!864": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!578": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!579": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!580": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!581": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!865": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!582": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!866": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!867": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!868": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!583": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!584": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!585": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!586": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!587": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!588": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!589": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!869": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!870": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!871": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!590": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!591": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!872": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!592": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!873": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!874": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!593": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!875": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!594": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!595": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!596": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!876": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!877": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!597": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!598": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!878": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!599": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!879": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!600": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!601": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "messaging!880": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!881": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!602": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!882": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!603": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!883": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!884": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!885": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!604": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!605": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!606": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in load_balancers",
+        "path": "modules/load_balancers/main.tf"
+      }
+    ]
+  },
+  "network!607": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!886": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!887": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!608": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!888": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!889": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!609": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!890": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!891": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!892": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!893": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!610": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!894": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!611": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!895": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!896": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!612": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!897": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!898": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!613": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!899": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "network!614": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!615": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!616": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!617": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!900": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!901": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!902": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!903": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!904": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "high",
+        "title": "High finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!905": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!906": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!907": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!618": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!619": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!908": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "network!620": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!621": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!909": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!622": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!623": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!910": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!911": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!912": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!913": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!914": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!915": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!916": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!917": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "messaging!918": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!919": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!624": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!920": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "messaging!921": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "network!625": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!922": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!626": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!923": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!924": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "items": []
+  },
+  "network!627": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "network!628": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "network!629": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "messaging!925": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in workers",
+        "path": "modules/workers/main.tf"
+      }
+    ]
+  },
+  "messaging!926": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in topics",
+        "path": "modules/topics/main.tf"
+      }
+    ]
+  },
+  "messaging!927": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!928": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "network!630": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in security_groups",
+        "path": "modules/security_groups/main.tf"
+      }
+    ]
+  },
+  "messaging!929": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  },
+  "messaging!930": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 3
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in access_profiles",
+        "path": "modules/access_profiles/main.tf"
+      }
+    ]
+  },
+  "network!631": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "medium",
+        "title": "Medium finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in vpc_endpoints",
+        "path": "modules/vpc_endpoints/main.tf"
+      }
+    ]
+  },
+  "network!632": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    },
+    "items": [
+      {
+        "severity": "medium",
+        "title": "Medium finding in dns",
+        "path": "modules/dns/main.tf"
+      }
+    ]
+  },
+  "messaging!931": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in queues",
+        "path": "modules/queues/main.tf"
+      }
+    ]
+  },
+  "messaging!932": {
+    "tool": "ai-code-review",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    },
+    "items": [
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      },
+      {
+        "severity": "low",
+        "title": "Low finding in archives",
+        "path": "modules/archives/main.tf"
+      }
+    ]
+  }
+}

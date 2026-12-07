@@ -158,7 +158,7 @@ Definitions are fixed so numbers compare over time.
 | O-4 | M | Health endpoint and structured logs; no secrets or MR bodies in logs. | Log scan test finds no token patterns. |
 | O-5 | M | Config from environment + one YAML file + database; secrets only by reference from env or a secret store adapter. | Startup fails clearly when a referenced secret is missing. |
 | O-6 | M | Runs as one container plus PostgreSQL. | `docker compose up` runs the full system with fakes. |
-| O-7 | S | Simulator CLI replays fixture webhooks, calendars and time to demo a full week offline. | `pnpm simulate week` prints the week's assignments and messages. |
+| O-7 | S | Simulator CLI replays fixture webhooks, calendars and time to demo a full week offline. | `make simulate-week` prints the week's assignments and messages. |
 
 ## OPEN
 

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "network",
+    "host": "gitlab.example.com",
+    "project_path": "infra/network-terraform",
+    "rotation": "platform-infra",
+    "token_ref": "env:GITLAB_TOKEN_NETWORK",
+    "label": "merge-duty",
+    "required_fields": [
+      "summary",
+      "ticket",
+      "areas",
+      "environments",
+      "expected_destroys",
+      "test_evidence",
+      "rollback_plan",
+      "dependent_mrs"
+    ],
+    "headings": {
+      "summary": "Summary",
+      "ticket": "Ticket",
+      "areas": "Areas",
+      "environments": "Environments",
+      "expected_destroys": "Expected destroys or replacements",
+      "test_evidence": "Test evidence",
+      "rollback_plan": "Rollback plan",
+      "dependent_mrs": "Dependent MRs"
+    },
+    "area_rules": [
+      {
+        "glob": "lobs/billing/**",
+        "area": "billing"
+      },
+      {
+        "glob": "lobs/support/**",
+        "area": "support"
+      },
+      {
+        "glob": "lobs/partners/**",
+        "area": "partners"
+      },
+      {
+        "glob": "lobs/payments/**",
+        "area": "payments"
+      },
+      {
+        "glob": "lobs/identity/**",
+        "area": "identity"
+      }
+    ],
+    "env_rules": [
+      {
+        "glob": "lobs/*/dev/**",
+        "env": "dev"
+      },
+      {
+        "glob": "lobs/*/staging/**",
+        "env": "staging"
+      },
+      {
+        "glob": "lobs/*/prod/**",
+        "env": "prod"
+      }
+    ],
+    "plan_artifacts": [
+      {
+        "job": "terraform-plan",
+        "path": "plan.json"
+      }
+    ],
+    "review_artifact": {
+      "job": "ai-code-review",
+      "path": "review.json",
+      "findings_path": "items",
+      "severity_field": "severity",
+      "title_field": "title"
+    },
+    "ticket_key_pattern": "ABC-\\d+",
+    "ignore": {
+      "drafts": true,
+      "bot_users": [
+        "renovate-bot"
+      ],
+      "labels": [
+        "no-merge-duty"
+      ],
+      "target_branches": [
+        "main"
+      ]
+    }
+  },
+  {
+    "id": "messaging",
+    "host": "gitlab.example.com",
+    "project_path": "infra/messaging-terraform",
+    "rotation": "platform-infra",
+    "token_ref": "env:GITLAB_TOKEN_MESSAGING",
+    "label": "merge-duty",
+    "required_fields": [
+      "summary",
+      "ticket",
+      "areas",
+      "environments",
+      "expected_destroys",
+      "test_evidence",
+      "rollback_plan",
+      "dependent_mrs"
+    ],
+    "headings": {
+      "summary": "Summary",
+      "ticket": "Ticket",
+      "areas": "Areas",
+      "environments": "Environments",
+      "expected_destroys": "Expected destroys or replacements",
+      "test_evidence": "Test evidence",
+      "rollback_plan": "Rollback plan",
+      "dependent_mrs": "Dependent MRs"
+    },
+    "area_rules": [
+      {
+        "glob": "lobs/billing/**",
+        "area": "billing"
+      },
+      {
+        "glob": "lobs/support/**",
+        "area": "support"
+      },
+      {
+        "glob": "lobs/partners/**",
+        "area": "partners"
+      },
+      {
+        "glob": "lobs/payments/**",
+        "area": "payments"
+      },
+      {
+        "glob": "lobs/identity/**",
+        "area": "identity"
+      }
+    ],
+    "env_rules": [
+      {
+        "glob": "lobs/*/dev/**",
+        "env": "dev"
+      },
+      {
+        "glob": "lobs/*/staging/**",
+        "env": "staging"
+      },
+      {
+        "glob": "lobs/*/prod/**",
+        "env": "prod"
+      }
+    ],
+    "plan_artifacts": [
+      {
+        "job": "terraform-plan",
+        "path": "plan.json"
+      }
+    ],
+    "review_artifact": {
+      "job": "ai-code-review",
+      "path": "review.json",
+      "findings_path": "items",
+      "severity_field": "severity",
+      "title_field": "title"
+    },
+    "ticket_key_pattern": "ABC-\\d+",
+    "ignore": {
+      "drafts": true,
+      "bot_users": [
+        "renovate-bot"
+      ],
+      "labels": [
+        "no-merge-duty"
+      ],
+      "target_branches": [
+        "main"
+      ]
+    }
+  }
+]

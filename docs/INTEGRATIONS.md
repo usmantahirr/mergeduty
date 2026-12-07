@@ -1,7 +1,8 @@
 # Integrations
 
-Each port is a TypeScript interface in `packages/core/src/ports/`. Adapters implement it. A contract test in
-`packages/core/test/contracts/` runs against every adapter's fake and, with credentials, against the real one.
+Each port is a Python `typing.Protocol` in `backend/src/mergeduty/core/ports/` (signatures below are in short
+TypeScript-like notation; translate to Protocols with Pydantic models). Adapters implement it. A contract test in
+`backend/tests/contracts/` runs against every adapter's fake and, with credentials, against the real one.
 
 ## GitHost
 
@@ -100,7 +101,7 @@ configurable regex (default `[A-Z][A-Z0-9]+-\d+`). Jira adapter: REST v3 or v2 p
 interface Llm { completeJson<T>(req: { system: string; input: unknown; schema: ZodSchema<T>; maxTokens: number }): Promise<T | null>; }
 ```
 Returns `null` on any failure; callers always have a non-LLM fallback (S-3, C-2, L-5). Prompts live in
-`packages/core/src/prompts/` as versioned files. Inputs are facts and quoted, truncated text; never the full diff.
+`core/prompts/` as versioned files. Inputs are facts and quoted, truncated text; never the full diff.
 
 ## Identity
 
@@ -109,7 +110,7 @@ groups → roles. Works with any OIDC IdP. `dev-local` adapter for development o
 
 ## Settings reference
 
-All settings live in `config.schema.ts`. Each rotation: `timeZone`, `workingDays`, `holidayCalendar`,
+All settings live in `config.py` (Pydantic). Each rotation: `timeZone`, `workingDays`, `holidayCalendar`,
 `notifyAt` (default `08:45`), `channels { dm, channel, email }`, `teamChannel`, `overflow { maxOpen: 8, maxAgeMinutes }`,
 `turnaroundTargetMinutes` (empty = off), `reassignCarryOver`, `removeOldReviewer`. Each repo: `ignore { drafts,
 botUsers, labels, targetBranches }`, `label`, `requiredFields`, `areaRules`, `envRules`, `planArtifacts`,

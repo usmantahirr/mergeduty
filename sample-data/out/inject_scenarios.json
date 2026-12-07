@@ -1,0 +1,535 @@
+[
+  {
+    "repo": "messaging",
+    "iid": 921,
+    "title": "Subscribe payments worker to order events",
+    "author": "wes",
+    "state": "merged",
+    "draft": false,
+    "scenario": "complete",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/921",
+    "description": "## Summary\nSubscribe payments worker to order events. Needed by the payments team.\n\n## Ticket\nABC-318\n\n## Areas\npayments\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/staging/topics.tf",
+      "modules/topics/main.tf"
+    ],
+    "ticket": "ABC-318",
+    "expected_missing": [],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 625,
+    "title": "Add internal record for payments service",
+    "author": "wes",
+    "state": "merged",
+    "draft": false,
+    "scenario": "missing-rollback",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/625",
+    "description": "## Summary\nAdd internal record for payments service. Needed by the payments team.\n\n## Ticket\nABC-319\n\n## Areas\npayments\n\n## Environments\ndev, staging\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/dev/dns.tf",
+      "lobs/payments/staging/dns.tf",
+      "modules/dns/main.tf"
+    ],
+    "ticket": "ABC-319",
+    "expected_missing": [
+      "test_evidence"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 922,
+    "title": "Shorten payments archive retention",
+    "author": "lou",
+    "state": "merged",
+    "draft": false,
+    "scenario": "undeclared-destroy",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/922",
+    "description": "## Summary\nShorten payments archive retention. Needed by the payments team.\n\n## Ticket\nABC-320\n\n## Environments\ndev, staging, prod\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/dev/archives.tf",
+      "lobs/payments/prod/archives.tf",
+      "lobs/payments/staging/archives.tf",
+      "modules/archives/main.tf"
+    ],
+    "ticket": "ABC-320",
+    "expected_missing": [
+      "areas",
+      "expected_destroys"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 626,
+    "title": "Open egress for support workers",
+    "author": "dee",
+    "state": "merged",
+    "draft": false,
+    "scenario": "author-is-master",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/626",
+    "description": "## Summary\nOpen egress for support workers. Needed by the support team.\n\n## Ticket\nABC-321\n\n## Areas\nsupport\n\n## Environments\ndev\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/support/dev/security_groups.tf",
+      "modules/security_groups/main.tf"
+    ],
+    "ticket": "ABC-321",
+    "expected_missing": [
+      "expected_destroys"
+    ],
+    "declared_destroys": [
+      "module.support.aws_security_group_rule.renamed_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 923,
+    "title": "Add dead-letter queue for partners",
+    "author": "ora",
+    "state": "merged",
+    "draft": false,
+    "scenario": "similar-to-past",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/923",
+    "description": "## Summary\nAdd dead-letter queue for partners. Needed by the partners team.\n\n## Ticket\nABC-322\n\n## Areas\npartners\n\n## Environments\ndev\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/partners/dev/queues.tf",
+      "modules/queues/main.tf"
+    ],
+    "ticket": "ABC-322",
+    "expected_missing": [],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 924,
+    "title": "Narrow billing role permissions",
+    "author": "rex",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/924",
+    "description": "## Summary\nNarrow billing role permissions. Needed by the billing team.\n\n## Ticket\nABC-323\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/billing/dev/access_profiles.tf",
+      "lobs/billing/prod/access_profiles.tf",
+      "lobs/billing/staging/access_profiles.tf",
+      "modules/access_profiles/main.tf"
+    ],
+    "ticket": "ABC-323",
+    "expected_missing": [
+      "areas",
+      "test_evidence"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 627,
+    "title": "Add internal record for billing service",
+    "author": "rex",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/627",
+    "description": "## Summary\nAdd internal record for billing service. Needed by the billing team.\n\n## Ticket\nABC-324\n\n## Areas\nbilling\n\n## Expected destroys or replacements\nmodule.billing.aws_route53_record.renamed_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/billing/dev/dns.tf",
+      "lobs/billing/prod/dns.tf",
+      "lobs/billing/staging/dns.tf",
+      "modules/dns/main.tf"
+    ],
+    "ticket": "ABC-324",
+    "expected_missing": [
+      "environments"
+    ],
+    "declared_destroys": [
+      "module.billing.aws_route53_record.renamed_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 628,
+    "title": "Open egress for payments workers",
+    "author": "kai",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/628",
+    "description": "## Summary\nOpen egress for payments workers. Needed by the payments team.\n\n## Ticket\nABC-325\n\n## Areas\npayments\n\n## Environments\nprod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/prod/security_groups.tf",
+      "modules/security_groups/main.tf"
+    ],
+    "ticket": "ABC-325",
+    "expected_missing": [],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 629,
+    "title": "Add endpoint for support exports",
+    "author": "ned",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/629",
+    "description": "## Summary\nAdd endpoint for support exports. Needed by the support team.\n\n## Ticket\nABC-326\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/support/staging/vpc_endpoints.tf",
+      "modules/vpc_endpoints/main.tf"
+    ],
+    "ticket": "ABC-326",
+    "expected_missing": [
+      "areas"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 925,
+    "title": "Add retry worker for payments",
+    "author": "lou",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/925",
+    "description": "## Summary\nAdd retry worker for payments. Needed by the payments team.\n\n## Ticket\nABC-327\n\n## Areas\npayments\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/staging/workers.tf",
+      "modules/workers/main.tf"
+    ],
+    "ticket": "ABC-327",
+    "expected_missing": [],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 926,
+    "title": "Add alert topic for identity",
+    "author": "uma",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/926",
+    "description": "## Summary\nAdd alert topic for identity. Needed by the identity team.\n\n## Ticket\nABC-328\n\n## Areas\nidentity\n\n## Environments\ndev\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/identity/dev/topics.tf",
+      "modules/topics/main.tf"
+    ],
+    "ticket": "ABC-328",
+    "expected_missing": [],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 927,
+    "title": "Shorten billing archive retention",
+    "author": "rex",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/927",
+    "description": "## Summary\nShorten billing archive retention. Needed by the billing team.\n\n## Ticket\nABC-329\n\n## Areas\nbilling\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/billing/dev/archives.tf",
+      "lobs/billing/prod/archives.tf",
+      "lobs/billing/staging/archives.tf",
+      "modules/archives/main.tf"
+    ],
+    "ticket": "ABC-329",
+    "expected_missing": [
+      "test_evidence"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 928,
+    "title": "Add archive bucket for payments transcripts",
+    "author": "wes",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/928",
+    "description": "## Summary\nAdd archive bucket for payments transcripts. Needed by the payments team.\n\n## Ticket\nABC-330\n\n## Areas\npayments\n\n## Environments\nprod\n\n## Expected destroys or replacements\nmodule.payments.aws_s3_bucket.renamed_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/prod/archives.tf",
+      "modules/archives/main.tf"
+    ],
+    "ticket": "ABC-330",
+    "expected_missing": [],
+    "declared_destroys": [
+      "module.payments.aws_s3_bucket.renamed_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 630,
+    "title": "Tighten ingress rules for payments",
+    "author": "kai",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/630",
+    "description": "## Summary\nTighten ingress rules for payments. Needed by the payments team.\n\n## Ticket\nABC-331\n\n## Areas\npayments\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nmodule.payments.aws_security_group_rule.renamed_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/payments/dev/security_groups.tf",
+      "lobs/payments/prod/security_groups.tf",
+      "lobs/payments/staging/security_groups.tf",
+      "modules/security_groups/main.tf"
+    ],
+    "ticket": "ABC-331",
+    "expected_missing": [],
+    "declared_destroys": [
+      "module.payments.aws_security_group_rule.renamed_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 929,
+    "title": "Shorten partners archive retention",
+    "author": "pia",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/929",
+    "description": "## Summary\nShorten partners archive retention. Needed by the partners team.\n\n## Ticket\nABC-332\n\n## Areas\npartners\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.",
+    "changed_paths": [
+      "lobs/partners/dev/archives.tf",
+      "lobs/partners/prod/archives.tf",
+      "lobs/partners/staging/archives.tf",
+      "modules/archives/main.tf"
+    ],
+    "ticket": "ABC-332",
+    "expected_missing": [
+      "dependent_mrs",
+      "rollback_plan"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 930,
+    "title": "Narrow identity role permissions",
+    "author": "tia",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/930",
+    "description": "## Summary\nNarrow identity role permissions. Needed by the identity team.\n\n## Ticket\nABC-333\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/identity/dev/access_profiles.tf",
+      "lobs/identity/prod/access_profiles.tf",
+      "lobs/identity/staging/access_profiles.tf",
+      "modules/access_profiles/main.tf"
+    ],
+    "ticket": "ABC-333",
+    "expected_missing": [
+      "areas"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 631,
+    "title": "Restrict endpoint policy for billing",
+    "author": "rex",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/631",
+    "description": "## Summary\nRestrict endpoint policy for billing. Needed by the billing team.\n\n## Ticket\nABC-334\n\n## Areas\nbilling\n\n## Environments\nstaging, prod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.",
+    "changed_paths": [
+      "lobs/billing/prod/vpc_endpoints.tf",
+      "lobs/billing/staging/vpc_endpoints.tf",
+      "modules/vpc_endpoints/main.tf"
+    ],
+    "ticket": "ABC-334",
+    "expected_missing": [
+      "dependent_mrs"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "network",
+    "iid": 632,
+    "title": "Move support alias to new balancer",
+    "author": "mia",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/632",
+    "description": "## Summary\nMove support alias to new balancer. Needed by the support team.\n\n## Ticket\nABC-335\n\n## Areas\nsupport\n\n## Environments\ndev\n\n## Expected destroys or replacements\nmodule.support.aws_route53_record.legacy_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/support/dev/dns.tf",
+      "modules/dns/main.tf"
+    ],
+    "ticket": "ABC-335",
+    "expected_missing": [],
+    "declared_destroys": [
+      "module.support.aws_route53_record.legacy_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 931,
+    "title": "Add dead-letter queue for support",
+    "author": "val",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/931",
+    "description": "## Summary\nAdd dead-letter queue for support. Needed by the support team.\n\n## Ticket\nABC-336\n\n## Areas\nsupport\n\n## Environments\nprod\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/support/prod/queues.tf",
+      "modules/queues/main.tf"
+    ],
+    "ticket": "ABC-336",
+    "expected_missing": [
+      "expected_destroys"
+    ],
+    "declared_destroys": [],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  },
+  {
+    "repo": "messaging",
+    "iid": 932,
+    "title": "Add archive bucket for partners transcripts",
+    "author": "pia",
+    "state": "merged",
+    "draft": false,
+    "scenario": "burst",
+    "created_at": "2026-12-07T08:40:00+01:00",
+    "ready_at": "2026-12-07T08:40:00+01:00",
+    "target_branch": "main",
+    "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/932",
+    "description": "## Summary\nAdd archive bucket for partners transcripts. Needed by the partners team.\n\n## Ticket\nABC-337\n\n## Areas\npartners\n\n## Environments\ndev\n\n## Expected destroys or replacements\nmodule.partners.aws_s3_bucket_lifecycle_configuration.legacy_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
+    "changed_paths": [
+      "lobs/partners/dev/archives.tf",
+      "modules/archives/main.tf"
+    ],
+    "ticket": "ABC-337",
+    "expected_missing": [],
+    "declared_destroys": [
+      "module.partners.aws_s3_bucket_lifecycle_configuration.legacy_0"
+    ],
+    "assignments": [],
+    "events": [],
+    "decision": null
+  }
+]

@@ -9,14 +9,14 @@
         │                                   adapters (one package each)                              │
         └─────┬──────────────────────────────────────────────────────────────────────────────────────┘
               │ implements ports
-        ┌─────▼──────────────────────────── packages/core (pure, no I/O) ───────────────────────────┐
+        ┌─────▼──────────────────────────── core (pure Python, no I/O) ─ ───────────────────────────┐
         │ rotation · assignment · facts (plan, areas, envs) · checklist · summary · memory scoring │
         │ notifications planner · escalation · metrics · render (templates)                       │
         └─────▲─────────────────────────────────────────────────────────────────────────────────────┘
               │ calls
-        ┌─────┴──────────── apps/server ─────────────┐        ┌──── apps/web ────┐
+        ┌─────┴──────────── backend api + worker ─────────────┐        ┌──── web (Next.js) ────┐
         │ webhooks · chat interactions · REST API    │◄──────►│ React dashboard │
-        │ jobs (pg-boss): schedule, reconcile, sync  │        └──────────────────┘
+        │ jobs (procrastinate): tick, reconcile, sync│        └──────────────────┘
         └─────┬──────────────────────────────────────┘
               │
          PostgreSQL (state, events, memory, audit, job queue)
@@ -58,7 +58,7 @@ public Anthropic API for an internal LLM gateway, without touching the logic.
 **New commit / new pipeline / ticket changed** → `mr.process` again; steps 2 and 8 are skipped unless the
 reviewer changed or the missing set changed.
 
-**Daily** (pg-boss cron per rotation, in its time zone) → compute today's pair (core) → re-assign carry-over MRs
+**Daily** (the worker ticks every minute; the core decides when each rotation's notify time is due, in its zone) → compute today's pair (core) → re-assign carry-over MRs
 (A-4) → send DMs, channel post, emails.
 
 **Reconcile** every 10 min → list open MRs per repo → run `mr.process` for any not processed since their last
@@ -73,20 +73,22 @@ update. Covers lost webhooks and patchy reviewer data in GitLab webhooks.
 
 | Choice | Why |
 |---|---|
-| TypeScript, strict | One language for server, dashboard and core; Slack Bolt and GitLab clients are mature; smaller models handle TS well with types as guardrails. |
-| Fastify | Small, fast, schema validation built in. |
-| PostgreSQL + Drizzle | One store for state, events, audit and jobs; typed schema; plain SQL migrations a company DBA can read. |
-| pg-boss | Cron + queues inside Postgres: no Redis to run or approve. Cron honours time zones. |
-| React + Vite | Simple SPA served by the same container; no SSR needed for an internal tool. |
-| Zod config | One schema validates YAML + env at startup and generates the settings docs. |
-| Slack Bolt (HTTP mode, Socket Mode optional) | Socket Mode needs no public URL, useful inside a corporate network. |
+| Python 3.12 backend (FastAPI, Pydantic v2, SQLAlchemy 2, Alembic) | The team works in Python; typed with pyright, so a mid-size model extends it safely. |
+| Procrastinate (jobs in Postgres) | Queues, retries and periodic ticks without Redis, SQS or Celery. |
+| PostgreSQL (RDS in AWS) | One store for state, events, audit, jobs and memory (pgvector). See DEPLOYMENT.md. |
+| Next.js static export + TanStack Query + shadcn/ui | Fast dashboard served from S3/CloudFront; no server, no business logic, typed client generated from OpenAPI. |
+| slack-bolt (HTTP or Socket Mode) | Socket Mode needs no public URL inside a corporate network. |
+| Ports as `typing.Protocol` | Adapters are swappable without inheritance; the core stays pure. |
+
+Note: interface signatures in INTEGRATIONS.md are written in TypeScript-like notation for brevity; implement them
+as Python `Protocol` classes with Pydantic models for the data types.
 
 ## Deployment profiles
 
 | Profile | Use |
 |---|---|
-| `local` | docker compose: app + Postgres + Mailpit; all adapters `fake`; simulator CLI. |
+| `local` | docker compose: api, worker, web, Postgres, Mailpit; `mock_*` adapters; seeded sample data; demo controls (DEMO.md). |
 | `demo` | real Slack test workspace + gitlab.com test project; `llm: anthropic` or `none`. |
-| `company` | the fork: company adapters/secrets, OIDC to the IdP, internal LLM gateway, behind the company's ingress. |
+| `company` | AWS (DEPLOYMENT.md): ECS Fargate, RDS, S3 + CloudFront, Secrets Manager, SES, Bedrock; OIDC to the company IdP. |
 
 Everything a company changes is in `config/*.yaml`, environment variables and (if needed) one new adapter package.

@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "demo_now": "2026-12-07T08:40:00+01:00",
+  "history_start": "2026-09-14",
+  "launch": "2026-11-09",
+  "counts": {
+    "history_mrs": 239,
+    "open_mrs": 5,
+    "inject": 20
+  }
+}

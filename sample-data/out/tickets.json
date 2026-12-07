@@ -1,0 +1,1661 @@
+[
+  {
+    "key": "ABC-101",
+    "title": "Subscribe support worker to order events",
+    "status": "In Progress",
+    "body": "Request from the support team: subscribe support worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-101"
+  },
+  {
+    "key": "ABC-102",
+    "title": "Narrow billing role permissions",
+    "status": "In Review",
+    "body": "Request from the billing team: narrow billing role permissions.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-102"
+  },
+  {
+    "key": "ABC-103",
+    "title": "Add dead-letter queue for support",
+    "status": "In Progress",
+    "body": "Request from the support team: add dead-letter queue for support.",
+    "url": "https://jira.example.com/browse/ABC-103"
+  },
+  {
+    "key": "ABC-104",
+    "title": "Restrict endpoint policy for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: restrict endpoint policy for identity.",
+    "url": "https://jira.example.com/browse/ABC-104"
+  },
+  {
+    "key": "ABC-105",
+    "title": "Add alert topic for identity",
+    "status": "In Progress",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-105"
+  },
+  {
+    "key": "ABC-106",
+    "title": "Bump payments worker memory",
+    "status": "To Do",
+    "body": "Request from the payments team: bump payments worker memory.",
+    "url": "https://jira.example.com/browse/ABC-106"
+  },
+  {
+    "key": "ABC-107",
+    "title": "Shorten support archive retention",
+    "status": "To Do",
+    "body": "Request from the support team: shorten support archive retention.",
+    "url": "https://jira.example.com/browse/ABC-107"
+  },
+  {
+    "key": "ABC-108",
+    "title": "Raise visibility timeout on billing queue",
+    "status": "In Review",
+    "body": "Request from the billing team: raise visibility timeout on billing queue.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-108"
+  },
+  {
+    "key": "ABC-109",
+    "title": "Tighten ingress rules for support",
+    "status": "In Progress",
+    "body": "Request from the support team: tighten ingress rules for support.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-109"
+  },
+  {
+    "key": "ABC-110",
+    "title": "Add alert topic for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-110"
+  },
+  {
+    "key": "ABC-111",
+    "title": "Move partners alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the partners team: move partners alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-111"
+  },
+  {
+    "key": "ABC-112",
+    "title": "Route billing health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the billing team: route billing health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-112"
+  },
+  {
+    "key": "ABC-113",
+    "title": "Add listener rule for payments API",
+    "status": "To Do",
+    "body": "Request from the payments team: add listener rule for payments api.",
+    "url": "https://jira.example.com/browse/ABC-113"
+  },
+  {
+    "key": "ABC-114",
+    "title": "Add endpoint for partners exports",
+    "status": "In Review",
+    "body": "Request from the partners team: add endpoint for partners exports.",
+    "url": "https://jira.example.com/browse/ABC-114"
+  },
+  {
+    "key": "ABC-115",
+    "title": "Bump billing worker memory",
+    "status": "In Progress",
+    "body": "Request from the billing team: bump billing worker memory.",
+    "url": "https://jira.example.com/browse/ABC-115"
+  },
+  {
+    "key": "ABC-116",
+    "title": "Subscribe billing worker to order events",
+    "status": "In Review",
+    "body": "Request from the billing team: subscribe billing worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-116"
+  },
+  {
+    "key": "ABC-117",
+    "title": "Open egress for support workers",
+    "status": "To Do",
+    "body": "Request from the support team: open egress for support workers.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-117"
+  },
+  {
+    "key": "ABC-118",
+    "title": "Raise visibility timeout on support queue",
+    "status": "In Review",
+    "body": "Request from the support team: raise visibility timeout on support queue.",
+    "url": "https://jira.example.com/browse/ABC-118"
+  },
+  {
+    "key": "ABC-119",
+    "title": "Add listener rule for partners API",
+    "status": "In Progress",
+    "body": "Request from the partners team: add listener rule for partners api.",
+    "url": "https://jira.example.com/browse/ABC-119"
+  },
+  {
+    "key": "ABC-120",
+    "title": "Route billing health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the billing team: route billing health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-120"
+  },
+  {
+    "key": "ABC-121",
+    "title": "Restrict endpoint policy for payments",
+    "status": "In Review",
+    "body": "Request from the payments team: restrict endpoint policy for payments.",
+    "url": "https://jira.example.com/browse/ABC-121"
+  },
+  {
+    "key": "ABC-122",
+    "title": "Add alert topic for payments",
+    "status": "To Do",
+    "body": "Request from the payments team: add alert topic for payments.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-122"
+  },
+  {
+    "key": "ABC-123",
+    "title": "Tighten ingress rules for identity",
+    "status": "To Do",
+    "body": "Request from the identity team: tighten ingress rules for identity.",
+    "url": "https://jira.example.com/browse/ABC-123"
+  },
+  {
+    "key": "ABC-124",
+    "title": "Add internal record for payments service",
+    "status": "In Progress",
+    "body": "Request from the payments team: add internal record for payments service.",
+    "url": "https://jira.example.com/browse/ABC-124"
+  },
+  {
+    "key": "ABC-125",
+    "title": "Open egress for partners workers",
+    "status": "In Progress",
+    "body": "Request from the partners team: open egress for partners workers.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-125"
+  },
+  {
+    "key": "ABC-126",
+    "title": "Restrict endpoint policy for payments",
+    "status": "To Do",
+    "body": "Request from the payments team: restrict endpoint policy for payments.",
+    "url": "https://jira.example.com/browse/ABC-126"
+  },
+  {
+    "key": "ABC-127",
+    "title": "Restrict endpoint policy for payments",
+    "status": "To Do",
+    "body": "Request from the payments team: restrict endpoint policy for payments.",
+    "url": "https://jira.example.com/browse/ABC-127"
+  },
+  {
+    "key": "ABC-128",
+    "title": "Add endpoint for identity exports",
+    "status": "To Do",
+    "body": "Request from the identity team: add endpoint for identity exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-128"
+  },
+  {
+    "key": "ABC-129",
+    "title": "Bump partners worker memory",
+    "status": "To Do",
+    "body": "Request from the partners team: bump partners worker memory.",
+    "url": "https://jira.example.com/browse/ABC-129"
+  },
+  {
+    "key": "ABC-130",
+    "title": "Move partners alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the partners team: move partners alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-130"
+  },
+  {
+    "key": "ABC-131",
+    "title": "Route partners health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the partners team: route partners health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-131"
+  },
+  {
+    "key": "ABC-132",
+    "title": "Add internal record for identity service",
+    "status": "In Review",
+    "body": "Request from the identity team: add internal record for identity service.",
+    "url": "https://jira.example.com/browse/ABC-132"
+  },
+  {
+    "key": "ABC-133",
+    "title": "Move billing alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the billing team: move billing alias to new balancer.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-133"
+  },
+  {
+    "key": "ABC-134",
+    "title": "Add listener rule for identity API",
+    "status": "To Do",
+    "body": "Request from the identity team: add listener rule for identity api.",
+    "url": "https://jira.example.com/browse/ABC-134"
+  },
+  {
+    "key": "ABC-135",
+    "title": "Route payments health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the payments team: route payments health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-135"
+  },
+  {
+    "key": "ABC-136",
+    "title": "Route payments health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the payments team: route payments health checks to new target group.",
+    "url": "https://jira.example.com/browse/ABC-136"
+  },
+  {
+    "key": "ABC-137",
+    "title": "Add internal record for partners service",
+    "status": "In Review",
+    "body": "Request from the partners team: add internal record for partners service.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-137"
+  },
+  {
+    "key": "ABC-138",
+    "title": "Add internal record for partners service",
+    "status": "To Do",
+    "body": "Request from the partners team: add internal record for partners service.",
+    "url": "https://jira.example.com/browse/ABC-138"
+  },
+  {
+    "key": "ABC-139",
+    "title": "Restrict endpoint policy for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: restrict endpoint policy for identity.",
+    "url": "https://jira.example.com/browse/ABC-139"
+  },
+  {
+    "key": "ABC-140",
+    "title": "Add retry worker for payments",
+    "status": "In Progress",
+    "body": "Request from the payments team: add retry worker for payments.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-140"
+  },
+  {
+    "key": "ABC-141",
+    "title": "Shorten billing archive retention",
+    "status": "In Progress",
+    "body": "Request from the billing team: shorten billing archive retention.",
+    "url": "https://jira.example.com/browse/ABC-141"
+  },
+  {
+    "key": "ABC-142",
+    "title": "Narrow billing role permissions",
+    "status": "In Review",
+    "body": "Request from the billing team: narrow billing role permissions.",
+    "url": "https://jira.example.com/browse/ABC-142"
+  },
+  {
+    "key": "ABC-143",
+    "title": "Narrow identity role permissions",
+    "status": "To Do",
+    "body": "Request from the identity team: narrow identity role permissions.",
+    "url": "https://jira.example.com/browse/ABC-143"
+  },
+  {
+    "key": "ABC-144",
+    "title": "Tighten ingress rules for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: tighten ingress rules for partners.",
+    "url": "https://jira.example.com/browse/ABC-144"
+  },
+  {
+    "key": "ABC-145",
+    "title": "Add endpoint for billing exports",
+    "status": "In Progress",
+    "body": "Request from the billing team: add endpoint for billing exports.",
+    "url": "https://jira.example.com/browse/ABC-145"
+  },
+  {
+    "key": "ABC-146",
+    "title": "Narrow identity role permissions",
+    "status": "In Review",
+    "body": "Request from the identity team: narrow identity role permissions.",
+    "url": "https://jira.example.com/browse/ABC-146"
+  },
+  {
+    "key": "ABC-147",
+    "title": "Add internal record for partners service",
+    "status": "In Progress",
+    "body": "Request from the partners team: add internal record for partners service.",
+    "url": "https://jira.example.com/browse/ABC-147"
+  },
+  {
+    "key": "ABC-148",
+    "title": "Open egress for partners workers",
+    "status": "In Progress",
+    "body": "Request from the partners team: open egress for partners workers.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-148"
+  },
+  {
+    "key": "ABC-149",
+    "title": "Shorten payments archive retention",
+    "status": "In Progress",
+    "body": "Request from the payments team: shorten payments archive retention.",
+    "url": "https://jira.example.com/browse/ABC-149"
+  },
+  {
+    "key": "ABC-150",
+    "title": "Add endpoint for payments exports",
+    "status": "To Do",
+    "body": "Request from the payments team: add endpoint for payments exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-150"
+  },
+  {
+    "key": "ABC-151",
+    "title": "Add archive bucket for payments transcripts",
+    "status": "To Do",
+    "body": "Request from the payments team: add archive bucket for payments transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-151"
+  },
+  {
+    "key": "ABC-152",
+    "title": "Bump billing worker memory",
+    "status": "In Progress",
+    "body": "Request from the billing team: bump billing worker memory.",
+    "url": "https://jira.example.com/browse/ABC-152"
+  },
+  {
+    "key": "ABC-153",
+    "title": "Tighten ingress rules for partners",
+    "status": "In Progress",
+    "body": "Request from the partners team: tighten ingress rules for partners.",
+    "url": "https://jira.example.com/browse/ABC-153"
+  },
+  {
+    "key": "ABC-154",
+    "title": "Add endpoint for identity exports",
+    "status": "In Progress",
+    "body": "Request from the identity team: add endpoint for identity exports.",
+    "url": "https://jira.example.com/browse/ABC-154"
+  },
+  {
+    "key": "ABC-155",
+    "title": "Tighten ingress rules for support",
+    "status": "To Do",
+    "body": "Request from the support team: tighten ingress rules for support.",
+    "url": "https://jira.example.com/browse/ABC-155"
+  },
+  {
+    "key": "ABC-156",
+    "title": "Raise visibility timeout on partners queue",
+    "status": "In Progress",
+    "body": "Request from the partners team: raise visibility timeout on partners queue.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-156"
+  },
+  {
+    "key": "ABC-157",
+    "title": "Add access profile for support agents",
+    "status": "In Progress",
+    "body": "Request from the support team: add access profile for support agents.",
+    "url": "https://jira.example.com/browse/ABC-157"
+  },
+  {
+    "key": "ABC-158",
+    "title": "Add access profile for billing agents",
+    "status": "To Do",
+    "body": "Request from the billing team: add access profile for billing agents.",
+    "url": "https://jira.example.com/browse/ABC-158"
+  },
+  {
+    "key": "ABC-159",
+    "title": "Shorten billing archive retention",
+    "status": "To Do",
+    "body": "Request from the billing team: shorten billing archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-159"
+  },
+  {
+    "key": "ABC-160",
+    "title": "Tighten ingress rules for payments",
+    "status": "In Progress",
+    "body": "Request from the payments team: tighten ingress rules for payments.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-160"
+  },
+  {
+    "key": "ABC-161",
+    "title": "Route identity health checks to new target group",
+    "status": "In Progress",
+    "body": "Request from the identity team: route identity health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-161"
+  },
+  {
+    "key": "ABC-162",
+    "title": "Open egress for payments workers",
+    "status": "In Review",
+    "body": "Request from the payments team: open egress for payments workers.",
+    "url": "https://jira.example.com/browse/ABC-162"
+  },
+  {
+    "key": "ABC-163",
+    "title": "Add internal record for billing service",
+    "status": "To Do",
+    "body": "Request from the billing team: add internal record for billing service.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-163"
+  },
+  {
+    "key": "ABC-164",
+    "title": "Add listener rule for partners API",
+    "status": "In Progress",
+    "body": "Request from the partners team: add listener rule for partners api.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-164"
+  },
+  {
+    "key": "ABC-165",
+    "title": "Move support alias to new balancer",
+    "status": "In Progress",
+    "body": "Request from the support team: move support alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-165"
+  },
+  {
+    "key": "ABC-166",
+    "title": "Add endpoint for support exports",
+    "status": "In Progress",
+    "body": "Request from the support team: add endpoint for support exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-166"
+  },
+  {
+    "key": "ABC-167",
+    "title": "Subscribe partners worker to order events",
+    "status": "To Do",
+    "body": "Request from the partners team: subscribe partners worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-167"
+  },
+  {
+    "key": "ABC-168",
+    "title": "Raise visibility timeout on support queue",
+    "status": "In Progress",
+    "body": "Request from the support team: raise visibility timeout on support queue.",
+    "url": "https://jira.example.com/browse/ABC-168"
+  },
+  {
+    "key": "ABC-169",
+    "title": "Route billing health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the billing team: route billing health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-169"
+  },
+  {
+    "key": "ABC-170",
+    "title": "Add alert topic for billing",
+    "status": "In Review",
+    "body": "Request from the billing team: add alert topic for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-170"
+  },
+  {
+    "key": "ABC-171",
+    "title": "Move identity alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the identity team: move identity alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-171"
+  },
+  {
+    "key": "ABC-172",
+    "title": "Add internal record for billing service",
+    "status": "To Do",
+    "body": "Request from the billing team: add internal record for billing service.",
+    "url": "https://jira.example.com/browse/ABC-172"
+  },
+  {
+    "key": "ABC-173",
+    "title": "Add listener rule for identity API",
+    "status": "In Review",
+    "body": "Request from the identity team: add listener rule for identity api.",
+    "url": "https://jira.example.com/browse/ABC-173"
+  },
+  {
+    "key": "ABC-174",
+    "title": "Bump identity worker memory",
+    "status": "In Review",
+    "body": "Request from the identity team: bump identity worker memory.",
+    "url": "https://jira.example.com/browse/ABC-174"
+  },
+  {
+    "key": "ABC-175",
+    "title": "Add retry worker for support",
+    "status": "In Progress",
+    "body": "Request from the support team: add retry worker for support.",
+    "url": "https://jira.example.com/browse/ABC-175"
+  },
+  {
+    "key": "ABC-176",
+    "title": "Narrow partners role permissions",
+    "status": "In Progress",
+    "body": "Request from the partners team: narrow partners role permissions.",
+    "url": "https://jira.example.com/browse/ABC-176"
+  },
+  {
+    "key": "ABC-177",
+    "title": "Add archive bucket for partners transcripts",
+    "status": "In Review",
+    "body": "Request from the partners team: add archive bucket for partners transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-177"
+  },
+  {
+    "key": "ABC-178",
+    "title": "Subscribe partners worker to order events",
+    "status": "In Progress",
+    "body": "Request from the partners team: subscribe partners worker to order events.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-178"
+  },
+  {
+    "key": "ABC-179",
+    "title": "Narrow billing role permissions",
+    "status": "In Progress",
+    "body": "Request from the billing team: narrow billing role permissions.",
+    "url": "https://jira.example.com/browse/ABC-179"
+  },
+  {
+    "key": "ABC-180",
+    "title": "Bump identity worker memory",
+    "status": "In Progress",
+    "body": "Request from the identity team: bump identity worker memory.",
+    "url": "https://jira.example.com/browse/ABC-180"
+  },
+  {
+    "key": "ABC-181",
+    "title": "Add alert topic for billing",
+    "status": "In Review",
+    "body": "Request from the billing team: add alert topic for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-181"
+  },
+  {
+    "key": "ABC-182",
+    "title": "Add endpoint for support exports",
+    "status": "To Do",
+    "body": "Request from the support team: add endpoint for support exports.",
+    "url": "https://jira.example.com/browse/ABC-182"
+  },
+  {
+    "key": "ABC-183",
+    "title": "Restrict endpoint policy for support",
+    "status": "In Progress",
+    "body": "Request from the support team: restrict endpoint policy for support.",
+    "url": "https://jira.example.com/browse/ABC-183"
+  },
+  {
+    "key": "ABC-184",
+    "title": "Bump identity worker memory",
+    "status": "To Do",
+    "body": "Request from the identity team: bump identity worker memory.",
+    "url": "https://jira.example.com/browse/ABC-184"
+  },
+  {
+    "key": "ABC-185",
+    "title": "Add archive bucket for identity transcripts",
+    "status": "In Review",
+    "body": "Request from the identity team: add archive bucket for identity transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-185"
+  },
+  {
+    "key": "ABC-186",
+    "title": "Narrow support role permissions",
+    "status": "To Do",
+    "body": "Request from the support team: narrow support role permissions.",
+    "url": "https://jira.example.com/browse/ABC-186"
+  },
+  {
+    "key": "ABC-187",
+    "title": "Move support alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the support team: move support alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-187"
+  },
+  {
+    "key": "ABC-188",
+    "title": "Add retry worker for identity",
+    "status": "In Progress",
+    "body": "Request from the identity team: add retry worker for identity.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-188"
+  },
+  {
+    "key": "ABC-189",
+    "title": "Add alert topic for identity",
+    "status": "In Progress",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-189"
+  },
+  {
+    "key": "ABC-190",
+    "title": "Add endpoint for payments exports",
+    "status": "To Do",
+    "body": "Request from the payments team: add endpoint for payments exports.",
+    "url": "https://jira.example.com/browse/ABC-190"
+  },
+  {
+    "key": "ABC-191",
+    "title": "Add listener rule for identity API",
+    "status": "In Progress",
+    "body": "Request from the identity team: add listener rule for identity api.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-191"
+  },
+  {
+    "key": "ABC-192",
+    "title": "Raise visibility timeout on partners queue",
+    "status": "In Review",
+    "body": "Request from the partners team: raise visibility timeout on partners queue.",
+    "url": "https://jira.example.com/browse/ABC-192"
+  },
+  {
+    "key": "ABC-193",
+    "title": "Shorten identity archive retention",
+    "status": "In Review",
+    "body": "Request from the identity team: shorten identity archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-193"
+  },
+  {
+    "key": "ABC-194",
+    "title": "Route partners health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the partners team: route partners health checks to new target group.",
+    "url": "https://jira.example.com/browse/ABC-194"
+  },
+  {
+    "key": "ABC-195",
+    "title": "Add archive bucket for partners transcripts",
+    "status": "In Review",
+    "body": "Request from the partners team: add archive bucket for partners transcripts.",
+    "url": "https://jira.example.com/browse/ABC-195"
+  },
+  {
+    "key": "ABC-196",
+    "title": "Route identity health checks to new target group",
+    "status": "In Progress",
+    "body": "Request from the identity team: route identity health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-196"
+  },
+  {
+    "key": "ABC-197",
+    "title": "Narrow billing role permissions",
+    "status": "In Progress",
+    "body": "Request from the billing team: narrow billing role permissions.",
+    "url": "https://jira.example.com/browse/ABC-197"
+  },
+  {
+    "key": "ABC-198",
+    "title": "Add internal record for support service",
+    "status": "To Do",
+    "body": "Request from the support team: add internal record for support service.",
+    "url": "https://jira.example.com/browse/ABC-198"
+  },
+  {
+    "key": "ABC-199",
+    "title": "Add access profile for identity agents",
+    "status": "In Review",
+    "body": "Request from the identity team: add access profile for identity agents.",
+    "url": "https://jira.example.com/browse/ABC-199"
+  },
+  {
+    "key": "ABC-200",
+    "title": "Bump identity worker memory",
+    "status": "In Review",
+    "body": "Request from the identity team: bump identity worker memory.",
+    "url": "https://jira.example.com/browse/ABC-200"
+  },
+  {
+    "key": "ABC-201",
+    "title": "Add archive bucket for identity transcripts",
+    "status": "To Do",
+    "body": "Request from the identity team: add archive bucket for identity transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-201"
+  },
+  {
+    "key": "ABC-202",
+    "title": "Add listener rule for billing API",
+    "status": "In Review",
+    "body": "Request from the billing team: add listener rule for billing api.",
+    "url": "https://jira.example.com/browse/ABC-202"
+  },
+  {
+    "key": "ABC-203",
+    "title": "Shorten support archive retention",
+    "status": "In Review",
+    "body": "Request from the support team: shorten support archive retention.",
+    "url": "https://jira.example.com/browse/ABC-203"
+  },
+  {
+    "key": "ABC-204",
+    "title": "Add listener rule for payments API",
+    "status": "To Do",
+    "body": "Request from the payments team: add listener rule for payments api.",
+    "url": "https://jira.example.com/browse/ABC-204"
+  },
+  {
+    "key": "ABC-205",
+    "title": "Add listener rule for payments API",
+    "status": "In Progress",
+    "body": "Request from the payments team: add listener rule for payments api.",
+    "url": "https://jira.example.com/browse/ABC-205"
+  },
+  {
+    "key": "ABC-206",
+    "title": "Add dead-letter queue for support",
+    "status": "In Review",
+    "body": "Request from the support team: add dead-letter queue for support.",
+    "url": "https://jira.example.com/browse/ABC-206"
+  },
+  {
+    "key": "ABC-207",
+    "title": "Restrict endpoint policy for identity",
+    "status": "In Progress",
+    "body": "Request from the identity team: restrict endpoint policy for identity.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-207"
+  },
+  {
+    "key": "ABC-208",
+    "title": "Add listener rule for billing API",
+    "status": "In Progress",
+    "body": "Request from the billing team: add listener rule for billing api.",
+    "url": "https://jira.example.com/browse/ABC-208"
+  },
+  {
+    "key": "ABC-209",
+    "title": "Restrict endpoint policy for billing",
+    "status": "In Progress",
+    "body": "Request from the billing team: restrict endpoint policy for billing.",
+    "url": "https://jira.example.com/browse/ABC-209"
+  },
+  {
+    "key": "ABC-210",
+    "title": "Tighten ingress rules for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: tighten ingress rules for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-210"
+  },
+  {
+    "key": "ABC-211",
+    "title": "Narrow billing role permissions",
+    "status": "In Progress",
+    "body": "Request from the billing team: narrow billing role permissions.",
+    "url": "https://jira.example.com/browse/ABC-211"
+  },
+  {
+    "key": "ABC-212",
+    "title": "Restrict endpoint policy for support",
+    "status": "In Progress",
+    "body": "Request from the support team: restrict endpoint policy for support.",
+    "url": "https://jira.example.com/browse/ABC-212"
+  },
+  {
+    "key": "ABC-213",
+    "title": "Narrow payments role permissions",
+    "status": "In Progress",
+    "body": "Request from the payments team: narrow payments role permissions.",
+    "url": "https://jira.example.com/browse/ABC-213"
+  },
+  {
+    "key": "ABC-214",
+    "title": "Route payments health checks to new target group",
+    "status": "In Progress",
+    "body": "Request from the payments team: route payments health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-214"
+  },
+  {
+    "key": "ABC-215",
+    "title": "Tighten ingress rules for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: tighten ingress rules for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-215"
+  },
+  {
+    "key": "ABC-216",
+    "title": "Add alert topic for support",
+    "status": "In Review",
+    "body": "Request from the support team: add alert topic for support.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-216"
+  },
+  {
+    "key": "ABC-217",
+    "title": "Move payments alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the payments team: move payments alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-217"
+  },
+  {
+    "key": "ABC-218",
+    "title": "Add dead-letter queue for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: add dead-letter queue for identity.",
+    "url": "https://jira.example.com/browse/ABC-218"
+  },
+  {
+    "key": "ABC-219",
+    "title": "Narrow partners role permissions",
+    "status": "In Review",
+    "body": "Request from the partners team: narrow partners role permissions.",
+    "url": "https://jira.example.com/browse/ABC-219"
+  },
+  {
+    "key": "ABC-220",
+    "title": "Add listener rule for billing API",
+    "status": "To Do",
+    "body": "Request from the billing team: add listener rule for billing api.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-220"
+  },
+  {
+    "key": "ABC-221",
+    "title": "Route partners health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the partners team: route partners health checks to new target group.",
+    "url": "https://jira.example.com/browse/ABC-221"
+  },
+  {
+    "key": "ABC-222",
+    "title": "Add endpoint for identity exports",
+    "status": "In Progress",
+    "body": "Request from the identity team: add endpoint for identity exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-222"
+  },
+  {
+    "key": "ABC-223",
+    "title": "Route identity health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the identity team: route identity health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-223"
+  },
+  {
+    "key": "ABC-224",
+    "title": "Add access profile for partners agents",
+    "status": "In Review",
+    "body": "Request from the partners team: add access profile for partners agents.",
+    "url": "https://jira.example.com/browse/ABC-224"
+  },
+  {
+    "key": "ABC-225",
+    "title": "Move billing alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the billing team: move billing alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-225"
+  },
+  {
+    "key": "ABC-226",
+    "title": "Add retry worker for partners",
+    "status": "To Do",
+    "body": "Request from the partners team: add retry worker for partners.",
+    "url": "https://jira.example.com/browse/ABC-226"
+  },
+  {
+    "key": "ABC-227",
+    "title": "Narrow support role permissions",
+    "status": "In Progress",
+    "body": "Request from the support team: narrow support role permissions.",
+    "url": "https://jira.example.com/browse/ABC-227"
+  },
+  {
+    "key": "ABC-228",
+    "title": "Shorten billing archive retention",
+    "status": "In Review",
+    "body": "Request from the billing team: shorten billing archive retention.",
+    "url": "https://jira.example.com/browse/ABC-228"
+  },
+  {
+    "key": "ABC-229",
+    "title": "Tighten ingress rules for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: tighten ingress rules for identity.",
+    "url": "https://jira.example.com/browse/ABC-229"
+  },
+  {
+    "key": "ABC-230",
+    "title": "Add endpoint for billing exports",
+    "status": "To Do",
+    "body": "Request from the billing team: add endpoint for billing exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-230"
+  },
+  {
+    "key": "ABC-231",
+    "title": "Add internal record for billing service",
+    "status": "In Review",
+    "body": "Request from the billing team: add internal record for billing service.",
+    "url": "https://jira.example.com/browse/ABC-231"
+  },
+  {
+    "key": "ABC-232",
+    "title": "Tighten ingress rules for support",
+    "status": "To Do",
+    "body": "Request from the support team: tighten ingress rules for support.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-232"
+  },
+  {
+    "key": "ABC-233",
+    "title": "Restrict endpoint policy for payments",
+    "status": "In Review",
+    "body": "Request from the payments team: restrict endpoint policy for payments.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-233"
+  },
+  {
+    "key": "ABC-234",
+    "title": "Route support health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the support team: route support health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-234"
+  },
+  {
+    "key": "ABC-235",
+    "title": "Raise visibility timeout on identity queue",
+    "status": "In Progress",
+    "body": "Request from the identity team: raise visibility timeout on identity queue.",
+    "url": "https://jira.example.com/browse/ABC-235"
+  },
+  {
+    "key": "ABC-236",
+    "title": "Add archive bucket for identity transcripts",
+    "status": "In Progress",
+    "body": "Request from the identity team: add archive bucket for identity transcripts.",
+    "url": "https://jira.example.com/browse/ABC-236"
+  },
+  {
+    "key": "ABC-237",
+    "title": "Bump identity worker memory",
+    "status": "To Do",
+    "body": "Request from the identity team: bump identity worker memory.",
+    "url": "https://jira.example.com/browse/ABC-237"
+  },
+  {
+    "key": "ABC-238",
+    "title": "Move billing alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the billing team: move billing alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-238"
+  },
+  {
+    "key": "ABC-239",
+    "title": "Add listener rule for support API",
+    "status": "To Do",
+    "body": "Request from the support team: add listener rule for support api.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-239"
+  },
+  {
+    "key": "ABC-240",
+    "title": "Raise visibility timeout on billing queue",
+    "status": "In Progress",
+    "body": "Request from the billing team: raise visibility timeout on billing queue.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-240"
+  },
+  {
+    "key": "ABC-241",
+    "title": "Move identity alias to new balancer",
+    "status": "In Progress",
+    "body": "Request from the identity team: move identity alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-241"
+  },
+  {
+    "key": "ABC-242",
+    "title": "Add alert topic for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: add alert topic for billing.",
+    "url": "https://jira.example.com/browse/ABC-242"
+  },
+  {
+    "key": "ABC-243",
+    "title": "Subscribe payments worker to order events",
+    "status": "In Progress",
+    "body": "Request from the payments team: subscribe payments worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-243"
+  },
+  {
+    "key": "ABC-244",
+    "title": "Tighten ingress rules for partners",
+    "status": "To Do",
+    "body": "Request from the partners team: tighten ingress rules for partners.",
+    "url": "https://jira.example.com/browse/ABC-244"
+  },
+  {
+    "key": "ABC-245",
+    "title": "Add dead-letter queue for identity",
+    "status": "To Do",
+    "body": "Request from the identity team: add dead-letter queue for identity.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-245"
+  },
+  {
+    "key": "ABC-246",
+    "title": "Open egress for billing workers",
+    "status": "In Review",
+    "body": "Request from the billing team: open egress for billing workers.",
+    "url": "https://jira.example.com/browse/ABC-246"
+  },
+  {
+    "key": "ABC-247",
+    "title": "Move payments alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the payments team: move payments alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-247"
+  },
+  {
+    "key": "ABC-248",
+    "title": "Raise visibility timeout on partners queue",
+    "status": "To Do",
+    "body": "Request from the partners team: raise visibility timeout on partners queue.",
+    "url": "https://jira.example.com/browse/ABC-248"
+  },
+  {
+    "key": "ABC-249",
+    "title": "Add retry worker for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: add retry worker for billing.",
+    "url": "https://jira.example.com/browse/ABC-249"
+  },
+  {
+    "key": "ABC-250",
+    "title": "Route partners health checks to new target group",
+    "status": "In Progress",
+    "body": "Request from the partners team: route partners health checks to new target group.",
+    "url": "https://jira.example.com/browse/ABC-250"
+  },
+  {
+    "key": "ABC-251",
+    "title": "Add alert topic for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: add alert topic for partners.",
+    "url": "https://jira.example.com/browse/ABC-251"
+  },
+  {
+    "key": "ABC-252",
+    "title": "Move billing alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the billing team: move billing alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-252"
+  },
+  {
+    "key": "ABC-253",
+    "title": "Bump payments worker memory",
+    "status": "In Progress",
+    "body": "Request from the payments team: bump payments worker memory.",
+    "url": "https://jira.example.com/browse/ABC-253"
+  },
+  {
+    "key": "ABC-254",
+    "title": "Move support alias to new balancer",
+    "status": "In Progress",
+    "body": "Request from the support team: move support alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-254"
+  },
+  {
+    "key": "ABC-255",
+    "title": "Route payments health checks to new target group",
+    "status": "In Review",
+    "body": "Request from the payments team: route payments health checks to new target group.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-255"
+  },
+  {
+    "key": "ABC-256",
+    "title": "Add access profile for partners agents",
+    "status": "In Review",
+    "body": "Request from the partners team: add access profile for partners agents.",
+    "url": "https://jira.example.com/browse/ABC-256"
+  },
+  {
+    "key": "ABC-257",
+    "title": "Add dead-letter queue for support",
+    "status": "In Review",
+    "body": "Request from the support team: add dead-letter queue for support.",
+    "url": "https://jira.example.com/browse/ABC-257"
+  },
+  {
+    "key": "ABC-258",
+    "title": "Restrict endpoint policy for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: restrict endpoint policy for identity.",
+    "url": "https://jira.example.com/browse/ABC-258"
+  },
+  {
+    "key": "ABC-259",
+    "title": "Raise visibility timeout on billing queue",
+    "status": "In Review",
+    "body": "Request from the billing team: raise visibility timeout on billing queue.",
+    "url": "https://jira.example.com/browse/ABC-259"
+  },
+  {
+    "key": "ABC-260",
+    "title": "Add dead-letter queue for support",
+    "status": "In Progress",
+    "body": "Request from the support team: add dead-letter queue for support.",
+    "url": "https://jira.example.com/browse/ABC-260"
+  },
+  {
+    "key": "ABC-261",
+    "title": "Raise visibility timeout on partners queue",
+    "status": "In Review",
+    "body": "Request from the partners team: raise visibility timeout on partners queue.",
+    "url": "https://jira.example.com/browse/ABC-261"
+  },
+  {
+    "key": "ABC-262",
+    "title": "Shorten payments archive retention",
+    "status": "To Do",
+    "body": "Request from the payments team: shorten payments archive retention.",
+    "url": "https://jira.example.com/browse/ABC-262"
+  },
+  {
+    "key": "ABC-263",
+    "title": "Add endpoint for billing exports",
+    "status": "In Progress",
+    "body": "Request from the billing team: add endpoint for billing exports.",
+    "url": "https://jira.example.com/browse/ABC-263"
+  },
+  {
+    "key": "ABC-264",
+    "title": "Tighten ingress rules for payments",
+    "status": "To Do",
+    "body": "Request from the payments team: tighten ingress rules for payments.",
+    "url": "https://jira.example.com/browse/ABC-264"
+  },
+  {
+    "key": "ABC-265",
+    "title": "Route partners health checks to new target group",
+    "status": "To Do",
+    "body": "Request from the partners team: route partners health checks to new target group.",
+    "url": "https://jira.example.com/browse/ABC-265"
+  },
+  {
+    "key": "ABC-266",
+    "title": "Tighten ingress rules for partners",
+    "status": "To Do",
+    "body": "Request from the partners team: tighten ingress rules for partners.",
+    "url": "https://jira.example.com/browse/ABC-266"
+  },
+  {
+    "key": "ABC-267",
+    "title": "Add alert topic for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-267"
+  },
+  {
+    "key": "ABC-268",
+    "title": "Narrow payments role permissions",
+    "status": "In Progress",
+    "body": "Request from the payments team: narrow payments role permissions.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-268"
+  },
+  {
+    "key": "ABC-269",
+    "title": "Restrict endpoint policy for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: restrict endpoint policy for partners.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-269"
+  },
+  {
+    "key": "ABC-270",
+    "title": "Add dead-letter queue for partners",
+    "status": "In Progress",
+    "body": "Request from the partners team: add dead-letter queue for partners.",
+    "url": "https://jira.example.com/browse/ABC-270"
+  },
+  {
+    "key": "ABC-271",
+    "title": "Narrow partners role permissions",
+    "status": "In Review",
+    "body": "Request from the partners team: narrow partners role permissions.",
+    "url": "https://jira.example.com/browse/ABC-271"
+  },
+  {
+    "key": "ABC-272",
+    "title": "Open egress for billing workers",
+    "status": "In Review",
+    "body": "Request from the billing team: open egress for billing workers.",
+    "url": "https://jira.example.com/browse/ABC-272"
+  },
+  {
+    "key": "ABC-273",
+    "title": "Bump billing worker memory",
+    "status": "In Progress",
+    "body": "Request from the billing team: bump billing worker memory.",
+    "url": "https://jira.example.com/browse/ABC-273"
+  },
+  {
+    "key": "ABC-274",
+    "title": "Raise visibility timeout on payments queue",
+    "status": "In Progress",
+    "body": "Request from the payments team: raise visibility timeout on payments queue.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-274"
+  },
+  {
+    "key": "ABC-275",
+    "title": "Raise visibility timeout on billing queue",
+    "status": "In Progress",
+    "body": "Request from the billing team: raise visibility timeout on billing queue.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-275"
+  },
+  {
+    "key": "ABC-276",
+    "title": "Subscribe identity worker to order events",
+    "status": "To Do",
+    "body": "Request from the identity team: subscribe identity worker to order events.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-276"
+  },
+  {
+    "key": "ABC-277",
+    "title": "Open egress for payments workers",
+    "status": "In Review",
+    "body": "Request from the payments team: open egress for payments workers.",
+    "url": "https://jira.example.com/browse/ABC-277"
+  },
+  {
+    "key": "ABC-278",
+    "title": "Add archive bucket for support transcripts",
+    "status": "To Do",
+    "body": "Request from the support team: add archive bucket for support transcripts.",
+    "url": "https://jira.example.com/browse/ABC-278"
+  },
+  {
+    "key": "ABC-279",
+    "title": "Move payments alias to new balancer",
+    "status": "In Progress",
+    "body": "Request from the payments team: move payments alias to new balancer.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-279"
+  },
+  {
+    "key": "ABC-280",
+    "title": "Narrow partners role permissions",
+    "status": "In Review",
+    "body": "Request from the partners team: narrow partners role permissions.",
+    "url": "https://jira.example.com/browse/ABC-280"
+  },
+  {
+    "key": "ABC-281",
+    "title": "Add archive bucket for payments transcripts",
+    "status": "To Do",
+    "body": "Request from the payments team: add archive bucket for payments transcripts.",
+    "url": "https://jira.example.com/browse/ABC-281"
+  },
+  {
+    "key": "ABC-282",
+    "title": "Open egress for payments workers",
+    "status": "To Do",
+    "body": "Request from the payments team: open egress for payments workers.",
+    "url": "https://jira.example.com/browse/ABC-282"
+  },
+  {
+    "key": "ABC-283",
+    "title": "Add archive bucket for support transcripts",
+    "status": "To Do",
+    "body": "Request from the support team: add archive bucket for support transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-283"
+  },
+  {
+    "key": "ABC-284",
+    "title": "Add alert topic for identity",
+    "status": "To Do",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-284"
+  },
+  {
+    "key": "ABC-285",
+    "title": "Add endpoint for payments exports",
+    "status": "In Progress",
+    "body": "Request from the payments team: add endpoint for payments exports.",
+    "url": "https://jira.example.com/browse/ABC-285"
+  },
+  {
+    "key": "ABC-286",
+    "title": "Add dead-letter queue for billing",
+    "status": "In Progress",
+    "body": "Request from the billing team: add dead-letter queue for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-286"
+  },
+  {
+    "key": "ABC-287",
+    "title": "Open egress for partners workers",
+    "status": "In Review",
+    "body": "Request from the partners team: open egress for partners workers.",
+    "url": "https://jira.example.com/browse/ABC-287"
+  },
+  {
+    "key": "ABC-288",
+    "title": "Add endpoint for support exports",
+    "status": "In Review",
+    "body": "Request from the support team: add endpoint for support exports.",
+    "url": "https://jira.example.com/browse/ABC-288"
+  },
+  {
+    "key": "ABC-289",
+    "title": "Add internal record for support service",
+    "status": "To Do",
+    "body": "Request from the support team: add internal record for support service.",
+    "url": "https://jira.example.com/browse/ABC-289"
+  },
+  {
+    "key": "ABC-290",
+    "title": "Tighten ingress rules for support",
+    "status": "In Review",
+    "body": "Request from the support team: tighten ingress rules for support.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-290"
+  },
+  {
+    "key": "ABC-291",
+    "title": "Subscribe payments worker to order events",
+    "status": "In Review",
+    "body": "Request from the payments team: subscribe payments worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-291"
+  },
+  {
+    "key": "ABC-292",
+    "title": "Narrow payments role permissions",
+    "status": "In Progress",
+    "body": "Request from the payments team: narrow payments role permissions.",
+    "url": "https://jira.example.com/browse/ABC-292"
+  },
+  {
+    "key": "ABC-293",
+    "title": "Bump partners worker memory",
+    "status": "To Do",
+    "body": "Request from the partners team: bump partners worker memory.",
+    "url": "https://jira.example.com/browse/ABC-293"
+  },
+  {
+    "key": "ABC-294",
+    "title": "Add archive bucket for identity transcripts",
+    "status": "In Progress",
+    "body": "Request from the identity team: add archive bucket for identity transcripts.",
+    "url": "https://jira.example.com/browse/ABC-294"
+  },
+  {
+    "key": "ABC-295",
+    "title": "Shorten identity archive retention",
+    "status": "In Review",
+    "body": "Request from the identity team: shorten identity archive retention.",
+    "url": "https://jira.example.com/browse/ABC-295"
+  },
+  {
+    "key": "ABC-296",
+    "title": "Shorten billing archive retention",
+    "status": "To Do",
+    "body": "Request from the billing team: shorten billing archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-296"
+  },
+  {
+    "key": "ABC-297",
+    "title": "Subscribe partners worker to order events",
+    "status": "In Progress",
+    "body": "Request from the partners team: subscribe partners worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-297"
+  },
+  {
+    "key": "ABC-298",
+    "title": "Subscribe identity worker to order events",
+    "status": "To Do",
+    "body": "Request from the identity team: subscribe identity worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-298"
+  },
+  {
+    "key": "ABC-299",
+    "title": "Restrict endpoint policy for support",
+    "status": "In Review",
+    "body": "Request from the support team: restrict endpoint policy for support.",
+    "url": "https://jira.example.com/browse/ABC-299"
+  },
+  {
+    "key": "ABC-300",
+    "title": "Move identity alias to new balancer",
+    "status": "In Review",
+    "body": "Request from the identity team: move identity alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-300"
+  },
+  {
+    "key": "ABC-301",
+    "title": "Bump payments worker memory",
+    "status": "To Do",
+    "body": "Request from the payments team: bump payments worker memory.",
+    "url": "https://jira.example.com/browse/ABC-301"
+  },
+  {
+    "key": "ABC-302",
+    "title": "Tighten ingress rules for identity",
+    "status": "In Progress",
+    "body": "Request from the identity team: tighten ingress rules for identity.",
+    "url": "https://jira.example.com/browse/ABC-302"
+  },
+  {
+    "key": "ABC-303",
+    "title": "Add endpoint for billing exports",
+    "status": "To Do",
+    "body": "Request from the billing team: add endpoint for billing exports.",
+    "url": "https://jira.example.com/browse/ABC-303"
+  },
+  {
+    "key": "ABC-304",
+    "title": "Add alert topic for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: add alert topic for partners.",
+    "url": "https://jira.example.com/browse/ABC-304"
+  },
+  {
+    "key": "ABC-305",
+    "title": "Tighten ingress rules for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: tighten ingress rules for partners.",
+    "url": "https://jira.example.com/browse/ABC-305"
+  },
+  {
+    "key": "ABC-306",
+    "title": "Add internal record for payments service",
+    "status": "In Review",
+    "body": "Request from the payments team: add internal record for payments service.",
+    "url": "https://jira.example.com/browse/ABC-306"
+  },
+  {
+    "key": "ABC-307",
+    "title": "Add alert topic for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: add alert topic for identity.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-307"
+  },
+  {
+    "key": "ABC-308",
+    "title": "Subscribe support worker to order events",
+    "status": "To Do",
+    "body": "Request from the support team: subscribe support worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-308"
+  },
+  {
+    "key": "ABC-309",
+    "title": "Add archive bucket for identity transcripts",
+    "status": "In Progress",
+    "body": "Request from the identity team: add archive bucket for identity transcripts.",
+    "url": "https://jira.example.com/browse/ABC-309"
+  },
+  {
+    "key": "ABC-310",
+    "title": "Shorten billing archive retention",
+    "status": "In Review",
+    "body": "Request from the billing team: shorten billing archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-310"
+  },
+  {
+    "key": "ABC-311",
+    "title": "Subscribe identity worker to order events",
+    "status": "To Do",
+    "body": "Request from the identity team: subscribe identity worker to order events.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-311"
+  },
+  {
+    "key": "ABC-312",
+    "title": "Bump payments worker memory",
+    "status": "To Do",
+    "body": "Request from the payments team: bump payments worker memory.",
+    "url": "https://jira.example.com/browse/ABC-312"
+  },
+  {
+    "key": "ABC-313",
+    "title": "Narrow identity role permissions",
+    "status": "In Progress",
+    "body": "Request from the identity team: narrow identity role permissions.",
+    "url": "https://jira.example.com/browse/ABC-313"
+  },
+  {
+    "key": "ABC-314",
+    "title": "Add retry worker for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: add retry worker for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-314"
+  },
+  {
+    "key": "ABC-315",
+    "title": "Add alert topic for partners",
+    "status": "In Review",
+    "body": "Request from the partners team: add alert topic for partners.",
+    "url": "https://jira.example.com/browse/ABC-315"
+  },
+  {
+    "key": "ABC-316",
+    "title": "Add endpoint for payments exports",
+    "status": "To Do",
+    "body": "Request from the payments team: add endpoint for payments exports.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-316"
+  },
+  {
+    "key": "ABC-317",
+    "title": "Narrow partners role permissions",
+    "status": "In Review",
+    "body": "Request from the partners team: narrow partners role permissions.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-317"
+  },
+  {
+    "key": "ABC-318",
+    "title": "Subscribe payments worker to order events",
+    "status": "In Review",
+    "body": "Request from the payments team: subscribe payments worker to order events.",
+    "url": "https://jira.example.com/browse/ABC-318"
+  },
+  {
+    "key": "ABC-319",
+    "title": "Add internal record for payments service",
+    "status": "In Progress",
+    "body": "Request from the payments team: add internal record for payments service.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-319"
+  },
+  {
+    "key": "ABC-320",
+    "title": "Shorten payments archive retention",
+    "status": "In Progress",
+    "body": "Request from the payments team: shorten payments archive retention.",
+    "url": "https://jira.example.com/browse/ABC-320"
+  },
+  {
+    "key": "ABC-321",
+    "title": "Open egress for support workers",
+    "status": "To Do",
+    "body": "Request from the support team: open egress for support workers.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-321"
+  },
+  {
+    "key": "ABC-322",
+    "title": "Add dead-letter queue for partners",
+    "status": "To Do",
+    "body": "Request from the partners team: add dead-letter queue for partners.",
+    "url": "https://jira.example.com/browse/ABC-322"
+  },
+  {
+    "key": "ABC-323",
+    "title": "Narrow billing role permissions",
+    "status": "In Review",
+    "body": "Request from the billing team: narrow billing role permissions.",
+    "url": "https://jira.example.com/browse/ABC-323"
+  },
+  {
+    "key": "ABC-324",
+    "title": "Add internal record for billing service",
+    "status": "In Review",
+    "body": "Request from the billing team: add internal record for billing service.",
+    "url": "https://jira.example.com/browse/ABC-324"
+  },
+  {
+    "key": "ABC-325",
+    "title": "Open egress for payments workers",
+    "status": "To Do",
+    "body": "Request from the payments team: open egress for payments workers.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-325"
+  },
+  {
+    "key": "ABC-326",
+    "title": "Add endpoint for support exports",
+    "status": "In Progress",
+    "body": "Request from the support team: add endpoint for support exports.",
+    "url": "https://jira.example.com/browse/ABC-326"
+  },
+  {
+    "key": "ABC-327",
+    "title": "Add retry worker for payments",
+    "status": "In Progress",
+    "body": "Request from the payments team: add retry worker for payments.",
+    "url": "https://jira.example.com/browse/ABC-327"
+  },
+  {
+    "key": "ABC-328",
+    "title": "Add alert topic for identity",
+    "status": "In Review",
+    "body": "Request from the identity team: add alert topic for identity.",
+    "url": "https://jira.example.com/browse/ABC-328"
+  },
+  {
+    "key": "ABC-329",
+    "title": "Shorten billing archive retention",
+    "status": "In Progress",
+    "body": "Request from the billing team: shorten billing archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-329"
+  },
+  {
+    "key": "ABC-330",
+    "title": "Add archive bucket for payments transcripts",
+    "status": "To Do",
+    "body": "Request from the payments team: add archive bucket for payments transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-330"
+  },
+  {
+    "key": "ABC-331",
+    "title": "Tighten ingress rules for payments",
+    "status": "In Review",
+    "body": "Request from the payments team: tighten ingress rules for payments.",
+    "url": "https://jira.example.com/browse/ABC-331"
+  },
+  {
+    "key": "ABC-332",
+    "title": "Shorten partners archive retention",
+    "status": "In Progress",
+    "body": "Request from the partners team: shorten partners archive retention.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-332"
+  },
+  {
+    "key": "ABC-333",
+    "title": "Narrow identity role permissions",
+    "status": "In Review",
+    "body": "Request from the identity team: narrow identity role permissions.",
+    "url": "https://jira.example.com/browse/ABC-333"
+  },
+  {
+    "key": "ABC-334",
+    "title": "Restrict endpoint policy for billing",
+    "status": "To Do",
+    "body": "Request from the billing team: restrict endpoint policy for billing.",
+    "url": "https://jira.example.com/browse/ABC-334"
+  },
+  {
+    "key": "ABC-335",
+    "title": "Move support alias to new balancer",
+    "status": "To Do",
+    "body": "Request from the support team: move support alias to new balancer.",
+    "url": "https://jira.example.com/browse/ABC-335"
+  },
+  {
+    "key": "ABC-336",
+    "title": "Add dead-letter queue for support",
+    "status": "In Review",
+    "body": "Request from the support team: add dead-letter queue for support.",
+    "url": "https://jira.example.com/browse/ABC-336"
+  },
+  {
+    "key": "ABC-337",
+    "title": "Add archive bucket for partners transcripts",
+    "status": "In Progress",
+    "body": "Request from the partners team: add archive bucket for partners transcripts.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "url": "https://jira.example.com/browse/ABC-337"
+  }
+]
