@@ -156,3 +156,14 @@ def test_duration_labels() -> None:
     assert render.duration(42) == "42 m"
     assert render.duration(130) == "2 h 10 m"
     assert render.duration(960) == "1 d 7 h"
+
+
+def test_plan_trust_checks() -> None:
+    ok = plan_facts.PlanArtifact(True, "abc", "success", "1.2", "2026-12-07T09:00", "abc", "2026-12-07T08:00")
+    assert plan_facts.plan_trust(ok)[0]
+    from dataclasses import replace
+    assert plan_facts.plan_trust(replace(ok, job_found=False)) == (False, "no mergeduty-plan job")
+    assert plan_facts.plan_trust(replace(ok, pipeline_sha="old")) == (False, "plan is from an older commit")
+    assert plan_facts.plan_trust(replace(ok, pipeline_status="failed"))[1] == "plan pipeline failed"
+    assert not plan_facts.plan_trust(replace(ok, format_version="9.9"))[0]
+    assert not plan_facts.plan_trust(replace(ok, created_at="2026-12-07T07:00"))[0]

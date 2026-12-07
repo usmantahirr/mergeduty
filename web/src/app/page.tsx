@@ -11,7 +11,6 @@ import { QueueTable } from "@/components/today/queue-table";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   const me = useMe();
@@ -32,8 +31,8 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
       </Panel>
     );
   }
-  const isMaster = me?.person?.id === d.master?.id;
-  const mayHandOver = can(me, "rotation.handover") && (isMaster || me?.role === "manager" || me?.role === "super_admin");
+  // Audit 7 Dec: Hand over only for today's master; Reassign only for managers.
+  const mayHandOver = can(me, "rotation.handover") && me?.person?.id === d.master?.id;
   return (
     <Panel className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-baseline gap-2">
@@ -100,18 +99,20 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
 function TodayInner() {
   const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
   const queue = useApiQuery(["queue"], () => unwrap(api.GET("/api/queue")));
+  const me = useMe();
   const [tab, setTab] = useState<"all" | "flagged" | "mine">("all");
   const [sort, setSort] = useState<"attention" | "age">("attention");
   const t = today.data;
-  const masterId = t?.today?.master?.id;
+  const myId = me?.person?.id;
 
   const items = useMemo(() => {
     const all = queue.data?.items ?? [];
     const filtered = all.filter(
-      (i) => tab === "all" || (tab === "flagged" && i.flagged) || (tab === "mine" && i.assignee?.id === masterId),
+      (i) => tab === "all" || (tab === "flagged" && i.flagged) || (tab === "mine" && i.assignee?.id === myId),
     );
     return sort === "age" ? [...filtered].sort((a, b) => b.age_minutes - a.age_minutes) : filtered;
-  }, [queue.data, tab, sort, masterId]);
+  }, [queue.data, tab, sort, myId]);
+  const mineCount = (queue.data?.items ?? []).filter((i) => myId && i.assignee?.id === myId).length;
 
   if (today.error) return <ErrorState error={today.error} />;
   if (!t) return <Loading rows={4} />;
@@ -124,74 +125,20 @@ function TodayInner() {
         <DutyPanel t={t} />
         <Panel>
           <FigureList items={t.kpis} />
-        </Panel>
-      </div>
-
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel className="overflow-hidden">
-          <PanelHeader title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
-            <ToggleGroup
-              type="single"
-              value={tab}
-              onValueChange={(v) => v && setTab(v as typeof tab)}
-              variant="outline"
-              size="sm"
-              aria-label="Filter the queue"
-            >
-              <ToggleGroupItem value="all" className="num">All {t.counts.all}</ToggleGroupItem>
-              <ToggleGroupItem value="flagged" className="num">Flagged {t.counts.flagged}</ToggleGroupItem>
-              {t.today?.master ? (
-                <ToggleGroupItem value="mine" className="num">
-                  {t.today.master.name} {t.counts.mine}
-                </ToggleGroupItem>
+          <div className="border-t border-line px-4 py-3 sm:px-5">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="text-[13px] font-semibold text-muted-ink">Latest</h2>
+              {can(me, "read.audit") ? (
+                <Link href="/audit" className="text-[12px] font-semibold">
+                  All changes
+                </Link>
               ) : null}
-            </ToggleGroup>
-            <Button variant="ghost" size="sm" onClick={() => setSort(sort === "attention" ? "age" : "attention")}>
-              {sort === "attention" ? "Sort oldest first" : "Sort by attention"}
-            </Button>
-          </PanelHeader>
-          {queue.error ? (
-            <ErrorState error={queue.error} />
-          ) : (
-            <QueueTable
-              items={items}
-              emptyText={
-                tab === "all"
-                  ? `Queue clear. Next duty: ${next ?? "nobody"} ${t.next_run_label.includes("tomorrow") ? "tomorrow" : "next"}.`
-                  : "Nothing here. Switch to All to see every open MR."
-              }
-            />
-          )}
-        </Panel>
-
-        <aside className="flex flex-col gap-5">
-          <Panel>
-            <PanelHeader title="Escalations" meta={t.escalations.length ? `· ${t.escalations.length} open` : "· none open"} />
-            {t.escalations.length ? (
-              <ul className="divide-y divide-line-soft">
-                {t.escalations.map((e) => (
-                  <li key={e.mr_id} className="px-5 py-3">
-                    <MrLink id={e.mr_id} className="text-[13px] font-semibold text-ink no-underline hover:underline">
-                      <span className="num font-mono text-bad">{e.ref}</span> {e.title}
-                    </MrLink>
-                    <div className="num mt-0.5 text-[12px] text-muted-ink">
-                      Owner {e.owner?.name ?? "team channel"} · open {e.age_label}
-                      {e.note ? ` · ${e.note}` : ""}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-5 py-4 text-[13px] text-muted-ink">Nothing escalated. Escalations stay here until resolved.</p>
-            )}
-          </Panel>
-          <Panel>
-            <PanelHeader title="Activity" />
-            <ol className="max-h-[440px] space-y-2.5 overflow-y-auto px-5 py-3">
-              {t.activity.map((a) => (
+            </div>
+            <ol className="space-y-1.5">
+              {t.activity.slice(0, 3).map((a) => (
                 <li key={a.id} className="flex gap-3 text-[13px] leading-snug">
-                  <span className="num w-[56px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
-                  <span className={cn(a.kind === "escalation" && "text-bad")}>
+                  <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
+                  <span className="min-w-0">
                     {a.mr_id ? (
                       <MrLink id={a.mr_id} className="text-ink no-underline hover:underline">
                         {a.text}
@@ -203,9 +150,41 @@ function TodayInner() {
                 </li>
               ))}
             </ol>
-          </Panel>
-        </aside>
+          </div>
+        </Panel>
       </div>
+
+      <Panel className="overflow-hidden">
+        <PanelHeader title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
+          <ToggleGroup
+            type="single"
+            value={tab}
+            onValueChange={(v) => v && setTab(v as typeof tab)}
+            variant="outline"
+            size="sm"
+            aria-label="Filter the queue"
+          >
+            <ToggleGroupItem value="all" className="num">All {t.counts.all}</ToggleGroupItem>
+            {t.counts.flagged ? <ToggleGroupItem value="flagged" className="num">Flagged {t.counts.flagged}</ToggleGroupItem> : null}
+            {mineCount ? <ToggleGroupItem value="mine" className="num">Mine {mineCount}</ToggleGroupItem> : null}
+          </ToggleGroup>
+          <Button variant="ghost" size="sm" onClick={() => setSort(sort === "attention" ? "age" : "attention")}>
+            {sort === "attention" ? "Sort oldest first" : "Sort by attention"}
+          </Button>
+        </PanelHeader>
+        {queue.error ? (
+          <ErrorState error={queue.error} />
+        ) : (
+          <QueueTable
+            items={items}
+            emptyText={
+              tab === "all"
+                ? `Queue clear. Next duty: ${next ?? "nobody"} ${t.next_run_label.includes("tomorrow") ? "tomorrow" : "next"}.`
+                : "Nothing here. Switch to All to see every open MR."
+            }
+          />
+        )}
+      </Panel>
     </div>
   );
 }

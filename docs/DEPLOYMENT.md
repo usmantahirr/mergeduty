@@ -112,3 +112,19 @@ fails, restart the previous tag and exit non-zero so the pipeline goes red.
 The company fork adds `envs/company/main.tf` with their VPC, subnet, ALB, domain and registry, keeps everything
 else, and runs the same steps. If they prefer containers on their own platform (ECS or Kubernetes) with RDS,
 the same image runs there with `DATABASE_URL` pointing at RDS; only the Terraform env changes.
+
+## Exact destroy detection: the mergeduty-plan CI job (decided 7 Dec)
+
+MergeDuty does not depend on a plan job that may or may not exist in a team's CI. It ships its own:
+`ci/mergeduty-plan.gitlab-ci.yml`. A Terraform repo adds it with `include:` and lists its workspace directories
+in `MERGEDUTY_PLAN_DIRS` (see the comment at the top of the file). The job runs `terraform plan -out` and
+`terraform show -json` on merge request pipelines and saves `mergeduty-plan.json` for 30 days. It never applies
+and is `allow_failure: true`, so it never blocks a merge.
+
+MergeDuty reads only that artifact, from `refs/merge-requests/:iid/head`, and uses it only if: the pipeline SHA is
+the MR's head SHA, the pipeline succeeded, `format_version` is supported, and it is not older than the latest push
+(`domain/plan_facts.plan_trust`). Otherwise destroys come from the diff and the review bot and are labelled
+"estimated", with the reason ("no mergeduty-plan job", "plan is from an older commit") on Connections and MR detail.
+
+GitLab is self-managed: use a project access token (Developer role, `api` scope). No Premium features are assumed:
+approvals through the basic approvals API, "request information" as a comment, CODEOWNERS read as a file.

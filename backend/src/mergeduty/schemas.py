@@ -161,6 +161,7 @@ class FindingRow(BaseModel):
     path: str
     line: int | None
     resolved: bool
+    url: str
 
 
 class HintView(BaseModel):
@@ -244,6 +245,8 @@ class MRDetail(BaseModel):
     summary_lines: list[str]
     sticky_comment: str
     plan_source: str
+    plan_exact: bool
+    plan_note: str
     counts: dict[str, int]
     changes: list[ChangeRow]
     checklist: list[CheckRow]

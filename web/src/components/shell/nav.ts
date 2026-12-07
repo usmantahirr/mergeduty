@@ -1,23 +1,26 @@
-/** Sidebar items. `perm` must be in the caller's permissions from /api/me; the API refuses the rest anyway. */
-export type NavItem = { href: string; label: string; perm: string; group: "work" | "team" | "admin" | "demo" };
+/**
+ * Sidebar by role (audit 7 Dec): engineers 4 items, managers 6, admins also get an Admin group.
+ * The API still checks every call; this only decides what is shown.
+ */
+export type NavItem = { href: string; label: string; roles: string[]; group: "work" | "admin" | "demo" };
+
+const ENG = ["engineer", "manager", "super_admin"];
+const MGR = ["manager", "super_admin"];
+const ADM = ["admin", "super_admin"];
+const ALL = ["super_admin", "admin", "manager", "engineer", "team_lead", "viewer"];
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "Today", perm: "read.today", group: "work" },
-  { href: "/rotation", label: "Rotation", perm: "read.rotation", group: "work" },
-  { href: "/my-duty", label: "My duty", perm: "read.my_duty", group: "work" },
-  { href: "/insights", label: "Insights", perm: "read.insights", group: "team" },
-  { href: "/team", label: "Team overview", perm: "read.team_overview", group: "team" },
-  { href: "/people", label: "People and repos", perm: "read.people", group: "team" },
-  { href: "/owners", label: "Owners", perm: "read.owners", group: "admin" },
-  { href: "/settings", label: "Settings", perm: "read.settings", group: "admin" },
-  { href: "/audit", label: "Audit log", perm: "read.audit", group: "admin" },
-  { href: "/slack", label: "Chat (demo)", perm: "read.today", group: "demo" },
-  { href: "/demo", label: "Demo controls", perm: "demo.control", group: "demo" },
+  { href: "/", label: "Today", roles: ALL, group: "work" },
+  { href: "/my-duty", label: "My duty", roles: ENG, group: "work" },
+  { href: "/rotation", label: "Rotation", roles: ALL, group: "work" },
+  { href: "/insights", label: "Insights", roles: ["engineer", "manager", "admin", "team_lead", "super_admin"], group: "work" },
+  { href: "/team", label: "Team overview", roles: [...MGR, "admin"], group: "work" },
+  { href: "/people", label: "People and repos", roles: [...MGR, "admin"], group: "work" },
+  { href: "/owners", label: "Owners", roles: ADM, group: "admin" },
+  { href: "/settings", label: "Settings", roles: ADM, group: "admin" },
+  { href: "/audit", label: "Audit log", roles: [...ADM, "manager"], group: "admin" },
+  { href: "/slack", label: "Chat (demo)", roles: ALL, group: "demo" },
+  { href: "/demo", label: "Demo controls", roles: [...MGR, "admin"], group: "demo" },
 ];
 
-export const GROUP_LABELS: Record<NavItem["group"], string> = {
-  work: "",
-  team: "Team",
-  admin: "Admin",
-  demo: "Demo",
-};
+export const GROUP_LABELS: Record<NavItem["group"], string> = { work: "", admin: "Admin", demo: "Demo" };

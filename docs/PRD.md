@@ -227,7 +227,7 @@ through a group). The first super admin is created at deploy time.
 - OPEN: turnaround target value (team has no SLA yet). M-2 and N-4 stay off until set.
 - OPEN: who receives email: both master and secondary (as in the source requirements) or the master only.
   Phase 0 sends both.
-- OPEN (decided 7 Dec: working hours): M-1 is shown in working hours by default (09:00 to 18:00, working days,
+- Decided 7 Dec (working hours): M-1 is shown in working hours by default (09:00 to 18:00, working days,
   holidays excluded); clock hours stay as a toggle on Insights.
 - OPEN: M-1 sample numbers: 5.6 working hours before launch, 1.2 after (21.3 h and 1.4 h in clock hours).
 - OPEN: after a pinned day (override, handover, swap) the next day's master is the pinned day's secondary, so ROT-2
@@ -239,3 +239,25 @@ through a group). The first super admin is created at deploy time.
 - OPEN: the "missing-rollback" sample MR had its rollback in the linked ticket, which C-5 counts. generate.py now
   strips it for that scenario only.
 - OPEN: Phase 0 demo starts at 08:52 on Mon 7 Dec, after the 08:45 run (as in the approved design), not at 08:40.
+
+## Decisions (7 Dec 2026)
+
+- Audit of 7 Dec (`docs/audit-2026-12-07.html`): every Cut and Change in its widget table is approved and applied.
+  On the built screens: sidebar by role (engineers 4 items, managers 6, Admin group for admins); no rotation picker
+  while there is one rotation; no "updates live" line (a note appears only when updates stop); Today shows open
+  MRs, oldest waiting, "assigned to you" (engineers) and "waiting past target" (once a target exists), no trend
+  number; queue tabs All / Flagged / Mine, empty tabs hidden; up to two flags; wait as text, amber past half the
+  target, red past it; no Escalations panel (the escalated MR leads the queue); three latest activity items.
+  MR detail: Take hidden when it is yours; approval stays in GitLab (only Critical destroys keep "Record
+  dependents check", RK-5); plan table shows destroys and replacements, with "show all"; review bot as counts plus
+  open high and medium items linking to their GitLab threads; checklist lists what is missing ("7 of 8 present");
+  owners shown inside the Escalate dialog; timeline collapsed. Rotation: month view only; out-of-office as one band
+  per date range; the day editor and days-per-person bars for managers only.
+- M-1 uses working hours by default (5.6 h before launch, 1.2 h after); clock hours stay as a toggle on Insights.
+- Plan JSON: MergeDuty ships `ci/mergeduty-plan.gitlab-ci.yml` and reads only that job's artifact, checked by
+  `plan_trust` (head SHA, pipeline succeeded, supported format, not older than the latest push). Otherwise results
+  are "estimated" with the reason shown. Sample data stands for the job's output.
+- Author's team: GitLab group membership mapped to team names in Settings, with a manual list in People that
+  overrides it; default "Unassigned"; the source is shown per author.
+- GitLab is self-managed with a project access token (Developer, api); no Premium features.
+- RK-6 "why it matters" is the matched rule plus the review bot's own finding on the same file, nothing else.

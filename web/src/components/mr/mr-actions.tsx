@@ -46,7 +46,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const titles = {
     request: ["Request information", `A comment on ${mr.ref} asks ${mr.author.name} for the missing items. ${mr.author.name} also gets a DM with the template link.`],
     escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's secondary.`],
-    approve: ["Record approval", "Records your decision note. The real approval is done in GitLab; MergeDuty never approves."],
+    approve: ["Record dependents check", "This MR destroys a Critical resource. Record that you checked what depends on it; approve in GitLab as usual. MergeDuty never approves."],
   } as const;
 
   return (
@@ -65,9 +65,11 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
               Escalate
             </Button>
           )}
-          <Button variant={mr.suggest_request_info ? "outline" : "default"} onClick={() => start("approve")}>
-            Record approval
-          </Button>
+          {mr.critical ? (
+            <Button variant="outline" onClick={() => start("approve")}>
+              Record dependents check
+            </Button>
+          ) : null}
         </>
       ) : null}
       {can(me, "mr.take") && mr.state === "opened" && !mine ? (
@@ -112,6 +114,23 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
               </DialogTitle>
               <DialogDescription>{titles[open][1]}</DialogDescription>
             </DialogHeader>
+            {open === "escalate" ? (
+              <div className="rounded-md bg-subtle px-3 py-2.5 text-[13px]">
+                <div className="mb-1 font-semibold">Owners who will be tagged</div>
+                {mr.owners.length ? (
+                  <ul className="space-y-0.5">
+                    {mr.owners.map((o) => (
+                      <li key={o.pattern}>
+                        <span className="font-mono text-[12px]">{o.pattern}</span> → {o.owners.map((p) => p.name).join(", ")}{" "}
+                        <span className="text-[12px] text-muted-ink">({o.source === "codeowners" ? "CODEOWNERS" : "portal"})</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-muted-ink">No owner rule matches; the post goes to the team channel.</span>
+                )}
+              </div>
+            ) : null}
             {open === "request" && mr.suggest_request_info ? (
               <p className="rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">
                 The plan destroys something the MR does not declare. Request information first, never a judgment call.

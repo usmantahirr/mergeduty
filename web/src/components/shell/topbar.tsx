@@ -88,9 +88,11 @@ export function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
             Demo clock {hhmm(me.now)}
           </Link>
         ) : null}
-        <span className="num hidden text-[12px] text-muted-ink xl:inline">
-          Updates live{live.lastChange ? ` · last change ${hhmm(live.lastChange)}` : ""}
-        </span>
+        {live.staleSince ? (
+          <span className="num hidden text-[12px] font-medium text-warn xl:inline">
+            Updated {Math.max(1, Math.round((Date.now() - live.staleSince) / 60000))} min ago. Can&apos;t reach the API.
+          </span>
+        ) : null}
         <RoleSwitcher />
         <Button
           variant="ghost"

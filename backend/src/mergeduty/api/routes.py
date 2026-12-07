@@ -60,8 +60,8 @@ def version() -> S.VersionView:
 # ------------------------------------------------------------------ today, queue, MRs
 
 @router.get("/today", response_model=S.TodayView, tags=["today"])
-def today(_: Caller = Depends(require("read.today"))) -> S.TodayView:
-    return rt().read(views.today_view)
+def today(c: Caller = Depends(require("read.today"))) -> S.TodayView:
+    return rt().read(lambda ctx: views.today_view(ctx, c.person))
 
 
 @router.get("/queue", response_model=S.QueueView, tags=["today"])

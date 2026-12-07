@@ -9,15 +9,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { SessionProvider } from "@/lib/session";
 
-type Live = { version: number | null; lastChange: string | null; changed: Set<string> };
-const LiveContext = createContext<Live>({ version: null, lastChange: null, changed: new Set() });
+type Live = { version: number | null; staleSince: number | null };
+const LiveContext = createContext<Live>({ version: null, staleSince: null });
 export const useLive = () => useContext(LiveContext);
 
 /** Polls the cheap /api/version; when it moves, every query refetches (SSE replaces this later). */
 function LiveUpdates({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
   const seen = useRef<number | null>(null);
-  const { data } = useQuery({
+  const { data, dataUpdatedAt, isError } = useQuery({
     queryKey: ["version"],
     queryFn: () => unwrap(api.GET("/api/version")),
     refetchInterval: 3000,
@@ -30,9 +30,10 @@ function LiveUpdates({ children }: { children: React.ReactNode }) {
     }
     seen.current = data.version;
   }, [data, qc]);
-  const [changed] = useState(() => new Set<string>());
+  // Audit 7 Dec: no "live" badge; say something only when updates stopped arriving.
+  const staleSince = isError && dataUpdatedAt ? dataUpdatedAt : null;
   return (
-    <LiveContext.Provider value={{ version: data?.version ?? null, lastChange: data?.last_change ?? null, changed }}>
+    <LiveContext.Provider value={{ version: data?.version ?? null, staleSince }}>
       {children}
     </LiveContext.Provider>
   );

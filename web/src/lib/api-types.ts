@@ -1172,6 +1172,8 @@ export interface components {
             line: number | null;
             /** Resolved */
             resolved: boolean;
+            /** Url */
+            url: string;
         };
         /** Flag */
         Flag: {
@@ -1350,6 +1352,10 @@ export interface components {
             sticky_comment: string;
             /** Plan Source */
             plan_source: string;
+            /** Plan Exact */
+            plan_exact: boolean;
+            /** Plan Note */
+            plan_note: string;
             /** Counts */
             counts: {
                 [key: string]: number;

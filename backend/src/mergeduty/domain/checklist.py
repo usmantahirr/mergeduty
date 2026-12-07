@@ -79,6 +79,7 @@ class Finding:
     path: str
     line: int | None
     resolved: bool
+    note_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -128,7 +129,7 @@ def parse_bot_notes(notes: Sequence[Mapping[str, object]], bot_usernames: Sequen
         title = (m.group(2) if m else body).split(". Consider")[0].strip().rstrip(".")
         line = n.get("line")
         findings.append(Finding(sev, title, str(n.get("path", "")), line if isinstance(line, int) else None,
-                                bool(n.get("resolved"))))
+                                bool(n.get("resolved")), str(n.get("id", ""))))
     if not parsed:
         counts = {"unknown": len(findings)}
     order = {"high": 0, "medium": 1, "low": 2, "unknown": 3}

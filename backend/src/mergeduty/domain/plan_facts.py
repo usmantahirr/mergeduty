@@ -166,3 +166,36 @@ def max_risk(items: Sequence[RiskItem]) -> str | None:
     if not items:
         return None
     return max((i.level for i in items), key=RISK_ORDER.index)
+
+
+# ------------------------------------------------------------------ plan trust (decided 7 Dec)
+
+SUPPORTED_FORMATS = ("1.0", "1.1", "1.2")
+
+
+@dataclass(frozen=True)
+class PlanArtifact:
+    """What GitLab tells us about the mergeduty-plan job's artifact for an MR."""
+    job_found: bool
+    pipeline_sha: str
+    pipeline_status: str  # success | failed | running | ...
+    format_version: str
+    created_at: str  # ISO time the pipeline finished
+    mr_head_sha: str
+    last_push_at: str  # ISO time of the MR's latest push
+
+
+def plan_trust(a: PlanArtifact) -> tuple[bool, str]:
+    """Use the plan only if it is from the MR's head commit, from a pipeline that succeeded, in a format we read,
+    and not older than the latest push. Otherwise say why; the caller falls back to "estimated"."""
+    if not a.job_found:
+        return False, "no mergeduty-plan job"
+    if a.pipeline_status != "success":
+        return False, f"plan pipeline {a.pipeline_status}"
+    if a.pipeline_sha != a.mr_head_sha:
+        return False, "plan is from an older commit"
+    if a.format_version not in SUPPORTED_FORMATS:
+        return False, f"plan format {a.format_version} not supported"
+    if a.created_at < a.last_push_at:
+        return False, "plan is older than the latest push"
+    return True, "from the mergeduty-plan job on the MR's latest commit"

@@ -97,14 +97,14 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
                   {r.envs.join(", ")}
                 </span>
               </td>
-              <td className="min-w-[120px] px-2 py-3">
-                <div className="num font-semibold">{r.age_label}</div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-subtle" aria-hidden>
-                  <div
-                    className={cn("h-1.5 rounded-full", r.age_pct >= 100 ? "bg-warn-strong" : "bg-action")}
-                    style={{ width: `${Math.max(3, r.age_pct)}%` }}
-                  />
-                </div>
+              <td className="px-2 py-3 whitespace-nowrap">
+                {/* Audit 7 Dec: text only; amber past half the target, red past it. */}
+                <span
+                  className={cn("num font-semibold", r.age_pct >= 100 ? "text-bad" : r.age_pct >= 50 ? "text-warn" : "text-ink")}
+                  title={r.age_pct >= 100 ? "Past the target" : r.age_pct >= 50 ? "Past half the target" : undefined}
+                >
+                  {r.age_label}
+                </span>
               </td>
               <td className="px-2 py-3 whitespace-nowrap">
                 <span className="inline-flex items-center gap-2">

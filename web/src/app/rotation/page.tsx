@@ -22,7 +22,6 @@ import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -86,7 +85,7 @@ function Slot({ day, role, person, editable, children }: { day: Day; role: "mast
 function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; selected: boolean; onSelect: (d: string) => void; editable: boolean }) {
   const drag = useDraggable({ id: `day:${day?.date}`, disabled: !editable || !day?.master, data: { day } });
   const drop = useDroppable({ id: `daydrop:${day?.date}`, disabled: !editable, data: { day } });
-  if (!day) return <div className="min-h-[118px] border-r border-b border-line-soft bg-subtle/50" />;
+  if (!day) return <div className="min-h-[96px] border-r border-line-soft bg-subtle/50" />;
   const n = parse(day.date).getUTCDate();
   const tag = day.holiday ?? (day.is_today ? "Today" : day.pinned ? "Pinned" : "");
   return (
@@ -98,7 +97,7 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(day.date)}
       aria-label={`${label(day.date)}${day.master ? `: ${day.master.name} master, ${day.secondary?.name ?? "nobody"} secondary` : ""}`}
       className={cn(
-        "flex min-h-[118px] cursor-pointer flex-col gap-1.5 border-r border-b border-line-soft p-2.5 text-left outline-none",
+        "flex min-h-[96px] cursor-pointer flex-col gap-1.5 border-r border-line-soft p-2.5 text-left outline-none",
         (day.is_past || !day.is_workday) && "bg-subtle/60",
         day.is_past && "opacity-70",
         day.is_today && "shadow-[inset_0_3px_0_var(--md-blue)]",
@@ -136,15 +135,37 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
       ) : day.is_workday ? (
         <span className="text-[12px] font-semibold text-bad">Nobody available</span>
       ) : null}
-      {day.out.length ? (
+    </div>
+  );
+}
+
+/** One striped band per person across the days they are out in this week (not a chip on every day). */
+function OutBands({ row }: { row: (Day | undefined)[] }) {
+  const spans: { person: Person; from: number; to: number }[] = [];
+  row.forEach((d, i) => {
+    for (const p of d?.out ?? []) {
+      const open = spans.find((s) => s.person.id === p.id && s.to === i - 1);
+      if (open) open.to = i;
+      else spans.push({ person: p, from: i, to: i });
+    }
+  });
+  if (!spans.length) return null;
+  return (
+    <div className="grid grid-cols-5 gap-y-1 px-1 pb-1.5">
+      {spans.map((s) => (
         <span
-          className="self-start rounded-sm px-1.5 py-0.5 text-[11px] font-semibold text-warn"
-          style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-soft) 0 6px, transparent 6px 10px)" }}
-          title="Out of office"
+          key={`${s.person.id}-${s.from}`}
+          className="mx-1 truncate rounded-sm px-2 py-0.5 text-[11px] font-semibold text-warn"
+          style={{
+            gridColumn: `${s.from + 1} / ${s.to + 2}`,
+            backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-soft) 0 6px, transparent 6px 10px)",
+            boxShadow: "inset 0 0 0 1px var(--md-warn-soft)",
+          }}
+          title={`${s.person.full_name} out of office`}
         >
-          {day.out.map((p) => p.name).join(", ")} out
+          {s.person.name} out
         </span>
-      ) : null}
+      ))}
     </div>
   );
 }
@@ -155,7 +176,6 @@ function RotationInner() {
   const params = useSearchParams();
   const q = useApiQuery(["rotation"], () => unwrap(api.GET("/api/rotation/days")));
   const editable = can(me, "rotation.reassign");
-  const [view, setView] = useState<"month" | "week">("month");
   const [cursor, setCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(params.get("date"));
   const [pending, setPending] = useState<Pending | null>(null);
@@ -176,27 +196,17 @@ function RotationInner() {
 
   // Grid: weekdays of the month (month view) or of the week (week view).
   const a = parse(anchor);
-  let start: Date;
-  let weeks: number;
-  if (view === "month") {
-    const first = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1));
-    start = monday(first);
-    const last = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0));
-    weeks = Math.ceil((last.getTime() - start.getTime()) / (7 * 86400000)) + 1;
-    if (addDays(start, (weeks - 1) * 7) > last) weeks -= 1;
-  } else {
-    start = monday(a);
-    weeks = 1;
-  }
-  const cells: (Day | undefined)[] = [];
-  for (let w = 0; w < weeks; w++) for (let i = 0; i < 5; i++) cells.push(byDate.get(iso(addDays(start, w * 7 + i))));
-  const title =
-    view === "month"
-      ? a.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
-      : `week of ${label(iso(start), false)}`;
+  // Month view only (audit 7 Dec): five weekday columns already read as weeks.
+  const first = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1));
+  const start = monday(first);
+  const last = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0));
+  let weeks = Math.ceil((last.getTime() - start.getTime()) / (7 * 86400000)) + 1;
+  if (addDays(start, (weeks - 1) * 7) > last) weeks -= 1;
+  const rows: (Day | undefined)[][] = [];
+  for (let w = 0; w < weeks; w++) rows.push([0, 1, 2, 3, 4].map((i) => byDate.get(iso(addDays(start, w * 7 + i)))));
+  const title = a.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const step = (n: number) => {
-    const next =
-      view === "month" ? new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + n, 1)) : addDays(start, 7 * n);
+    const next = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + n, 1));
     const nIso = iso(next);
     if (nIso < data.start.slice(0, 8) + "01" || nIso > data.end) return;
     setCursor(nIso);
@@ -247,10 +257,6 @@ function RotationInner() {
             →
           </Button>
         </div>
-        <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(v) => v && setView(v as "month" | "week")}>
-          <ToggleGroupItem value="month">Month</ToggleGroupItem>
-          <ToggleGroupItem value="week">Week</ToggleGroupItem>
-        </ToggleGroup>
         {can(me, "rotation.mark_out") || can(me, "rotation.mark_out_self") ? (
           <Button variant="outline" onClick={() => setMarkOut(true)}>
             {can(me, "rotation.mark_out") ? "Mark someone out" : "Mark myself out"}
@@ -259,7 +265,7 @@ function RotationInner() {
       </PageHeader>
 
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className={cn("grid items-start gap-5", editable && "xl:grid-cols-[minmax(0,1fr)_330px]")}>
           <div className="flex min-w-0 flex-col gap-3">
             {editable ? (
               <Panel className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -279,11 +285,16 @@ function RotationInner() {
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-5">
-                    {cells.map((c, i) => (
-                      <DayCell key={c?.date ?? `x${i}`} day={c} selected={c?.date === selected} onSelect={setSelected} editable={editable && !!c && !c.is_past && c.is_workday} />
-                    ))}
-                  </div>
+                  {rows.map((row, ri) => (
+                    <div key={ri} className="border-b border-line-soft">
+                      <div className="grid grid-cols-5">
+                        {row.map((c, i) => (
+                          <DayCell key={c?.date ?? `x${ri}-${i}`} day={c} selected={c?.date === selected} onSelect={setSelected} editable={editable && !!c && !c.is_past && c.is_workday} />
+                        ))}
+                      </div>
+                      <OutBands row={row} />
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="flex flex-wrap gap-4 border-t border-line px-4 py-3 text-[12px] text-muted-ink">
@@ -298,6 +309,7 @@ function RotationInner() {
             </Panel>
           </div>
 
+          {editable ? (
           <aside className="flex flex-col gap-5">
             <DayEditor day={sel} pool={data.pool} editable={editable} onDone={() => router.refresh()} days={data.days} />
             <Panel>
@@ -319,6 +331,7 @@ function RotationInner() {
               </div>
             </Panel>
           </aside>
+          ) : null}
         </div>
         <DragOverlay>{dragging ? <span className="inline-flex items-center gap-2 rounded-md border border-action bg-panel px-2 py-1.5 text-[13px] font-semibold"><Avatar person={dragging} size={22} />{dragging.name}</span> : null}</DragOverlay>
       </DndContext>

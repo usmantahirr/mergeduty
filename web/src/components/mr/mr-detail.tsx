@@ -34,7 +34,12 @@ export function MrDetailView({ id, inDrawer }: { id: string; inDrawer?: boolean 
 
 function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean }) {
   const [showComment, setShowComment] = useState(false);
+  const [allChanges, setAllChanges] = useState(false);
   const done = mr.checklist.filter((c) => c.ok).length;
+  const missing = mr.checklist.filter((c) => !c.ok);
+  const destroys = mr.changes.filter((c) => c.action === "delete" || c.action === "replace");
+  const shown = allChanges ? mr.changes : destroys;
+  const openFindings = mr.findings.filter((f) => !f.resolved && (f.severity === "high" || f.severity === "medium"));
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
@@ -94,8 +99,17 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           </Panel>
 
           <Panel>
-            <PanelHeader title="Plan changes" meta={`· ${mr.changes.length} · ${mr.plan_source}`} />
-            {mr.changes.length ? (
+            <PanelHeader
+              title={allChanges ? "Plan changes" : "Destroys and replacements"}
+              meta={`· ${shown.length} of ${mr.changes.length} · ${mr.plan_note}`}
+            >
+              {mr.changes.length > destroys.length ? (
+                <Button variant="ghost" size="sm" onClick={() => setAllChanges((v) => !v)}>
+                  {allChanges ? "Show destroys only" : `Show all ${mr.changes.length} changes`}
+                </Button>
+              ) : null}
+            </PanelHeader>
+            {shown.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-[13px]">
                   <thead>
@@ -107,7 +121,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                     </tr>
                   </thead>
                   <tbody>
-                    {mr.changes.map((c) => (
+                    {shown.map((c) => (
                       <tr key={c.address} className="border-t border-line-soft align-top">
                         <td className="px-5 py-2.5 font-mono text-[12px] break-all">
                           {c.address}
@@ -131,37 +145,34 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                   </tbody>
                 </table>
               </div>
+            ) : mr.changes.length ? (
+              <p className="px-5 py-5 text-[13px] text-muted-ink">Nothing is destroyed or replaced. {mr.changes.length} creates and updates.</p>
             ) : (
-              <p className="px-5 py-6 text-[13px] text-muted-ink">Plan not found: no plan artifact and no bot notes on destroys.</p>
+              <p className="px-5 py-6 text-[13px] text-muted-ink">Plan not found: no mergeduty-plan job and no bot notes on destroys.</p>
             )}
           </Panel>
 
           <Panel>
-            <PanelHeader
-              title="Claude review findings"
-              meta={`· read from the bot's GitLab comments · ${mr.bot_open} open, ${mr.bot_resolved} resolved`}
-            />
-            {mr.findings.length ? (
-              <ul className="divide-y divide-line-soft">
-                {mr.findings.map((f, i) => (
-                  <li key={i} className="flex items-start gap-3 px-5 py-2.5 text-[13px]">
-                    <Tag tone={SEV_TONE[f.severity]}>{f.severity === "unknown" ? "Unknown" : f.severity[0].toUpperCase() + f.severity.slice(1)}</Tag>
-                    <span className="min-w-0 flex-1">
-                      {f.title}{" "}
-                      <span className="num font-mono text-[12px] text-muted-ink">
-                        {f.path}
-                        {f.line ? `:${f.line}` : ""}
-                      </span>
-                    </span>
-                    <span className={cn("text-[12px] font-semibold", f.resolved ? "text-good" : "text-muted-ink")}>
-                      {f.resolved ? "Resolved" : "Open"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-5 py-6 text-[13px] text-muted-ink">The review bot found nothing on this MR.</p>
-            )}
+            <PanelHeader title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
+            <div className="px-5 py-3 text-[13px]">
+              <p className="num text-muted-ink">
+                {mr.bot_parsed
+                  ? `${mr.bot_counts.high ?? 0} high, ${mr.bot_counts.medium ?? 0} medium, ${mr.bot_counts.low ?? 0} low. Full review in GitLab.`
+                  : `${mr.findings.length} comments, severity unknown. Full review in GitLab.`}
+              </p>
+              {openFindings.length ? (
+                <ul className="mt-2 space-y-1.5">
+                  {openFindings.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <Tag tone={SEV_TONE[f.severity]}>{f.severity === "high" ? "High" : "Medium"}</Tag>
+                      <a href={f.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-ink">
+                        {f.title} <span className="num font-mono text-[12px] text-muted-ink">{f.path}{f.line ? `:${f.line}` : ""}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           </Panel>
 
           {mr.comments.length ? (
@@ -178,64 +189,50 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
 
         <aside className="flex min-w-0 flex-col gap-5">
           <Panel>
-            <PanelHeader title="Minimum information" meta={`${done} of ${mr.checklist.length}`} />
+            <PanelHeader title="Minimum information" meta={`· ${done} of ${mr.checklist.length} present`} />
             <div className="px-5 py-3">
-              <p className="mb-2.5 text-[12px] text-muted-ink">
-                Warns only, never blocks the merge.
-                {mr.checklist.some((c) => !c.ok) ? ` ${mr.author.name} got a DM listing what's missing.` : ""}
-              </p>
-              <ul className="space-y-1.5">
-                {mr.checklist.map((c) => (
-                  <li key={c.field} className="flex items-center gap-2.5 text-[13px]">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "inline-flex size-5 items-center justify-center rounded-md text-[12px] font-bold",
-                        c.ok ? "bg-good-soft text-good" : "bg-warn-soft text-warn",
-                      )}
-                    >
-                      {c.ok ? "✓" : "!"}
-                    </span>
-                    <span className={c.ok ? "text-ink" : "font-semibold text-ink"}>{c.label}</span>
-                    {c.where === "ticket" ? <span className="text-[12px] text-muted-ink">found in the ticket</span> : null}
-                    <span className="sr-only">{c.ok ? "present" : "missing"}</span>
-                  </li>
-                ))}
-              </ul>
+              {missing.length ? (
+                <>
+                  <ul className="space-y-1.5">
+                    {missing.map((c) => (
+                      <li key={c.field} className="flex items-center gap-2.5 text-[13px]">
+                        <span aria-hidden className="inline-flex size-5 items-center justify-center rounded-md bg-warn-soft text-[12px] font-bold text-warn">!</span>
+                        <span className="font-semibold">Missing: {c.label.toLowerCase()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[12px] text-muted-ink">Warns only, never blocks the merge. {mr.author.name} got a DM listing what&apos;s missing.</p>
+                </>
+              ) : (
+                <p className="text-[13px] text-good">Everything the template asks for is there.</p>
+              )}
+              {mr.checklist.some((c) => c.where === "ticket") ? (
+                <p className="mt-1 text-[12px] text-muted-ink">
+                  Found in the ticket: {mr.checklist.filter((c) => c.where === "ticket").map((c) => c.label.toLowerCase()).join(", ")}.
+                </p>
+              ) : null}
             </div>
           </Panel>
 
           <HintPanel mr={mr} />
 
-          <Panel>
-            <PanelHeader title="Owners for escalation" />
-            <ul className="space-y-1.5 px-5 py-3 text-[13px]">
-              {mr.owners.length ? (
-                mr.owners.map((o) => (
-                  <li key={o.pattern}>
-                    <span className="font-mono text-[12px]">{o.pattern}</span> → {o.owners.map((p) => p.name).join(", ")}{" "}
-                    <span className="text-[12px] text-muted-ink">({o.source === "codeowners" ? "CODEOWNERS" : "set in the portal"})</span>
-                  </li>
-                ))
-              ) : (
-                <li className="text-muted-ink">No owner rule matches these paths.</li>
-              )}
-            </ul>
-            {mr.escalation ? (
-              <div className="border-t border-line-soft px-5 py-3 text-[13px]">
-                <span className={mr.escalation.state === "open" ? "font-semibold text-bad" : "text-good"}>
-                  Escalation {mr.escalation.state}
-                </span>{" "}
-                · owner {mr.escalation.owner?.name ?? "the team channel"} · tagged{" "}
-                {mr.escalation.tagged.map((p) => p.name).join(", ")}
-                {mr.escalation.note ? <div className="mt-1 text-muted-ink">{mr.escalation.note}</div> : null}
-              </div>
-            ) : null}
-          </Panel>
+          {mr.escalation ? (
+            <Panel className="px-5 py-3 text-[13px]">
+              <span className={mr.escalation.state === "open" ? "font-semibold text-bad" : "font-semibold text-good"}>
+                Escalation {mr.escalation.state}
+              </span>{" "}
+              · owner {mr.escalation.owner?.name ?? "the team channel"} · tagged {mr.escalation.tagged.map((p) => p.name).join(", ")}
+              {mr.escalation.note ? <div className="mt-1 text-muted-ink">{mr.escalation.note}</div> : null}
+            </Panel>
+          ) : null}
 
           <Panel>
-            <PanelHeader title="Timeline" />
-            <ol className="space-y-2 px-5 py-3">
+            <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3 text-[15px] font-semibold">
+              Timeline and assignments
+              <span className="text-[12px] font-normal text-muted-ink group-open:hidden">{mr.timeline.length} events · show</span>
+            </summary>
+            <ol className="space-y-2 border-t border-line px-5 py-3">
               {mr.timeline.map((t, i) => (
                 <li key={i} className="flex gap-3 text-[13px] leading-snug">
                   <span className="num w-[76px] shrink-0 font-mono text-[12px] text-muted-ink">{t.label}</span>
@@ -259,6 +256,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                 <p className="text-[13px] text-muted-ink">Not assigned yet: it waits for the next 08:45 run.</p>
               )}
             </div>
+            </details>
           </Panel>
         </aside>
       </div>

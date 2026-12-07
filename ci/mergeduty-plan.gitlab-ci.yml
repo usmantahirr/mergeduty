@@ -1,0 +1,44 @@
+# MergeDuty plan job: include this in a Terraform repo so every merge request pipeline saves an exact plan.
+# MergeDuty reads only this job's artifact (mergeduty-plan.json) from refs/merge-requests/:iid/head, and only
+# when the pipeline succeeded on the MR's latest commit. Without it, destroys are shown as "estimated".
+#
+# In the repo's .gitlab-ci.yml:
+#   include:
+#     - project: "platform/mergeduty"          # wherever this file lives in your GitLab
+#       file: "ci/mergeduty-plan.gitlab-ci.yml"
+#   variables:
+#     MERGEDUTY_PLAN_DIRS: "lobs/billing/prod lobs/billing/staging"   # workspace directories, space separated
+#
+# The job never applies anything and never blocks a merge (allow_failure: true).
+
+variables:
+  MERGEDUTY_PLAN_DIRS: "."
+  MERGEDUTY_TF_IMAGE: "hashicorp/terraform:1.9"
+
+mergeduty-plan:
+  stage: test
+  image:
+    name: $MERGEDUTY_TF_IMAGE
+    entrypoint: [""]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: true
+  script:
+    - |
+      set -eu
+      echo '{"format_version":"1.2","mergeduty_dirs":[' > mergeduty-plan.json
+      first=1
+      for dir in $MERGEDUTY_PLAN_DIRS; do
+        terraform -chdir="$dir" init -input=false -backend=true >/dev/null
+        terraform -chdir="$dir" plan -input=false -lock=false -out=mergeduty.tfplan >/dev/null
+        [ "$first" = 1 ] || echo ',' >> mergeduty-plan.json
+        first=0
+        printf '{"dir":"%s","plan":' "$dir" >> mergeduty-plan.json
+        terraform -chdir="$dir" show -json mergeduty.tfplan >> mergeduty-plan.json
+        echo '}' >> mergeduty-plan.json
+      done
+      echo ']}' >> mergeduty-plan.json
+  artifacts:
+    paths:
+      - mergeduty-plan.json
+    expire_in: 30 days

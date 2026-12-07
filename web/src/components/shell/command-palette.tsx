@@ -82,7 +82,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
           {can(me, "demo.control") ? <CommandItem onSelect={() => go("/demo")}>Jump the demo clock</CommandItem> : null}
         </CommandGroup>
         <CommandGroup heading="Pages">
-          {NAV.filter((n) => can(me, n.perm)).map((n) => (
+          {NAV.filter((n) => !!me && n.roles.includes(me.role)).map((n) => (
             <CommandItem key={n.href} onSelect={() => go(n.href)}>
               {n.label}
             </CommandItem>

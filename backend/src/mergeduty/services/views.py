@@ -136,7 +136,7 @@ def records(ctx: Ctx, mrs: list[MRState]) -> list[metrics.MRRecord]:
     return out
 
 
-def today_view(ctx: Ctx) -> S.TodayView:
+def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
     now = ctx.now
     open_ = ctx.open_mrs()
     q = [queue_item(ctx, m) for m in open_]
@@ -148,13 +148,6 @@ def today_view(ctx: Ctx) -> S.TodayView:
     if ctx.s.rotation.turnaround_target_minutes:
         past_target = sum(1 for i in q if i.age_minutes > ctx.s.rotation.turnaround_target_minutes and
                           ctx.first_review(ctx.s.mrs[i.id]) is None)
-    wk = week_start(ctx.today)
-    recent = [m for m in ctx.s.mrs.values() if m.ready_at.astimezone(ctx.tz).date() >= wk - timedelta(days=7)]
-    waits = [w for w in (metrics.ttfr(r, ctx.bm) for r in records(ctx, recent)) if w is not None]
-    med = metrics.median(waits)
-    before = [m for m in ctx.s.mrs.values() if m.ready_at.date() < ctx.s.rotation.launched_on]
-    bwaits = [w for w in (metrics.ttfr(r, ctx.bm) for r in records(ctx, before)) if w is not None]
-    bmed = metrics.median(bwaits)
     kpis = [
         S.Kpi(key="open", label="Open MRs", value=str(len(q)), numeric=len(q),
               note=f"{flagged} flagged · {escalated} escalated"),
@@ -163,14 +156,16 @@ def today_view(ctx: Ctx) -> S.TodayView:
               note=f"{oldest.ref}{', escalated' if oldest.escalated else ''}" if oldest else "queue is empty",
               tone="bad" if oldest and oldest.escalated
               else ("warn" if oldest and oldest.age_pct >= 100 else "neutral")),
-        S.Kpi(key="past_target", label="Waiting past target",
-              value=str(past_target) if past_target is not None else "off", numeric=past_target,
-              note="target set in Settings" if past_target is not None else "no target set yet",
-              tone="warn" if past_target else "neutral"),
-        S.Kpi(key="first_review", label="First review, last 7 days (working hours)", value=render.hours(med),
-              numeric=round(med / 60, 2) if med is not None else None,
-              note=f"median · was {render.hours(bmed)} before launch", tone="good"),
     ]
+    # Audit 7 Dec: no trend number on Today. Engineers see what is theirs; past target only once a target exists.
+    if viewer and viewer in ctx.s.pool:
+        mine = sum(1 for i in q if i.assignee and i.assignee.id == viewer)
+        kpis.append(S.Kpi(key="mine", label="Assigned to you", value=str(mine), numeric=mine,
+                          note="open MRs with you as reviewer"))
+    if past_target is not None:
+        kpis.append(S.Kpi(key="past_target", label="Waiting past target", value=str(past_target), numeric=past_target,
+                          note=f"target {render.duration(ctx.s.rotation.turnaround_target_minutes or 0)}",
+                          tone="bad" if past_target else "good"))
     esc = []
     for m in open_:
         if ctx.open_escalation(m) and m.escalation:
@@ -261,10 +256,13 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), state=mr.state, web_url=mr.web_url,
         ready_at=mr.ready_at, age_label=qi.age_label, assignee=qi.assignee, assignment_reason=qi.assignment_reason,
         flags=qi.flags, labels=mr.labels, top_line=render.top_line(si), summary_lines=render.summary_lines(si),
-        sticky_comment=sticky, plan_source=f.plan.source, counts=dict(f.plan.counts), changes=changes,
+        sticky_comment=sticky, plan_source=f.plan.source, plan_exact=f.plan.found,
+        plan_note="from the mergeduty-plan job on the MR's latest commit" if f.plan.found
+        else "estimated: no mergeduty-plan job on this MR, read from the diff and the review bot",
+        counts=dict(f.plan.counts), changes=changes,
         checklist=[S.CheckRow(field=i.field, label=i.label, ok=i.ok, where=i.where) for i in f.check.items],
-        findings=[S.FindingRow(severity=x.severity, title=x.title, path=x.path, line=x.line, resolved=x.resolved)
-                  for x in f.bot.findings],
+        findings=[S.FindingRow(severity=x.severity, title=x.title, path=x.path, line=x.line, resolved=x.resolved,
+                               url=f"{mr.web_url}#note_{x.note_id}") for x in f.bot.findings],
         bot_counts=dict(f.bot.counts), bot_open=f.bot.open_count, bot_resolved=f.bot.resolved_count,
         bot_parsed=f.bot.parsed,
         hint=S.HintView(past_id=h.past_id, ref=h.ref, text=h.text, score=h.score,
@@ -419,12 +417,10 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
                 if tgt else "Set a turnaround target to track this."))
     fields = [S.CheckRow(field=f, label=field_label(f), ok=True, where="") for f in ctx.s.rotation.required_fields]
     mm = metrics.most_missed(in_period, 4)
-    first_w, last_w = (week_rows[0], week_rows[-1]) if week_rows else (None, None)
-    stuck = None
-    if first_w and last_w and len(week_rows) >= 4:
-        ratio = {f: (last_w.missing_by_field.get(f, 0) + 1) / (first_w.missing_by_field.get(f, 0) + 1)
-                 for f in ctx.s.rotation.required_fields}
-        stuck = max(ratio, key=lambda f: ratio[f])
+    recent: Counter[str] = Counter()
+    for w in week_rows[-4:]:
+        recent.update(w.missing_by_field)
+    stuck = recent.most_common(1)[0][0] if recent and recent.most_common(1)[0][1] else None
     answers = {
         "waits": S.ChartAnswer(
             question="Are MRs waiting too long, and is it getting better?",
@@ -441,7 +437,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
             question="Is the checklist teaching authors?",
             answer=(f"Missing fields per MR went from {pre_miss:.1f} before launch to {last_miss:.2f} last week."
                     if pre_miss is not None and last_miss is not None else "No MRs in this period.")
-            + (f" Slowest to improve: {field_label(stuck).lower()}." if stuck else ""),
+            + (f" Most often missing lately: {field_label(stuck).lower()}." if stuck else ""),
             use_it="The band that won't shrink shows which template section to rewrite."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
