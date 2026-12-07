@@ -765,6 +765,13 @@ class RepoBody(BaseModel):
     shadow_mode: bool = True
 
 
+class RepoRulesBody(BaseModel):
+    area_rules: list[dict[str, str]]
+    env_rules: list[dict[str, str]]
+    bot_usernames: list[str] | None = None
+    shadow_mode: bool | None = None
+
+
 class RepoTestBody(BaseModel):
     project_path: str
     token_ref: str

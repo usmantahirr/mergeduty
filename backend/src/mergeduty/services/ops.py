@@ -839,6 +839,18 @@ def add_repo(ctx: Ctx, repo: RepoSettings, actor: str, role: str) -> str:
     return f"{repo.project_path} added{' in shadow mode: no comments or DMs yet' if repo.shadow_mode else ''}."
 
 
+def update_repo(ctx: Ctx, repo_id: str, changes: dict[str, object], actor: str, role: str) -> str:
+    repo = ctx.repo(repo_id)
+    before = {k: _jsonable(getattr(repo, k)) for k in changes}
+    data = repo.model_dump()
+    data.update(changes)
+    new = type(repo).model_validate(data)
+    ctx.s.repos = [new if r.id == repo_id else r for r in ctx.s.repos]
+    audit(ctx, actor, role, "repos.edit", "repo", repo_id, f"{repo.project_path}: {', '.join(changes)} changed",
+          before, {k: _jsonable(getattr(new, k)) for k in changes})
+    return f"{repo.project_path} saved. Areas and environments are recomputed for every MR."
+
+
 def update_settings(ctx: Ctx, changes: dict[str, object], actor: str, role: str) -> str:
     rot = ctx.s.rotation
     before = {k: getattr(rot, k) for k in changes if hasattr(rot, k)}
@@ -851,6 +863,8 @@ def update_settings(ctx: Ctx, changes: dict[str, object], actor: str, role: str)
 
 
 def _jsonable(v: object) -> object:
+    if isinstance(v, list):
+        return [_jsonable(x) for x in v]
     return v.model_dump(mode="json") if hasattr(v, "model_dump") else v  # type: ignore[union-attr]
 
 

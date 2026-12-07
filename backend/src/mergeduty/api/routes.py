@@ -252,6 +252,18 @@ def repos(_: Caller = Depends(require("read.repos"))) -> S.ReposView:
     return rt().read(views.repos_view)
 
 
+@router.patch("/repos/{repo_id}", response_model=S.ActionResult, tags=["repos"])
+def patch_repo(repo_id: str, body: S.RepoRulesBody, c: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    changes: dict[str, object] = {"area_rules": [AreaRuleModel(**r) for r in body.area_rules if r.get("glob")],
+                                  "env_rules": [EnvRuleModel(**r) for r in body.env_rules if r.get("glob")]}
+    if body.bot_usernames is not None:
+        changes["bot_usernames"] = body.bot_usernames
+    if body.shadow_mode is not None:
+        changes["shadow_mode"] = body.shadow_mode
+    return run(lambda ctx: ops.update_repo(ctx, repo_id, changes, c.actor, c.role.value), undoable=True,
+               clears_facts=True)
+
+
 @router.post("/repos/test", response_model=S.RepoTest, tags=["repos"])
 def test_repo(body: S.RepoTestBody, _: Caller = Depends(require("repos.edit"))) -> S.RepoTest:
     ok, msg = ops.test_repo(body.project_path, body.token_ref)

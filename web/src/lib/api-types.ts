@@ -570,6 +570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/repos/{repo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Repo */
+        patch: operations["patch_repo_api_repos__repo_id__patch"];
+        trace?: never;
+    };
     "/api/repos/test": {
         parameters: {
             query?: never;
@@ -1872,6 +1889,21 @@ export interface components {
             codeowners_rules: number;
             /** Open Mrs */
             open_mrs: number;
+        };
+        /** RepoRulesBody */
+        RepoRulesBody: {
+            /** Area Rules */
+            area_rules: {
+                [key: string]: string;
+            }[];
+            /** Env Rules */
+            env_rules: {
+                [key: string]: string;
+            }[];
+            /** Bot Usernames */
+            bot_usernames?: string[] | null;
+            /** Shadow Mode */
+            shadow_mode?: boolean | null;
         };
         /** RepoSettings */
         RepoSettings: {
@@ -3741,6 +3773,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RepoBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_repo_api_repos__repo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                repo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepoRulesBody"];
             };
         };
         responses: {

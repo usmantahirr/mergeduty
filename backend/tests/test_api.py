@@ -242,3 +242,12 @@ def test_add_person_keeps_next_three_days(client: TestClient) -> None:
     assert r.status_code == 200, r.text
     after = client.get("/api/rotation/days?start=2026-12-08&end=2026-12-10", headers=VIEW).json()["days"]
     assert [d["master"]["id"] for d in before] == [d["master"]["id"] for d in after]
+
+
+def test_settings_admin_only_and_repo_rules_change_areas(client: TestClient) -> None:
+    body = {"area_rules": [{"glob": "lobs/**", "area": "everything"}], "env_rules": []}
+    assert client.patch("/api/repos/messaging", json=body, headers=MAX).status_code == 403
+    assert client.patch("/api/repos/messaging", json=body, headers=ADMIN).status_code == 200
+    mr = client.get("/api/mrs/messaging-919", headers=ADMIN).json()
+    assert "everything" in mr["summary_lines"][1]
+    assert client.get("/api/audit", headers=ADMIN).json()["rows"][0]["action"] == "repos.edit"

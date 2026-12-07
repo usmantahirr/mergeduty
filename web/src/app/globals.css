@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "../styles/theme.css";
+@import "../styles/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -104,7 +105,7 @@
   to { background-color: transparent; }
 }
 .md-changed {
-  animation: md-changed 1.2s ease-out 1;
+  animation: md-changed var(--md-dur-changed) var(--md-ease-out) 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .md-changed { animation: none; }

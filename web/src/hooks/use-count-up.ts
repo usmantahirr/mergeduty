@@ -9,7 +9,14 @@ import { useEffect, useRef, useState } from "react";
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Rolls the displayed number from its current value to `target` when the data changes. */
-export function useCountUp(target: number, duration = 320) {
+function tokenMs(name: string, fallback: number) {
+  if (typeof window === "undefined") return fallback;
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isFinite(v) ? v : fallback;
+}
+
+export function useCountUp(target: number, durationMs?: number) {
+  const duration = durationMs ?? tokenMs("--md-count-up", 320);
   const [display, setDisplay] = useState(target);
   const fromRef = useRef(target);
 

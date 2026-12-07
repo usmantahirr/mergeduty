@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { can, useMe } from "@/components/shell/providers";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+
+type Rot = Schemas["RotationSettings"];
+type Repo = Schemas["RepoSettings"];
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const ZONES = ["Europe/Amsterdam", "Europe/London", "Europe/Berlin", "America/New_York", "Asia/Singapore", "UTC"];
+const FIELD_LABELS: Record<string, string> = {
+  summary: "Summary",
+  ticket: "Linked ticket",
+  areas: "Areas",
+  environments: "Environments",
+  expected_destroys: "Expected destroys or replacements",
+  test_evidence: "Test evidence",
+  rollback_plan: "Rollback plan",
+  dependent_mrs: "Dependent MRs",
+};
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-2 border-t border-line-soft px-5 py-3.5 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
+      <div>
+        <div className="text-[13px] font-semibold">{label}</div>
+        {hint ? <div className="text-[12px] text-muted-ink">{hint}</div> : null}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function RotationSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
+  const [v, setV] = useState(rot);
+  useEffect(() => setV(rot), [rot]);
+  const save = useAction((changes: Partial<Rot>) => unwrap(api.PATCH("/api/settings", { body: changes as Record<string, unknown> })));
+  const dirtyKeys = (["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes", "channels", "llm", "shadow_mode", "monday_digest"] as const).filter(
+    (k) => JSON.stringify(v[k]) !== JSON.stringify(rot[k]),
+  );
+  const ch = v.channels ?? { slack_dm: true, channel_post: true, email: true };
+  return (
+    <Panel>
+      <PanelHeader title="Rotation" meta={`· ${rot.name}`}>
+        {!readOnly ? (
+          <Button disabled={!dirtyKeys.length || save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
+            Save rotation settings
+          </Button>
+        ) : null}
+      </PanelHeader>
+      <fieldset disabled={readOnly}>
+        <Row label="Time zone" hint="All times, the 08:45 run and working hours use it">
+          <Select value={v.time_zone} onValueChange={(z) => setV({ ...v, time_zone: z })} disabled={readOnly}>
+            <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+            <SelectContent>{ZONES.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
+          </Select>
+        </Row>
+        <Row label="Morning message time" hint="Master and secondary get a DM, the channel a post">
+          <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
+        </Row>
+        <Row label="Working days">
+          <div className="flex flex-wrap gap-2">
+            {DAYS.map((d, i) => (
+              <label key={d} className="flex items-center gap-1.5 text-[13px]">
+                <Checkbox
+                  disabled={readOnly}
+                  checked={v.working_days.includes(i + 1)}
+                  onCheckedChange={(c) => setV({ ...v, working_days: c ? [...v.working_days, i + 1].sort() : v.working_days.filter((x) => x !== i + 1) })}
+                />
+                {d}
+              </label>
+            ))}
+          </div>
+        </Row>
+        <Row label="Overflow threshold" hint="Past this many open MRs, new ones go to the secondary">
+          <Input type="number" min={1} className="w-[100px]" value={v.overflow_max_open ?? 8} onChange={(e) => setV({ ...v, overflow_max_open: Number(e.target.value) })} />
+        </Row>
+        <Row label="Turnaround target" hint="Working hours to first review. Empty until the team agrees one">
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              min={0}
+              step={0.5}
+              className="w-[100px]"
+              placeholder="none"
+              value={v.turnaround_target_minutes ? v.turnaround_target_minutes / 60 : ""}
+              onChange={(e) => setV({ ...v, turnaround_target_minutes: e.target.value ? Math.round(Number(e.target.value) * 60) : null })}
+            />
+            <span className="text-[13px] text-muted-ink">hours</span>
+          </div>
+        </Row>
+        <Row label="Channels" hint="Turn a channel off to stop every message of that kind">
+          <div className="flex flex-wrap gap-4 text-[13px]">
+            {(["slack_dm", "channel_post", "email"] as const).map((k) => (
+              <label key={k} className="flex items-center gap-2">
+                <Switch disabled={readOnly} checked={ch[k] ?? true} onCheckedChange={(c) => setV({ ...v, channels: { ...ch, [k]: c } })} />
+                {{ slack_dm: "Slack DMs", channel_post: "Team channel posts", email: "Email" }[k]}
+              </label>
+            ))}
+          </div>
+        </Row>
+        <Row label="Summary writer" hint="The LLM writes only summary line 1 and the hint sentence; everything else is computed">
+          <Select value={v.llm ?? "off"} onValueChange={(l) => setV({ ...v, llm: l as Rot["llm"] })} disabled={readOnly}>
+            <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="off">Off: templates only</SelectItem>
+              <SelectItem value="bedrock">Bedrock (company account)</SelectItem>
+              <SelectItem value="anthropic">Anthropic API</SelectItem>
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row label="Shadow mode" hint="Compute everything, post no MR comments, send messages to a test channel only">
+          <Switch disabled={readOnly} checked={v.shadow_mode ?? false} onCheckedChange={(c) => setV({ ...v, shadow_mode: c })} />
+        </Row>
+        <Row label="Monday digest" hint="Email and DM to the manager with last week's numbers">
+          <Switch disabled={readOnly} checked={v.monday_digest ?? true} onCheckedChange={(c) => setV({ ...v, monday_digest: c })} />
+        </Row>
+      </fieldset>
+    </Panel>
+  );
+}
+
+function RequiredFields({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
+  const [fields, setFields] = useState(rot.required_fields);
+  useEffect(() => setFields(rot.required_fields), [rot]);
+  const save = useAction(() => unwrap(api.PATCH("/api/settings", { body: { required_fields: fields } })));
+  const dirty = JSON.stringify(fields) !== JSON.stringify(rot.required_fields);
+  return (
+    <Panel>
+      <PanelHeader title="Required fields" meta="· checked on every MR; warns only, never blocks">
+        {!readOnly ? <Button disabled={!dirty || !fields.length || save.isPending} onClick={() => save.mutate(undefined)}>Save fields</Button> : null}
+      </PanelHeader>
+      <div className="grid gap-2 px-5 py-4 sm:grid-cols-2">
+        {Object.entries(FIELD_LABELS).map(([k, label]) => (
+          <label key={k} className="flex items-center gap-2.5 text-[13px]">
+            <Checkbox disabled={readOnly} checked={fields.includes(k)} onCheckedChange={(c) => setFields(c ? [...fields, k] : fields.filter((f) => f !== k))} />
+            <span>{label}</span>
+            <span className="font-mono text-[11px] text-muted-ink">## {rot.headings?.[k] ?? label}</span>
+          </label>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+type RuleRow = { glob: string; value: string };
+
+function RulesSection({ repos, readOnly }: { repos: Repo[]; readOnly: boolean }) {
+  const [repoId, setRepoId] = useState(repos[0]?.id ?? "");
+  const repo = repos.find((r) => r.id === repoId) ?? repos[0];
+  const [areas, setAreas] = useState<RuleRow[]>([]);
+  const [envs, setEnvs] = useState<RuleRow[]>([]);
+  useEffect(() => {
+    setAreas((repo?.area_rules ?? []).map((r) => ({ glob: r.glob, value: r.area })));
+    setEnvs((repo?.env_rules ?? []).map((r) => ({ glob: r.glob, value: r.env })));
+  }, [repo]);
+  const body = {
+    repo: repoId,
+    area_rules: areas.filter((a) => a.glob).map((a) => ({ glob: a.glob, area: a.value })),
+    env_rules: envs.filter((e) => e.glob).map((e) => ({ glob: e.glob, env: e.value })),
+  };
+  const key = JSON.stringify(body);
+  const [debounced, setDebounced] = useState(key);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(key), 300);
+    return () => clearTimeout(t);
+  }, [key]);
+  const preview = useApiQuery(["rules-preview", debounced], () => unwrap(api.POST("/api/settings/rules-preview", { body: JSON.parse(debounced) })));
+  const save = useAction(() =>
+    unwrap(api.PATCH("/api/repos/{repo_id}", { params: { path: { repo_id: repoId } }, body: { area_rules: body.area_rules, env_rules: body.env_rules } })),
+  );
+  const editor = (title: string, rows: RuleRow[], set: (r: RuleRow[]) => void, valueLabel: string) => (
+    <div className="space-y-2">
+      <div className="text-[13px] font-semibold">{title}</div>
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input className="h-8 flex-1 font-mono text-[12px]" value={r.glob} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, glob: e.target.value } : x)))} aria-label="Path pattern" />
+          <span className="text-muted-ink">→</span>
+          <Input className="h-8 w-[110px]" value={r.value} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} aria-label={valueLabel} />
+          {!readOnly ? <Button variant="ghost" size="sm" onClick={() => set(rows.filter((_, j) => j !== i))} aria-label="Remove rule">Remove</Button> : null}
+        </div>
+      ))}
+      {!readOnly ? <Button variant="outline" size="sm" onClick={() => set([...rows, { glob: "", value: "" }])}>Add rule</Button> : null}
+    </div>
+  );
+  return (
+    <Panel>
+      <PanelHeader title="Areas and environments" meta="· from changed file paths (S-6)">
+        <Select value={repoId} onValueChange={setRepoId}>
+          <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+          <SelectContent>{repos.map((r) => <SelectItem key={r.id} value={r.id}>{r.project_path}</SelectItem>)}</SelectContent>
+        </Select>
+        {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
+      </PanelHeader>
+      <div className="grid gap-6 px-5 py-4 xl:grid-cols-2">
+        <div className="space-y-5">
+          {editor("Area rules", areas, setAreas, "Area")}
+          {editor("Environment rules", envs, setEnvs, "Environment")}
+        </div>
+        <div>
+          <div className="mb-2 text-[13px] font-semibold">Live preview: the last 20 MRs</div>
+          <div className="max-h-[420px] overflow-y-auto rounded-md border border-line">
+            <table className="w-full text-[12px]">
+              <tbody>
+                {(preview.data ?? []).map((m) => (
+                  <tr key={m.ref} className="border-t border-line-soft first:border-0">
+                    <td className="num px-3 py-1.5 font-mono font-semibold">{m.ref}</td>
+                    <td className="px-2 py-1.5">{m.areas.join(", ") || <span className="text-warn">no area</span>}</td>
+                    <td className="px-2 py-1.5 text-muted-ink">{m.envs.join(", ") || <span className="text-warn">no env</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function RiskSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
+  const [types, setTypes] = useState(rot.risk.protected_types.join("\n"));
+  const [addrs, setAddrs] = useState((rot.risk.protected_addresses ?? []).join("\n"));
+  const [stateful, setStateful] = useState(rot.risk.stateful_types.join("\n"));
+  useEffect(() => {
+    setTypes(rot.risk.protected_types.join("\n"));
+    setAddrs((rot.risk.protected_addresses ?? []).join("\n"));
+    setStateful(rot.risk.stateful_types.join("\n"));
+  }, [rot]);
+  const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+  const save = useAction(() =>
+    unwrap(api.PATCH("/api/settings", { body: { risk: { protected_types: lines(types), protected_addresses: lines(addrs), stateful_types: lines(stateful) } } })),
+  );
+  return (
+    <Panel>
+      <PanelHeader title="Protected resource rules" meta="· how destroys are rated (RK-3)">
+        {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
+      </PanelHeader>
+      <div className="grid gap-5 px-5 py-4 md:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label>Protected resource types</Label>
+          <Textarea rows={9} className="font-mono text-[12px]" value={types} disabled={readOnly} onChange={(e) => setTypes(e.target.value)} />
+          <p className="text-[12px] text-muted-ink">Critical in prod, High elsewhere. * works as a wildcard.</p>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Protected addresses or modules</Label>
+          <Textarea rows={9} className="font-mono text-[12px]" placeholder="module.shared.*" value={addrs} disabled={readOnly} onChange={(e) => setAddrs(e.target.value)} />
+          <p className="text-[12px] text-muted-ink">Treated like protected types.</p>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Stateful types (may hold data)</Label>
+          <Textarea rows={9} className="font-mono text-[12px]" value={stateful} disabled={readOnly} onChange={(e) => setStateful(e.target.value)} />
+          <p className="text-[12px] text-muted-ink">High in prod, Medium elsewhere. Undeclared moves one level up.</p>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function TeamGroupsSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
+  const [rows, setRows] = useState(rot.team_groups ?? []);
+  useEffect(() => setRows(rot.team_groups ?? []), [rot]);
+  const save = useAction(() => unwrap(api.PATCH("/api/settings", { body: { team_groups: rows.filter((r) => r.group && r.team) } })));
+  return (
+    <Panel>
+      <PanelHeader title="Requesting teams" meta="· GitLab group → team; People can override per author">
+        {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save teams</Button> : null}
+      </PanelHeader>
+      <div className="space-y-2 px-5 py-4">
+        {rows.map((r, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <Input className="h-8 w-[240px] font-mono text-[12px]" value={r.group} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))} aria-label="GitLab group" />
+            <span className="text-muted-ink">→</span>
+            <Input className="h-8 w-[160px]" value={r.team} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, team: e.target.value } : x)))} aria-label="Team" />
+            {!readOnly ? <Button variant="ghost" size="sm" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</Button> : null}
+          </div>
+        ))}
+        {!readOnly ? <Button variant="outline" size="sm" onClick={() => setRows([...rows, { group: "", team: "" }])}>Add group</Button> : null}
+      </div>
+    </Panel>
+  );
+}
+
+export default function SettingsPage() {
+  const me = useMe();
+  const q = useApiQuery(["settings"], () => unwrap(api.GET("/api/settings")));
+  const readOnly = !can(me, "settings.edit");
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!q.data) return <Loading rows={4} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Settings" sub={readOnly ? "Read only: admins change these. Every change is in the audit log." : "Every change is in the audit log and can be undone for 30 seconds."} />
+      <RotationSection rot={q.data.rotation} readOnly={readOnly} />
+      <RequiredFields rot={q.data.rotation} readOnly={readOnly} />
+      <RulesSection repos={q.data.repos} readOnly={readOnly} />
+      <RiskSection rot={q.data.rotation} readOnly={readOnly} />
+      <TeamGroupsSection rot={q.data.rotation} readOnly={readOnly} />
+    </div>
+  );
+}

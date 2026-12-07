@@ -1,0 +1,23 @@
+/*
+ * Motion tokens: the only place durations and easings live. Motion must mean something (a row changed, a day
+ * was reassigned, a drawer opened); it is off under prefers-reduced-motion. A polish pass tunes these values.
+ */
+:root {
+  --md-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --md-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --md-dur-fast: 120ms;
+  --md-dur-base: 200ms;
+  --md-dur-slow: 320ms;
+  --md-dur-changed: 1200ms; /* the one-time glow on a row or cell that changed while you watched */
+  --md-count-up: 320ms; /* numbers rolling to a new value */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-dur-fast: 0ms;
+    --md-dur-base: 0ms;
+    --md-dur-slow: 0ms;
+    --md-dur-changed: 0ms;
+    --md-count-up: 0ms;
+  }
+}
