@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { SelfService } from "@/components/people/self-service";
+import { OwnersPanel } from "@/components/owners/owners-panel";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -376,11 +377,12 @@ export default function PeoplePage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="People and repositories" sub="Platform infra · who is in the rotation, who sends changes, and which repos are watched" />
       <ManagersStrip people={q.data} />
-      <Tabs defaultValue="people">
+      <Tabs defaultValue={typeof window !== "undefined" && window.location.hash === "#owners" ? "owners" : "people"}>
         <TabsList>
           <TabsTrigger value="people">People</TabsTrigger>
           <TabsTrigger value="authors">Authors and teams</TabsTrigger>
           <TabsTrigger value="repos">Repositories</TabsTrigger>
+          <TabsTrigger value="owners">Owners</TabsTrigger>
         </TabsList>
         <TabsContent value="people" className="mt-4">
           <div className={cn("grid items-start gap-5", !manager && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
@@ -451,6 +453,9 @@ export default function PeoplePage() {
         </TabsContent>
         <TabsContent value="authors" className="mt-4">
           <AuthorsTab canEdit={can(me, "people.edit")} />
+        </TabsContent>
+        <TabsContent value="owners" className="mt-4">
+          <OwnersPanel />
         </TabsContent>
         <TabsContent value="repos" className="mt-4">
           <ReposTab canAdd={can(me, "repos.edit")} />

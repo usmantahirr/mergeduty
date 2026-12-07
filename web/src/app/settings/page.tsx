@@ -41,24 +41,29 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-function RotationSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
+const BASIC = ["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes"] as const;
+const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest"] as const;
+
+function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced" }) {
   const [v, setV] = useState(rot);
   useEffect(() => setV(rot), [rot]);
   const save = useAction((changes: Partial<Rot>) => unwrap(api.PATCH("/api/settings", { body: changes as Record<string, unknown> })));
-  const dirtyKeys = (["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes", "channels", "llm", "shadow_mode", "monday_digest"] as const).filter(
+  const keys: readonly (keyof Rot)[] = part === "basic" ? BASIC : ADVANCED;
+  const dirtyKeys = keys.filter(
     (k) => JSON.stringify(v[k]) !== JSON.stringify(rot[k]),
   );
   const ch = v.channels ?? { slack_dm: true, channel_post: true, email: true };
   return (
     <Panel>
-      <PanelHeader help="settings.rotation" title="Rotation" meta={`· ${rot.name}`}>
+      <PanelHeader help="settings.rotation" title={part === "basic" ? `Rotation · ${rot.name}` : "Messages and modes"}>
         {!readOnly ? (
           <Button disabled={!dirtyKeys.length || save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
-            Save rotation settings
+            Save
           </Button>
         ) : null}
       </PanelHeader>
       <fieldset disabled={readOnly}>
+        {part === "basic" ? (<>
         <Row label="Time zone" hint="All times, the 08:45 run and working hours use it">
           <Select value={v.time_zone} onValueChange={(z) => setV({ ...v, time_zone: z })} disabled={readOnly}>
             <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
@@ -99,6 +104,7 @@ function RotationSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
             <span className="text-[13px] text-muted-ink">hours</span>
           </div>
         </Row>
+        </>) : (<>
         <Row label="Channels" hint="Turn a channel off to stop every message of that kind">
           <div className="flex flex-wrap gap-4 text-[13px]">
             {(["slack_dm", "channel_post", "email"] as const).map((k) => (
@@ -125,6 +131,7 @@ function RotationSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
         <Row label="Monday digest" hint="Email and DM to the manager with last week's numbers">
           <Switch disabled={readOnly} checked={v.monday_digest ?? true} onCheckedChange={(c) => setV({ ...v, monday_digest: c })} />
         </Row>
+        </>)}
       </fieldset>
     </Panel>
   );
@@ -302,11 +309,21 @@ export default function SettingsPage() {
       <PageHeader title="Settings" sub={readOnly ? "Read only: managers change these. Every change is in the audit log." : "Every change is in the audit log and can be undone for 30 seconds."}>
         <Button variant="outline" asChild><a href="/setup" className="no-underline">Setup checklist</a></Button>
       </PageHeader>
-      <RotationSection rot={q.data.rotation} readOnly={readOnly} />
-      <RequiredFields rot={q.data.rotation} readOnly={readOnly} />
-      <RulesSection repos={q.data.repos} readOnly={readOnly} />
-      <RiskSection rot={q.data.rotation} readOnly={readOnly} />
-      <TeamGroupsSection rot={q.data.rotation} readOnly={readOnly} />
+      <RotationSection rot={q.data.rotation} readOnly={readOnly} part="basic" />
+      <details className="group flex flex-col gap-5">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
+          <span className="inline-block transition-transform group-open:rotate-90" aria-hidden>›</span>
+          Advanced
+          <span className="text-[13px] font-normal text-muted-ink">channels, summary writer, shadow mode, digest, fields, path and risk rules, teams</span>
+        </summary>
+        <div className="mt-5 flex flex-col gap-5">
+          <RotationSection rot={q.data.rotation} readOnly={readOnly} part="advanced" />
+          <RequiredFields rot={q.data.rotation} readOnly={readOnly} />
+          <RulesSection repos={q.data.repos} readOnly={readOnly} />
+          <RiskSection rot={q.data.rotation} readOnly={readOnly} />
+          <TeamGroupsSection rot={q.data.rotation} readOnly={readOnly} />
+        </div>
+      </details>
     </div>
   );
 }

@@ -7,7 +7,9 @@ import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConditionSwitches, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
@@ -26,6 +28,8 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   const [mode, setMode] = useState<"slack" | "email">("slack");
   const [allFields, setAllFields] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
+  const pills = useRef<PillEditorHandle>(null);
+  const [advanced, setAdvanced] = useState(false);
   const edit = { body, buttons, channels, note };
   const key = JSON.stringify({ body, buttons, channels });
   const [debounced, setDebounced] = useState(key);
@@ -46,6 +50,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   const used = useMemo(() => new Set(Array.from(d.default_body.matchAll(/\{\{\s*([\w.]+)/g)).map((m) => m[1])), [d.default_body]);
   const fields = allFields ? d.fields : d.fields.filter((f) => [...used].some((u) => f.name === u || f.name.startsWith(u + ".") || u.startsWith(f.name)));
   const insert = (name: string) => {
+    if (!advanced) return pills.current?.insertField(name);
     const el = ta.current;
     const tag = `{{ ${name} }}`;
     if (!el) return setBody(body + tag);
@@ -69,9 +74,20 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </span>
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="tpl-body" className="text-[13px] font-semibold">Message</label>
-          <Textarea id="tpl-body" ref={ta} rows={8} className="font-mono text-[12.5px] leading-relaxed" value={body} disabled={readOnly} onChange={(e) => setBody(e.target.value)} />
+          <div className="flex items-center justify-between">
+            <label htmlFor="tpl-body" className="text-[13px] font-semibold">Message</label>
+            <label className="flex items-center gap-2 text-[12px] text-muted-ink">
+              Advanced: edit code
+              <Switch checked={advanced} onCheckedChange={setAdvanced} aria-label="Edit the template code" />
+            </label>
+          </div>
+          {advanced ? (
+            <Textarea id="tpl-body" ref={ta} rows={8} className="font-mono text-[12.5px] leading-relaxed" value={body} disabled={readOnly} onChange={(e) => setBody(e.target.value)} />
+          ) : (
+            <PillEditor ref={pills} value={body} onChange={setBody} disabled={readOnly} />
+          )}
         </div>
+        {!advanced ? <ConditionSwitches body={body} fields={d.fields} onChange={setBody} disabled={readOnly} /> : null}
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <span className="text-[13px] font-semibold">Insert a field <span className="font-normal text-muted-ink">· where its data comes from</span></span>

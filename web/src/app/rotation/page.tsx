@@ -246,7 +246,7 @@ function RotationInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Rotation · ${title}`} sub={`${data.rotation_name} · ${data.time_zone} · notify ${data.notify_at} · ${data.pool.length} in the pool · 90 days back, 30 ahead`}>
+      <PageHeader title={`Rotation · ${title}`} sub={`${data.rotation_name} · morning message ${data.notify_at}`}>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => step(-1)} aria-label="Previous">
             ←
@@ -318,16 +318,16 @@ function RotationInner() {
             <Panel>
               <PanelHeader help="rotation.fairness" title="Next 30 days per person" />
               <div className="space-y-2 px-5 py-3">
-                <p className="text-[12px] text-muted-ink">Days as merge master. Fair share is {data.fair_share}. Out-of-office days in brackets.</p>
+                <p className="text-[12px] text-muted-ink">Days as merge master. Fair share is {data.fair_share}.</p>
                 {fair.map((f) => (
                   <div key={f.person.id} className="flex items-center gap-2.5 text-[13px]">
                     <span className="w-9 shrink-0 font-semibold">{f.person.name}</span>
                     <div className="h-2 flex-1 rounded-full bg-subtle">
                       <div className="h-2 rounded-full bg-action" style={{ width: `${(f.master / maxDays) * 100}%` }} />
                     </div>
-                    <span className="num w-14 shrink-0 text-right text-muted-ink">
-                      {f.master}
-                      {f.out_days ? ` (${f.out_days})` : ""}
+                    <span className="num w-[86px] shrink-0 text-right text-muted-ink">
+                      {f.master} {f.master === 1 ? "day" : "days"}
+                      {f.out_days ? ` · ${f.out_days} out` : ""}
                     </span>
                   </div>
                 ))}
