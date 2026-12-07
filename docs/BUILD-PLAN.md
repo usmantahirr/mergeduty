@@ -8,12 +8,12 @@ Milestones 8 to 10 connect the real systems and deploy. Each milestone is one fo
 |---|---|---|---|
 | 1 | Skeleton: `backend/` (uv, FastAPI `/health`, config, SQLAlchemy + Alembic on Postgres, APScheduler started), `web/` (Next.js static export, Tailwind, shadcn/ui, layout shell with sidebar and dark mode), one Dockerfile, `docker-compose.yml` (mergeduty, postgres, mock-oidc, mailpit), `Makefile` (`up`, `check`, `seed`) | O-5, O-6 | `make up` → dashboard shell at localhost:8000 |
 | 2 | Okta sign-in: Authlib OIDC against mock-oidc, session, roles from the groups claim, `AUTH_MODE=dev` and `trusted-header`; DB models (DATA-MODEL.md); seed loader for `sample-data/out/` | D-1, P-1, P-2 | Sign in as Max (manager) and as Ada (engineer); seeded data in the DB |
-| 3 | Domain: rotation (with Hypothesis tests and ROTATION.md edge cases), assignment, plan facts, checklist, summary and message rendering, hints, metrics | ROT-1..7, ROT-10, A-1..6, S-2..6, C-1..5, L-3..5, M-1..5 | Unit tests pass; checklist output equals `expected_missing` for every sample MR |
+| 3 | Domain: rotation (with Hypothesis tests and ROTATION.md edge cases), assignment, plan facts, review-bot comment parser (B-1..5), checklist, summary and message rendering, hints, metrics | ROT-1..7, ROT-10, A-1..6, S-2..6, C-1..5, L-3..5, M-1..5 | Unit tests pass; checklist output equals `expected_missing` for every sample MR |
 | 4 | Services with fake integrations: process MR, poll, daily 08:45 run, overflow, carry-over, handover, escalation, request info, author coaching; fake Slack page, fake GitLab MR page, Mailpit email | N-1..7, E-1..5, ROT-5, O-1..3 | Demo controls: jump to 08:45 → DMs, channel post and emails appear |
 | 5 | Dashboard part 1: Today, MR drawer, live updates (SSE), command palette, demo controls panel | D-2, D-7 | Demo script steps 1 to 6 work in the browser |
 | 6 | Dashboard part 2: Rotation calendar with drag-and-drop reassign and swap, People and pool, Owners (CODEOWNERS import + portal overrides + path tester), Settings, Audit log, My duty | D-3, D-4, D-6, P-3..6, R-1..5, ROT-6, ROT-9 | Manager drags Bo onto Thursday; Bo's fake DM arrives; audit row written |
 | 7 | Dashboard part 3: Insights (all charts, launch marker, before/after), CSV export, wallboard | D-5, D-8, M-1..6 | Demo script step 7; headline chart shows ~21 h → ~1.4 h |
-| 8 | Real integrations: GitLab (token, poll, reviewers with read-back, sticky comment, artifacts, CODEOWNERS), Slack Socket Mode, SMTP/SES, Google Calendar OOO + ICS holidays, Jira, LLM (Bedrock / Anthropic / off) with injection guards | A-1, A-8, N-1, ROT-4, S-3, C-2, SECURITY | Against a free gitlab.com project and a Slack test workspace, a real MR gets a reviewer, comment and DM |
+| 8 | Real integrations: GitLab (token, poll, reviewers with read-back, sticky comment, Claude bot notes and discussions, plan artifact, CODEOWNERS), Slack Socket Mode, SMTP/SES, Google Calendar OOO + ICS holidays, Jira, LLM (Bedrock / Anthropic / off) with injection guards | A-1, A-8, N-1, ROT-4, S-3, C-2, SECURITY | Against a free gitlab.com project and a Slack test workspace, a real MR gets a reviewer, comment and DM |
 | 9 | Real Okta: config for an Okta OIDC app, group mapping, sign-out; shadow mode | D-1, O-3 | Sign-in against an Okta developer org |
 | 10 | Deploy: production compose (+ optional Caddy), nightly pg_dump to S3 with a tested restore, catch-up on start, alerts, GitLab CI (test, build, push, deploy over SSH), health check, log hygiene test | O-4, ARCHITECTURE "Deployment" | Pipeline deploys to a test VM and `/health` is green |
 
@@ -28,6 +28,20 @@ Write the acceptance tests first, then the code. Keep domain/ pure. Use sample-d
 Run make check. Stop and list OPEN questions instead of guessing.
 End with: what changed, which IDs are done, what the next milestone needs.
 ```
+
+## Reusing the proof of concept
+
+A proof of concept already talks to GitLab, Jira and Slack through their APIs, reads the Claude bot's review
+comments and sends Slack messages. It stays inside the company; don't copy it here. In the company cloud:
+
+1. Compare the POC's GitLab, Jira and Slack code with `integrations/gitlab.py`, `jira.py`, `slack.py`. Where the
+   POC handles a company-specific detail (bot username, comment format, Jira fields, Slack workspace quirks),
+   move that logic into the matching integration class. Keep the class's method names so the rest of the app
+   doesn't change.
+2. Point the review-bot parser (B-2) at the real bot comment format; add 3 to 5 real (anonymised) comments as
+   test fixtures inside the company repo only.
+3. Retire the POC's own notification loop once milestone 8 runs in shadow mode next to it for a week and the
+   messages match.
 
 ## Moving into the company cloud
 

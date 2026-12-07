@@ -68,6 +68,16 @@
         "path": "plan.json"
       }
     ],
+    "review_bot": {
+      "usernames": [
+        "claude-review-bot"
+      ],
+      "severity_headings": [
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
     "review_artifact": {
       "job": "ai-code-review",
       "path": "review.json",
@@ -158,6 +168,16 @@
         "path": "plan.json"
       }
     ],
+    "review_bot": {
+      "usernames": [
+        "claude-review-bot"
+      ],
+      "severity_headings": [
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
     "review_artifact": {
       "job": "ai-code-review",
       "path": "review.json",

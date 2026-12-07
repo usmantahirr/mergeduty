@@ -77,7 +77,7 @@ API call without a session returns 401 and the page redirects to `/auth/login`. 
 
 | File | Real | Notes |
 |---|---|---|
-| `gitlab.py` | python-gitlab, project access token (Developer, `api`) | Poll open MRs updated since the last poll; set `reviewer_ids` and read back (older GitLab versions had bugs here); one sticky comment found by the marker `<!-- mergeduty:summary v1 -->`; read CI artifacts (plan JSON, Claude review JSON); read CODEOWNERS. Never approves. |
+| `gitlab.py` | python-gitlab, project access token (Developer, `api`) | Poll open MRs updated since the last poll; set `reviewer_ids` and read back (older GitLab versions had bugs here); one sticky comment found by the marker `<!-- mergeduty:summary v1 -->`; read the Claude review bot's notes and inline discussions (by bot username) and their resolved state; read the plan JSON CI artifact if the pipeline produces one; read CODEOWNERS. Never approves. |
 | `slack.py` | slack-bolt, Socket Mode | DMs, channel post with mentions, buttons (hand over, take, request info, escalate). |
 | `mail.py` | SMTP or SES | Plain text + simple HTML. |
 | `gcal.py` | Calendar API `events.list` with `eventTypes=outOfOffice` | Credentials and calendar access come from the company. Holidays from an ICS URL. |

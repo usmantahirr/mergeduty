@@ -83,11 +83,24 @@ Detail in `ROTATION.md`.
 | S-1 | M | One MergeDuty comment per MR, created on first processing and **edited in place** on every new commit, artifact or ticket change. Never a second comment. | After 3 pushes the MR has 1 MergeDuty comment. |
 | S-2 | M | The summary block is at most 5 lines: (1) what the change does, (2) areas and environments, (3) destroys / replacements count with names, (4) review-bot findings count by severity, (5) ticket link and status. | Rendered block is ≤ 5 lines for the 20 fixture MRs. |
 | S-3 | M | Lines 2 to 5 are computed from data, not written by the LLM. Line 1 is LLM prose from the facts; if the LLM is disabled or fails, line 1 uses the MR title. | With `llm: none`, the comment renders with the title as line 1. |
-| S-4 | M | Destroys and replacements come from the plan JSON (`terraform show -json`) or, if absent, from the review artifact; the source is shown. If neither exists, line 3 says "plan not found". | Fixture plan with 2 deletes and 1 replace renders "2 destroyed, 1 replaced". |
+| S-4 | M | Destroys and replacements come from the plan JSON (`terraform show -json`) or, if absent, from the Claude review bot's comments on the MR; the source is shown. If neither exists, line 3 says "plan not found". | Fixture plan with 2 deletes and 1 replace renders "2 destroyed, 1 replaced". |
 | S-5 | M | **Declared-vs-actual check:** if the MR or ticket declares destroys and they differ from the plan, or the plan has destroys not declared, show a top line "Undeclared destroy: request information" (RFC rule: never a judgment call). | Plan deletes a resource not mentioned in the description → the flag shows. |
 | S-6 | M | Areas (LOBs) and environments are derived from changed file paths via per-repo mapping rules (glob → area, glob → environment). | `envs/prod/billing/main.tf` maps to area billing, env prod. |
 | S-7 | M | Below the summary, collapsed: the change table (resource address, action), the checklist, the similar-MR hint, links. | The details section is collapsed by default in the rendered markdown. |
 | S-8 | S | The comment footer shows today's merge master and the time the comment was last updated. | Footer present. |
+
+## 6b. Reading the Claude review bot
+
+The MR already gets an AI review from a Claude bot inside GitLab: a review comment and inline discussion comments.
+MergeDuty reads them; it never runs its own code review.
+
+| ID | P | Requirement | Acceptance check |
+|---|---|---|---|
+| B-1 | M | Read all notes and discussions on the MR (general and inline) through the GitLab API and pick the bot's by configured username(s). | The sample bot comments on every sample MR are found; human comments are not counted as bot findings. |
+| B-2 | M | Parse the bot's findings into severity counts and short titles with a configurable parser (headings or markers per severity; default fits a "High / Medium / Low" layout). If parsing fails, count the bot's inline comments as findings of unknown severity and still show the link. | A bot comment the parser can't read still yields "Review bot: 4 comments (severity unknown)". |
+| B-3 | M | Track resolution: inline bot discussions marked resolved count as resolved findings; the summary shows open vs resolved. | Resolving one discussion changes "3 open" to "2 open, 1 resolved" on the next poll. |
+| B-4 | S | Use the bot's own summary text (if it writes one) as input to summary line 1, never copied whole. | Line 1 stays under 160 characters. |
+| B-5 | M | Human review activity (comments, approvals by people other than the author and bots) drives the metrics (M-1) and the "already reviewed" rule (A-4). Bot activity never counts as a human review. | A bot comment does not stop the "time to first human review" clock. |
 
 ## 7. Minimum-information check
 

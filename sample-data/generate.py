@@ -399,6 +399,25 @@ def main() -> None:
         {"severity": s, "title": f"{s.capitalize()} finding in {m.module}", "path": f"modules/{m.module}/main.tf"}
         for s in ("high", "medium", "low") for _ in range(m.findings[s])]} for m in mrs + inject}
 
+    # The Claude review bot's GitLab notes: one review comment plus one inline discussion per finding.
+    def bot_notes(m: MR) -> list[dict]:
+        posted = add_business_minutes(m.created, rng.randint(3, 12))
+        lines = [f"## Claude review: {m.title}", "", f"This change touches `{m.module}` for **{m.area}**."]
+        for sev in ("high", "medium", "low"):
+            items = [i for i in reviews[f"{m.repo}!{m.iid}"]["items"] if i["severity"] == sev]
+            lines += ["", f"### {sev.capitalize()} ({len(items)})"] + [f"- {i['title']} (`{i['path']}`)" for i in items]
+        notes = [{"id": f"{m.repo}-{m.iid}-review", "author": "claude-review-bot", "kind": "note",
+                  "created_at": posted.isoformat(), "body": "\n".join(lines)}]
+        merged = m.state == "merged"
+        for n, item in enumerate(reviews[f"{m.repo}!{m.iid}"]["items"]):
+            notes.append({"id": f"{m.repo}-{m.iid}-d{n}", "author": "claude-review-bot", "kind": "discussion",
+                          "created_at": posted.isoformat(), "path": item["path"], "line": rng.randint(3, 80),
+                          "severity_hint": item["severity"], "resolved": merged or rng.random() < 0.2,
+                          "body": f"**{item['severity'].capitalize()}:** {item['title']}. Consider tightening this."})
+        return notes
+
+    review_notes = {f"{m.repo}!{m.iid}": bot_notes(m) for m in mrs + inject}
+
     repos_out = []
     for r in REPOS:
         repos_out.append({
@@ -408,6 +427,7 @@ def main() -> None:
             "area_rules": [{"glob": f"lobs/{a}/**", "area": a} for a in AREAS],
             "env_rules": [{"glob": f"lobs/*/{e}/**", "env": e} for e in ENVS],
             "plan_artifacts": [{"job": "terraform-plan", "path": "plan.json"}],
+            "review_bot": {"usernames": ["claude-review-bot"], "severity_headings": ["High", "Medium", "Low"]},
             "review_artifact": {"job": "ai-code-review", "path": "review.json", "findings_path": "items",
                                 "severity_field": "severity", "title_field": "title"},
             "ticket_key_pattern": "ABC-\\d+",
@@ -440,6 +460,7 @@ def main() -> None:
         "inject_scenarios.json": [dump_mr(m) for m in inject],
         "plans.json": plans,
         "review_artifacts.json": reviews,
+        "review_bot_notes.json": review_notes,
     }
     for name, data in files.items():
         (OUT / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
