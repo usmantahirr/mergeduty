@@ -1,5 +1,19 @@
 # Build plan
 
+## Phase 0: UI first (now)
+
+Decided 7 Dec: finish the whole UI before the real backend. Until the UI is signed off:
+- `web/`: Next.js (App Router, TypeScript, Tailwind, shadcn/ui), reusing components from React Bits and BoardUI
+  where they fit (copied in through their CLI; licences recorded in `THIRD_PARTY.md`).
+- `backend/`: a thin FastAPI app that serves `sample-data/out/*.json` as the API the real backend will have.
+  No database, no integrations, no scheduler. Actions (hand over, reassign, request info, escalate) change an
+  in-memory copy saved to `backend/demo_state.json`; `POST /api/demo/reset` restores it.
+- Sign-in: a dev role switcher (super admin, admin, manager, engineer, team lead, viewer). Okta comes later.
+- The API shapes are the contract for the real backend: typed with Pydantic, exported as OpenAPI, and the
+  frontend client is generated from it.
+
+Then the milestones below replace the JSON layer with Postgres and the real integrations, without changing the UI.
+
 Milestones 1 to 7 produce the local demo (`DEMO.md`): fake integrations, mock Okta, sample data, full dashboard.
 Milestones 8 to 10 connect the real systems and deploy. Each milestone is one focused session and ends with
 `make check` green and something you can open in the browser.
