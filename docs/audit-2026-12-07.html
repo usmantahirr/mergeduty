@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MergeDuty UX Audit</title>
+<meta name="claude:search" content="A product and design audit of the MergeDuty dashboard design: a signal-to-noise score and keep, change or cut verdict for every widget, what takes value away, what the GitLab, Slack, Google Calendar, Jira, Okta, Bedrock and SES APIs actually allow, and how to keep the tool fast as data grows. Filterable audit table and decision list.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a newspaper graphics desk reporting on a product: finding first, then evidence, then decisions.
+   IDEA: an inspection report: each widget gets a reading and a stamp (keep, change, cut).
+   PICTURE: the verdict bar and the signal meters in the audit table.
+   COLOUR and TYPE: white ground, ink, the product's action blue; red, amber, green only for verdicts. Inter.
+   LAYOUT: one column up to 1100px, tables in scroll boxes, decisions last. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#0f172a,#e7ebf3);--mute:light-dark(#475467,#a3adbf);--line:light-dark(#e4e7ec,#263042);--soft:light-dark(#f6f7f9,#161d2c);--blue:light-dark(#006ce4,#5aa2ff);--keep:light-dark(#067647,#4ade80);--keepbg:light-dark(#ecfdf3,#0f2a1b);--chg:light-dark(#93370d,#fdb863);--chgbg:light-dark(#fffaeb,#2d2210);--cut:light-dark(#b42318,#ff8a80);--cutbg:light-dark(#fef3f2,#2e1514)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,4vw,56px) max(5vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.2;margin:48px 0 8px;text-wrap:balance}
+p{max-width:70ch}.mute{color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:24px 0}
+.figs div{padding:16px 18px;box-shadow:-1px 0 0 var(--line)}.figs b{display:block;font-size:30px;line-height:1.1}.figs span{font-size:13px;color:var(--mute)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block}
+ol.take{padding-left:20px}ol.take li{margin:0 0 12px;max-width:72ch}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}
+.v{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.v.keep{color:var(--keep);background:var(--keepbg)}.v.change{color:var(--chg);background:var(--chgbg)}.v.cut{color:var(--cut);background:var(--cutbg)}
+.v.yes{color:var(--keep);background:var(--keepbg)}.v.cond{color:var(--chg);background:var(--chgbg)}.v.no{color:var(--cut);background:var(--cutbg)}.v.unv{color:var(--mute);background:var(--soft)}
+.meter{display:flex;gap:3px}.meter i{width:12px;height:8px;border-radius:2px;background:var(--line)}.meter i.on{background:var(--blue)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.filters button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.filters button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.scr{font-weight:600;white-space:nowrap}
+.dec{display:grid;gap:12px;margin-top:12px}
+.dec div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.dec b{display:block;margin-bottom:4px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 28px;padding:0;list-style:none}
+.rules li{border-top:1px solid var(--line);padding-top:10px}
+.rules b{display:block}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<main class="wrap">
+<p class="mute" style="margin:0 0 8px;font-size:14px">MergeDuty · product and design audit · 7 December 2026 · design canvas of 11 screens</p>
+<h1>One widget in ten can go and a third need changing; several features depend on data we may not have, and speed depends on GitLab calls, not the database</h1>
+<p>Every widget on every screen was scored for signal (does it change a decision someone makes today?) against the noise it adds. Then each feature was checked against what the GitLab, Slack, Google Calendar, Jira, Okta, Bedrock and SES APIs actually allow. Nothing below is built until you approve it.</p>
+
+<div class="figs" id="figs"></div>
+<div class="bar" id="vbar" role="img" aria-label="Share of widgets to keep, change and cut"></div>
+<p class="mute" style="font-size:13px;margin-top:4px" id="vlegend"></p>
+
+<h2>What takes value away</h2>
+<ol class="take">
+<li><strong>The same fact in two or three places.</strong> The escalated MR sits in the queue with an "Escalated" flag and again in an Escalations panel. Claude's findings are in GitLab and repeated in full on MR detail. The activity feed, the MR timeline and the audit log overlap. Each repeat costs attention and makes people wonder which one is right.</li>
+<li><strong>The dashboard is built for the people who use it least.</strong> Engineers do their daily work in Slack and GitLab: the 08:45 DM and the sticky comment carry most of the value for them. The dashboard's real users are the manager and the admin. Engineers need four screens (Today, My duty, Rotation, Insights), not twelve menu items.</li>
+<li><strong>Space spent on nothing.</strong> The empty target gauge takes a whole panel to say "not set". "MRs arrived" repeats the chart under it. These push the useful answers down the page.</li>
+<li><strong>Claims the data can't support.</strong> "Records for 4 services resolve through it" can't be computed from a plan file. "Hal hasn't shared his calendar" can't be known: the API returns the same error for "not shared" and "doesn't exist". "Token expires in 23 days" may not be readable for a project token. Words like these get caught out once, and then nobody trusts the screen.</li>
+<li><strong>Per-person numbers that can feel like surveillance.</strong> Reviews per engineer helps a manager balance load, but shown widely it ranks people. Keep it to the person, their manager and admins (already rule AC-5), framed against a fair-share band.</li>
+<li><strong>Forms and explanations that are always open.</strong> "Add person" and "Add repository" forms sit open beside the tables. The self-service explainer shows to managers who know it. They belong behind a button.</li>
+<li><strong>A number that changed meaning.</strong> The canvas still shows clock hours (21 h to 1.4 h); you chose working hours (5.6 h to 1.2 h). Every screen and message must use one definition.</li>
+</ol>
+
+<h2>Every widget, scored</h2>
+<p class="mute">Signal: 5 = drives a decision every day, 1 = decoration. Filter by verdict.</p>
+<div class="filters" role="group" aria-label="Filter by verdict">
+<button type="button" data-f="all" aria-pressed="true">All</button>
+<button type="button" data-f="cut" aria-pressed="false">Cut</button>
+<button type="button" data-f="change" aria-pressed="false">Change</button>
+<button type="button" data-f="keep" aria-pressed="false">Keep</button>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Screen</th><th>Widget</th><th>Signal</th><th>Verdict</th><th>What to do</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+<h2>What the platforms actually allow</h2>
+<p class="mute">Checked against current API docs on 7 December 2026. "Unverified" means the docs read did not answer it: test it in milestone 8 before relying on it.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Feature in the design</th><th>Possible?</th><th>How, and what it needs</th><th>Design impact</th></tr></thead><tbody id="api"></tbody></table></div>
+
+<h2>Staying fast after months of use</h2>
+<p>The data stays small: at the spike rate of 35 MRs a week, a rotation produces about 1,800 MRs, 40,000 stored events and 1,800 memory records a year. After three years that is under 100 MB of Postgres. The real risks are elsewhere: the number of GitLab calls, very large plan files, metrics queries that rescan all history, and LLM calls in the request path.</p>
+<ul class="rules" id="rules"></ul>
+<p class="mute" style="font-size:14px">Budgets, tested in CI against three years of generated data: Today and MR detail under 300 ms, Insights under 800 ms, one GitLab poll cycle under 20 s, fewer than 1,000 GitLab calls an hour (gitlab.com Free allows 5,000).</p>
+
+<h2>Decisions for you</h2>
+<div class="dec" id="dec"></div>
+<p class="mute" style="font-size:13px;margin-top:32px">Scores are a product judgement from the design canvas, not usage data. API findings link to the vendors' own docs in the audit notes; unverified items are marked.</p>
+</main>
+<script>
+{
+const W=[
+['Today','Sidebar navigation, 12 items',2,'change','Show by role: engineers 4 items, managers 6, admins everything under an "Admin" group.'],
+['Today','Rotation picker',1,'change','Hide while there is only one rotation.'],
+['Today','Search, ⌘K',3,'keep','Fast jump to an MR or person.'],
+['Today','"Updates live" line',1,'cut','Show "updated 3 min ago" only when data is stale.'],
+['Today','Duty card: master, secondary, out today, tomorrow',5,'keep','The reason the screen exists.'],
+['Today','Hand over / Reassign buttons',5,'keep','Hand over only for the master; Reassign only for managers.'],
+['Today','Figure: open MRs',4,'keep',''],
+['Today','Figure: oldest waiting',5,'keep',''],
+['Today','Figure: first review this week',2,'change','A trend, not a today number. Replace with "assigned to you" (engineer) or "past target" (once set).'],
+['Today','Open queue table',5,'keep',''],
+['Today','Queue filter tabs',3,'change','"Dee 4" becomes "Mine 4"; hide a tab with 0.'],
+['Today','Flag column',4,'change','Show up to two flags; an MR can miss information and destroy something.'],
+['Today','Waiting bar',2,'change','Text alone, amber past half the target, red past it.'],
+['Today','Escalations panel',2,'cut','The same MR is already first in the queue with an Escalated flag.'],
+['Today','Activity feed',2,'change','Three latest items with a link to the audit log, or move off Today.'],
+['MR detail','Undeclared destroy banner',5,'keep','Only shown when the plan proves it (see data gaps).'],
+['MR detail','5-line approver summary',5,'keep','The same text as the GitLab comment.'],
+['MR detail','Actions: request info, escalate, take, open in GitLab',4,'change','Hide Take when it is already yours. Approval stays in GitLab.'],
+['MR detail','Plan changes table',4,'change','Default to destroys and replaces only; plans can list hundreds of resources.'],
+['MR detail','Claude findings list',2,'change','Counts and open high or medium items only, each linking to its GitLab thread.'],
+['MR detail','Checklist, 8 rows',3,'change','List what is missing; "7 of 8 present" for the rest.'],
+['MR detail','Similar past MR hint',4,'keep',''],
+['MR detail','Hint useful / not useful',3,'keep','Cheap feedback that keeps hints honest.'],
+['MR detail','Owners for escalation',2,'change','Show inside the Escalate dialog, where it is used.'],
+['MR detail','Timeline',2,'change','Collapsed by default.'],
+['Rotation','Month grid with pairs',4,'keep','Mainly for managers.'],
+['Rotation','"Fay out" chip on every day',1,'change','One band across the date range.'],
+['Rotation','Selected-day editor',4,'keep','Managers only.'],
+['Rotation','"On save" notice',4,'keep','Says who gets told before anything is sent.'],
+['Rotation','Days-as-master bars',3,'keep','Managers only, with the fair-share range.'],
+['Rotation','Legend',2,'keep',''],
+['Rotation','Month / Week toggle',2,'cut','A 5-column month already is the week view; My duty covers the personal view.'],
+['Insights','Median first review',5,'keep','In working hours.'],
+['Insights','Waiting on authors',5,'keep','The most actionable number on the page.'],
+['Insights','Missing fields per MR',3,'keep',''],
+['Insights','MRs arrived',1,'cut','The bars in the chart below show it.'],
+['Insights','Arrivals and wait chart',5,'keep',''],
+['Insights','Where the time goes',5,'keep','"Fixed" means the author’s next push after a request.'],
+['Insights','Target gauge, empty',1,'change','One line with a button until a target exists, then the gauge.'],
+['Insights','Missing fields, stacked area',2,'change','Sorted bars per field, before launch vs last 4 weeks, read faster.'],
+['Insights','Arrival heatmap',3,'keep','Lower on the page; used when choosing the notify time.'],
+['Insights','"Use it" lines',5,'keep','Turn each chart into an action.'],
+['Team overview','Destroy summary strip',4,'change','Keep undeclared, protected, open now; drop "MRs that destroy something".'],
+['Team overview','Destroy watch table',5,'keep','"Why it matters" only from the matched rule and the bot’s own finding.'],
+['Team overview','Changes by requesting team',4,'change','Needs an author-to-team mapping (see decisions); drop the Escalated column.'],
+['Team overview','Our reviewers’ load',3,'keep','Person, manager and admins only.'],
+['Team overview','Claude findings counts',1,'cut','No decision follows; bot health lives on Connections.'],
+['Team overview','Monday digest switch',3,'keep',''],
+['People','Preview-as switch',1,'cut','A design aid; the real app shows by role.'],
+['People','People table',4,'keep',''],
+['People','"Reached through" column',2,'change','Show only problems: Slack user not found, calendar unreadable.'],
+['People','Add person form, always open',2,'change','A drawer behind the button.'],
+['People','Self-service actions',4,'keep','For engineers; managers don’t need the explainer.'],
+['People','Repositories table',4,'keep',''],
+['People','Add repository form, always open',2,'change','A drawer behind the button.'],
+['Connections','Needs-attention banner',5,'keep',''],
+['Connections','Systems list',5,'change','Healthy systems collapse to one line each.'],
+['Connections','Token expiry check',3,'change','The API may not return a project token’s expiry: ask for the date when the token is added.'],
+['Connections','"Hasn’t shared calendar"',3,'change','Say "can’t read Hal’s calendar"; the API can’t tell why.'],
+['Connections','Slack button response stat',1,'cut','Nobody acts on it.'],
+['Connections','Claude reviewer panel',4,'keep',''],
+['Connections','Scheduled runs',4,'keep',''],
+['Connections','Errors, last 24 hours',4,'keep',''],
+['Templates','Template list',4,'keep',''],
+['Templates','Editor and field chips',4,'keep',''],
+['Templates','Fit check',5,'keep','Stops a broken message going out.'],
+['Templates','Live preview',5,'keep',''],
+['Templates','Greyed "Also editable" list',1,'change','Reads as disabled; make them normal items.'],
+['Sign in','Sign-in page',4,'keep',''],
+['Setup','First-run checklist',5,'keep',''],
+['Setup','Quiet-week empty state',3,'keep','']
+];
+const API=[
+['Assign the merge master as reviewer','yes','PUT the MR with reviewer_ids; find new MRs by polling with updated_after.','Read the MR back after setting; older versions had bugs.'],
+['One summary comment, edited in place','yes','Create a note, then PUT the same note. Find it by its id, kept in our database.','As designed.'],
+['Read Claude’s review and inline threads, resolved or not','yes','Discussions API (notes alone lack resolved state); bot found by author id.','As designed.'],
+['Destroys and replaces from the Terraform plan','cond','Only if a CI job saves terraform show -json as an artifact on MR pipelines. Read with refs/merge-requests/:iid/head; the pipeline must have succeeded.','Without it, destroy watch falls back to the diff and the bot’s text and must say "estimated". Decision 1.'],
+['Changed files for areas and environments','yes','MR diffs endpoint, paginated (changes is deprecated). Very large files come back without a diff but with the path.','As designed.'],
+['Labels','yes','add_labels on the MR. Unknown labels are created.','As designed.'],
+['"Request changes" review state','cond','Premium or Ultimate only.','Keep "Request info" as a comment we post; works on every tier.'],
+['Approvals for metrics','yes','Basic approvals API on all tiers; approval rules need Premium.','Metrics use approvals and comments only.'],
+['CODEOWNERS file','cond','Read as a file through the repository API. Enforcing code-owner approval is Premium; reading the file on Free was not confirmed.','Owners editor works from the file plus portal entries.'],
+['Project access token','cond','Any tier on self-managed; Premium or Ultimate on gitlab.com. Lasts up to 365 days by default.','Decision 2. Expiry date entered at setup.'],
+['GitLab rate limits','yes','gitlab.com Free: 5,000 calls an hour, 100 a minute burst.','Incremental polling stays far below.'],
+['Slack DMs, channel posts, buttons, Home tab, user by email','yes','chat.postMessage, conversations.open, views.publish, users.lookupByEmail; Socket Mode for an internal app.','As designed. Bot must be invited to the channel.'],
+['Out-of-office for other people','cond','events.list with eventTypes=outOfOffice needs domain-wide delegation by a Workspace super admin, or each person sharing their calendar. Free/busy can’t show OOO.','Decision 4. Manual out-of-office always works.'],
+['Tell "not shared" from "doesn’t exist"','no','Both return 404.','Wording changed to "can’t read".'],
+['Jira ticket title, status, body','cond','Cloud: service account with an API token; Atlassian discourages apps that collect people’s tokens. Body may be rich-text JSON (ADF).','Use one service account; flatten the body to text.'],
+['Okta sign-in with groups','yes','OIDC authorization code; groups claim added on the app with a filter.','As designed.'],
+['Sync people from Okta groups','unv','A group-members endpoint exists; scope and auth not confirmed.','Keep manual "Add person"; sync later.'],
+['Claude through Bedrock in the EU','cond','Converse or InvokeModel with bedrock:InvokeModel. Model availability per region not confirmed; cross-region profiles can leave the EU.','Check the model in the company’s region; no cross-region profile.'],
+['Email through SES','cond','New accounts are in a sandbox: verified recipients only, 200 a day.','Request production access in week one; it can take days.'],
+['Which team an author belongs to','no','Not in the GitLab, Slack or Jira data checked.','Decision 3: needed for "changes by requesting team" and team-lead views.']
+];
+const R=[
+['Poll only what changed','List open MRs with updated_after; fetch notes, discussions and pipelines only for MRs whose updated time moved.'],
+['Fetch each plan once','Key the plan by pipeline id; stream-parse it, keep the summary, never store the whole file; skip files over 20 MB and say so.'],
+['Pre-compute metrics nightly','A daily rollup per repo, team and person; dashboards read the rollup, raw rows only for drill-down, always paged.'],
+['Bound the memory search','Same repo, last 365 days, candidates found by indexed resource types and paths, at most 500 scored.'],
+['LLM off the request path','Called only when the facts change (hash), with a 10 s timeout and the template as fallback.'],
+['Index for the questions asked','Open MRs by repo and state, events by MR, days by date, rollups by period.'],
+['Retention','MR text and memory kept a year by default; metrics keep ids and timestamps only.'],
+['Respect platform limits','One Slack message a second per channel, batched DMs, back off on 429 using Retry-After.']
+];
+const DEC=[
+['1. Does the CI produce a Terraform plan JSON on MR pipelines?','Destroy watch, the undeclared-destroy banner and the risk rating are exact only with it. If not, add one CI job (terraform show -json plan > plan.json, saved as an artifact) or accept "estimated" results from the diff.'],
+['2. Which GitLab: self-managed or gitlab.com, and which tier?','Decides the token type and whether review states beyond approval exist. The design works on Free either way.'],
+['3. Where does an author’s team come from?','Options: an Okta profile attribute, GitLab group membership, or a small list in People. A manual list works on day one.'],
+['4. Who grants calendar access?','Domain-wide delegation by a Workspace admin covers everyone at once; otherwise each engineer shares their calendar. Manual out-of-office covers the gap.']
+];
+const n={keep:0,change:0,cut:0};W.forEach(w=>n[w[3]]++);const T=W.length;
+const fig=[[T,'widgets scored'],[n.keep,'keep'],[n.change,'change'],[n.cut,'cut'],[API.filter(a=>a[1]!=='yes').length,'features with a condition or gap']];
+document.getElementById('figs').innerHTML=fig.map(f=>'<div><b>'+f[0]+'</b><span>'+f[1]+'</span></div>').join('');
+const col={keep:'var(--keep)',change:'var(--chg)',cut:'var(--cut)'};
+document.getElementById('vbar').innerHTML=['keep','change','cut'].map(k=>'<i style="width:'+(n[k]/T*100)+'%;background:'+col[k]+'"></i>').join('');
+document.getElementById('vlegend').textContent='Keep '+Math.round(n.keep/T*100)+'% · change '+Math.round(n.change/T*100)+'% · cut '+Math.round(n.cut/T*100)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lab={keep:'Keep',change:'Change',cut:'Cut'};
+const render=f=>{document.getElementById('rows').innerHTML=W.filter(w=>f==='all'||w[3]===f).map(w=>'<tr><td class="scr">'+esc(w[0])+'</td><td>'+esc(w[1])+'</td><td><span class="meter" role="img" aria-label="Signal '+w[2]+' of 5">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=w[2]?'on':'')+'"></i>').join('')+'</span></td><td><span class="v '+w[3]+'">'+lab[w[3]]+'</span></td><td>'+esc(w[4])+'</td></tr>').join('')};
+render('all');
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));render(b.dataset.f)}));
+const al={yes:'Possible',cond:'With a condition',no:'Not possible',unv:'Unverified'};
+document.getElementById('api').innerHTML=API.map(a=>'<tr><td><strong>'+esc(a[0])+'</strong></td><td><span class="v '+a[1]+'">'+al[a[1]]+'</span></td><td>'+esc(a[2])+'</td><td>'+esc(a[3])+'</td></tr>').join('');
+document.getElementById('rules').innerHTML=R.map(r=>'<li><b>'+esc(r[0])+'</b>'+esc(r[1])+'</li>').join('');
+document.getElementById('dec').innerHTML=DEC.map(d=>'<div><b>'+esc(d[0])+'</b><span class="mute">'+esc(d[1])+'</span></div>').join('');
+}
+</script>
+</body>
+</html>
