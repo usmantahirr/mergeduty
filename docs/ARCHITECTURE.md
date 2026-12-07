@@ -86,23 +86,9 @@ API call without a session returns 401 and the page redirects to `/auth/login`. 
 
 ## Deployment
 
-**Image:** one multi-stage Dockerfile: Node builds `web/`, then a slim Python image holds the backend and the
-static build. Runs as a non-root user; `/data` is a volume.
-
-**Machine:** any Linux VM with Docker. On AWS, one EC2 `t4g.small` (2 GB, enough for the app and Postgres), Amazon
-Linux with automatic security updates, an EBS volume for the database. About $12 to $18 a month with backups, or
-nothing extra on a host the company already runs. RDS instead of the Postgres container adds about $15. TLS and the public route come from the company's load balancer or proxy; on a standalone box, a Caddy
-container in the compose file handles certificates.
-
-**Backups:** nightly `pg_dump` to S3 (30 days kept) plus daily EBS snapshots. Restore is tested in milestone 10.
-
-**GitLab CI:**
-1. `test`: ruff, pyright, pytest, web typecheck and lint.
-2. `build`: docker build, push to the GitLab container registry.
-3. `deploy` (main only): SSH to the machine, `docker compose pull && docker compose up -d`, then check `/health`.
-
-**Config on the machine:** `config.yaml` (repos, rotation, rules) and an `.env` with secrets (GitLab token, Slack
-tokens, Okta client secret, SMTP, calendar credential path, LLM key). Never in the image or the repo.
+Local: Docker Compose. AWS: one EC2 machine built by Terraform, Postgres on its own encrypted volume, secrets in
+SSM Parameter Store, no SSH (SSM only), nightly backups to S3, deploys from GitLab CI through SSM. About $15 a
+month. Full detail, Terraform layout, variables and the first-deploy steps: `DEPLOYMENT.md`.
 
 ## Reliability
 

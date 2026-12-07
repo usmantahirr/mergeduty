@@ -1,0 +1,114 @@
+# Deployment
+
+Docker runs it locally. Terraform builds the AWS machine it runs on. GitLab CI ships new versions. One person
+can stand the whole thing up from an empty AWS account in about 15 minutes, and the first super admin exists
+the moment it starts.
+
+## Repository layout
+
+```
+deploy/
+  docker/Dockerfile                    multi-stage: Node builds web/, slim Python image runs FastAPI
+  compose/local.yml                    mergeduty + postgres + mock-oidc + mailpit (demo, no secrets)
+  compose/prod.yml                     mergeduty + postgres (+ caddy, only for the standalone option)
+  scripts/deploy.sh                    on the machine: pull tag, run migrations, restart, health check, roll back on failure
+  scripts/backup.sh                    on the machine: pg_dump → S3, run nightly by a systemd timer
+  terraform/
+    modules/mergeduty/                 everything below, one module
+      main.tf  ec2.tf  storage.tf  iam.tf  network.tf  ssm.tf  alarms.tf  cloud-init.yaml.tftpl
+      variables.tf  outputs.tf
+    envs/demo/main.tf                  personal/demo account: default VPC, standalone HTTPS via Caddy
+    (envs/company/ lives only in the company fork: their VPC, subnets, ALB, domain)
+```
+
+## Local (stage 1)
+
+```bash
+make up          # docker compose -f deploy/compose/local.yml up --build
+make seed        # load sample-data/out into Postgres
+make demo-reset  # wipe and reseed
+```
+Open http://localhost:8000 and sign in through the mock Okta as any sample person. Max is the manager; the
+bootstrap super admin for local is `admin@example.com`.
+
+## AWS (stage 2): what Terraform creates
+
+| Resource | Why | Approx. cost a month (eu-west-1, list) |
+|---|---|---|
+| EC2 `t4g.small`, Amazon Linux 2023, ARM | Runs the app and Postgres in Docker | ~$12 |
+| EBS gp3 20 GB, encrypted, for `/data` | Postgres data survives instance replacement | ~$2 |
+| S3 bucket for backups | Nightly `pg_dump`, versioned, 30-day expiry, `prevent_destroy` | cents |
+| SSM Parameter Store (SecureString) | Secrets: GitLab token, Slack tokens, Okta client secret, Jira token, SMTP, LLM key | free (standard tier) |
+| IAM instance role | SSM access, read `/mergeduty/*` parameters, write the backup bucket, optional Bedrock invoke and SES send | free |
+| Security group | 443 in only from the ALB (company) or from allowed CIDRs (standalone); no port 22 | free |
+| CloudWatch alarm | Instance status check fails → auto-recover the instance | cents |
+| Optional: Route 53 record | Standalone option only | $0.50 per zone |
+
+**Total: about $15 a month.** Verify with the AWS Pricing Calculator before quoting it.
+
+Choices that keep it simple and safe:
+- **No SSH.** Access and deploys go through SSM (Session Manager and Run Command). No keys to manage, no open
+  port.
+- **Secrets never in Terraform state.** Terraform creates the parameter names with a placeholder and
+  `ignore_changes`; an operator sets the real values once (`aws ssm put-parameter ...`). At boot and on every
+  deploy, `deploy.sh` reads them into an in-memory env file.
+- **Data on its own volume.** Replacing the instance (new AMI, bigger size) re-attaches the same EBS volume.
+- **HTTPS, two options:** behind the company's existing load balancer or proxy (preferred; the security group
+  only admits it), or standalone with Caddy and Let's Encrypt on a DNS name (demo).
+
+### Terraform variables
+
+| Variable | Example | Notes |
+|---|---|---|
+| `name` | `mergeduty` | Prefix for every resource |
+| `vpc_id`, `subnet_id` | company values | Demo env uses the default VPC |
+| `instance_type` | `t4g.small` | |
+| `ingress_mode` | `alb` or `standalone` | |
+| `alb_security_group_id` | company value | When `ingress_mode = alb` |
+| `allowed_cidrs` | `["203.0.113.0/24"]` | When standalone |
+| `domain_name` | `mergeduty.example.com` | Used for Okta redirect URI and Caddy |
+| `image` | `registry.gitlab.example.com/tools/mergeduty` | Container registry path |
+| `superadmin_email` | `admin@example.com` | Written to SSM as `BOOTSTRAP_SUPERADMIN_EMAIL` (AC-2) |
+| `enable_bedrock`, `enable_ses` | `true` | Adds the IAM permissions |
+| `backup_retention_days` | `30` | |
+
+Outputs: instance ID, URL, the Okta redirect URI to paste into the Okta app
+(`https://<domain>/auth/callback`), the backup bucket name, and the list of SSM parameters to fill.
+
+## First deploy, step by step
+
+1. `cd deploy/terraform/envs/<env> && terraform init && terraform apply`.
+2. Fill the SSM parameters printed in the outputs (GitLab token, Slack tokens, Okta client ID and secret, Jira
+   token, SMTP or SES sender, LLM settings).
+3. In Okta: create the OIDC Web app with the printed redirect URI; assign the people.
+4. Run the GitLab CI deploy job (or `aws ssm send-command` with `deploy.sh <tag>`).
+5. Open the URL and sign in with the super admin email. MergeDuty opens Settings with a setup checklist:
+   connect GitLab (test connection), Slack (test DM), Jira, calendar, add the repo, import CODEOWNERS, add
+   people, set the manager, set the pool order, choose shadow mode.
+6. Run in shadow mode for two weeks, then switch it on.
+
+## Shipping new versions (GitLab CI)
+
+```
+test     ruff, pyright, pytest (with a Postgres service), web typecheck + lint
+build    docker build → push registry:<commit-sha> and :main
+deploy   (main, manual approve) aws ssm send-command → deploy.sh <commit-sha>
+infra    (manual, only when deploy/terraform changes) terraform plan → apply
+```
+
+`deploy.sh`: pull the image; run Alembic migrations (additive only); restart; poll `/health` for 60 s; if it
+fails, restart the previous tag and exit non-zero so the pipeline goes red.
+
+## Backups and restore
+
+- Nightly `pg_dump` to S3 (systemd timer), plus the EBS volume itself.
+- Restore: `scripts/restore.sh <s3-key>` into an empty database, restart. Tested in milestone 13 and again
+  before go-live.
+- If everything is lost: `terraform apply`, restore the latest dump, deploy. GitLab still holds the MRs, and the
+  poll rebuilds anything newer than the dump.
+
+## Moving it into the company
+
+The company fork adds `envs/company/main.tf` with their VPC, subnet, ALB, domain and registry, keeps everything
+else, and runs the same steps. If they prefer containers on their own platform (ECS or Kubernetes) with RDS,
+the same image runs there with `DATABASE_URL` pointing at RDS; only the Terraform env changes.

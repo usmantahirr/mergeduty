@@ -15,9 +15,11 @@ Milestones 8 to 10 connect the real systems and deploy. Each milestone is one fo
 | 7 | Dashboard part 3: Insights (all charts, launch marker, before/after), CSV export, wallboard | D-5, D-8, M-1..6 | Demo script step 7; headline chart shows ~21 h → ~1.4 h |
 | 8 | Real integrations: GitLab (token, poll, reviewers with read-back, sticky comment, Claude bot notes and discussions, plan artifact, CODEOWNERS), Slack Socket Mode, SMTP/SES, Google Calendar OOO + ICS holidays, Jira, LLM (Bedrock / Anthropic / off) with injection guards | A-1, A-8, N-1, ROT-4, S-3, C-2, SECURITY | Against a free gitlab.com project and a Slack test workspace, a real MR gets a reviewer, comment and DM |
 | 9 | Real Okta: config for an Okta OIDC app, group mapping, sign-out; shadow mode | D-1, O-3 | Sign-in against an Okta developer org |
-| 10 | Deploy: production compose (+ optional Caddy), nightly pg_dump to S3 with a tested restore, catch-up on start, alerts, GitLab CI (test, build, push, deploy over SSH), health check, log hygiene test | O-4, ARCHITECTURE "Deployment" | Pipeline deploys to a test VM and `/health` is green |
+| 10 | Destroy watch and roles: risk rules (protected types, patterns, prod), diff fallback, instant alerts, Critical tick on decisions, Team overview screen, roles and permission checks on every route, super admin bootstrap, team lead read-only view, Monday digest | RK-1..7, AC-1..5, MI-1..4 | A Critical fixture alerts at once; an engineer gets 403 on pool edits |
+| 11 | Terraform module + demo env (EC2, EBS, S3, SSM, IAM, SG, alarm, cloud-init), deploy.sh with rollback, backup.sh and restore.sh | DEPLOYMENT.md | `terraform apply` in a sandbox account, then sign in as the super admin |
+| 12 | Deploy: production compose (+ optional Caddy), nightly pg_dump to S3 with a tested restore, catch-up on start, alerts, GitLab CI (test, build, push, deploy over SSH), health check, log hygiene test | O-4, ARCHITECTURE "Deployment" | Pipeline deploys to a test VM and `/health` is green |
 
-**Demo ready after milestone 7.**
+**Demo ready after milestone 7.** Milestone 10 can join the demo too (Team overview is part of it).
 
 ## Session prompt (paste into the coding agent each time)
 

@@ -175,6 +175,52 @@ Definitions are fixed so numbers compare over time.
 | O-8 | M | Alerts: the manager is told (Slack DM and dashboard banner) if the daily send or the poll has not succeeded in time. | Breaking the Slack token shows the banner within 10 minutes. |
 | O-9 | M | Nightly database backup to S3, 30 days kept; restore documented and tested. | Restore into an empty database reproduces the dashboard. |
 
+## 13. Destructive changes (destroy watch)
+
+The owning team reviews other teams' Terraform. The worst outcome is an unnoticed destroy of shared architecture.
+MergeDuty finds every destroy or replace before a human reviews, rates it, and puts it in front of the reviewer.
+
+| ID | P | Requirement | Acceptance check |
+|---|---|---|---|
+| RK-1 | M | Detect every resource delete and replace from the plan JSON (`actions` contains `delete`). | Every fixture plan's deletes and replaces are found. |
+| RK-2 | M | When no plan is available, fall back to the diff: removed `resource` blocks, `removed` blocks, removed `prevent_destroy`, renamed resource addresses without a `moved` block. Then the Claude review bot's comments. The source is shown. | A diff that deletes a `resource` block is flagged without a plan. |
+| RK-3 | M | Rate each change Critical, High, Medium or Low from rules: **protected resource types** (default list: DNS zones, KMS keys, VPCs and subnets, transit gateways, storage buckets, databases and tables, IAM roles used across teams, log archives), address or module patterns, prod vs non-prod, replace vs update, and declared vs undeclared. Rules are editable per repo by admins. | `aws_route53_zone` delete in prod rates Critical. |
+| RK-4 | M | Critical and High destroys alert at once (not at 08:45): DM to the assignee and secondary, a post in the team channel, a `destroy-review` label on the MR, and a top line in the sticky comment. | A Critical fixture sends 2 DMs and 1 channel post within one poll. |
+| RK-5 | M | Never block. For Critical destroys, recording the decision asks the reviewer to tick "I checked what depends on this", stored in the audit log. | Approving a Critical item without the tick is not possible in the dashboard. |
+| RK-6 | S | "Why it matters" text per item: from the rule that matched plus the Claude bot's finding on the same file, when there is one. | Item shows the rule name and the bot finding. |
+| RK-7 | M | Destroy watch list on the Team overview: open items first, then the period's history with outcome. | Matches the Team overview design. |
+
+## 14. Roles and access
+
+Roles live in MergeDuty's own database. Okta only proves who someone is (and can optionally suggest a role
+through a group). The first super admin is created at deploy time.
+
+| Role | Who | Can |
+|---|---|---|
+| Super admin | The person who deployed it (one or two) | Everything, including creating admins, connecting systems (GitLab, Slack, Jira, calendar, LLM), and viewing the full audit log. Cannot be removed by an admin. |
+| Admin | Platform engineers who run the tool | Repos, protected resource rules, required fields, area rules, settings, people. No rotation decisions. |
+| Manager | The owning team's manager (per rotation) | Edit the pool, reassign or pin days, approve swaps, mark people out, set the turnaround target, see Team overview and all insights for their rotation, the Monday digest, CSV export. |
+| Engineer | Pool members | Hand over their own day, request swaps, take MRs, record decisions, mark hints useful, see everything read-only. |
+| Team lead (requesting team) | Managers of teams that send MRs | Read-only: their own team's MRs, waits, missing fields and destroys. Nothing about individual reviewers. |
+| Viewer | Anyone else signed in | Today, queue and calendar, read-only. Or no access, if configured. |
+
+| ID | P | Requirement | Acceptance check |
+|---|---|---|---|
+| AC-1 | M | Roles are stored per person (and per rotation for manager and engineer); changes are audited. | Making Bo a manager writes an audit row. |
+| AC-2 | M | Bootstrap: on first start, if no super admin exists, the email in `BOOTSTRAP_SUPERADMIN_EMAIL` becomes super admin at their first Okta sign-in. A CLI command does the same (`mergeduty create-superadmin <email>`). Once a super admin exists, the variable is ignored. | Fresh deploy + first sign-in by that email lands on Settings as super admin. |
+| AC-3 | S | Optional Okta group mapping suggests a role for new people; a role set in the dashboard always wins. | A person in the managers group starts as manager unless changed. |
+| AC-4 | M | Every API route checks the role server-side; the dashboard only hides what the API refuses. | An engineer token calling the pool edit API gets 403. |
+| AC-5 | M | Individual reviewer numbers (reviews per person) are visible to the person, their manager and admins, never to team leads of other teams. | A team lead cannot open per-person charts. |
+
+## 15. Manager insights
+
+| ID | P | Requirement | Acceptance check |
+|---|---|---|---|
+| MI-1 | M | Team overview: destroy summary tiles, destroy watch, changes by requesting team (MRs, with destroys, undeclared, missing fields per MR, median wait, escalations), our reviewers' load, Claude findings by severity. | Matches the design. |
+| MI-2 | M | Monday digest (email and Slack DM to the manager): last week's waits, breaches, destroys, undeclared destroys by team, load per engineer, anything open past target. | Digest renders from the sample week. |
+| MI-3 | S | Per-team share link for team leads: a read-only page for their team's numbers, to coach authors. | Team lead link shows only their team. |
+| MI-4 | S | Trends: each tile compares with the previous period. | "was 21 h before launch" shows. |
+
 ## OPEN
 
 - OPEN: does "resolved" (M-3) mean merged, or first decision? Default: first decision; configurable.
