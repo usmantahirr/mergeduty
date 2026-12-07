@@ -300,6 +300,12 @@ export const HELP = {
     source: "MergeDuty's integration logs (no tokens or MR text).",
     use: "Fix the system with the highest count first.",
   },
+  "setup.steps": {
+    what: "The steps to get MergeDuty running for a team, each checked against the live state.",
+    why: "Nothing reaches GitLab or Slack until the last step switches shadow mode off.",
+    source: "Connections checks, repositories, managers and the rotation pool.",
+    use: "Work top to bottom; a step ticks itself when it's done.",
+  },
   "managers.list": {
     what: "Who can run MergeDuty for this team.",
     why: "Managers change the rotation, people, repos, rules and templates; admins only choose managers.",

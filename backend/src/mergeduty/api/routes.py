@@ -381,6 +381,11 @@ def audit(actor: str | None = None, action: str | None = None, q: str | None = N
     return rt().read(lambda ctx: views.audit_view(ctx, actor, action, q))
 
 
+@router.get("/setup", response_model=S.SetupView, tags=["settings"])
+def setup(_: Caller = Depends(require("read.connections"))) -> S.SetupView:
+    return rt().read(views.setup_view)
+
+
 # ------------------------------------------------------------------ connections (CX-1)
 
 @router.get("/connections", response_model=S.ConnectionsView, tags=["connections"])

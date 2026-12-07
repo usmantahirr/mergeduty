@@ -931,3 +931,19 @@ class ConnectionsView(BaseModel):
     bot: list[Kpi]
     jobs: list[JobView]
     errors: list[ErrorView]
+
+
+# ------------------------------------------------------------------ first-run setup (SU-1)
+
+class SetupStep(BaseModel):
+    title: str
+    note: str
+    done: bool
+    href: str
+    action: str
+
+
+class SetupView(BaseModel):
+    steps: list[SetupStep]
+    done: int
+    total: int

@@ -299,7 +299,9 @@ export default function SettingsPage() {
   if (!q.data) return <Loading rows={4} />;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" sub={readOnly ? "Read only: admins change these. Every change is in the audit log." : "Every change is in the audit log and can be undone for 30 seconds."} />
+      <PageHeader title="Settings" sub={readOnly ? "Read only: managers change these. Every change is in the audit log." : "Every change is in the audit log and can be undone for 30 seconds."}>
+        <Button variant="outline" asChild><a href="/setup" className="no-underline">Setup checklist</a></Button>
+      </PageHeader>
       <RotationSection rot={q.data.rotation} readOnly={readOnly} />
       <RequiredFields rot={q.data.rotation} readOnly={readOnly} />
       <RulesSection repos={q.data.repos} readOnly={readOnly} />

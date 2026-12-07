@@ -804,6 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup */
+        get: operations["setup_api_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections": {
         parameters: {
             query?: never;
@@ -2499,6 +2516,28 @@ export interface components {
             rotation: components["schemas"]["RotationSettings"];
             /** Repos */
             repos: components["schemas"]["RepoSettings"][];
+        };
+        /** SetupStep */
+        SetupStep: {
+            /** Title */
+            title: string;
+            /** Note */
+            note: string;
+            /** Done */
+            done: boolean;
+            /** Href */
+            href: string;
+            /** Action */
+            action: string;
+        };
+        /** SetupView */
+        SetupView: {
+            /** Steps */
+            steps: components["schemas"]["SetupStep"][];
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
         };
         /** SlackActionBody */
         SlackActionBody: {
@@ -4761,6 +4800,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setup_api_setup_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupView"];
                 };
             };
             /** @description Validation Error */

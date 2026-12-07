@@ -325,3 +325,12 @@ def test_cx1_connections_for_managers(client: TestClient) -> None:
     okta = next(s for s in d["systems"] if s["key"] == "okta")
     assert okta["lines"][0]["text"].startswith("Sign-in works. Access is granted by Okta access requests")
     assert client.post("/api/connections/slack/test", headers=MAX).status_code == 200
+
+
+def test_su1_setup_checklist_from_state(client: TestClient) -> None:
+    d = client.get("/api/setup", headers=MAX).json()
+    assert d["total"] == 7 and d["done"] == 7
+    client.patch("/api/settings", json={"shadow_mode": True}, headers=MAX)
+    d = client.get("/api/setup", headers=MAX).json()
+    assert d["done"] == 6 and not d["steps"][-1]["done"]
+    assert client.get("/api/setup", headers=DEE).status_code == 403

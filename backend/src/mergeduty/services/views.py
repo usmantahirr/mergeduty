@@ -809,3 +809,42 @@ def personas(ctx: Ctx) -> dict[str, list[S.PersonRef]]:
     others = [pref_req(ctx, p.id) for p in ctx.s.people
               if p.role == "engineer" and p.id not in ctx.s.pool]  # signed in, not in a rotation (e.g. Nia)
     return {"manager": managers, "engineer": pool + others, "admin": admins}
+
+
+def setup_view(ctx: Ctx) -> S.SetupView:
+    """SU-1: the first-run checklist, each step judged from the current state (nothing is ticked by hand)."""
+    from . import connections as conn
+
+    systems, st = conn.systems(ctx)
+    by = {h.key: h for h in systems}
+    managers = [p for p in ctx.s.people if p.role == "manager"]
+    signed_in = [p for p in ctx.s.people if p.role in ("engineer", "manager") and p.signed_in_at]
+    pool = ctx.active_pool()
+    rot = ctx.s.rotation
+    live = not rot.shadow_mode and rot.launched_on <= ctx.today
+    steps = [
+        S.SetupStep(title="Connect GitLab", done=by["gitlab"].lines[0].ok, href="/connections", action="Check GitLab",
+                    note=by["gitlab"].lines[0].text),
+        S.SetupStep(title="Connect Slack", done=by["slack"].status != "off", href="/connections",
+                    action="Send a test DM",
+                    note=f"Bot in {rot.team_channel}; DMs reach {by['slack'].lines[-1].text.split('Can DM ')[-1]}"),
+        S.SetupStep(title="Connect Jira and Google Calendar", done=by["jira"].status == "ok", href="/connections",
+                    action="Check calendars",
+                    note=f"Jira read OK; {len(pool) - len(st.unreadable)} of {len(pool)} calendars readable"),
+        S.SetupStep(title="Add repositories (projects)", done=bool(ctx.s.repos), href="/people",
+                    action="Add a repository",
+                    note=", ".join(r.project_path.split("/")[-1] for r in ctx.s.repos) + ", CODEOWNERS read"),
+        S.SetupStep(title="Add managers", done=bool(managers), href="/managers", action="Add managers",
+                    note=f"{', '.join(p.display_name.split()[0] for p in managers)} can run MergeDuty; engineers join "
+                         "by signing in through Okta"),
+        S.SetupStep(title="Add engineers to the rotation and set the order", done=len(pool) >= 2, href="/people",
+                    action="Review order",
+                    note=f"{len(signed_in)} signed in, {len(pool)} in the rotation; order "
+                         f"{ctx.s.name(pool[0]) if pool else '-'} to {ctx.s.name(pool[-1]) if pool else '-'}, "
+                         f"{rot.notify_at} {rot.time_zone.split('/')[-1]}"),
+        S.SetupStep(title="Run in shadow mode, then switch on", done=live, href="/settings",
+                    action="Switch on" if rot.shadow_mode else "Start shadow mode",
+                    note=f"Live since {rot.launched_on.day} {rot.launched_on.strftime('%b')}" if live
+                    else "Two weeks recommended; messages go to a test channel"),
+    ]
+    return S.SetupView(steps=steps, done=sum(1 for s in steps if s.done), total=len(steps))

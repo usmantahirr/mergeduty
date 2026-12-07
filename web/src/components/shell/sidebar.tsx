@@ -65,6 +65,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <div className="truncate text-[13px] font-semibold">{me.person.full_name}</div>
             <div className="text-[12px] text-navy-muted">{roleLine(me)} · Okta</div>
           </div>
+          <Link href="/sign-in" className="ml-auto text-[12px] font-semibold text-navy-muted no-underline hover:text-navy-ink" onClick={onNavigate}>
+            Sign out
+          </Link>
         </div>
       ) : null}
     </nav>
