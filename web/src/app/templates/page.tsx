@@ -223,7 +223,7 @@ export default function TemplatesPage() {
   const groups = Array.from(new Set((list.data ?? []).map((t) => t.group)));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Message templates" sub="What MergeDuty says in Slack and email. Edit the words; fields and buttons come from fixed lists, every save is versioned, and nothing saves until all checks pass." />
+      <PageHeader title="Message templates" sub="What MergeDuty says in Slack and email. Managers edit the words; fields and buttons come from fixed lists, every save is versioned, and nothing saves until all checks pass." />
       <div className="grid items-start gap-5 xl:grid-cols-[240px_minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel className="relative p-2">
           <div className="absolute top-2 right-2"><HelpButton id="templates.list" /></div>

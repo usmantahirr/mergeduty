@@ -133,7 +133,7 @@ def test_ac5_per_person_numbers_for_managers_only(client: TestClient) -> None:
 
 
 def test_admin_adds_and_removes_managers(client: TestClient) -> None:
-    assert client.put("/api/managers/bo", json={"active": True}, headers=MAX).status_code == 403
+    assert client.put("/api/managers/bo", json={"active": True}, headers=DEE).status_code == 403
     assert client.put("/api/managers/bo", json={"active": True}, headers=ADMIN).status_code == 200
     assert "bo" in [p["id"] for p in client.get("/api/managers", headers=ADMIN).json()["managers"]]
     assert client.put("/api/managers/bo", json={"active": False}, headers=ADMIN).status_code == 200
@@ -300,3 +300,19 @@ def test_p7_reorder_keeps_next_three_days_and_lists_changes(client: TestClient) 
     assert r["details"] and "→" in r["details"][0]
     assert client.post("/api/pool/order", json={"order": order}, headers=MAX).status_code == 200
     assert days() == before
+
+
+def test_ac3_signed_in_not_in_rotation_then_added(client: TestClient) -> None:
+    nia = H("engineer", "nia")
+    assert client.get("/api/my-duty", headers=nia).json()["in_pool"] is False
+    waiting = client.get("/api/people", headers=MAX).json()["waiting"]
+    assert waiting[0]["person"]["id"] == "nia" and waiting[0]["status_label"].startswith("Not in the rotation")
+    assert client.post("/api/pool/nia/add", json={"position": 3}, headers=DEE).status_code == 403
+    r = client.post("/api/pool/nia/add", json={"position": 3}, headers=MAX)
+    assert r.status_code == 200, r.text
+    assert client.get("/api/my-duty", headers=nia).json()["in_pool"] is True
+
+
+def test_manager_who_is_also_admin_can_manage_managers(client: TestClient) -> None:
+    assert client.put("/api/managers/bo", json={"active": True}, headers=MAX).status_code == 200
+    assert "managers.edit" in client.get("/api/me", headers=MAX).json()["permissions"]

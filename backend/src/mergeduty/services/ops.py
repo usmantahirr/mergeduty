@@ -773,6 +773,26 @@ def edit_person(ctx: Ctx, person: str, changes: dict[str, object], actor: str, r
     return f"{p.display_name} saved."
 
 
+def add_to_pool(ctx: Ctx, person: str, position: int | None, actor: str, role: str) -> str:
+    """A signed-in engineer joins the rotation at a place in the order; the next 3 days stay (ROTATION 4)."""
+    p = require_person(ctx, person)
+    if person in ctx.s.pool:
+        raise ActionError(400, f"{p.display_name} is already in the rotation.")
+    before = plan_snapshot(ctx)
+    keep_next_days(ctx, f"Kept when {p.display_name} joined")
+    pos = len(ctx.s.pool) if position is None else max(0, min(position, len(ctx.s.pool)))
+    ctx.s.pool.insert(pos, person)
+    ctx.invalidate()
+    ctx.details = plan_diff(before, plan_snapshot(ctx), ctx.s.name) or ["No duty days change in the next two weeks."]
+    notify_plan_changes(ctx, before, ctx.s.name(actor), skip={person})
+    first_day = next((fmt_day(d) for d in sorted(ctx.future) if ctx.future[d].master == person), None)
+    send(ctx, person, "welcome", render.welcome_dm(p.display_name.split()[0], ctx.s.rotation.name, first_day))
+    audit(ctx, actor, role, "pool.add", "person", person, f"{p.display_name} joined the rotation at place {pos + 1}",
+          None, {"position": pos + 1})
+    activity(ctx, "people", f"{ctx.s.name(actor)} added {p.display_name} to the rotation.")
+    return f"{p.display_name} is in the rotation{f'; first duty {first_day}' if first_day else ''}."
+
+
 def set_manager(ctx: Ctx, person: str, on: bool, actor: str, role: str) -> str:
     p = require_person(ctx, person)
     if p.role == "author":

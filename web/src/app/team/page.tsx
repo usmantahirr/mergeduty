@@ -191,7 +191,7 @@ export default function TeamPage() {
 
           <ChartPanel help="team.load" question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it}>
             <LoadBars load={d.load} />
-            <p className="mt-2 text-[11px] text-muted-ink">First reviews in the period. Visible to the person, their manager and admins only.</p>
+            <p className="mt-2 text-[11px] text-muted-ink">First reviews in the period. Visible to each person and managers only.</p>
           </ChartPanel>
         </>
       )}

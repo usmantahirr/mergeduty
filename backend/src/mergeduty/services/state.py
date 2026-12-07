@@ -26,6 +26,7 @@ class Person(BaseModel):
     team: str = ""
     active: bool = True
     admin: bool = False  # may add and remove managers; can be combined with role "manager"
+    signed_in_at: date | None = None  # first Okta sign-in (AC-3); people from other teams never sign in
 
 
 class Assignment(BaseModel):

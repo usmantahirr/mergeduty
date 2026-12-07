@@ -7,6 +7,15 @@ import { cn } from "@/lib/utils";
 import { useMe } from "./providers";
 import { GROUP_LABELS, NAV } from "./nav";
 
+function roleLine(me: NonNullable<ReturnType<typeof useMe>>): string {
+  const isAdmin = (me.personas?.admin ?? []).some((p) => p.id === me.person?.id);
+  const isManager = (me.personas?.manager ?? []).some((p) => p.id === me.person?.id);
+  if (isManager && isAdmin) return "Manager and admin";
+  if (isManager) return "Manager";
+  if (isAdmin) return "Admin";
+  return "Engineer";
+}
+
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
   const path = usePathname();
@@ -49,6 +58,15 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           ))}
       </div>
+      {me?.person ? (
+        <div className="flex items-center gap-2.5 border-t border-white/15 px-2 pt-3">
+          <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/15 text-[12px] font-semibold">{me.person.initials}</span>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-semibold">{me.person.full_name}</div>
+            <div className="text-[12px] text-navy-muted">{roleLine(me)} · Okta</div>
+          </div>
+        </div>
+      ) : null}
     </nav>
   );
 }

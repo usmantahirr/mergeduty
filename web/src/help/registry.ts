@@ -164,7 +164,7 @@ export const HELP = {
   },
   "team.load": {
     what: "First reviews per engineer, against a fair-share band.",
-    why: "Balances load; visible only to the person, their manager and admins.",
+    why: "Balances load; visible to each person and managers only.",
     source: "First human comments and approvals in GitLab.",
     use: "Change the pool order if someone stays outside the band.",
   },

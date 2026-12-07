@@ -75,6 +75,12 @@ def build_state(sample: Sample) -> State:
     for p in people:  # BOOTSTRAP_ADMIN_EMAIL in the real app: the first admin is also a manager
         if p.role == "manager":
             p.admin = True
+        if p.role in ("engineer", "manager"):
+            p.signed_in_at = date(2026, 11, 2)
+    # AC-3: someone who signed in through Okta but isn't in a rotation yet.
+    people.append(Person(id="nia", display_name="Nia Example", email="nia@example.com", git_username="nia",
+                         chat_user_id="UDEMONIA000", calendar_id="nia@example.com", role="engineer",
+                         team=r["id"], signed_in_at=date(2026, 12, 7)))
     demo_day = sample.demo_now.date()
     days = {p["date"]: DayRecord(date=date.fromisoformat(p["date"]), master=p["master"], secondary=p["secondary"],
                                  source=p["source"], pinned=p["pinned"]) for p in sample.day_plans}

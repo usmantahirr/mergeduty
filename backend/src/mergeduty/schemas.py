@@ -474,6 +474,7 @@ class TeamOverview(BaseModel):
 
 class PersonFull(BaseModel):
     admin: bool = False
+    signed_in_at: date | None = None
     id: str
     display_name: str
     email: str
@@ -498,7 +499,7 @@ class OOOView(BaseModel):
 
 class PoolRow(BaseModel):
     person: PersonFull
-    position: int
+    position: int | None
     problems: list[str]
     status: str  # master | secondary | out | available | paused
     status_label: str
@@ -533,6 +534,9 @@ class TeamBody(BaseModel):
 class PeopleView(BaseModel):
     version: int
     pool: list[PoolRow]
+    waiting: list[PoolRow]  # signed in, not in the rotation yet
+    managers: list[PersonRef]
+    admins: list[PersonRef]
     others: list[PersonFull]
     out_of_office: list[OOOView]
 
@@ -734,6 +738,11 @@ class PoolOrderBody(BaseModel):
 
 class ActiveBody(BaseModel):
     active: bool
+
+
+class AddToPoolBody(BaseModel):
+    position: int | None = None
+    preview: bool = False
 
 
 class AddPersonBody(BaseModel):

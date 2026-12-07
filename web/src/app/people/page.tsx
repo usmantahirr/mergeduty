@@ -42,7 +42,7 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn("border-t border-line-soft bg-panel", isDragging && "relative z-10 shadow-sm", self && "bg-tint/40")}
     >
-      <td className="w-14 px-3 py-2.5 text-muted-ink">
+      <td className="w-16 px-3 py-2.5 text-muted-ink">
         <span className="flex items-center gap-1">
           {manager ? (
             <button type="button" className="cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
@@ -153,72 +153,6 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
   );
 }
 
-function AddPerson({ open, onOpenChange, poolSize }: { open: boolean; onOpenChange: (o: boolean) => void; poolSize: number }) {
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("engineer");
-  const [pos, setPos] = useState(String(poolSize + 1));
-  const ready = email.includes("@");
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-panel p-0 sm:max-w-[440px]">
-        <SheetHeader className="border-b border-line p-5">
-          <SheetTitle>Add a person</SheetTitle>
-          <SheetDescription>Adds someone to this rotation. They get access through the company&apos;s Okta request; their first sign-in creates them as an engineer. GitLab, Slack and calendar are found from the email.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-4 p-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="a-email">Work email</Label>
-            <Input id="a-email" type="email" placeholder="jo@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="a-name">Display name</Label>
-            <Input id="a-name" placeholder="Jo Example" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Role</Label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="engineer">Engineer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="a-pos">Order in the pool</Label>
-              <Input id="a-pos" type="number" min={1} max={poolSize + 1} value={pos} onChange={(e) => setPos(e.target.value)} />
-            </div>
-          </div>
-          <p className="text-[12px] text-muted-ink">They join without moving anyone&apos;s next 3 duty days, and get a welcome DM.</p>
-          <ConfirmButton
-            ready={ready}
-            label="Add and notify"
-            run={(preview) =>
-              unwrap(api.POST("/api/people", { body: { email, display_name: name, role, position: role === "engineer" ? Number(pos) - 1 : null, preview } }))
-            }
-            onDone={() => {
-              setEmail("");
-              setName("");
-              onOpenChange(false);
-            }}
-          />
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function ConfirmButton({ ready, label, run, onDone }: { ready: boolean; label: string; run: (p: boolean) => Promise<Schemas["ActionResult"]>; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button disabled={!ready} onClick={() => setOpen(true)}>{label}</Button>
-      <ConfirmAction open={open} onOpenChange={(o) => { setOpen(o); if (!o) onDone(); }} title="Check before saving" confirmLabel={label} run={run} />
-    </>
-  );
-}
-
 function AddRepo({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const [path, setPath] = useState("");
   const [token, setToken] = useState("");
@@ -282,6 +216,31 @@ function AddRepo({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bool
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ManagersStrip({ people }: { people: Schemas["PeopleView"] }) {
+  const me = useMe();
+  const isAdmin = (me?.personas?.admin ?? []).some((p) => p.id === me?.person?.id);
+  return (
+    <Panel className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+      <span className="text-[13px] font-semibold">Managers</span>
+      {people.managers.map((m) => (
+        <span key={m.id} className="inline-flex items-center gap-2 text-[13px]">
+          <Avatar person={m} size={22} variant="master" />
+          {m.full_name}
+          {people.admins.some((a) => a.id === m.id) ? <span className="text-muted-ink">(also admin)</span> : null}
+        </span>
+      ))}
+      {isAdmin ? (
+        <Button size="sm" variant="outline" asChild>
+          <a href="/managers" className="no-underline">Add or remove managers</a>
+        </Button>
+      ) : null}
+      <span className="basis-full text-[12px] text-muted-ink">
+        People get access through the company&apos;s Okta access request and start as engineers, outside the rotation until a manager adds them here.
+      </span>
+    </Panel>
   );
 }
 
@@ -394,9 +353,10 @@ export default function PeoplePage() {
   const manager = can(me, "pool.edit");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Row | null>(null);
-  const [adding, setAdding] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
   const [confirmOrder, setPendingOrderConfirm] = useState(false);
+  const [joining, setJoining] = useState<Row | null>(null);
+  const [joinAt, setJoinAt] = useState("");
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const rows = useMemo(() => {
     const all = q.data?.pool ?? [];
@@ -415,6 +375,7 @@ export default function PeoplePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="People and repositories" sub="Platform infra · who is in the rotation, who sends changes, and which repos are watched" />
+      <ManagersStrip people={q.data} />
       <Tabs defaultValue="people">
         <TabsList>
           <TabsTrigger value="people">People</TabsTrigger>
@@ -426,7 +387,6 @@ export default function PeoplePage() {
             <Panel className="overflow-hidden">
               <PanelHeader help="people.pool" title="People" meta={`· ${q.data.pool.length} in the pool${q.data.others.filter((o) => o.role === "manager").length ? ", 1 manager" : ""}`}>
                 <Input className="h-9 w-[200px]" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search people" />
-                {manager ? <Button onClick={() => setAdding(true)}>Add person</Button> : null}
               </PanelHeader>
               <div className="overflow-x-auto">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -446,6 +406,17 @@ export default function PeoplePage() {
                       <SortableContext items={shown.map((r) => r.person.id)} strategy={verticalListSortingStrategy}>
                         {shown.map((r) => <SortableRow key={r.person.id} row={r} manager={manager && !search} onEdit={setEditing} />)}
                       </SortableContext>
+                      {q.data.waiting.map((w) => (
+                        <tr key={w.person.id} className="border-t border-line-soft">
+                          <td className="px-3 py-2.5 text-muted-ink">–</td>
+                          <td className="px-2 py-2.5"><div className="font-semibold">{w.person.display_name}</div><div className="text-[12px] text-muted-ink">{w.person.email}</div></td>
+                          <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold">Engineer</span></td>
+                          <td className="px-2 py-2.5 text-[12px] text-muted-ink">None</td>
+                          <td className="px-2 py-2.5"><span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">{w.status_label}</span></td>
+                          <td className="px-2 py-2.5 text-muted-ink">None</td>
+                          <td className="px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
+                        </tr>
+                      ))}
                       {q.data.others.filter((o) => o.role === "manager").map((o) => (
                         <tr key={o.id} className="border-t border-line-soft text-muted-ink">
                           <td className="px-3 py-2.5">–</td>
@@ -486,7 +457,33 @@ export default function PeoplePage() {
         </TabsContent>
       </Tabs>
       {editing ? <EditPerson key={editing.person.id} row={editing} onClose={() => setEditing(null)} /> : null}
-      <AddPerson open={adding} onOpenChange={setAdding} poolSize={q.data.pool.length} />
+      {joining ? (
+        <ConfirmAction
+          open
+          onOpenChange={(o) => !o && setJoining(null)}
+          title={`Add ${joining.person.display_name} to the rotation?`}
+          body="Pick their place in the order. Each day's secondary is the next day's merge master, so put a new joiner after an experienced person. The next 3 days stay as they are."
+          confirmLabel="Add and notify"
+          inputsKey={joinAt}
+          run={(preview) =>
+            unwrap(api.POST("/api/pool/{pid}/add", { params: { path: { pid: joining.person.id } }, body: { position: joinAt ? Number(joinAt) - 1 : null, preview } }))
+          }
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="join-at">Order (1 to {q.data.pool.length + 1})</Label>
+            <Select value={joinAt} onValueChange={setJoinAt}>
+              <SelectTrigger id="join-at" className="w-full"><SelectValue placeholder={`Last (${q.data.pool.length + 1})`} /></SelectTrigger>
+              <SelectContent>
+                {q.data.pool.map((r) => (
+                  <SelectItem key={r.person.id} value={String((r.position ?? 0) + 1)}>
+                    {(r.position ?? 0) + 1}: after {r.person.display_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </ConfirmAction>
+      ) : null}
       {pendingOrder ? (
         <ConfirmAction
           open={confirmOrder}

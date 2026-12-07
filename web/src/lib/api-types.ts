@@ -480,7 +480,8 @@ export interface paths {
         get?: never;
         /**
          * Set Manager
-         * @description Admins add and remove managers (decided 8 Dec). Nothing else is an admin's.
+         * @description Admins add and remove managers (decided 8 Dec). Nothing else is an admin's. A person who is admin and
+         *     manager can do it from either role.
          */
         put: operations["set_manager_api_managers__pid__put"];
         post?: never;
@@ -535,6 +536,23 @@ export interface paths {
         put?: never;
         /** Move Mrs */
         post: operations["move_mrs_api_people__pid__move_mrs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pool/{pid}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add To Pool */
+        post: operations["add_to_pool_api_pool__pid__add_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1082,6 +1100,16 @@ export interface components {
              * @default engineer
              */
             role?: string;
+            /** Position */
+            position?: number | null;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+        };
+        /** AddToPoolBody */
+        AddToPoolBody: {
             /** Position */
             position?: number | null;
             /**
@@ -1882,6 +1910,12 @@ export interface components {
             version: number;
             /** Pool */
             pool: components["schemas"]["PoolRow"][];
+            /** Waiting */
+            waiting: components["schemas"]["PoolRow"][];
+            /** Managers */
+            managers: components["schemas"]["PersonRef"][];
+            /** Admins */
+            admins: components["schemas"]["PersonRef"][];
             /** Others */
             others: components["schemas"]["PersonFull"][];
             /** Out Of Office */
@@ -1894,6 +1928,8 @@ export interface components {
              * @default false
              */
             admin?: boolean;
+            /** Signed In At */
+            signed_in_at?: string | null;
             /** Id */
             id: string;
             /** Display Name */
@@ -1940,7 +1976,7 @@ export interface components {
         PoolRow: {
             person: components["schemas"]["PersonFull"];
             /** Position */
-            position: number;
+            position: number | null;
             /** Problems */
             problems: string[];
             /** Status */
@@ -3941,6 +3977,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoveMRsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_pool_api_pool__pid__add_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToPoolBody"];
             };
         };
         responses: {

@@ -632,8 +632,16 @@ def people_view(ctx: Ctx) -> S.PeopleView:
                               open_mrs=sum(1 for m in ctx.open_mrs() if m.assignee == pid),
                               days_master_30=sum(1 for r in horizon if r and r.master == pid), next_duty=nxt))
     others = [person_full(p) for p in ctx.s.people if p.id not in ctx.s.pool]
+    waiting = [S.PoolRow(person=person_full(p), position=None, problems=[], status="not_in_rotation",
+                         status_label=f"Not in the rotation · signed in {fmt_day(p.signed_in_at)}"
+                         if p.signed_in_at else "Not in the rotation",
+                         open_mrs=0, days_master_30=0, next_duty=None)
+               for p in ctx.s.people if p.role == "engineer" and p.id not in ctx.s.pool]
     ooo = sorted((o for o in ctx.s.ooo if o.end >= ctx.today - timedelta(days=30)), key=lambda o: o.start)
-    return S.PeopleView(version=ctx.s.version, pool=rows, others=others, out_of_office=[
+    return S.PeopleView(
+        version=ctx.s.version, pool=rows, waiting=waiting, others=others,
+        managers=[pref_req(ctx, p.id) for p in ctx.s.people if p.role == "manager"],
+        admins=[pref_req(ctx, p.id) for p in ctx.s.people if p.admin], out_of_office=[
         S.OOOView(id=o.id, person=pref_req(ctx, o.person), start=o.start, end=o.end, title=o.title, source=o.source,
                   current=o.start <= ctx.today <= o.end) for o in ooo])
 
@@ -799,5 +807,5 @@ def personas(ctx: Ctx) -> dict[str, list[S.PersonRef]]:
     managers = [pref_req(ctx, p.id) for p in ctx.s.people if p.role == "manager"]
     admins = [pref_req(ctx, p.id) for p in ctx.s.people if p.admin]
     others = [pref_req(ctx, p.id) for p in ctx.s.people
-              if p.role == "engineer" and p.id not in ctx.s.pool]
+              if p.role == "engineer" and p.id not in ctx.s.pool]  # signed in, not in a rotation (e.g. Nia)
     return {"manager": managers, "engineer": pool + others, "admin": admins}

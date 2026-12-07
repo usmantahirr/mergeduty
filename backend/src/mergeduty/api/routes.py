@@ -45,9 +45,15 @@ def run(fn: Callable[[Ctx], str], preview: bool = False, undoable: bool = False,
 @router.get("/me", response_model=S.Me, tags=["session"])
 def me(c: Caller = Depends(caller)) -> S.Me:
     return rt().read(lambda ctx: S.Me(
-        role=c.role.value, person=views.pref(ctx, c.person), permissions=permissions_for(c.role),
+        role=c.role.value, person=views.pref(ctx, c.person),
+        permissions=sorted(set(permissions_for(c.role)) | ({"managers.edit"} if _is_admin(c.person) else set())),
         demo_mode=rt().settings.demo_mode, now=ctx.now, roles=[r.value for r in Role],
         personas=views.personas(ctx)))
+
+
+def _is_admin(person: str | None) -> bool:
+    p = rt().store.state.person(person) if person else None
+    return bool(p and p.admin)
 
 
 @router.get("/version", response_model=S.VersionView, tags=["session"])
@@ -221,8 +227,11 @@ def managers(_: Caller = Depends(require("read.managers"))) -> S.ManagersView:
 
 
 @router.put("/managers/{pid}", response_model=S.ActionResult, tags=["people"])
-def set_manager(pid: str, body: S.ActiveBody, c: Caller = Depends(require("managers.edit"))) -> S.ActionResult:
-    """Admins add and remove managers (decided 8 Dec). Nothing else is an admin's."""
+def set_manager(pid: str, body: S.ActiveBody, c: Caller = Depends(caller)) -> S.ActionResult:
+    """Admins add and remove managers (decided 8 Dec). Nothing else is an admin's. A person who is admin and
+    manager can do it from either role."""
+    if not (c.can("managers.edit") or _is_admin(c.person)):
+        raise HTTPException(403, "Only an admin adds or removes managers.")
     return run(lambda ctx: ops.set_manager(ctx, pid, body.active, c.actor, c.role.value), undoable=True)
 
 
@@ -239,6 +248,12 @@ def remove_from_pool(pid: str, body: S.PreviewBody, c: Caller = Depends(require(
 @router.post("/people/{pid}/move-mrs", response_model=S.ActionResult, tags=["people"])
 def move_mrs(pid: str, body: S.MoveMRsBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
     return run(lambda ctx: ops.reassign_person_mrs(ctx, pid, body.to, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/pool/{pid}/add", response_model=S.ActionResult, tags=["people"])
+def add_to_pool(pid: str, body: S.AddToPoolBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.add_to_pool(ctx, pid, body.position, c.actor, c.role.value), body.preview,
+               undoable=True)
 
 
 @router.post("/pool/order", response_model=S.ActionResult, tags=["people"])
