@@ -7,23 +7,20 @@ later replaces the mock adapters with real ones; the logic does not change.
 
 | Service | Port | Role |
 |---|---|---|
-| `db` | 5432 | PostgreSQL 16 with pgvector |
-| `api` | 8000 | FastAPI: webhooks, dashboard API, demo controls, and the mock services below |
-| `worker` | — | Procrastinate: tick, MR processing, reconcile, calendar sync |
-| `web` | 3000 | Next.js dashboard |
+| `mergeduty` | 8000 | FastAPI: dashboard, API, scheduler, demo controls, fake Slack and fake GitLab pages |
+| `postgres` | 5432 | PostgreSQL 16 |
+| `mock-oidc` | 8080 | stands in for Okta; sign in as any sample person, real OIDC flow |
 | `mailpit` | 8025 | catches every email so you can show it |
 
-Mock services (adapters `mock_*`, mounted under `/mock` in the api, read from the seeded database):
+Integrations run as their `Fake` classes (DEMO_MODE=true), reading the seeded database:
 
-- **Mock GitLab:** a minimal MR list and MR page that shows the description, reviewer, labels and the MergeDuty
-  sticky comment exactly as it would render in GitLab (markdown, collapsed sections). It emits the same webhook
-  payloads as GitLab, recorded from GitLab's documented shape, so the real `gitlab` adapter's parser is exercised.
-- **Mock chat:** a Slack-like page with a person switcher: each person's DMs (with working buttons), the team
-  channel, and the home tab. Button presses go through the same interaction handler the Slack adapter uses.
-- **Mock calendar, mock Jira, mock review artifacts and plans:** served from `sample-data/`.
+- **Fake GitLab:** an MR list and MR page that shows the description, reviewer, labels and the MergeDuty sticky
+  comment as GitLab would render it.
+- **Fake Slack:** a Slack-like page with a person switcher: each person's DMs (buttons work), the team channel.
+  Button presses go through the same handlers as real Slack.
+- **Fake calendar, Jira, plans and review artifacts:** from `sample-data/out/`.
 
-LLM in the demo: `llm_none` by default (template text, fully offline). Set `LLM=anthropic` with your own key to show
-real summaries.
+LLM: off by default (template text, fully offline). Set `LLM=anthropic` with your own key to show real summaries.
 
 ## Demo controls (manager-only page, enabled only when `DEMO_MODE=true`)
 

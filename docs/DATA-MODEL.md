@@ -21,14 +21,15 @@ Events are stored once and everything else is derived, so metrics can be recompu
 | `bot_comment` | mr_id, host_comment_id, marker, body_hash, updated_at |
 | `decision` | id, mr_id, person_id, kind (approve, request_info, escalate), note, source (git, chat, dashboard), at |
 | `escalation` | id, mr_id, opened_by, owner_id, tagged text[], state (open, resolved), opened_at, resolved_at |
-| `memory` | id, repo_id, mr_id, paths text[], resource_types text[], actions text[], areas, envs, summary, findings_summary, ticket_summary, final_decision, decision_note, decided_at, embedding vector null, expires_at |
+| `memory` | id, repo_id, mr_id, paths text[], resource_types text[], actions text[], areas, envs, summary, findings_summary, ticket_summary, final_decision, decision_note, decided_at, expires_at |
 | `hint_feedback` | memory_id, mr_id, person_id, useful bool, at |
 | `notification` | id, kind, person_id or channel, mr_ids int[], sent_at, transport, external_ref, dedupe_key |
-| `webhook_delivery` | delivery_id (unique), repo_id, kind, received_at, processed_at, error |
+| `job_run` | run_key (unique, e.g. daily:platform-infra:2026-12-07), started_at, finished_at, status, error |
+| `webhook_delivery` | delivery_id (unique), repo_id, kind, received_at, processed_at, error (only if webhooks are on) |
 | `audit` | id, actor, action, entity, entity_id, before jsonb, after jsonb, at |
 
 Notes:
-- `pgvector` is optional; `embedding` stays null when no embeddings adapter is configured.
+- Similar-MR hints match on shared resource types, areas and path prefixes in Python; no vector database.
 - `notification.dedupe_key` enforces "one coaching DM per missing set" (N-6) and the daily send once per day.
 - Metrics are SQL views over `mr`, `assignment`, `review_event`, `decision`, `availability`, `day_plan`.
 - Purging a repo deletes `memory`, `facts`, `check_result` and MR text; metrics rows keep IDs and timestamps only.

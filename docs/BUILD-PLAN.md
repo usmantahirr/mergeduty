@@ -1,55 +1,38 @@
 # Build plan
 
-Demo first: milestones 0 to 9 produce the local demo in `DEMO.md` with sample data and mock services. Milestones
-10 onward add the real adapters and AWS. Each milestone fits one focused session with a mid-size model and ends
-with `make check` green and a command that shows it working.
-
-## Track A: local demo
+Milestones 1 to 7 produce the local demo (`DEMO.md`): fake integrations, mock Okta, sample data, full dashboard.
+Milestones 8 to 10 connect the real systems and deploy. Each milestone is one focused session and ends with
+`make check` green and something you can open in the browser.
 
 | # | Milestone | Requirement IDs | Done when |
 |---|---|---|---|
-| 0 | Skeleton: `backend/` (uv, FastAPI `/health`, Pydantic settings, SQLAlchemy async + Alembic, Procrastinate worker, ruff, pyright, pytest), `web/` (Next.js static export, shadcn/ui), `deploy/docker-compose.yml` (db with pgvector, api, worker, web, mailpit), `Makefile` (`up`, `check`, `seed`) | O-5, O-6 | `make up` → `/health` ok, web loads |
-| 1 | Core types, ports (Protocols), Clock, all `mock_*` adapters reading `sample-data/out/` | — | Contract tests pass against mocks |
-| 2 | Rotation engine (pure) with Hypothesis property tests and the edge cases in ROTATION.md | ROT-1..4, 7, 8, 10 | 4-week fairness property passes; matches `day_plans.json` for the post-launch weeks |
-| 3 | DB models + migrations (DATA-MODEL.md); seed loader that imports `sample-data/out/` | ROT-10, D-6 | `make seed` loads 244 MRs, 22 people, holidays, OOO |
-| 4 | Facts and checks: plan facts, area/env rules, checklist rules, declared-vs-actual destroys (no LLM) | S-4..6, C-1..5 | Each MR's checklist equals its `expected_missing` in the sample data |
-| 5 | Renderers: sticky comment, DM, channel post, email (snapshot tests against UX.md) | S-1..3, S-7, S-8, N-2, N-7 | Snapshots match |
-| 6 | MR pipeline job (process → assign → facts → check → comment → notify) + tick job (08:45 daily send) + reconcile; ignore rules; idempotency; overflow | A-1..6, A-8, R-5, N-1, N-5, N-6, O-1, O-2 | `make simulate-week` prints a week of assignments and messages |
-| 7 | Mock GitLab page, mock chat page (person switcher, buttons), Mailpit wiring, demo controls (clock, inject, OOO, reset) | DEMO.md, ROT-5, N-3, E-1..5 | Demo script steps 2 to 6 work end to end |
-| 8 | Dashboard: dev login with roles, Today, Calendar, People & pool, Owners editor (CODEOWNERS import + portal overrides), Repos & settings, MR detail, Audit | D-1..4, D-6, D-7, P-1..6, R-1..4 | Playwright: manager reassigns a day and the mock chat shows the DMs |
-| 9 | Metrics views + Metrics screen + CSV; memory records from history + similarity hint + feedback | M-1..6, D-5, D-8, L-1..7 | Demo script step 7 works; the open "similar-to-past" MR shows its hint |
+| 1 | Skeleton: `backend/` (uv, FastAPI `/health`, config, SQLAlchemy + Alembic on Postgres, APScheduler started), `web/` (Next.js static export, Tailwind, shadcn/ui, layout shell with sidebar and dark mode), one Dockerfile, `docker-compose.yml` (mergeduty, postgres, mock-oidc, mailpit), `Makefile` (`up`, `check`, `seed`) | O-5, O-6 | `make up` → dashboard shell at localhost:8000 |
+| 2 | Okta sign-in: Authlib OIDC against mock-oidc, session, roles from the groups claim, `AUTH_MODE=dev` and `trusted-header`; DB models (DATA-MODEL.md); seed loader for `sample-data/out/` | D-1, P-1, P-2 | Sign in as Max (manager) and as Ada (engineer); seeded data in the DB |
+| 3 | Domain: rotation (with Hypothesis tests and ROTATION.md edge cases), assignment, plan facts, checklist, summary and message rendering, hints, metrics | ROT-1..7, ROT-10, A-1..6, S-2..6, C-1..5, L-3..5, M-1..5 | Unit tests pass; checklist output equals `expected_missing` for every sample MR |
+| 4 | Services with fake integrations: process MR, poll, daily 08:45 run, overflow, carry-over, handover, escalation, request info, author coaching; fake Slack page, fake GitLab MR page, Mailpit email | N-1..7, E-1..5, ROT-5, O-1..3 | Demo controls: jump to 08:45 → DMs, channel post and emails appear |
+| 5 | Dashboard part 1: Today, MR drawer, live updates (SSE), command palette, demo controls panel | D-2, D-7 | Demo script steps 1 to 6 work in the browser |
+| 6 | Dashboard part 2: Rotation calendar with drag-and-drop reassign and swap, People and pool, Owners (CODEOWNERS import + portal overrides + path tester), Settings, Audit log, My duty | D-3, D-4, D-6, P-3..6, R-1..5, ROT-6, ROT-9 | Manager drags Bo onto Thursday; Bo's fake DM arrives; audit row written |
+| 7 | Dashboard part 3: Insights (all charts, launch marker, before/after), CSV export, wallboard | D-5, D-8, M-1..6 | Demo script step 7; headline chart shows ~21 h → ~1.4 h |
+| 8 | Real integrations: GitLab (token, poll, reviewers with read-back, sticky comment, artifacts, CODEOWNERS), Slack Socket Mode, SMTP/SES, Google Calendar OOO + ICS holidays, Jira, LLM (Bedrock / Anthropic / off) with injection guards | A-1, A-8, N-1, ROT-4, S-3, C-2, SECURITY | Against a free gitlab.com project and a Slack test workspace, a real MR gets a reviewer, comment and DM |
+| 9 | Real Okta: config for an Okta OIDC app, group mapping, sign-out; shadow mode | D-1, O-3 | Sign-in against an Okta developer org |
+| 10 | Deploy: production compose (+ optional Caddy), nightly pg_dump to S3 with a tested restore, catch-up on start, alerts, GitLab CI (test, build, push, deploy over SSH), health check, log hygiene test | O-4, ARCHITECTURE "Deployment" | Pipeline deploys to a test VM and `/health` is green |
 
-**Demo ready after milestone 9.**
-
-## Track B: real systems and AWS
-
-| # | Milestone | Requirement IDs | Done when |
-|---|---|---|---|
-| 10 | GitLab adapter (python-gitlab + webhook verify/parse, read-back after setting reviewers); contract test against a free gitlab.com test project | R-1, O-1, A-1 | Real MR in a test project gets reviewer + sticky comment |
-| 11 | Slack adapter (Bolt, HTTP + Socket Mode, App Home), SMTP and SES mailers | N-1, N-3, N-8 | Test workspace receives the 08:45 DM; "I'm out" works |
-| 12 | Google Calendar adapter (`eventTypes=outOfOffice`) + ICS holidays; calendar sync job | ROT-4, ROT-10 | OOO in a test calendar skips that person |
-| 13 | Jira adapter + review-artifact JSON mapping adapter | S-2, C-5 | Real ticket and artifact appear in the comment |
-| 14 | LLM port: `llm_anthropic`, `llm_bedrock`, `llm_none`; summary line 1, rollback-plan judgement, hint prose; injection guards | S-3, C-2, L-5, SECURITY | `llm_none` and `llm_bedrock` both render valid comments |
-| 15 | OIDC sign-in (Authlib) with group → role mapping; trusted-header mode for company ingress | D-1 | Sign-in against a test OIDC issuer |
-| 16 | Shadow mode, midday nudge, swap requests, baseline backfill job | O-3, N-4, ROT-9, M-6 | Shadow mode posts nothing to MRs |
-| 17 | `deploy/aws/` Terraform: RDS, ECS Fargate (api, worker), ALB target, S3 + CloudFront, Secrets Manager names, SES, IAM; GitLab CI to build images | DEPLOYMENT.md | `terraform plan` clean in a sandbox account |
-| 18 | Hardening: log scan test, rate limits, alarms, docs pass | O-4 | Release checklist done |
+**Demo ready after milestone 7.**
 
 ## Session prompt (paste into the coding agent each time)
 
 ```
-Read CLAUDE.md, docs/PRD.md and docs/BUILD-PLAN.md. Implement milestone <N> only.
-Requirement IDs: <ids>. Write the acceptance tests from the PRD first, then the code.
-Keep core pure; adapters only in adapters/. Use sample-data/out/ for all data. Run make check.
-Stop and list OPEN questions instead of guessing. End with: what changed, which IDs are done,
-what the next milestone needs.
+Read CLAUDE.md, docs/PRD.md, docs/ARCHITECTURE.md and docs/BUILD-PLAN.md (and docs/DASHBOARD.md for UI work).
+Implement milestone <N> only. Requirement IDs: <ids>.
+Write the acceptance tests first, then the code. Keep domain/ pure. Use sample-data/out/ for data.
+Run make check. Stop and list OPEN questions instead of guessing.
+End with: what changed, which IDs are done, what the next milestone needs.
 ```
 
-## Handing over to the company cloud
+## Moving into the company cloud
 
-1. Copy the repo in. Add `config/company.yaml` and secrets there only.
-2. Replace `mock_*` with the real adapters in config; add any company-only adapter (secret store, LLM gateway,
-   mail API, people sync from Okta).
-3. Point OIDC at Okta, or switch on trusted-header mode behind the company ingress.
-4. Apply `deploy/aws/` with the company's network and account variables.
-5. Two weeks in shadow mode, backfill the baseline, then switch on.
+1. Copy the repo in. Put `config.yaml` and `.env` on the machine only.
+2. Switch integrations from Fake to real in config; create the Okta app and map groups to roles.
+3. Give the app a GitLab project access token, a Slack app (Socket Mode), calendar access, a Jira read token,
+   and an LLM endpoint (Bedrock in the company account).
+4. Point the GitLab CI deploy job at the company VM. Two weeks in shadow mode, then switch on.

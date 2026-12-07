@@ -1,8 +1,8 @@
 # Security and data
 
 ## Secrets
-- Config holds references (`env:GITLAB_TOKEN_CONNECT`, `file:/run/secrets/slack`), never values. The `Secrets`
-  port resolves them; companies add their secret-store adapter.
+- Secrets live only in the machine's `.env` (or are injected as environment variables by the company's secret
+  store). Never in the image, the repo or `config.yaml`.
 - Tokens least-privilege: Git host Developer role with `api` scope on listed projects only; chat bot scopes only
   for DM, post, read users, home tab; calendar read-only; ticket read-only.
 - Logs never contain tokens, MR bodies, ticket text, prompts or LLM output above debug level. A test scans logs
@@ -24,7 +24,7 @@ MR descriptions, ticket bodies and review findings are written by other people a
 - Rate limit per repo; reject payloads over 2 MB.
 
 ## Dashboard
-- OIDC only in production; roles from IdP groups; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF token
+- Okta (OIDC) only in production; roles from IdP groups; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF token
   on state-changing requests; every change audited.
 
 ## Data retention

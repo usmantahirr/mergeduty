@@ -30,7 +30,7 @@ running the AI code review itself (we consume its output), replacing the ticket 
 | P-2 | M | The pool is an ordered list of people per rotation. The manager is a role, not a pool member, unless added. | The manager receives no rotation days unless in the pool. |
 | P-3 | M | **Owners editor:** the dashboard lets an admin add, remove and edit area owners (people or emails) per path pattern, per repo. | Adding `modules/billing/** -> Bo` makes Bo an owner of an MR touching `modules/billing/x.tf`. |
 | P-4 | M | Owners import: read the repo's CODEOWNERS file (read-only) and show it beside the portal's own owners; portal entries add to or override it per pattern. The Git host file is never written. | An imported pattern shows source "CODEOWNERS"; an override shows source "portal". |
-| P-5 | S | People sync from the identity provider (SCIM or group lookup) is an adapter; manual entry always works. | With no identity adapter, the people page is fully editable. |
+| P-5 | S | People sync from the identity provider (SCIM or group lookup) is an optional integration (later); manual entry always works. | With no people sync, the people page is fully editable. |
 | P-6 | M | Removing a person from the pool keeps their history; future days are recomputed without reshuffling past days. | Removing Cy on Wednesday leaves Monday and Tuesday unchanged. |
 
 ## 3. Rotation
@@ -42,7 +42,7 @@ Detail in `ROTATION.md`.
 | ROT-1 | M | Every working day has one merge master and one secondary. | No working day in the next 60 days lacks either. |
 | ROT-2 | M | Round-robin: the secondary becomes the next day's merge master. | Day N's secondary is day N+1's master when nobody is out. |
 | ROT-3 | M | Weekends and holidays (per rotation calendar) are skipped. | A Friday master is followed by Monday's, not Saturday's. |
-| ROT-4 | M | Out-of-office from the calendar adapter: an out person is skipped for that day; the next available person fills in. | If the planned master is out, the secondary becomes master and the next available person becomes secondary. |
+| ROT-4 | M | Out-of-office from the calendar integration: an out person is skipped for that day; the next available person fills in. | If the planned master is out, the secondary becomes master and the next available person becomes secondary. |
 | ROT-5 | M | A merge master can hand the day to the secondary with one action (chat button or dashboard). The next available person becomes secondary. Both are notified. | After handover, the dashboard and the next DM show the new pair within 10 s. |
 | ROT-6 | M | Manager overrides: reassign a day, swap the secondary, mark someone out for a date range. Takes effect at once and notifies the people affected. | Override for today sends DMs to old and new holders. |
 | ROT-7 | M | Overrides are pinned: automatic recomputation never changes a pinned day. | Recomputation after a calendar change keeps a manager-set day. |
@@ -67,7 +67,7 @@ Detail in `ROTATION.md`.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| N-1 | M | At the rotation's notification time (default 08:45) on each working day, the master and secondary each get: a chat DM, a channel post that @-mentions both, and an email. Each channel can be turned off per rotation. | At 08:45 local time the fake chat adapter has 2 DMs and 1 channel post; the fake mailer has 2 emails. |
+| N-1 | M | At the rotation's notification time (default 08:45) on each working day, the master and secondary each get: a chat DM, a channel post that @-mentions both, and an email. Each channel can be turned off per rotation. | At 08:45 local time the fake Slack has 2 DMs and 1 channel post; the fake mailer has 2 emails. |
 | N-2 | M | The message states the role (master or secondary), the count of open MRs, the oldest waiting MR with its age, what needs attention first (oldest, undeclared destroy, escalations) and links. Nothing else. | Rendered DM text matches the snapshot in `UX.md` and is at most 8 lines. |
 | N-3 | M | DM buttons: "I'm out today, hand to secondary", "Open queue", and per MR "Take". | Pressing "I'm out" performs ROT-5. |
 | N-4 | S | Quiet by default: a midday nudge only when an MR passes the turnaround target or an escalation is open. No message when the queue is healthy. | With a healthy queue, no midday message is sent. |
@@ -105,7 +105,7 @@ Detail in `ROTATION.md`.
 |---|---|---|---|
 | L-1 | M | On MR merge or close, record: repo, paths, resource types and actions from the plan, areas, envs, summary, review findings summary, ticket summary, decision (approved / info requested / escalated, with the final one), approver, decision comments (short excerpt), timestamps. | A merged fixture MR creates one memory record. |
 | L-2 | M | Decisions are captured from the Git host (approval event), from chat buttons (Approve note, Request info, Escalate) and from the dashboard. | Pressing "Request info" in chat records that decision. |
-| L-3 | M | On a new MR, find similar decided MRs by a score over: shared resource types, shared areas, shared path prefixes, same actions (e.g. new security profile), plus text similarity when an embedding adapter is configured. | Fixture MR touching the same module as a past one scores above threshold. |
+| L-3 | M | On a new MR, find similar decided MRs by a score over: shared resource types, shared areas, shared path prefixes, same actions (e.g. new security profile). No vector database. | Fixture MR touching the same module as a past one scores above threshold. |
 | L-4 | M | Show at most one hint, at most 2 lines, linking the past MR, only above a confidence threshold. Example: "Similar to !1234: a new security profile was approved after the owner confirmed the permission change." | Below threshold, no hint line appears. |
 | L-5 | S | The hint text is LLM-written from the stored decision record; without LLM, a template is used ("Similar to !1234 (approved, same module)."). | `llm: none` renders the template hint. |
 | L-6 | M | Retention: memory records are kept for a configurable period (default 365 days) and can be purged per repo. | Purge removes all records for the repo. |
@@ -152,13 +152,15 @@ Definitions are fixed so numbers compare over time.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| O-1 | M | Webhooks are verified (secret token or signature) and processed idempotently (event ID dedupe). | Replaying the same webhook twice changes nothing the second time. |
-| O-2 | M | A reconciliation job every 10 minutes lists open MRs from the Git host and fixes anything missed (lost webhooks). | Deleting a webhook delivery and running reconcile still assigns the MR. |
+| O-1 | M | GitLab is polled every 2 minutes and is the source of truth; processing is idempotent. Optional webhooks are verified and only speed things up. | Processing the same MR update twice changes nothing the second time. |
+| O-2 | M | On start-up the app catches up: runs today's daily send if not yet recorded and processes MRs updated while it was down. | Stopping the app over 08:45 and starting it at 09:10 sends the morning messages once. |
 | O-3 | M | Shadow mode per rotation: compute everything, but send messages only to a test channel and post no MR comments. | In shadow mode no MR comment is posted. |
 | O-4 | M | Health endpoint and structured logs; no secrets or MR bodies in logs. | Log scan test finds no token patterns. |
-| O-5 | M | Config from environment + one YAML file + database; secrets only by reference from env or a secret store adapter. | Startup fails clearly when a referenced secret is missing. |
-| O-6 | M | Runs as one container plus PostgreSQL. | `docker compose up` runs the full system with fakes. |
-| O-7 | S | Simulator CLI replays fixture webhooks, calendars and time to demo a full week offline. | `make simulate-week` prints the week's assignments and messages. |
+| O-5 | M | Config from environment + one YAML file + database; secrets only from the machine's `.env` (or the company's secret store injecting env vars). | Startup fails clearly when a referenced secret is missing. |
+| O-6 | M | Runs as one app container plus PostgreSQL on one machine; safe to run two app copies (advisory lock). | `docker compose up` runs the full system with fakes; two copies send the 08:45 messages once. |
+| O-7 | M | Demo mode: fake integrations, mock Okta, seeded sample data, demo controls (clock, inject MR, mark out, reset). | The 7-minute script in DEMO.md runs offline. |
+| O-8 | M | Alerts: the manager is told (Slack DM and dashboard banner) if the daily send or the poll has not succeeded in time. | Breaking the Slack token shows the banner within 10 minutes. |
+| O-9 | M | Nightly database backup to S3, 30 days kept; restore documented and tested. | Restore into an empty database reproduces the dashboard. |
 
 ## OPEN
 

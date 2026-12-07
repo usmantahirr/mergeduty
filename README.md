@@ -5,8 +5,9 @@ the **merge master** and one is the **secondary**. MergeDuty assigns every new m
 people at the start of the day, writes a short summary on each MR for the approver, warns when an MR is missing
 information, remembers how similar MRs were decided, and gives the manager a dashboard to run the rotation.
 
-It is built to be **generic and open source**. Everything company-specific (SSO, the Git host's address and token,
-chat workspace, calendar credentials, LLM endpoint, CODEOWNERS paths) is configuration or an adapter. A company
+It is built to be **generic and open source**: one FastAPI app with a Next.js dashboard, PostgreSQL, Okta (OIDC)
+sign-in, deployed as one container on one machine for a few dollars a month. Everything company-specific (Okta
+app, GitLab address and token, Slack workspace, calendar credentials, LLM endpoint) is configuration. A company
 forks it, adds its adapters and config inside its own cloud, and no company data ever lives in this repo.
 
 ## Why
@@ -33,14 +34,13 @@ silently (nobody notices) or only send reminders (nobody owns the queue). MergeD
 ## Docs
 
 - [docs/PRD.md](docs/PRD.md): requirements with IDs and acceptance checks (the source of truth)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): ports and adapters, stack, deployment
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, Okta, integrations, deployment, reliability
+- [docs/DASHBOARD.md](docs/DASHBOARD.md): the dashboard screens and their design
 - [docs/ROTATION.md](docs/ROTATION.md): the rotation algorithm and its edge cases
-- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md): every port's interface and the default adapters
 - [docs/DATA-MODEL.md](docs/DATA-MODEL.md): tables
 - [docs/UX.md](docs/UX.md): chat messages, MR comment, dashboard screens
 - [docs/SECURITY.md](docs/SECURITY.md): secrets, prompt injection, retention
 - [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md): demo-first milestones, one AI-assisted session each
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): database choice, AWS architecture and monthly cost
 - [docs/DEMO.md](docs/DEMO.md): the local demo, mock services and the 7-minute script
 - [sample-data/](sample-data/): deterministic generator and the generated demo data
 - [docs/LANDSCAPE.md](docs/LANDSCAPE.md): existing tools compared, and what we copy
