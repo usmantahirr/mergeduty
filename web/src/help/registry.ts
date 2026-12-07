@@ -276,6 +276,18 @@ export const HELP = {
     source: "Swap requests in MergeDuty and Slack.",
     use: "Accept or decline here or in Slack.",
   },
+  "managers.list": {
+    what: "Who can run MergeDuty for this team.",
+    why: "Managers change the rotation, people, repos, rules and templates; admins only choose managers.",
+    source: "Roles stored in MergeDuty. Access to the app itself comes from Okta.",
+    use: "Admins add or remove a manager; at least one must stay.",
+  },
+  "myduty.notinpool": {
+    what: "Whether you are in a rotation.",
+    why: "Signing in doesn't put you on duty; a manager adds you to a project's pool.",
+    source: "The rotation's pool in MergeDuty.",
+    use: "Ask a manager to add you to a project.",
+  },
   "demo.controls": {
     what: "Simulated clock, MR scenarios, out-of-office and reset.",
     why: "Runs the demo without GitLab or Slack.",

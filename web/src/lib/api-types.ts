@@ -446,8 +446,48 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit Person */
+        /**
+         * Edit Person
+         * @description Managers edit anyone; engineers edit their own profile.
+         */
         patch: operations["edit_person_api_people__pid__patch"];
+        trace?: never;
+    };
+    "/api/managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Managers */
+        get: operations["managers_api_managers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/managers/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Manager
+         * @description Admins add and remove managers (decided 8 Dec). Nothing else is an admin's.
+         */
+        put: operations["set_manager_api_managers__pid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/people/{pid}/active": {
@@ -1637,6 +1677,15 @@ export interface components {
             /** State */
             state: string;
         };
+        /** ManagersView */
+        ManagersView: {
+            /** Managers */
+            managers: components["schemas"]["PersonRef"][];
+            /** Candidates */
+            candidates: components["schemas"]["PersonRef"][];
+            /** Admins */
+            admins: components["schemas"]["PersonRef"][];
+        };
         /** MarkOutBody */
         MarkOutBody: {
             /** Person */
@@ -1691,6 +1740,11 @@ export interface components {
         /** MyDuty */
         MyDuty: {
             person: components["schemas"]["PersonRef"] | null;
+            /**
+             * In Pool
+             * @default true
+             */
+            in_pool?: boolean;
             /** Next Days */
             next_days: components["schemas"]["RotationDay"][];
             /** Open Assigned */
@@ -1835,6 +1889,11 @@ export interface components {
         };
         /** PersonFull */
         PersonFull: {
+            /**
+             * Admin
+             * @default false
+             */
+            admin?: boolean;
             /** Id */
             id: string;
             /** Display Name */
@@ -3698,6 +3757,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EditPersonBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    managers_api_managers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagersView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_manager_api_managers__pid__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveBody"];
             };
         };
         responses: {

@@ -1,4 +1,11 @@
-"""Roles and what each may do (PRD section 14, AC-4, AC-5). The API checks these on every route."""
+"""Roles and what each may do (PRD section 14, decided 8 Dec). Three roles, stored in MergeDuty, not in Okta:
+
+- engineer: sees the work read-only and acts on their own work.
+- manager: full rights to everything in MergeDuty.
+- admin: only adds and removes managers. One person can be admin and manager.
+
+The API checks these on every route (AC-4); the dashboard only hides what the API refuses.
+"""
 
 from __future__ import annotations
 
@@ -6,63 +13,60 @@ from enum import StrEnum
 
 
 class Role(StrEnum):
-    super_admin = "super_admin"
-    admin = "admin"
-    manager = "manager"
     engineer = "engineer"
-    team_lead = "team_lead"
-    viewer = "viewer"
+    manager = "manager"
+    admin = "admin"
 
 
-ALL = frozenset(Role)
-STAFF = frozenset({Role.admin, Role.manager, Role.engineer})
+E, M, A = Role.engineer, Role.manager, Role.admin
+EM = frozenset({E, M})
+ONLY_M = frozenset({M})
 
-# permission -> roles allowed (super admin is always allowed)
+# permission -> roles allowed
 PERMISSIONS: dict[str, frozenset[Role]] = {
     # reading
-    "read.today": ALL,
-    "read.queue": ALL,
-    "read.rotation": ALL,
-    "read.mr": frozenset({Role.admin, Role.manager, Role.engineer, Role.team_lead, Role.viewer}),
-    "read.insights": frozenset({Role.admin, Role.manager, Role.engineer, Role.team_lead}),
-    "read.insights.people": frozenset({Role.admin, Role.manager, Role.engineer}),  # AC-5: never team leads
-    "read.team_overview": frozenset({Role.admin, Role.manager}),
-    "read.people": STAFF,
-    "read.owners": STAFF,
-    "read.settings": STAFF,
-    "read.audit": frozenset({Role.admin, Role.manager}),
-    "read.repos": frozenset({Role.admin, Role.manager}),
-    "read.templates": frozenset({Role.admin, Role.manager}),
-    "templates.edit": frozenset({Role.admin, Role.manager}),
-    "read.my_duty": frozenset({Role.manager, Role.engineer}),
-    # engineer actions
-    "mr.take": frozenset({Role.manager, Role.engineer}),
-    "mr.decide": frozenset({Role.manager, Role.engineer}),
-    "mr.hint_feedback": frozenset({Role.manager, Role.engineer}),
-    "rotation.handover": frozenset({Role.manager, Role.engineer}),  # engineers: their own day only
-    "rotation.swap_request": frozenset({Role.manager, Role.engineer}),
-    "rotation.mark_out_self": frozenset({Role.manager, Role.engineer}),
-    "mr.reassign": frozenset({Role.manager, Role.engineer}),  # engineers: only MRs assigned to them
-    # manager
-    "rotation.reassign": frozenset({Role.manager}),
-    "rotation.mark_out": frozenset({Role.manager}),
-    "pool.edit": frozenset({Role.manager}),
-    "settings.turnaround": frozenset({Role.manager, Role.admin}),
-    "demo.control": frozenset({Role.manager, Role.admin}),
-    # admin
-    "people.edit": frozenset({Role.admin, Role.manager}),
-    "owners.edit": frozenset({Role.admin, Role.manager}),
-    "settings.edit": frozenset({Role.admin}),
-    "repos.edit": frozenset({Role.admin}),
-    "roles.edit": frozenset(),  # super admin only
+    "read.today": frozenset({E, M, A}),
+    "read.queue": frozenset({E, M, A}),  # admins see Today
+    "read.rotation": EM,
+    "read.mr": frozenset({E, M, A}),
+    "read.insights": EM,
+    "read.insights.people": ONLY_M,  # AC-5: per-person numbers for the person (My duty) and managers only
+    "read.team_overview": ONLY_M,
+    "read.people": EM,
+    "read.owners": EM,
+    "read.settings": EM,
+    "read.repos": EM,
+    "read.audit": ONLY_M,
+    "read.templates": ONLY_M,
+    "read.my_duty": EM,
+    "read.managers": frozenset({A, M}),
+    # an engineer's own work
+    "mr.take": EM,
+    "mr.decide": EM,
+    "mr.hint_feedback": EM,
+    "mr.reassign": EM,  # engineers: only MRs assigned to them
+    "rotation.handover": EM,  # engineers: their own day only
+    "rotation.swap_request": EM,
+    "rotation.mark_out_self": EM,
+    "people.edit_self": EM,
+    # manager: everything else
+    "rotation.reassign": ONLY_M,
+    "rotation.mark_out": ONLY_M,
+    "pool.edit": ONLY_M,
+    "people.edit": ONLY_M,
+    "owners.edit": ONLY_M,
+    "settings.edit": ONLY_M,
+    "settings.turnaround": ONLY_M,
+    "repos.edit": ONLY_M,
+    "templates.edit": ONLY_M,
+    "demo.control": ONLY_M,
+    # admin: managers only
+    "managers.edit": frozenset({A}),
 }
 
 
 def can(role: Role | str, permission: str) -> bool:
-    r = Role(role)
-    if r is Role.super_admin:
-        return True
-    return r in PERMISSIONS.get(permission, frozenset())
+    return Role(role) in PERMISSIONS.get(permission, frozenset())
 
 
 def permissions_for(role: Role | str) -> list[str]:

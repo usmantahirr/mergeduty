@@ -11,7 +11,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
   const path = usePathname();
   const items = NAV.filter((n) => !!me && n.roles.includes(me.role) && (n.group !== "demo" || me.demo_mode));
-  const groups = (["work", "admin", "demo"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
+  const groups = (["work", "manage", "demo"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
   return (
     <nav aria-label="Main" className="flex h-full flex-col gap-5 bg-navy px-3 py-4 text-navy-ink">
       <Link href="/" className="flex items-center gap-2.5 px-2 text-navy-ink no-underline" onClick={onNavigate}>

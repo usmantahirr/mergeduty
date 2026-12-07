@@ -12,7 +12,6 @@ from ..domain.calendar import week_start
 from ..domain.checklist import label as field_label
 from ..domain.owners import owners_for, parse_codeowners
 from ..domain.plan_facts import RISK_ORDER
-from ..domain.roles import can
 from .facts import Ctx
 from .ops import fmt_day, ref
 from .state import MRState, Person
@@ -655,6 +654,13 @@ def authors_view(ctx: Ctx) -> S.AuthorsView:
                          team_groups=[tg.model_dump() for tg in ctx.s.rotation.team_groups])
 
 
+def managers_view(ctx: Ctx) -> S.ManagersView:
+    managers = [pref_req(ctx, p.id) for p in ctx.s.people if p.role == "manager"]
+    candidates = [pref_req(ctx, p.id) for p in ctx.s.people if p.role == "engineer"]
+    return S.ManagersView(managers=managers, candidates=candidates,
+                          admins=[pref_req(ctx, p.id) for p in ctx.s.people if p.admin])
+
+
 def repos_view(ctx: Ctx) -> S.ReposView:
     rows = []
     for r in ctx.s.repos:
@@ -716,7 +722,7 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
     p = ctx.s.person(pid)
     assert p
     return S.MyDuty(
-        person=pref(ctx, pid), next_days=mine[:8],
+        person=pref(ctx, pid), in_pool=pid in ctx.s.pool, next_days=mine[:8],
         open_assigned=[queue_item(ctx, m) for m in ctx.open_mrs() if m.assignee == pid],
         reviews_this_month=reviews, decisions_this_month=decisions, days_this_month=held,
         swaps=[S.SwapView(id=s.id, requester=pref_req(ctx, s.requester), requester_date=s.requester_date,
@@ -787,9 +793,11 @@ def search(ctx: Ctx, q: str) -> list[S.MRSearchItem]:
     return out
 
 
-def personas(ctx: Ctx, can_fn=can) -> dict[str, list[S.PersonRef]]:  # noqa: ANN001
+def personas(ctx: Ctx) -> dict[str, list[S.PersonRef]]:
+    """Who the dev sign-in can act as, per role."""
     pool = [pref_req(ctx, p) for p in ctx.s.pool]
     managers = [pref_req(ctx, p.id) for p in ctx.s.people if p.role == "manager"]
-    authors = [pref_req(ctx, p.id) for p in ctx.s.people if p.role == "author"]
-    return {"super_admin": managers + pool, "admin": pool, "manager": managers, "engineer": pool,
-            "team_lead": authors, "viewer": []}
+    admins = [pref_req(ctx, p.id) for p in ctx.s.people if p.admin]
+    others = [pref_req(ctx, p.id) for p in ctx.s.people
+              if p.role == "engineer" and p.id not in ctx.s.pool]
+    return {"manager": managers, "engineer": pool + others, "admin": admins}

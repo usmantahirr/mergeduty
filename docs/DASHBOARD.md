@@ -80,7 +80,7 @@ Linear or Vercel), not an internal admin page: fast, calm, dense where it matter
 
 ### 10. Wallboard (optional, `/wall`)
 - Full-screen, read-only: today's pair, queue count, oldest wait, a live ticker. For a team TV. Signed in with a
-  viewer role.
+  engineer role.
 
 ## Demo controls (only when DEMO_MODE=true)
 A small floating panel: simulated clock (jump to 08:45, play a day), inject an MR scenario, mark someone out,

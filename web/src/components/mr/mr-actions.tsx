@@ -77,7 +77,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           Take
         </Button>
       ) : null}
-      {can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager" || me?.role === "super_admin") ? (
+      {can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") ? (
         <Select
           value={passTo}
           onValueChange={(v) => {

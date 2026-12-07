@@ -1,7 +1,7 @@
 # Deployment
 
 Docker runs it locally. Terraform builds the AWS machine it runs on. GitLab CI ships new versions. One person
-can stand the whole thing up from an empty AWS account in about 15 minutes, and the first super admin exists
+can stand the whole thing up from an empty AWS account in about 15 minutes, and the first admin exists
 the moment it starts.
 
 ## Repository layout
@@ -29,7 +29,7 @@ make seed        # load sample-data/out into Postgres
 make demo-reset  # wipe and reseed
 ```
 Open http://localhost:8000 and sign in through the mock Okta as any sample person. Max is the manager; the
-bootstrap super admin for local is `admin@example.com`.
+bootstrap admin for local is `admin@example.com`.
 
 ## AWS (stage 2): what Terraform creates
 
@@ -68,7 +68,7 @@ Choices that keep it simple and safe:
 | `allowed_cidrs` | `["203.0.113.0/24"]` | When standalone |
 | `domain_name` | `mergeduty.example.com` | Used for Okta redirect URI and Caddy |
 | `image` | `registry.gitlab.example.com/tools/mergeduty` | Container registry path |
-| `superadmin_email` | `admin@example.com` | Written to SSM as `BOOTSTRAP_SUPERADMIN_EMAIL` (AC-2) |
+| `admin_email` | `admin@example.com` | Written to SSM as `BOOTSTRAP_ADMIN_EMAIL` (AC-2: admin and manager) |
 | `enable_bedrock`, `enable_ses` | `true` | Adds the IAM permissions |
 | `backup_retention_days` | `30` | |
 
@@ -82,7 +82,7 @@ Outputs: instance ID, URL, the Okta redirect URI to paste into the Okta app
    token, SMTP or SES sender, LLM settings).
 3. In Okta: create the OIDC Web app with the printed redirect URI; assign the people.
 4. Run the GitLab CI deploy job (or `aws ssm send-command` with `deploy.sh <tag>`).
-5. Open the URL and sign in with the super admin email. MergeDuty opens Settings with a setup checklist:
+5. Open the URL and sign in with the bootstrap admin email. MergeDuty opens Settings with a setup checklist:
    connect GitLab (test connection), Slack (test DM), Jira, calendar, add the repo, import CODEOWNERS, add
    people, set the manager, set the pool order, choose shadow mode.
 6. Run in shadow mode for two weeks, then switch it on.

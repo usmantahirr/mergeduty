@@ -164,7 +164,7 @@ function AddPerson({ open, onOpenChange, poolSize }: { open: boolean; onOpenChan
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-panel p-0 sm:max-w-[440px]">
         <SheetHeader className="border-b border-line p-5">
           <SheetTitle>Add a person</SheetTitle>
-          <SheetDescription>Enter their work email. GitLab, Slack and calendar are found from it.</SheetDescription>
+          <SheetDescription>Adds someone to this rotation. They get access through the company&apos;s Okta request; their first sign-in creates them as an engineer. GitLab, Slack and calendar are found from the email.</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 p-5">
           <div className="space-y-1.5">
@@ -182,13 +182,12 @@ function AddPerson({ open, onOpenChange, poolSize }: { open: boolean; onOpenChan
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="engineer">Engineer</SelectItem>
-                  <SelectItem value="viewer">Viewer</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="a-pos">Place in the pool</Label>
-              <Input id="a-pos" type="number" min={1} max={poolSize + 1} value={pos} onChange={(e) => setPos(e.target.value)} disabled={role !== "engineer"} />
+              <Label htmlFor="a-pos">Order in the pool</Label>
+              <Input id="a-pos" type="number" min={1} max={poolSize + 1} value={pos} onChange={(e) => setPos(e.target.value)} />
             </div>
           </div>
           <p className="text-[12px] text-muted-ink">They join without moving anyone&apos;s next 3 duty days, and get a welcome DM.</p>

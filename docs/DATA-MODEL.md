@@ -8,7 +8,7 @@ Events are stored once and everything else is derived, so metrics can be recompu
 | `repo` | id, rotation_id, host, project_path, token_ref, webhook_secret_ref, settings jsonb, active |
 | `person` | id, display_name, email, git_username, git_user_id, chat_user_id, calendar_id, active |
 | `pool_member` | rotation_id, person_id, position, joined_at, left_at |
-| `role_grant` | person_id or idp_group, role (viewer, engineer, manager, admin), rotation_id (null = all) |
+| `role_grant` | person_id, role (engineer, manager, admin), rotation_id (null = all); see PRD section 14 |
 | `owner_rule` | id, repo_id, pattern, owners text[] (people ids or emails), source (codeowners, portal), override bool, updated_by |
 | `availability` | person_id, from_date, to_date, source (calendar, manual), external_id |
 | `day_plan` | rotation_id, date, master_id, secondary_id, source, pinned, reason, updated_by, updated_at |

@@ -13,8 +13,7 @@ from .domain.roles import Role, can
 ROLE_HEADER = "X-MergeDuty-Role"
 USER_HEADER = "X-MergeDuty-User"
 
-DEFAULT_PERSON = {"super_admin": "max", "admin": "hal", "manager": "max", "engineer": "dee", "team_lead": "kai",
-                  "viewer": None}
+DEFAULT_PERSON = {"admin": "max", "manager": "max", "engineer": "dee"}
 
 
 @dataclass(frozen=True)

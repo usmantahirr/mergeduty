@@ -66,12 +66,8 @@ def today(c: Caller = Depends(require("read.today"))) -> S.TodayView:
 
 
 @router.get("/queue", response_model=S.QueueView, tags=["today"])
-def queue_(c: Caller = Depends(require("read.queue"))) -> S.QueueView:
-    v = rt().read(views.queue_view)
-    if c.role is Role.team_lead and c.person:
-        team = rt().read(lambda ctx: views.team_of(ctx, c.person or ""))
-        v.items = [i for i in v.items if i.author_team == team]
-    return v
+def queue_(_: Caller = Depends(require("read.queue"))) -> S.QueueView:
+    return rt().read(views.queue_view)
 
 
 @router.get("/mrs", response_model=list[S.MRSearchItem], tags=["mrs"])
@@ -85,8 +81,6 @@ def mr_detail(mr_id: str, c: Caller = Depends(require("read.mr"))) -> S.MRDetail
         mr = ctx.s.mrs.get(mr_id)
         if mr is None:
             raise HTTPException(404, f"MR {mr_id} not found.")
-        if c.role is Role.team_lead and views.team_of(ctx, mr.author) != views.team_of(ctx, c.person or ""):
-            raise HTTPException(403, "Team leads see their own team's MRs only.")
         return views.mr_detail(ctx, mr, c.person)
     return rt().read(fn)
 
@@ -213,9 +207,23 @@ def add_person(body: S.AddPersonBody, c: Caller = Depends(require("people.edit")
 
 
 @router.patch("/people/{pid}", response_model=S.ActionResult, tags=["people"])
-def edit_person(pid: str, body: S.EditPersonBody, c: Caller = Depends(require("people.edit"))) -> S.ActionResult:
+def edit_person(pid: str, body: S.EditPersonBody, c: Caller = Depends(caller)) -> S.ActionResult:
+    """Managers edit anyone; engineers edit their own profile."""
+    if not (c.can("people.edit") or (c.can("people.edit_self") and pid == c.person)):
+        raise HTTPException(403, "You can edit only your own profile.")
     changes = body.model_dump(exclude_none=True)
     return run(lambda ctx: ops.edit_person(ctx, pid, changes, c.actor, c.role.value), undoable=True)
+
+
+@router.get("/managers", response_model=S.ManagersView, tags=["people"])
+def managers(_: Caller = Depends(require("read.managers"))) -> S.ManagersView:
+    return rt().read(views.managers_view)
+
+
+@router.put("/managers/{pid}", response_model=S.ActionResult, tags=["people"])
+def set_manager(pid: str, body: S.ActiveBody, c: Caller = Depends(require("managers.edit"))) -> S.ActionResult:
+    """Admins add and remove managers (decided 8 Dec). Nothing else is an admin's."""
+    return run(lambda ctx: ops.set_manager(ctx, pid, body.active, c.actor, c.role.value), undoable=True)
 
 
 @router.post("/people/{pid}/active", response_model=S.ActionResult, tags=["people"])

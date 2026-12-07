@@ -498,7 +498,7 @@ def mark_out(ctx: Ctx, person: str, start: date, end: date, actor: str, role: st
     if actor != person:
         send(ctx, person, "out", render.out_dm(ctx.s.name(person), fmt_day(start), fmt_day(end), ctx.s.name(actor)))
     told = notify_plan_changes(ctx, before, ctx.s.name(actor), skip={person})
-    manager = ctx.s.rotation and next((p.id for p in ctx.s.people if p.role == "manager"), None)
+    manager = next((p.id for p in ctx.s.people if p.role == "manager"), None)
     if role == "engineer" and manager:
         send(ctx, manager, "self_change", [f"{ctx.s.name(person)} marked themselves out {span}."])
     audit(ctx, actor, role, "people.mark_out", "person", person, f"{ctx.s.name(person)} out {span}",
@@ -758,9 +758,9 @@ def add_person(ctx: Ctx, email: str, display_name: str, role_for: str, position:
 
 def edit_person(ctx: Ctx, person: str, changes: dict[str, object], actor: str, role: str) -> str:
     p = require_person(ctx, person)
-    allowed = {"display_name", "email", "git_username", "chat_user_id", "calendar_id", "team"}
-    if role == "super_admin":
-        allowed.add("role")
+    allowed = {"display_name", "git_username", "chat_user_id", "calendar_id"}
+    if role == "manager":
+        allowed |= {"email", "team"}
     bad = set(changes) - allowed
     if bad:
         raise ActionError(403, f"You can't change: {', '.join(sorted(bad))}.")
@@ -771,6 +771,22 @@ def edit_person(ctx: Ctx, person: str, changes: dict[str, object], actor: str, r
         setattr(p, k, v)
     audit(ctx, actor, role, "people.edit", "person", person, f"Edited {p.display_name}", before, changes)
     return f"{p.display_name} saved."
+
+
+def set_manager(ctx: Ctx, person: str, on: bool, actor: str, role: str) -> str:
+    p = require_person(ctx, person)
+    if p.role == "author":
+        raise ActionError(400, f"{p.display_name} is from another team and can't be a manager.")
+    if not on and p.role == "manager" and sum(1 for x in ctx.s.people if x.role == "manager") == 1:
+        raise ActionError(400, "Keep at least one manager: add another before removing this one.")
+    before = p.role
+    p.role = "manager" if on else "engineer"
+    send(ctx, person, "role", [f"{ctx.s.name(actor)} made you a manager of {ctx.s.rotation.name} in MergeDuty."
+                               if on else f"{ctx.s.name(actor)} removed your manager rights in MergeDuty."])
+    audit(ctx, actor, role, "people.manager", "person", person,
+          f"{p.display_name} {'is now a manager' if on else 'is no longer a manager'}", {"role": before},
+          {"role": p.role})
+    return f"{p.display_name} {'is now a manager' if on else 'is an engineer again'}."
 
 
 def remove_from_pool(ctx: Ctx, person: str, actor: str, role: str) -> str:

@@ -6,24 +6,19 @@
  */
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export type Role = "super_admin" | "admin" | "manager" | "engineer" | "team_lead" | "viewer";
+export type Role = "engineer" | "manager" | "admin";
 
+/** Three roles (PRD section 14, decided 8 Dec). Access itself is granted in Okta. */
 export const ROLE_LABELS: Record<Role, string> = {
-  super_admin: "Super admin",
-  admin: "Admin",
-  manager: "Manager",
   engineer: "Engineer",
-  team_lead: "Team lead",
-  viewer: "Viewer",
+  manager: "Manager",
+  admin: "Admin",
 };
 
 export const DEFAULT_PERSON: Record<Role, string | null> = {
-  super_admin: "max",
-  admin: "hal",
-  manager: "max",
   engineer: "dee",
-  team_lead: "kai",
-  viewer: null,
+  manager: "max",
+  admin: "max",
 };
 
 type Session = { role: Role; person: string | null };
@@ -48,6 +43,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Session;
+        if (!(parsed.role in ROLE_LABELS)) throw new Error("old role");
         current = parsed;
         set(parsed);
       }

@@ -67,7 +67,8 @@ API call without a session returns 401 and the page redirects to `/auth/login`. 
 - An Okta OIDC Web app: redirect URI `https://<host>/auth/callback`, sign-out redirect `https://<host>/`, scopes
   `openid profile email groups`, a `groups` claim filtered to the tool's groups.
 - Group to role mapping in config, e.g. `mergeduty-managers → manager`, `mergeduty-engineers → engineer`,
-  `mergeduty-admins → admin`; anyone else signed in → viewer (or no access, configurable).
+  `mergeduty-admins → admin`; superseded 8 Dec: roles live in MergeDuty (engineer, manager, admin), access is granted
+  in Okta, and a first sign-in creates an engineer (PRD section 14).
 - People are matched to Okta users by email.
 - Local and demo: a mock OIDC server container (`navikt/mock-oauth2-server`) runs the real login flow offline;
   sign in as any sample person. `AUTH_MODE=dev` skips OIDC for unit tests.

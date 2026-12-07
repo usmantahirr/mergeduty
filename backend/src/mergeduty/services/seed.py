@@ -72,6 +72,9 @@ def build_state(sample: Sample) -> State:
         area_rules=[AreaRuleModel(**a) for a in x["area_rules"]], env_rules=[EnvRuleModel(**e) for e in x["env_rules"]],
         ticket_key_pattern=x["ticket_key_pattern"]) for x in sample.repos]
     people = [Person(**{k: v for k, v in p.items() if k in Person.model_fields}) for p in sample.people]
+    for p in people:  # BOOTSTRAP_ADMIN_EMAIL in the real app: the first admin is also a manager
+        if p.role == "manager":
+            p.admin = True
     demo_day = sample.demo_now.date()
     days = {p["date"]: DayRecord(date=date.fromisoformat(p["date"]), master=p["master"], secondary=p["secondary"],
                                  source=p["source"], pinned=p["pinned"]) for p in sample.day_plans}

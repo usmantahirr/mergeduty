@@ -24,6 +24,17 @@ export default function MyDutyPage() {
   if (!d) return <Loading rows={3} />;
   if (!d.person) return <ErrorState error={{ message: "Pick a person in the role switcher to see their duty." }} />;
   const myId = d.person.id;
+  if (!d.in_pool) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="My duty" sub={d.person.full_name} />
+        <Panel>
+          <PanelHeader help="myduty.notinpool" title="Not in the rotation" />
+          <p className="px-5 py-4 text-[14px]">You can see the queue and the rotation, but you have no duty days. Ask a manager to add you to a project.</p>
+        </Panel>
+      </div>
+    );
+  }
   const pending = d.swaps.filter((s) => s.state === "pending");
   return (
     <div className="flex flex-col gap-6">

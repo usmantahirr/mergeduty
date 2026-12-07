@@ -138,7 +138,7 @@ MergeDuty reads them; it never runs its own code review.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| D-1 | M | Sign-in through OIDC (any IdP). Roles from IdP groups or local assignment: viewer, engineer, manager, admin. Dev mode has a local login. | A user without a role sees "no access". |
+| D-1 | M | Sign-in through OIDC (any IdP); access granted in the IdP; roles engineer, manager, admin stored in MergeDuty (section 14). Dev mode has a local login. | A user without a role sees "no access". |
 | D-2 | M | Today: the pair per rotation, the open queue with age, assignee, flags (undeclared destroy, missing info, escalated). | Queue sorted by age, oldest first. |
 | D-3 | M | Calendar: 30 days ahead, 90 days back; pinned days marked; out-of-office shown. | Calendar renders both directions. |
 | D-4 | M | Manager controls: reassign a day, swap secondary, mark out of office (date range), edit pool order, add/remove people, edit owners, edit repos, edit settings. Viewers and engineers are read-only (engineers can hand over their own day and request swaps). | An engineer cannot open the pool editor. |
@@ -201,27 +201,29 @@ MergeDuty finds every destroy or replace before a human reviews, rates it, and p
 | RK-6 | S | "Why it matters" text per item: from the rule that matched plus the Claude bot's finding on the same file, when there is one. | Item shows the rule name and the bot finding. |
 | RK-7 | M | Destroy watch list on the Team overview: open items first, then the period's history with outcome. | Matches the Team overview design. |
 
-## 14. Roles and access
+## 14. Roles and access (decided 8 Dec 2026, replaces the earlier six roles)
 
-Roles live in MergeDuty's own database. Okta only proves who someone is (and can optionally suggest a role
-through a group). The first super admin is created at deploy time.
+Access is granted in Okta: people request the MergeDuty app through the company's Okta access request; once
+approved they can sign in. MergeDuty does no approval of its own. Roles live in MergeDuty; Okta groups don't map
+roles. There are three:
 
 | Role | Who | Can |
 |---|---|---|
-| Super admin | The person who deployed it (one or two) | Everything, including creating admins, connecting systems (GitLab, Slack, Jira, calendar, LLM), and viewing the full audit log. Cannot be removed by an admin. |
-| Admin | Platform engineers who run the tool | Repos, protected resource rules, required fields, area rules, settings, people. No rotation decisions. |
-| Manager | The owning team's manager (per rotation) | Edit the pool, reassign or pin days, approve swaps, mark people out, set the turnaround target, see Team overview and all insights for their rotation, the Monday digest, CSV export. |
-| Engineer | Pool members | Hand over their own day, request swaps, take MRs, record decisions, mark hints useful, see everything read-only. |
-| Team lead (requesting team) | Managers of teams that send MRs | Read-only: their own team's MRs, waits, missing fields and destroys. Nothing about individual reviewers. |
-| Viewer | Anyone else signed in | Today, queue and calendar, read-only. Or no access, if configured. |
+| Engineer | Everyone who signs in | See everything about the work read-only, and act on their own work: take an MR, request information, escalate, record a decision, hand over their own day, request and accept swaps, mark themselves out, edit their own profile, mark hints useful. |
+| Manager | The owning team's manager(s) | Everything: rotation, pool and order, people, repositories, owners, settings, protected resource rules, connections, message templates, audit log, Insights, Team overview, Monday digest. |
+| Admin | One or two people | Only add and remove managers. One person can be admin and manager. |
+
+Being in a rotation is separate from having access: a person is in a project's pool only when a manager adds
+them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a manager to add you to a project").
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| AC-1 | M | Roles are stored per person (and per rotation for manager and engineer); changes are audited. | Making Bo a manager writes an audit row. |
-| AC-2 | M | Bootstrap: on first start, if no super admin exists, the email in `BOOTSTRAP_SUPERADMIN_EMAIL` becomes super admin at their first Okta sign-in. A CLI command does the same (`mergeduty create-superadmin <email>`). Once a super admin exists, the variable is ignored. | Fresh deploy + first sign-in by that email lands on Settings as super admin. |
-| AC-3 | S | Optional Okta group mapping suggests a role for new people; a role set in the dashboard always wins. | A person in the managers group starts as manager unless changed. |
-| AC-4 | M | Every API route checks the role server-side; the dashboard only hides what the API refuses. | An engineer token calling the pool edit API gets 403. |
-| AC-5 | M | Individual reviewer numbers (reviews per person) are visible to the person, their manager and admins, never to team leads of other teams. | A team lead cannot open per-person charts. |
+| AC-1 | M | Roles are stored per person in MergeDuty; changes are audited and the person is told. | Making Bo a manager writes an audit row and DMs Bo. |
+| AC-2 | M | Bootstrap: the email in `BOOTSTRAP_ADMIN_EMAIL` becomes admin and manager at its first Okta sign-in, so someone can run setup. Once an admin exists, the variable is ignored. | Fresh deploy + first sign-in by that email lands on the setup checklist as admin and manager. |
+| AC-3 | M | First sign-in creates the person from the Okta profile (name, email; GitLab, Slack and calendar matched by email) as an engineer, not in any pool. | A new sign-in sees My duty say "Not in the rotation". |
+| AC-4 | M | Every API route checks the role server-side; the dashboard only hides what the API refuses. | An engineer calling the pool edit API gets 403; an admin calling Settings gets 403. |
+| AC-5 | M | Per-person review numbers are visible to that person (My duty) and to managers only. | An engineer's Insights has no per-person chart. |
+| AC-6 | M | At least one manager always exists; the last one can't be removed. | Removing the only manager is refused. |
 
 ## 15. Manager insights
 
@@ -229,7 +231,7 @@ through a group). The first super admin is created at deploy time.
 |---|---|---|---|
 | MI-1 | M | Team overview: destroy summary tiles, destroy watch, changes by requesting team (MRs, with destroys, undeclared, missing fields per MR, median wait, escalations), our reviewers' load, Claude findings by severity. | Matches the design. |
 | MI-2 | M | Monday digest (email and Slack DM to the manager): last week's waits, breaches, destroys, undeclared destroys by team, load per engineer, anything open past target. | Digest renders from the sample week. |
-| MI-3 | S | Per-team share link for team leads: a read-only page for their team's numbers, to coach authors. | Team lead link shows only their team. |
+| MI-3 | - | Removed 8 Dec with the team lead role. |
 | MI-4 | S | Trends: each tile compares with the previous period. | "was 21 h before launch" shows. |
 
 ## OPEN

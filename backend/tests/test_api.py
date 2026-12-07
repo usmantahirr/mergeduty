@@ -17,8 +17,8 @@ def H(role: str, user: str | None = None) -> dict[str, str]:
     return h
 
 
-MAX, DEE, ELI, VIEW, LEAD, ADMIN = H("manager", "max"), H("engineer", "dee"), H("engineer", "eli"), H("viewer"), \
-    H("team_lead", "kai"), H("admin", "hal")
+MAX, DEE, ELI, ADMIN = H("manager", "max"), H("engineer", "dee"), H("engineer", "eli"), H("admin", "max")
+VIEW = H("engineer", "ada")  # any engineer reads everything
 
 
 @pytest.fixture()
@@ -113,20 +113,42 @@ def test_d4_engineer_cannot_edit_pool(client: TestClient) -> None:
     assert client.post("/api/pool/order", json={"order": order}, headers=MAX).status_code == 200
 
 
-def test_ac4_viewer_and_team_lead_limits(client: TestClient) -> None:
-    assert client.get("/api/insights", headers=VIEW).status_code == 403
-    assert client.get("/api/team-overview", headers=LEAD).status_code == 403
-    assert client.get("/api/settings", headers=VIEW).status_code == 403
+def test_ac4_three_roles(client: TestClient) -> None:
+    # Engineers read the work but not manager pages.
+    assert client.get("/api/insights", headers=DEE).status_code == 200
+    assert client.get("/api/team-overview", headers=DEE).status_code == 403
+    assert client.get("/api/audit", headers=DEE).status_code == 403
+    # Admins only manage managers.
+    assert client.get("/api/settings", headers=ADMIN).status_code == 403
+    assert client.get("/api/managers", headers=ADMIN).status_code == 200
+    assert client.post("/api/pool/order", json={"order": []}, headers=ADMIN).status_code == 403
+    # Unknown or removed roles are refused.
+    assert client.get("/api/today", headers=H("viewer")).status_code == 401
+    assert client.get("/api/today", headers=H("team_lead")).status_code == 401
 
 
-def test_ac5_team_lead_gets_no_per_person_numbers(client: TestClient) -> None:
-    assert client.get("/api/insights", headers=LEAD).json()["load"] is None
+def test_ac5_per_person_numbers_for_managers_only(client: TestClient) -> None:
+    assert client.get("/api/insights", headers=DEE).json()["load"] is None
     assert client.get("/api/insights", headers=MAX).json()["load"] is not None
+
+
+def test_admin_adds_and_removes_managers(client: TestClient) -> None:
+    assert client.put("/api/managers/bo", json={"active": True}, headers=MAX).status_code == 403
+    assert client.put("/api/managers/bo", json={"active": True}, headers=ADMIN).status_code == 200
+    assert "bo" in [p["id"] for p in client.get("/api/managers", headers=ADMIN).json()["managers"]]
+    assert client.put("/api/managers/bo", json={"active": False}, headers=ADMIN).status_code == 200
+    assert client.put("/api/managers/max", json={"active": False}, headers=ADMIN).status_code == 400  # last one
+    assert client.get("/api/audit", headers=MAX).json()["rows"][0]["action"] == "people.manager"
+
+
+def test_engineer_edits_only_own_profile(client: TestClient) -> None:
+    assert client.patch("/api/people/bo", json={"display_name": "B"}, headers=DEE).status_code == 403
+    assert client.patch("/api/people/dee", json={"display_name": "Dee T."}, headers=DEE).status_code == 200
 
 
 def test_rk5_critical_needs_the_tick(client: TestClient) -> None:
     client.patch("/api/settings", json={"risk": {"protected_types": ["aws_sqs_queue"], "stateful_types": []}},
-                 headers=ADMIN)
+                 headers=MAX)
     assert client.post("/api/mrs/messaging-919/record-approval", json={}, headers=DEE).status_code == 422
     r = client.post("/api/mrs/messaging-919/record-approval", json={"checked_dependents": True}, headers=DEE)
     assert r.status_code == 200
@@ -134,9 +156,9 @@ def test_rk5_critical_needs_the_tick(client: TestClient) -> None:
 
 def test_r1_bad_token_saves_nothing(client: TestClient) -> None:
     body = {"id": "storage", "project_path": "infra/storage-terraform", "token_ref": "env:BAD_TOKEN"}
-    r = client.post("/api/repos", json=body, headers=ADMIN)
+    r = client.post("/api/repos", json=body, headers=MAX)
     assert r.status_code == 400 and "Cannot read project" in r.json()["detail"]
-    assert len(client.get("/api/repos", headers=ADMIN).json()["repos"]) == 2
+    assert len(client.get("/api/repos", headers=MAX).json()["repos"]) == 2
 
 
 def test_p1_git_username_required(client: TestClient) -> None:
@@ -244,13 +266,13 @@ def test_add_person_keeps_next_three_days(client: TestClient) -> None:
     assert [d["master"]["id"] for d in before] == [d["master"]["id"] for d in after]
 
 
-def test_settings_admin_only_and_repo_rules_change_areas(client: TestClient) -> None:
+def test_settings_managers_only_and_repo_rules_change_areas(client: TestClient) -> None:
     body = {"area_rules": [{"glob": "lobs/**", "area": "everything"}], "env_rules": []}
-    assert client.patch("/api/repos/messaging", json=body, headers=MAX).status_code == 403
-    assert client.patch("/api/repos/messaging", json=body, headers=ADMIN).status_code == 200
-    mr = client.get("/api/mrs/messaging-919", headers=ADMIN).json()
+    assert client.patch("/api/repos/messaging", json=body, headers=DEE).status_code == 403
+    assert client.patch("/api/repos/messaging", json=body, headers=MAX).status_code == 200
+    mr = client.get("/api/mrs/messaging-919", headers=MAX).json()
     assert "everything" in mr["summary_lines"][1]
-    assert client.get("/api/audit", headers=ADMIN).json()["rows"][0]["action"] == "repos.edit"
+    assert client.get("/api/audit", headers=MAX).json()["rows"][0]["action"] == "repos.edit"
 
 
 def test_templates_edit_save_reset(client: TestClient) -> None:

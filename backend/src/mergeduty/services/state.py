@@ -22,9 +22,10 @@ class Person(BaseModel):
     git_username: str
     chat_user_id: str = ""
     calendar_id: str = ""
-    role: str = "engineer"  # super_admin | admin | manager | engineer | team_lead | viewer | author
+    role: str = "engineer"  # engineer | manager | author (people from other teams, not signed in)
     team: str = ""
     active: bool = True
+    admin: bool = False  # may add and remove managers; can be combined with role "manager"
 
 
 class Assignment(BaseModel):

@@ -8,7 +8,7 @@ Decided 7 Dec: finish the whole UI before the real backend. Until the UI is sign
 - `backend/`: a thin FastAPI app that serves `sample-data/out/*.json` as the API the real backend will have.
   No database, no integrations, no scheduler. Actions (hand over, reassign, request info, escalate) change an
   in-memory copy saved to `backend/demo_state.json`; `POST /api/demo/reset` restores it.
-- Sign-in: a dev role switcher (super admin, admin, manager, engineer, team lead, viewer). Okta comes later.
+- Sign-in: a dev role switcher (engineer, manager, admin; PRD section 14). Okta comes later.
 - The API shapes are the contract for the real backend: typed with Pydantic, exported as OpenAPI, and the
   frontend client is generated from it.
 

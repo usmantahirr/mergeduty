@@ -473,6 +473,7 @@ class TeamOverview(BaseModel):
 # ------------------------------------------------------------------ people, repos, owners
 
 class PersonFull(BaseModel):
+    admin: bool = False
     id: str
     display_name: str
     email: str
@@ -504,6 +505,12 @@ class PoolRow(BaseModel):
     open_mrs: int
     days_master_30: int
     next_duty: date | None
+
+
+class ManagersView(BaseModel):
+    managers: list[PersonRef]
+    candidates: list[PersonRef]
+    admins: list[PersonRef]
 
 
 class AuthorRow(BaseModel):
@@ -606,6 +613,7 @@ class SwapView(BaseModel):
 
 class MyDuty(BaseModel):
     person: PersonRef | None
+    in_pool: bool = True
     next_days: list[RotationDay]
     open_assigned: list[QueueItem]
     reviews_this_month: int

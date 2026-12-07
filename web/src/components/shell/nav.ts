@@ -1,27 +1,27 @@
 /**
- * Sidebar by role (audit 7 Dec): engineers 4 items, managers 6, admins also get an Admin group.
+ * Sidebar by role (decided 8 Dec): engineers see Today, My duty, Rotation and Insights; managers see everything,
+ * with their pages grouped under "Manage"; admins who aren't managers see Today and Managers.
  * The API still checks every call; this only decides what is shown.
  */
-export type NavItem = { href: string; label: string; roles: string[]; group: "work" | "admin" | "demo" };
+export type NavItem = { href: string; label: string; roles: string[]; group: "work" | "manage" | "demo" };
 
-const ENG = ["engineer", "manager", "super_admin"];
-const MGR = ["manager", "super_admin"];
-const ADM = ["admin", "super_admin"];
-const ALL = ["super_admin", "admin", "manager", "engineer", "team_lead", "viewer"];
+const EM = ["engineer", "manager"];
+const M = ["manager"];
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "Today", roles: ALL, group: "work" },
-  { href: "/my-duty", label: "My duty", roles: ENG, group: "work" },
-  { href: "/rotation", label: "Rotation", roles: ALL, group: "work" },
-  { href: "/insights", label: "Insights", roles: ["engineer", "manager", "admin", "team_lead", "super_admin"], group: "work" },
-  { href: "/team", label: "Team overview", roles: [...MGR, "admin"], group: "work" },
-  { href: "/people", label: "People and repos", roles: [...MGR, "admin"], group: "work" },
-  { href: "/owners", label: "Owners", roles: ADM, group: "admin" },
-  { href: "/settings", label: "Settings", roles: ADM, group: "admin" },
-  { href: "/templates", label: "Message templates", roles: [...ADM, "manager"], group: "admin" },
-  { href: "/audit", label: "Audit log", roles: [...ADM, "manager"], group: "admin" },
-  { href: "/slack", label: "Chat (demo)", roles: ALL, group: "demo" },
-  { href: "/demo", label: "Demo controls", roles: [...MGR, "admin"], group: "demo" },
+  { href: "/", label: "Today", roles: ["engineer", "manager", "admin"], group: "work" },
+  { href: "/my-duty", label: "My duty", roles: EM, group: "work" },
+  { href: "/rotation", label: "Rotation", roles: EM, group: "work" },
+  { href: "/insights", label: "Insights", roles: EM, group: "work" },
+  { href: "/team", label: "Team overview", roles: M, group: "manage" },
+  { href: "/people", label: "People and repos", roles: M, group: "manage" },
+  { href: "/owners", label: "Owners", roles: M, group: "manage" },
+  { href: "/settings", label: "Settings", roles: M, group: "manage" },
+  { href: "/templates", label: "Message templates", roles: M, group: "manage" },
+  { href: "/audit", label: "Audit log", roles: M, group: "manage" },
+  { href: "/managers", label: "Managers", roles: ["admin", "manager"], group: "manage" },
+  { href: "/slack", label: "Chat (demo)", roles: EM, group: "demo" },
+  { href: "/demo", label: "Demo controls", roles: M, group: "demo" },
 ];
 
-export const GROUP_LABELS: Record<NavItem["group"], string> = { work: "", admin: "Admin", demo: "Demo" };
+export const GROUP_LABELS: Record<NavItem["group"], string> = { work: "", manage: "Manage", demo: "Demo" };
