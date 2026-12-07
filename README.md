@@ -42,6 +42,7 @@ silently (nobody notices) or only send reminders (nobody owns the queue). MergeD
 - [docs/SECURITY.md](docs/SECURITY.md): secrets, prompt injection, retention
 - [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md): demo-first milestones, one AI-assisted session each
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Docker locally, Terraform on AWS, CI deploys, backups, first super admin
+- [docs/MESSAGE-TEMPLATES.md](docs/MESSAGE-TEMPLATES.md): Slack and email templates, field sources, Slack limits, rules for changing them
 - [docs/DEMO.md](docs/DEMO.md): the local demo, mock services and the 7-minute script
 - [sample-data/](sample-data/): deterministic generator and the generated demo data
 - [docs/LANDSCAPE.md](docs/LANDSCAPE.md): existing tools compared, and what we copy
