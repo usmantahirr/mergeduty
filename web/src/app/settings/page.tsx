@@ -144,7 +144,7 @@ function RequiredFields({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   const dirty = JSON.stringify(fields) !== JSON.stringify(rot.required_fields);
   return (
     <Panel>
-      <PanelHeader help="settings.fields" title="Required fields" meta="· checked on every MR; warns only, never blocks">
+      <PanelHeader help="settings.fields" title="Required fields">
         {!readOnly ? <Button disabled={!dirty || !fields.length || save.isPending} onClick={() => save.mutate(undefined)}>Save fields</Button> : null}
       </PanelHeader>
       <div className="grid gap-2 px-5 py-4 sm:grid-cols-2">
@@ -191,9 +191,9 @@ function RulesSection({ repos, readOnly }: { repos: Repo[]; readOnly: boolean })
       <div className="text-[13px] font-semibold">{title}</div>
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-2">
-          <Input className="h-8 flex-1 font-mono text-[12px]" value={r.glob} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, glob: e.target.value } : x)))} aria-label="Path pattern" />
+          <Input className="h-9 flex-1 font-mono text-[12px]" value={r.glob} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, glob: e.target.value } : x)))} aria-label="Path pattern" />
           <span className="text-muted-ink">→</span>
-          <Input className="h-8 w-[110px]" value={r.value} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} aria-label={valueLabel} />
+          <Input className="h-9 w-[110px]" value={r.value} disabled={readOnly} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} aria-label={valueLabel} />
           {!readOnly ? <Button variant="ghost" size="sm" onClick={() => set(rows.filter((_, j) => j !== i))} aria-label="Remove rule">Remove</Button> : null}
         </div>
       ))}
@@ -202,7 +202,7 @@ function RulesSection({ repos, readOnly }: { repos: Repo[]; readOnly: boolean })
   );
   return (
     <Panel>
-      <PanelHeader help="settings.paths" title="Areas and environments" meta="· from changed file paths (S-6)">
+      <PanelHeader help="settings.paths" title="Areas and environments">
         <Select value={repoId} onValueChange={setRepoId}>
           <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
           <SelectContent>{repos.map((r) => <SelectItem key={r.id} value={r.id}>{r.project_path}</SelectItem>)}</SelectContent>
@@ -250,7 +250,7 @@ function RiskSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   );
   return (
     <Panel>
-      <PanelHeader help="settings.risk" title="Protected resource rules" meta="· how destroys are rated (RK-3)">
+      <PanelHeader help="settings.risk" title="Protected resource rules">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
       </PanelHeader>
       <div className="grid gap-5 px-5 py-4 md:grid-cols-3">
@@ -280,15 +280,15 @@ function TeamGroupsSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   const save = useAction(() => unwrap(api.PATCH("/api/settings", { body: { team_groups: rows.filter((r) => r.group && r.team) } })));
   return (
     <Panel>
-      <PanelHeader help="settings.teams" title="Requesting teams" meta="· GitLab group → team; People can override per author">
+      <PanelHeader help="settings.teams" title="Requesting teams">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save teams</Button> : null}
       </PanelHeader>
       <div className="space-y-2 px-5 py-4">
         {rows.map((r, i) => (
           <div key={i} className="flex items-center gap-2">
-            <Input className="h-8 w-[240px] font-mono text-[12px]" value={r.group} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))} aria-label="GitLab group" />
+            <Input className="h-9 w-[240px] font-mono text-[12px]" value={r.group} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))} aria-label="GitLab group" />
             <span className="text-muted-ink">→</span>
-            <Input className="h-8 w-[160px]" value={r.team} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, team: e.target.value } : x)))} aria-label="Team" />
+            <Input className="h-9 w-[160px]" value={r.team} disabled={readOnly} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, team: e.target.value } : x)))} aria-label="Team" />
             {!readOnly ? <Button variant="ghost" size="sm" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</Button> : null}
           </div>
         ))}

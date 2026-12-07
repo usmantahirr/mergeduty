@@ -49,7 +49,31 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
 
   if (!items.length) return <Empty>{emptyText}</Empty>;
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Phone (audit M2): each MR is a card with what matters: title, waiting, flag, assignee. */}
+    <ul className="divide-y divide-line-soft sm:hidden">
+      {items.map((r) => (
+        <li key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
+          <button type="button" onClick={() => open(r.id)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left">
+            <span className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
+              <span className={cn("num shrink-0 text-[13px] font-semibold", r.age_pct >= 100 ? "text-bad" : r.age_pct >= 50 ? "text-warn" : "text-ink")}>
+                {r.age_label}
+              </span>
+            </span>
+            <span className="num font-mono text-[12px] text-muted-ink">{r.ref} · {r.repo}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {r.flags.slice(0, 2).map((f) => <FlagChip key={f.kind} flag={f} />)}
+              <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-muted-ink">
+                <Avatar person={r.assignee} size={20} />
+                {r.assignee?.name ?? "waiting for 08:45"}
+              </span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[720px] text-[13px]">
         <thead>
           <tr className="text-left text-[12px] text-muted-ink">
@@ -127,5 +151,6 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
         </tbody>
       </table>
     </div>
+    </>
   );
 }

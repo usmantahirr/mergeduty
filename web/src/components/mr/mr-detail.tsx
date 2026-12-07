@@ -67,7 +67,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
       <div className={cn("grid gap-5", !inDrawer && "xl:grid-cols-[minmax(0,1fr)_340px]")}>
         <div className="flex min-w-0 flex-col gap-5">
           <Panel>
-            <PanelHeader help="mr.summary" title="Approver summary" meta="· same text as the comment on the MR">
+            <PanelHeader help="mr.summary" title="Approver summary">
               <Button variant="ghost" size="sm" onClick={() => setShowComment((v) => !v)}>
                 {showComment ? "Show summary" : "Show the MR comment"}
               </Button>
@@ -99,7 +99,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           <Panel>
             <PanelHeader help="mr.plan"
               title={allChanges ? "Plan changes" : "Destroys and replacements"}
-              meta={`· ${shown.length} of ${mr.changes.length} · ${mr.plan_note}`}
+              meta={`${shown.length} of ${mr.changes.length} · ${mr.plan_exact ? "from the plan" : "estimated"}`}
             >
               {mr.changes.length > destroys.length ? (
                 <Button variant="ghost" size="sm" onClick={() => setAllChanges((v) => !v)}>

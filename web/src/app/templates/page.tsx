@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,15 +64,9 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   const preview = mode === "slack" ? live.preview_slack : live.preview_email;
   return (
     <>
-      <Panel className="flex min-w-0 flex-col gap-4 p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-bold">{d.title}</h2>
-          <span className="flex items-center gap-2 text-[12px] text-muted-ink">
-            <HelpButton id="templates.editor" />
-            {d.edited ? `Edited · version ${d.versions.length}` : "Default"}
-            {d.locked ? " · locked fields" : ""}
-          </span>
-        </div>
+      <Panel className="min-w-0">
+        <PanelHeader help="templates.editor" title={d.title} meta={`${d.edited ? `edited, version ${d.versions.length}` : "default"}${d.locked ? " · locked fields" : ""}`} />
+        <div className="flex flex-col gap-4 p-5">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="tpl-body" className="text-[13px] font-semibold">Message</label>
@@ -158,20 +152,22 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
             <Button variant="ghost" disabled={!d.edited || reset.isPending} onClick={() => reset.mutate(undefined)}>Reset to default</Button>
           </div>
         ) : (
-          <p className="text-[12px] text-muted-ink">Managers and admins edit templates.</p>
+          <p className="text-[12px] text-muted-ink">Managers edit templates.</p>
         )}
+        </div>
       </Panel>
 
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2 text-[13px] font-semibold text-muted-ink">Preview with today&apos;s data <HelpButton id="templates.preview" /></span>
-          <div className="flex rounded-md border border-line p-0.5 text-[12px] font-semibold">
+          <span className="text-[13px] font-semibold text-muted-ink">Preview with today&apos;s data</span>
+          <div className="ml-auto mr-2 flex rounded-md border border-line p-0.5 text-[12px] font-semibold">
             {(["slack", "email"] as const).map((m) => (
               <button key={m} type="button" onClick={() => setMode(m)} className={cn("rounded px-2.5 py-1", mode === m ? "bg-tint text-navy dark:text-ink" : "text-muted-ink")}>
                 {m === "slack" ? "Chat" : "Email"}
               </button>
             ))}
           </div>
+          <HelpButton id="templates.preview" />
         </div>
         <Panel className="flex gap-3 p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -241,9 +237,9 @@ export default function TemplatesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Message templates" sub="What MergeDuty says in Slack and email. Managers edit the words; fields and buttons come from fixed lists, every save is versioned, and nothing saves until all checks pass." />
       <div className="grid items-start gap-5 xl:grid-cols-[240px_minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Panel className="relative p-2">
-          <div className="absolute top-2 right-2"><HelpButton id="templates.list" /></div>
-          <nav aria-label="Templates" className="flex flex-col gap-0.5">
+        <Panel>
+          <PanelHeader help="templates.list" title="Templates" meta={`${(list.data ?? []).length}`} />
+          <nav aria-label="Templates" className="flex flex-col gap-0.5 p-2">
             {groups.map((g) => (
               <div key={g}>
                 <div className="px-2.5 pt-2.5 pb-1 text-[11px] font-bold tracking-[0.06em] text-muted-ink uppercase">{g}</div>

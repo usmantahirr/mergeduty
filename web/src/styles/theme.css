@@ -36,6 +36,7 @@
   --md-good-soft: #ecfdf3;
 
   --md-chart-before: #98a2b3;
+  --md-chart-strong: #475467; /* a stronger neutral, e.g. a spike week; never orange */
 }
 
 .dark {
@@ -47,7 +48,7 @@
   --md-muted: #9aa6ba;
   --md-subtle: #1a2538;
 
-  --md-navy: #071a3d;
+  --md-navy: #0c2552;
   --md-navy-ink: #ffffff;
   --md-navy-muted: #a9c6ef;
   --md-blue: #4c9aff;
@@ -70,4 +71,5 @@
   --md-good-soft: #0f2d1f;
 
   --md-chart-before: #5d6b82;
+  --md-chart-strong: #9aa6ba;
 }

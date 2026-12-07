@@ -1,6 +1,5 @@
 "use client";
 
-import { HelpButton } from "@/components/md/help";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -35,16 +34,9 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   // Audit 7 Dec: Hand over only for today's master; Reassign only for managers.
   const mayHandOver = can(me, "rotation.handover") && me?.person?.id === d.master?.id;
   return (
-    <Panel className="flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="mr-auto text-[14px] font-semibold text-muted-ink">On duty today</h2>
-        <HelpButton id="today.duty" />
-        {t.out_today.length ? (
-          <span className="text-[12px] text-muted-ink">
-            {t.out_today.map((p) => p.name).join(", ")} out today (calendar), skipped
-          </span>
-        ) : null}
-      </div>
+    <Panel>
+      <PanelHeader help="today.duty" title="On duty today" />
+      <div className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap gap-x-10 gap-y-4">
         <div className="flex items-center gap-3">
           <Avatar person={d.master} size={52} variant="master" />
@@ -68,6 +60,11 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
           </div>
         </div>
       </div>
+      {t.out_today.length ? (
+        <p className="text-[12px] text-muted-ink">
+          {t.out_today.map((p) => p.name).join(", ")} out today (calendar), skipped
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
         {mayHandOver && d.secondary ? (
           <Button onClick={() => setHandover(true)}>Hand over to {d.secondary.name}</Button>
@@ -94,6 +91,7 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
         confirmLabel="Hand over"
         run={(preview) => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))}
       />
+      </div>
     </Panel>
   );
 }
@@ -124,10 +122,10 @@ function TodayInner() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Today" sub={`${t.date_label} · ${t.time_label} · ${t.next_run_label}`} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <DutyPanel t={t} />
-        <Panel className="relative">
-          <div className="absolute top-3 right-3 z-10"><HelpButton id="today.figures" /></div>
+        <Panel>
+          <PanelHeader help="today.figures" title="Queue" />
           <FigureList
             items={t.kpis}
             onSelect={{
@@ -137,40 +135,11 @@ function TodayInner() {
               },
             }}
           />
-          <div className="border-t border-line px-4 py-3 sm:px-5">
-            <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="text-[13px] font-semibold text-muted-ink">Latest</h2>
-              <span className="flex items-center gap-2">
-                {can(me, "read.audit") ? (
-                  <Link href="/audit" className="text-[12px] font-semibold">
-                    All changes
-                  </Link>
-                ) : null}
-                <HelpButton id="today.latest" />
-              </span>
-            </div>
-            <ol className="space-y-1.5">
-              {t.activity.slice(0, 3).map((a) => (
-                <li key={a.id} className="flex gap-3 text-[13px] leading-snug">
-                  <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
-                  <span className="min-w-0">
-                    {a.mr_id ? (
-                      <MrLink id={a.mr_id} className="text-ink no-underline hover:underline">
-                        {a.text}
-                      </MrLink>
-                    ) : (
-                      a.text
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
         </Panel>
       </div>
 
       <Panel className="overflow-hidden" id="queue">
-        <PanelHeader help="today.queue" title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
+        <PanelHeader help="today.queue" title="Open queue">
           <ToggleGroup
             type="single"
             value={tab}
@@ -199,6 +168,32 @@ function TodayInner() {
             }
           />
         )}
+      </Panel>
+
+      <Panel>
+        <PanelHeader help="today.latest" title="Latest">
+          {can(me, "read.audit") ? (
+            <Link href="/audit" className="text-[13px] font-semibold">
+              All changes
+            </Link>
+          ) : null}
+        </PanelHeader>
+        <ol className="space-y-1.5 px-5 py-3">
+          {t.activity.slice(0, 3).map((a) => (
+            <li key={a.id} className="flex gap-3 text-[13px] leading-snug">
+              <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
+              <span className="min-w-0">
+                {a.mr_id ? (
+                  <MrLink id={a.mr_id} className="text-ink no-underline hover:underline">
+                    {a.text}
+                  </MrLink>
+                ) : (
+                  a.text
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
       </Panel>
     </div>
   );

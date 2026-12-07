@@ -82,7 +82,7 @@ export function StageBars({ stages }: { stages: Schemas["StageRow"][] }) {
                 className="h-2.5 rounded-full"
                 style={{
                   width: `${Math.max(2, ((s.median_hours ?? 0) / max) * 100)}%`,
-                  background: s.key === "waiting_on_author" || s.key === "review_to_merge" ? CHART.spike : CHART.action,
+                  background: s.key === "waiting_on_author" || s.key === "review_to_merge" ? CHART.action : CHART.after,
                 }}
               />
             </div>
@@ -168,7 +168,7 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
           <li key={r.person.id} className="flex items-center gap-2.5 text-[13px]">
             <span className="w-9 shrink-0 font-semibold">{r.person.name}</span>
             <div className="relative h-3 flex-1 rounded-full bg-subtle">
-              <div className="h-3 rounded-full" style={{ width: pct(r.first_reviews), background: inside ? CHART.action : CHART.spike }} />
+              <div className="h-3 rounded-full" style={{ width: pct(r.first_reviews), background: inside ? CHART.action : CHART.attention }} />
               <div
                 className="absolute -inset-y-1 rounded-sm border-x-2 border-navy/60 bg-navy/5 dark:border-blue-4/70"
                 style={{ left: pct(load.band_low), width: pct(load.band_high - load.band_low) }}
@@ -199,7 +199,7 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
         <LegendDot color="var(--md-navy)">Critical</LegendDot>
         <LegendDot color={CHART.action}>High</LegendDot>
         <LegendDot color={CHART.after}>Medium</LegendDot>
-        <LegendDot color={CHART.spike}>Undeclared (marker)</LegendDot>
+        <LegendDot color="var(--md-bad)">Undeclared (marker)</LegendDot>
       </div>
       <div className="h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -211,7 +211,7 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
             <Bar dataKey="Critical" stackId="r" fill={c.navy} isAnimationActive={false} />
             <Bar dataKey="High" stackId="r" fill={c.action} isAnimationActive={false} />
             <Bar dataKey="Medium" stackId="r" fill={c.after} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            <Line dataKey="Undeclared" stroke="transparent" dot={{ r: 5, fill: c.spike, stroke: c.panel, strokeWidth: 2 }} isAnimationActive={false} />
+            <Line dataKey="Undeclared" stroke="transparent" dot={{ r: 5, fill: c.bad, stroke: c.panel, strokeWidth: 2 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -227,18 +227,18 @@ export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
     <>
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
         <LegendDot color={CHART.before}>Before launch</LegendDot>
-        <LegendDot color={CHART.action}>Last 4 weeks</LegendDot>
-        <LegendDot color={CHART.spike}>Expected destroys (matters most)</LegendDot>
+        <LegendDot color={CHART.blue4}>Last 4 weeks</LegendDot>
+        <LegendDot color={CHART.action}>Expected destroys (matters most)</LegendDot>
       </div>
       <ul className="space-y-2.5">
         {rates.map((r) => (
           <li key={r.field} className="grid grid-cols-[150px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]">
-            <span className={r.field === "expected_destroys" ? "font-semibold text-warn" : "text-ink"}>{r.label}</span>
+            <span className={r.field === "expected_destroys" ? "font-semibold text-ink" : "text-ink"}>{r.label}</span>
             <div className="space-y-1">
               <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
               <div
                 className="h-2.5 rounded-full"
-                style={{ width: `${(r.recent / max) * 100}%`, background: r.field === "expected_destroys" ? CHART.spike : CHART.action, minWidth: 2 }}
+                style={{ width: `${(r.recent / max) * 100}%`, background: r.field === "expected_destroys" ? CHART.action : CHART.blue4, minWidth: 2 }}
               />
             </div>
             <span className="num text-right text-[12px] text-muted-ink">

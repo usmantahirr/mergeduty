@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (path === "/sign-in") return <>{children}</>;
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 border-r border-line lg:block dark:border-white/10">
         <Sidebar />
       </aside>
       <Sheet open={menu} onOpenChange={setMenu}>

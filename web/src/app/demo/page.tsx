@@ -1,8 +1,7 @@
 "use client";
 
-import { HelpButton } from "@/components/md/help";
 import { DemoControls } from "@/components/demo/demo-controls";
-import { PageHeader, Panel } from "@/components/md/bits";
+import { PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 
 const SCRIPT = [
   ["Today", "Dee is master, Eli secondary, Gus out (calendar). 5 open MRs, three flagged."],
@@ -19,9 +18,9 @@ export default function DemoPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Demo controls" sub="Only in demo mode. Integrations are fakes reading sample-data; nothing leaves this laptop." />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <Panel className="relative p-5">
-          <div className="absolute top-3 right-3"><HelpButton id="demo.controls" /></div>
-          <DemoControls />
+        <Panel>
+          <PanelHeader help="demo.controls" title="Controls" />
+          <div className="p-5"><DemoControls /></div>
         </Panel>
         <Panel className="p-5">
           <h2 className="mb-3 text-[15px] font-semibold">The 7-minute script</h2>

@@ -24,7 +24,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { HelpButton } from "@/components/md/help";
 
 type Day = Schemas["RotationDay"];
 type Person = Schemas["PersonRef"];
@@ -269,15 +268,17 @@ function RotationInner() {
         <div className={cn("grid items-start gap-5", editable && "xl:grid-cols-[minmax(0,1fr)_330px]")}>
           <div className="flex min-w-0 flex-col gap-3">
             {editable ? (
-              <Panel className="flex flex-wrap items-center gap-2 px-4 py-3">
-                <span className="mr-1 text-[12px] font-semibold text-muted-ink">Drag a person onto a day to reassign it, or drag a day&apos;s master onto another day to swap.</span>
-                <span className="ml-auto order-last"><HelpButton id="rotation.pool" /></span>
+              <Panel>
+                <PanelHeader help="rotation.pool" title="Pool" meta="drag onto a day" />
+                <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                 {data.pool.map((p) => (
                   <DraggablePerson key={p.id} p={p} from="pool" />
                 ))}
+                </div>
               </Panel>
             ) : null}
             <Panel className="overflow-hidden">
+              <PanelHeader help="rotation.calendar" title="Duty days" />
               <div className="overflow-x-auto">
                 <div className="min-w-[680px]">
                   <div className="grid grid-cols-5 border-b border-line">
@@ -300,7 +301,6 @@ function RotationInner() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-3 text-[12px] text-muted-ink">
-                <span className="order-last ml-auto"><HelpButton id="rotation.calendar" /></span>
                 <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-action" />Today</span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-strong) 0 2px, transparent 2px 4px)" }} />
@@ -388,25 +388,23 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
           ? "Past day, kept as it was"
           : "Automatic from the rotation";
   return (
-    <Panel className="flex flex-col gap-4 p-5">
-      <div>
-        <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Selected day <HelpButton id="rotation.day" /></div>
-        <h2 className="text-[18px] font-bold">{label(day.date)}</h2>
-        <div className="text-[12px] text-muted-ink">{source}</div>
-      </div>
+    <Panel>
+      <PanelHeader help="rotation.day" title={label(day.date)} meta="selected day" />
+      <div className="flex flex-col gap-4 p-5">
+      <div className="text-[12px] text-muted-ink">{source}</div>
       {day.is_workday ? (
         <>
           <div className="space-y-1.5">
             <Label>Merge master</Label>
             <Select value={master} onValueChange={setMaster} disabled={!canEdit}>
-              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
+              <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
               <SelectContent>{pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
             <Label>Secondary</Label>
             <Select value={secondary} onValueChange={setSecondary} disabled={!canEdit}>
-              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
+              <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
               <SelectContent>{pool.filter((p) => p.id !== master).map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
@@ -447,6 +445,7 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
           }
         />
       ) : null}
+      </div>
     </Panel>
   );
 }

@@ -19,15 +19,20 @@ export function Panel({ className, children, ...rest }: React.HTMLAttributes<HTM
   );
 }
 
+/**
+ * The one panel header (audit H1, H2): title, a short count or status, actions, and the "?" always last on the
+ * title row. Explanations belong in the help popover, not in the header.
+ */
 export function PanelHeader({ title, meta, children, help }: { title: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode; help: HelpId }) {
+  const m = typeof meta === "string" ? meta.replace(/^·\s*/, "") : meta;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
-      <h2 className="mr-auto text-[15px] font-semibold text-ink">
-        {title}
-        {meta ? <span className="ml-1.5 font-normal text-muted-ink">{meta}</span> : null}
-      </h2>
-      {children}
-      <HelpButton id={help} />
+    <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5">
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+      {m ? <span className="num text-[13px] text-muted-ink">{m}</span> : null}
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {children}
+        <HelpButton id={help} />
+      </div>
     </div>
   );
 }
@@ -61,7 +66,7 @@ export function Avatar({ person, size = 28, variant = "default" }: { person: Per
       title={person.full_name}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
-        variant === "master" && "bg-navy text-navy-ink",
+        variant === "master" && "bg-navy text-navy-ink dark:bg-action dark:text-on-action",
         variant === "default" && "bg-tint-2 text-navy dark:text-ink",
         variant === "muted" && "bg-subtle text-muted-ink",
       )}
@@ -159,7 +164,7 @@ export function FigureList({ items, onSelect }: { items: Schemas["Kpi"][]; onSel
   return (
     <dl className="divide-y divide-line">
       {items.map((k) => (
-        <div key={k.key} className="flex items-baseline gap-3 py-3 pr-12 pl-4 sm:pl-5">
+        <div key={k.key} className="flex items-baseline gap-3 px-4 py-3 sm:px-5">
           <dt className="mr-auto min-w-0">
             <div className="text-[13px] font-medium text-muted-ink">
               {onSelect?.[k.key] ? (

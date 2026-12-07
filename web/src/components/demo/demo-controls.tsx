@@ -44,7 +44,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
           <div className="flex items-end gap-2">
             <div className="space-y-1">
               <Label htmlFor="demo-at" className="text-[12px]">Or set a time (forward only)</Label>
-              <Input id="demo-at" type="datetime-local" className="h-8 w-[220px]" value={at} onChange={(e) => setAt(e.target.value)} />
+              <Input id="demo-at" type="datetime-local" className="h-9 w-[220px]" value={at} onChange={(e) => setAt(e.target.value)} />
             </div>
             <Button size="sm" variant="outline" disabled={!at} onClick={() => clock.mutate({ action: "set", to: at })}>Set clock</Button>
           </div>
@@ -55,7 +55,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
         <span className="text-[13px] font-semibold">Inject an MR</span>
         <div className="flex flex-wrap items-center gap-1.5">
           <Select value={scenario} onValueChange={setScenario}>
-            <SelectTrigger className="h-8 w-[220px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               {d.scenarios.map((s) => (
                 <SelectItem key={s.key} value={s.key} disabled={!s.remaining}>
@@ -64,7 +64,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
               ))}
             </SelectContent>
           </Select>
-          {scenario === "burst" ? <Input type="number" min={1} max={sc?.remaining ?? 15} className="h-8 w-[70px]" value={count} onChange={(e) => setCount(e.target.value)} aria-label="How many" /> : null}
+          {scenario === "burst" ? <Input type="number" min={1} max={sc?.remaining ?? 15} className="h-9 w-[70px]" value={count} onChange={(e) => setCount(e.target.value)} aria-label="How many" /> : null}
           <Button size="sm" disabled={!sc?.remaining || inject.isPending} onClick={() => inject.mutate(undefined)}>Open MR</Button>
         </div>
         <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the master holds 8, the rest go to the secondary in one batched DM.</p>
@@ -73,7 +73,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
         <span className="text-[13px] font-semibold">Mark someone out today</span>
         <div className="flex gap-1.5">
           <Select value={person} onValueChange={setPerson}>
-            <SelectTrigger className="h-8 w-[180px]"><SelectValue placeholder="Pick a person" /></SelectTrigger>
+            <SelectTrigger className="h-9 w-[180px]"><SelectValue placeholder="Pick a person" /></SelectTrigger>
             <SelectContent>{d.pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
           </Select>
           <Button size="sm" variant="outline" disabled={!person || out.isPending} onClick={() => out.mutate(undefined)}>Mark out</Button>

@@ -1,9 +1,8 @@
 "use client";
 
-import { HelpButton } from "@/components/md/help";
 import { Fragment, useState } from "react";
 
-import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, unwrap, useApiQuery } from "@/lib/api";
@@ -58,8 +57,8 @@ export default function AuditPage() {
       {!d ? (
         <Loading rows={3} />
       ) : (
-        <Panel className="relative overflow-hidden">
-          <div className="absolute top-1.5 right-3 z-10"><HelpButton id="audit.log" /></div>
+        <Panel className="overflow-hidden">
+          <PanelHeader help="audit.log" title="Changes" meta={`${d.rows.length}`} />
           {d.rows.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-[13px]">

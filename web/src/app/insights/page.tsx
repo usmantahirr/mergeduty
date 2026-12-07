@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
 import { ArrivalHeatmap, FieldBars, StageBars, TargetGauge, WaitsCombo } from "@/components/charts/insight-charts";
-import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { HelpButton } from "@/components/md/help";
 
 type Period = "12w" | "4w" | "1w";
 
@@ -99,8 +98,9 @@ export default function InsightsPage() {
         <Loading rows={4} />
       ) : (
         <>
-          <Panel className="relative grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="absolute top-3 right-3 z-10"><HelpButton id="insights.figures" /></div>
+          <Panel>
+          <PanelHeader help="insights.figures" title="Headline numbers" />
+          <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {d.kpis.map((k) => (
               <div key={k.key} className="px-5 py-4">
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
@@ -108,6 +108,7 @@ export default function InsightsPage() {
                 <div className={cn("num mt-0.5 text-[12px]", k.tone === "good" ? "font-semibold text-good" : "text-muted-ink")}>{k.note}</div>
               </div>
             ))}
+          </div>
           </Panel>
 
           <ChartPanel help="insights.waits" question={d.answers.waits.question} answer={d.answers.waits.answer} useIt={d.answers.waits.use_it}>

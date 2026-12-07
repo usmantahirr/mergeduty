@@ -65,7 +65,7 @@ export default function ConnectionsPage() {
         </Panel>
         <aside className="flex flex-col gap-5">
           <Panel>
-            <PanelHeader help="connections.bot" title="Claude reviewer" meta="· last 20 MRs" />
+            <PanelHeader help="connections.bot" title="Claude reviewer, last 20 MRs" />
             <dl className="divide-y divide-line-soft">
               {d.bot.map((k) => (
                 <div key={k.key} className="flex items-baseline justify-between gap-3 px-5 py-2.5 text-[13px]">

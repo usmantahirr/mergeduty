@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { HelpButton } from "@/components/md/help";
 
 type Period = "launch" | "month" | "week";
 
@@ -82,8 +81,9 @@ export default function TeamPage() {
         <Loading rows={4} />
       ) : (
         <>
-          <Panel className="relative grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="absolute top-3 right-3 z-10"><HelpButton id="team.tiles" /></div>
+          <Panel>
+          <PanelHeader help="team.tiles" title="Destroys" />
+          <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {d.tiles.map((k) => (
               <div key={k.key} className={cn("px-5 py-4", k.tone === "bad" && k.key !== "undeclared" && "bg-bad-soft")}>
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
@@ -91,12 +91,11 @@ export default function TeamPage() {
                 <div className="num mt-0.5 text-[12px] text-muted-ink">{k.note}</div>
               </div>
             ))}
+          </div>
           </Panel>
 
           <Panel className="overflow-hidden">
-            <PanelHeader help="team.watch" title="Destroy watch" meta="· every delete or replace, open ones first, highest risk first">
-              <span className="text-[12px] text-muted-ink">Protected resource rules are in Settings</span>
-            </PanelHeader>
+            <PanelHeader help="team.watch" title="Destroy watch" meta={`${d.watch.length}`} />
             {d.watch.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] text-[13px]">
@@ -117,8 +116,8 @@ export default function TeamPage() {
                           <MrLink id={w.mr_id} className="font-semibold">{w.ref}</MrLink>
                           <div className="text-[12px] text-muted-ink">{w.team} · {w.open ? "open" : w.state}</div>
                         </td>
-                        <td className="px-2 py-3 font-mono text-[12px] break-all">
-                          {w.address}
+                        <td className="max-w-[300px] px-2 py-3 font-mono text-[12px]">
+                          <span className="block truncate" title={w.address}>{w.address}</span>
                           <div className="font-sans text-[12px] text-muted-ink">{w.action} · {w.env}</div>
                         </td>
                         <td className="px-2 py-3"><RiskChip level={w.risk} /></td>
@@ -157,7 +156,7 @@ export default function TeamPage() {
           </div>
 
           <Panel className="overflow-hidden">
-            <PanelHeader help="team.teams" title="Changes from other teams" meta="· who sends what, and how ready it arrives; for coaching, not blame" />
+            <PanelHeader help="team.teams" title="Changes from other teams" />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[13px]">
                 <thead>

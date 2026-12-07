@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 
-import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
-import { HelpButton } from "@/components/md/help";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { Button } from "@/components/ui/button";
 import { api, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -21,8 +20,9 @@ export default function SetupPage() {
         title="Set up MergeDuty"
         sub={`${d.total} steps, about 20 minutes. Nothing is posted to GitLab or Slack until you switch off shadow mode in the last step.`}
       />
-      <Panel className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="absolute top-3 right-3"><HelpButton id="setup.steps" /></div>
+      <Panel>
+      <PanelHeader help="setup.steps" title="Steps" meta={`${d.done} of ${d.total} done`} />
+      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <ol className="flex flex-col">
           {d.steps.map((s, i) => (
             <li key={s.title} className="flex items-start gap-3 border-t border-line-soft py-3.5 first:border-0">
@@ -56,6 +56,7 @@ export default function SetupPage() {
             {complete ? "Setup complete. MergeDuty is live." : `${d.done} of ${d.total} done`}
           </span>
         </div>
+      </div>
       </Panel>
     </div>
   );
