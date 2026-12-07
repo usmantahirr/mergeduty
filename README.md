@@ -50,4 +50,15 @@ silently (nobody notices) or only send reminders (nobody owns the queue). MergeD
 
 ## Status
 
-Specification. Nothing is built yet.
+Phase 0 (UI first): the whole dashboard runs against a thin FastAPI app over `sample-data/`, with no database
+and no integrations. Domain logic in `backend/src/mergeduty/domain/` is real and tested; messages go through the
+template engine; actions change an in-memory demo state saved to `backend/demo_state.json`.
+
+```bash
+make install   # uv sync + pnpm install
+make dev       # API on http://localhost:8000, dashboard on http://localhost:3000
+make check     # OpenAPI export + client, lint, typecheck, tests, template checks
+```
+
+Sign in at http://localhost:3000/sign-in with "Continue as ..." (engineer, manager, admin). Demo controls
+(clock, inject MRs, mark out, reset) are under Demo; the fake Slack and email are under Chat (demo).
