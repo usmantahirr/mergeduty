@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Why } from "@/components/md/bits";
 import { HoldButton } from "@/components/md/motion-bits";
 import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
 
@@ -48,6 +49,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
               <Input id="demo-at" type="datetime-local" className="h-9 w-[220px]" value={at} onChange={(e) => setAt(e.target.value)} />
             </div>
             <Button size="sm" variant="outline" disabled={!at} onClick={() => clock.mutate({ action: "set", to: at })}>Set clock</Button>
+            {!at ? <span className="pb-2"><Why>Pick a time first</Why></span> : null}
           </div>
         ) : null}
         <p className="text-[12px] text-muted-ink">Every 08:45 that passes runs the morning messages and assigns waiting MRs.</p>
@@ -78,6 +80,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
             <SelectContent>{d.pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
           </Select>
           <Button size="sm" variant="outline" disabled={!person || out.isPending} onClick={() => out.mutate(undefined)}>Mark out</Button>
+          {!person ? <span className="self-center"><Why>Pick a person first</Why></span> : null}
         </div>
         <p className="text-[12px] text-muted-ink">Like a calendar entry: if they hold today, the day is handed over.</p>
       </div>
@@ -86,7 +89,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
           <HoldButton disabled={reset.isPending} onConfirm={() => reset.mutate(undefined)} label="Hold to reset demo data to Monday 7 December, 08:52">
             Hold to reset demo data
           </HoldButton>
-          <Link href="/slack" className="text-[13px] font-semibold">Open the chat view</Link>
+          <Link href="/slack" className="md-hit text-[13px] font-semibold">Open the chat view</Link>
         </div>
       </div>
     </div>

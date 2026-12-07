@@ -6,7 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { SelfService } from "@/components/people/self-service";
 import { OwnersPanel } from "@/components/owners/owners-panel";
@@ -46,7 +46,7 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
       <td className="w-16 px-3 py-2.5 text-muted-ink">
         <span className="flex items-center gap-1">
           {manager ? (
-            <button type="button" className="cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
+            <button type="button" className="md-hit cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
               <GripVertical className="size-4" />
             </button>
           ) : null}
@@ -116,13 +116,22 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
             <dt className="text-muted-ink">Slack user</dt><dd className="font-mono text-[12px]">{row.person.chat_user_id || "not found"}</dd>
             <dt className="text-muted-ink">Calendar</dt><dd>{row.problems.includes("Calendar can't be read") ? <span className="text-warn">Can&apos;t read {row.person.display_name.split(" ")[0]}&apos;s calendar</span> : row.person.calendar_id}</dd>
           </dl>
-          <Button disabled={!git.trim() || save.isPending} onClick={() => save.mutate(undefined)}>Save details</Button>
+          {/* QA 8 Dec #8: Save stays off until something changes. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              disabled={!git.trim() || save.isPending || (name === row.person.display_name && git === (row.person.git_username ?? ""))}
+              onClick={() => save.mutate(undefined)}
+            >
+              Save details
+            </Button>
+            {name === row.person.display_name && git === (row.person.git_username ?? "") ? <Why>Nothing changed yet</Why> : null}
+          </div>
           <div className="flex items-center justify-between border-t border-line pt-4">
             <div>
               <div className="text-[13px] font-semibold">In the rotation</div>
               <div className="text-[12px] text-muted-ink">Paused people get no duty days; their history stays.</div>
             </div>
-            <Switch checked={row.person.active} onCheckedChange={(v) => active.mutate(v)} aria-label="Active in the rotation" />
+            <Switch checked={row.person.active} onCheckedChange={(v) => active.mutate(v)} aria-label="In the rotation" />
           </div>
           {row.open_mrs ? (
             <div className="space-y-2 border-t border-line pt-4">
@@ -136,9 +145,14 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
               </div>
             </div>
           ) : null}
-          <div className="border-t border-line pt-4">
+          {/* QA 8 Dec #8: pausing is the switch above; removal is the rare, separate step under Danger. */}
+          <div className="mt-2 space-y-2 rounded-md border border-bad-line p-4">
+            <div className="text-[12px] font-bold tracking-[0.05em] text-bad uppercase">Danger</div>
+            <p className="text-[12px] text-muted-ink">
+              Removing takes {row.person.display_name.split(" ")[0]} out of this rotation for good. To skip duty for a while, switch off
+              &quot;In the rotation&quot; instead. History is kept; future days are recomputed from tomorrow.
+            </p>
             <Button variant="destructive" onClick={() => setRemove(true)}>Remove from the pool</Button>
-            <p className="mt-1.5 text-[12px] text-muted-ink">History is kept; future days are recomputed from tomorrow.</p>
           </div>
         </div>
         <ConfirmAction

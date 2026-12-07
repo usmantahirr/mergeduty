@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -150,6 +150,16 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
             <Button variant="outline" disabled={!live.ok || test.isPending} onClick={() => test.mutate(undefined)}>Send a test to me</Button>
             <Button variant="outline" disabled={!d.versions.length} onClick={() => setHistory(true)}>History</Button>
             <Button variant="ghost" disabled={!d.edited || reset.isPending} onClick={() => reset.mutate(undefined)}>Reset to default</Button>
+            <Why>
+              {[
+                !live.ok ? "Save is off until every check passes" : !dirty ? "Save turns on after a change" : null,
+                !d.versions.length ? "no saved versions yet" : null,
+                !d.edited ? "already the default text" : null,
+              ]
+                .filter(Boolean)
+                .join("; ")
+                .replace(/^./, (c) => c.toUpperCase()) || null}
+            </Why>
           </div>
         ) : (
           <p className="text-[12px] text-muted-ink">Managers edit templates.</p>

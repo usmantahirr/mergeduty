@@ -334,3 +334,14 @@ def test_su1_setup_checklist_from_state(client: TestClient) -> None:
     d = client.get("/api/setup", headers=MAX).json()
     assert d["done"] == 6 and not d["steps"][-1]["done"]
     assert client.get("/api/setup", headers=DEE).status_code == 403
+
+
+def test_take_offers_undo(client: TestClient) -> None:
+    """Interaction QA 8 Dec #6: Take has the same 30-second Undo as Escalate and Reassign (DASHBOARD.md undo)."""
+    mr = client.get("/api/queue", headers=VIEW).json()["items"][0]
+    before = mr["assignee"]["id"] if mr["assignee"] else None
+    r = client.post(f"/api/mrs/{mr['id']}/take", json={}, headers=ELI).json()
+    assert r["undo_token"]
+    assert client.post(f"/api/undo/{r['undo_token']}", headers=ELI).status_code == 200
+    after = client.get("/api/queue", headers=VIEW).json()["items"]
+    assert next(i for i in after if i["id"] == mr["id"])["assignee"]["id"] == before

@@ -16,7 +16,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
-import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { MarkOutDialog } from "@/components/rotation/mark-out";
 import { can, useMe } from "@/components/shell/providers";
@@ -124,8 +124,8 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
               {...drag.listeners}
               {...drag.attributes}
               className={cn("flex items-center gap-2", editable && "cursor-grab", drag.isDragging && "opacity-40")}
-              onClick={(e) => e.stopPropagation()}
             >
+              {/* QA 8 Dec #7: a click (under the 6 px drag threshold) bubbles up and selects the day. */}
               <Avatar person={day.master} size={24} variant={day.is_today ? "master" : "default"} />
               <span className="text-[13px] font-semibold text-ink">{day.master.name}</span>
             </span>
@@ -433,6 +433,7 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button disabled={!changed || !master} onClick={() => setConfirm("save")}>Save and notify</Button>
+                <Why>{!master ? "Pick a merge master first" : !changed ? "Change the master or secondary to save" : null}</Why>
                 <Select value={swapWith} onValueChange={(v) => { setSwapWith(v); setConfirm("swap"); }}>
                   <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="Swap with a day" /></SelectTrigger>
                   <SelectContent>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -57,6 +58,8 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title="Jump to" description="Search MRs, pages and actions">
+      {/* QA 8 Dec #1: shadcn's CommandDialog no longer adds the cmdk root; without it typing crashed. */}
+      <Command>
       <CommandInput placeholder="MR number or title, a page, an action" value={q} onValueChange={setQ} />
       <CommandList>
         <CommandEmpty>Nothing matches. Try an MR number like 919.</CommandEmpty>
@@ -89,6 +92,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
           ))}
         </CommandGroup>
       </CommandList>
+      </Command>
     </CommandDialog>
   );
 }

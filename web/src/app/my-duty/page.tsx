@@ -33,7 +33,7 @@ export default function MyDutyPage() {
           <PanelHeader help="myduty.notinpool" title="Not in the rotation" />
           {me?.role === "manager" ? (
             <p className="px-5 py-4 text-[14px]">
-              You&apos;re not in a rotation. <Link href="/people">Add yourself in People</Link> if you take duty days too.
+              You&apos;re not in a rotation. <Link href="/people" className="md-hit">Add yourself in People</Link> if you take duty days too.
             </p>
           ) : (
             <p className="px-5 py-4 text-[14px]">You can see the queue and the rotation, but you have no duty days. Ask a manager to add you to a project.</p>

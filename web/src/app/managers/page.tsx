@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { ErrorState, Loading, PageHeader, Panel, PanelHeader, PersonChip } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader, PersonChip, Why } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,6 +35,9 @@ export default function ManagersPage() {
                   Remove as manager
                 </Button>
               ) : null}
+              {edit && q.data.managers.length === 1 ? (
+                <Why>The last manager can&apos;t be removed</Why>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -47,7 +50,9 @@ export default function ManagersPage() {
             <Button disabled={!pick || set.isPending} onClick={() => set.mutate({ pid: pick, on: true }, { onSuccess: () => setPick("") })}>
               Make manager
             </Button>
-            <span className="text-[12px] text-muted-ink">They get a DM; the change is in the audit log.</span>
+            <span className="text-[12px] text-muted-ink">
+              {!pick ? "Pick an engineer first. " : ""}They get a DM; the change is in the audit log.
+            </span>
           </div>
         ) : (
           <p className="border-t border-line px-5 py-3 text-[12px] text-muted-ink">Only an admin adds or removes managers.</p>

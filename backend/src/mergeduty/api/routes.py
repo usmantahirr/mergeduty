@@ -94,7 +94,7 @@ def mr_detail(mr_id: str, c: Caller = Depends(require("read.mr"))) -> S.MRDetail
 
 @router.post("/mrs/{mr_id}/take", response_model=S.ActionResult, tags=["mrs"])
 def take(mr_id: str, body: S.PreviewBody, c: Caller = Depends(require("mr.take"))) -> S.ActionResult:
-    return run(lambda ctx: ops.take(ctx, mr_id, c.actor), body.preview)
+    return run(lambda ctx: ops.take(ctx, mr_id, c.actor), body.preview, undoable=True)
 
 
 @router.post("/mrs/{mr_id}/pass", response_model=S.ActionResult, tags=["mrs"])

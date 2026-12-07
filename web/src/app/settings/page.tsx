@@ -29,12 +29,12 @@ const FIELD_LABELS: Record<string, string> = {
   dependent_mrs: "Dependent MRs",
 };
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Row({ label, hint, id, children }: { label: string; hint?: string; id?: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-2 border-t border-line-soft px-5 py-3.5 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
       <div>
-        <div className="text-[13px] font-semibold">{label}</div>
-        {hint ? <div className="text-[12px] text-muted-ink">{hint}</div> : null}
+        <div id={id ? `${id}-label` : undefined} className="text-[13px] font-semibold">{label}</div>
+        {hint ? <div id={id ? `${id}-hint` : undefined} className="text-[12px] text-muted-ink">{hint}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -109,8 +109,8 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
           <div className="flex flex-wrap gap-4 text-[13px]">
             {(["slack_dm", "channel_post", "email"] as const).map((k) => (
               <label key={k} className="flex items-center gap-2">
-                <Switch disabled={readOnly} checked={ch[k] ?? true} onCheckedChange={(c) => setV({ ...v, channels: { ...ch, [k]: c } })} />
-                {{ slack_dm: "Slack DMs", channel_post: "Team channel posts", email: "Email" }[k]}
+                <Switch aria-labelledby={`ch-${k}`} disabled={readOnly} checked={ch[k] ?? true} onCheckedChange={(c) => setV({ ...v, channels: { ...ch, [k]: c } })} />
+                <span id={`ch-${k}`}>{{ slack_dm: "Slack DMs", channel_post: "Team channel posts", email: "Email" }[k]}</span>
               </label>
             ))}
           </div>
@@ -125,11 +125,11 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
             </SelectContent>
           </Select>
         </Row>
-        <Row label="Shadow mode" hint="Compute everything, post no MR comments, send messages to a test channel only">
-          <Switch disabled={readOnly} checked={v.shadow_mode ?? false} onCheckedChange={(c) => setV({ ...v, shadow_mode: c })} />
+        <Row id="shadow" label="Shadow mode" hint="Compute everything, post no MR comments, send messages to a test channel only">
+          <Switch aria-labelledby="shadow-label" aria-describedby="shadow-hint" disabled={readOnly} checked={v.shadow_mode ?? false} onCheckedChange={(c) => setV({ ...v, shadow_mode: c })} />
         </Row>
-        <Row label="Monday digest" hint="Email and DM to the manager with last week's numbers">
-          <Switch disabled={readOnly} checked={v.monday_digest ?? true} onCheckedChange={(c) => setV({ ...v, monday_digest: c })} />
+        <Row id="digest" label="Monday digest" hint="Email and DM to the manager with last week's numbers">
+          <Switch aria-labelledby="digest-label" aria-describedby="digest-hint" disabled={readOnly} checked={v.monday_digest ?? true} onCheckedChange={(c) => setV({ ...v, monday_digest: c })} />
         </Row>
         </>)}
       </fieldset>

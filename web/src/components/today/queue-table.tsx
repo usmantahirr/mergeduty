@@ -75,12 +75,13 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
 
   if (!items.length) return <Empty>{emptyText}</Empty>;
   return (
-    <>
+    // QA 8 Dec #10: cards whenever the panel is narrower than 960 px (container query), not only on phones.
+    <div className="@container">
     {/* Phone (audit M2): each MR is a card with what matters: title, waiting, flag, assignee. */}
-    <ul className="divide-y divide-line-soft sm:hidden">
+    <ul className="divide-y divide-line-soft @[960px]:hidden">
       {items.map((r) => (
         <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
-          <button type="button" onClick={() => open(r.id)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left">
+          <button type="button" onClick={() => open(r.id)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors duration-[var(--md-dur-fast)] hover:bg-tint hover:shadow-[inset_2px_0_0_var(--md-blue)] focus-visible:bg-tint focus-visible:shadow-[inset_2px_0_0_var(--md-blue)] focus-visible:outline-none">
             <span className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
               <span className={cn("num shrink-0 text-[13px] font-semibold", r.age_pct >= 100 ? "text-bad" : r.age_pct >= 50 ? "text-warn" : "text-ink")}>
@@ -99,7 +100,7 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
         </motion.li>
       ))}
     </ul>
-    <div className="hidden overflow-x-auto sm:block">
+    <div className="hidden overflow-x-auto @[960px]:block">
       <table className="w-full min-w-[720px] text-[13px]">
         <thead>
           <tr className="text-left text-[12px] text-muted-ink">
@@ -119,12 +120,13 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
               key={r.id}
               onClick={() => open(r.id)}
               className={cn(
-                "cursor-pointer border-t border-line-soft align-top hover:bg-subtle",
-                i === cursor && "bg-tint",
+                // QA 8 Dec #9: a clear hover/focus: tint plus a 2 px left accent on the first cell.
+                "group cursor-pointer border-t border-line-soft align-top transition-colors duration-[var(--md-dur-fast)] hover:bg-tint focus-within:bg-tint",
+                i === cursor && "bg-tint [&>td:first-child]:shadow-[inset_2px_0_0_var(--md-blue)]",
                 changed.has(r.id) && "md-changed",
               )}
             >
-              <td className="px-5 py-3">
+              <td className="px-5 py-3 group-hover:shadow-[inset_2px_0_0_var(--md-blue)] group-focus-within:shadow-[inset_2px_0_0_var(--md-blue)]">
                 <a
                   href={`?mr=${r.id}`}
                   onClick={(e) => {
@@ -177,6 +179,6 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
         </tbody>
       </table>
     </div>
-    </>
+    </div>
   );
 }

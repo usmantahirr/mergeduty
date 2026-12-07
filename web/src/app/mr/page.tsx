@@ -10,7 +10,7 @@ function Inner() {
   const id = useSearchParams().get("id");
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/" className="text-[13px] font-semibold">
+      <Link href="/" className="md-hit self-start text-[13px] font-semibold">
         ← Open queue
       </Link>
       {id ? <MrDetailView id={id} /> : <p className="text-muted-ink">No MR chosen. Pick one from the queue.</p>}

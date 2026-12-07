@@ -29,7 +29,7 @@ export default function ConnectionsPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warn-strong/40 bg-warn-soft px-5 py-3 text-[13px]" role="status">
           <span className="font-semibold text-warn">{d.banner.length} need attention:</span>
           {d.systems.filter((s) => s.status === "warn").map((s) => (
-            <a key={s.key} href={`#${s.key}`} className="font-semibold">{s.name}</a>
+            <a key={s.key} href={`#${s.key}`} className="md-hit font-semibold">{s.name}</a>
           ))}
         </div>
       ) : null}

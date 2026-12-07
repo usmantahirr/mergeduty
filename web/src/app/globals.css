@@ -87,6 +87,24 @@
   body {
     @apply bg-ground text-ink antialiased;
   }
+  /* QA 8 Dec #2: Tailwind v4 dropped the hand cursor on buttons. */
+  button,
+  [role="tab"],
+  [role="switch"],
+  [role="combobox"],
+  [role="menuitem"],
+  [role="option"],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="tab"]:disabled,
+  [role="switch"]:disabled,
+  [role="combobox"]:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   a {
     @apply text-action;
   }
@@ -154,4 +172,19 @@
 [data-sonner-toast][data-expanded="true"] .md-undo-bar { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .md-undo-bar { display: none; }
+}
+
+/* QA 8 Dec #4: a bigger hit area without changing the look (32 px, 44 px on touch screens). */
+.md-hit { position: relative; }
+.md-hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 32px);
+  height: max(100%, 32px);
+  transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  .md-hit::after { width: max(100%, 44px); height: max(100%, 44px); }
 }

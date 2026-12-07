@@ -197,7 +197,7 @@ function TodayInner() {
       <Panel>
         <PanelHeader help="today.latest" title="Latest">
           {can(me, "read.audit") ? (
-            <Link href="/audit" className="text-[13px] font-semibold">
+            <Link href="/audit" className="md-hit text-[13px] font-semibold">
               All changes
             </Link>
           ) : null}
@@ -212,7 +212,7 @@ function TodayInner() {
               <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
               <span className="min-w-0">
                 {a.mr_id ? (
-                  <MrLink id={a.mr_id} className="text-ink no-underline hover:underline">
+                  <MrLink id={a.mr_id} className="md-hit text-ink no-underline hover:underline">
                     {a.text}
                   </MrLink>
                 ) : (

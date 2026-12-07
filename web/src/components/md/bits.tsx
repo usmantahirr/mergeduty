@@ -131,6 +131,12 @@ export function MrLink({ id, children, className }: { id: string; children: Reac
   );
 }
 
+/** Why a button next to it is off (QA 8 Dec #5). Renders nothing when there is no reason. */
+export function Why({ children }: { children?: React.ReactNode }) {
+  if (!children) return null;
+  return <span className="text-[12px] text-muted-ink">{children}</span>;
+}
+
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="px-5 py-8 text-center text-[13px] text-muted-ink">{children}</p>;
 }
