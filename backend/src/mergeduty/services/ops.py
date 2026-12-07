@@ -1,0 +1,865 @@
+"""Actions that change the demo state: assignment, the daily run, handover, overrides, decisions, people,
+owners, settings and the demo clock. Each records audit rows, activity and fake chat/email messages.
+
+Decisions are made by domain functions; this module loads, calls the domain and writes the results.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+
+from ..domain import render, rotation
+from ..domain.calendar import workdays
+from ..domain.checklist import label as field_label
+from .facts import Ctx
+from .state import (
+    Activity,
+    Assignment,
+    AuditRow,
+    Button,
+    DayRecord,
+    Decision,
+    Escalation,
+    Event,
+    Message,
+    MRComment,
+    MRState,
+    OutOfOffice,
+    Person,
+    PortalOwnerRule,
+    RepoSettings,
+    SwapRequest,
+)
+
+MERGEDUTY = "mergeduty"
+
+
+class ActionError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+# ------------------------------------------------------------------ small helpers
+
+def ref(mr: MRState) -> str:
+    return f"!{mr.iid}"
+
+
+def fmt_day(d: date) -> str:
+    return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
+
+
+def send(ctx: Ctx, to: str, kind: str, lines: list[str], *, channel: str = "dm", buttons: list[Button] | None = None,
+         mr_ids: list[str] | None = None, dedupe_key: str | None = None) -> Message | None:
+    s = ctx.s
+    ch = s.rotation.channels
+    if (channel == "dm" and not ch.slack_dm) or (channel == "channel" and not ch.channel_post) or (
+            channel == "email" and not ch.email):
+        return None
+    if dedupe_key and any(m.dedupe_key == dedupe_key for m in s.messages):
+        return None
+    m = Message(id=s.next_id("msg"), at=ctx.now, channel=channel, to=to, kind=kind, lines=lines,  # type: ignore[arg-type]
+                buttons=buttons or [], mr_ids=mr_ids or [], dedupe_key=dedupe_key)
+    s.messages.append(m)
+    return m
+
+
+def post_channel(ctx: Ctx, kind: str, text: str, mr_ids: list[str] | None = None) -> None:
+    send(ctx, ctx.s.rotation.team_channel, kind, [text], channel="channel", mr_ids=mr_ids)
+
+
+def activity(ctx: Ctx, kind: str, text: str, mr_id: str | None = None) -> None:
+    ctx.s.activity.append(Activity(id=ctx.s.next_id("act"), at=ctx.now, kind=kind, text=text, mr_id=mr_id))
+
+
+def audit(ctx: Ctx, actor: str, role: str, action: str, entity: str, entity_id: str, summary: str,
+          before: dict[str, object] | None = None, after: dict[str, object] | None = None) -> AuditRow:
+    row = AuditRow(id=ctx.s.next_id("aud"), at=ctx.now, actor=actor, role=role, action=action, entity=entity,
+                   entity_id=entity_id, summary=summary, before=before, after=after)
+    ctx.s.audit.append(row)
+    return row
+
+
+def get_mr(ctx: Ctx, mr_id: str) -> MRState:
+    mr = ctx.s.mrs.get(mr_id)
+    if mr is None:
+        raise ActionError(404, f"MR {mr_id} not found")
+    return mr
+
+
+def require_person(ctx: Ctx, pid: str) -> Person:
+    p = ctx.s.person(pid)
+    if p is None:
+        raise ActionError(404, f"Person {pid} not found")
+    return p
+
+
+def facts_line(ctx: Ctx, mr: MRState) -> str:
+    f = ctx.facts(mr)
+    n_destroy = len(f.plan.destroys)
+    b = f.bot.counts
+    findings = sum(b.values())
+    sev = ""
+    if b.get("high"):
+        sev = f" ({b['high']} high)"
+    elif b.get("medium"):
+        sev = f" ({b['medium']} medium)"
+    return (f"{', '.join(f.areas) or 'no area'} · {', '.join(f.envs) or 'no env'} · "
+            f"{n_destroy} destroy{'s' if n_destroy != 1 else ''} · {findings} findings{sev}")
+
+
+def mr_buttons(ctx: Ctx, mr: MRState) -> list[Button]:
+    """Per-MR DM buttons. An undeclared destroy highlights Request information (E-5)."""
+    undeclared = bool(ctx.facts(mr).plan.undeclared)
+    return [Button(label="Open", action="open_mr", mr_id=mr.id, ref=ref(mr)),
+            Button(label="Take", action="take", mr_id=mr.id, ref=ref(mr)),
+            Button(label="Request info", action="request_info", mr_id=mr.id, ref=ref(mr),
+                   style="primary" if undeclared else "default"),
+            Button(label="Escalate", action="escalate", mr_id=mr.id, ref=ref(mr))]
+
+
+# ------------------------------------------------------------------ assignment (A-1..A-7)
+
+def open_count(ctx: Ctx, person: str) -> int:
+    return sum(1 for m in ctx.open_mrs() if m.assignee == person)
+
+
+def route(ctx: Ctx, mr: MRState) -> tuple[str | None, str]:
+    """Who gets a new MR now: master, or secondary when the author is master (A-2) or on overflow (A-5)."""
+    master, secondary = ctx.pair_today()
+    if master is None:
+        return None, "unassigned"
+    if mr.author == master:
+        if secondary and secondary != mr.author:
+            return secondary, "author_is_master"
+        nxt = rotation.next_available(ctx.active_pool(), secondary or master, ctx.today, ctx.available,
+                                      exclude=[p for p in (master, secondary) if p])
+        return nxt, "author_is_master"
+    if secondary and open_count(ctx, master) >= ctx.s.rotation.overflow_max_open:
+        return secondary, "overflow"
+    return master, "rotation"
+
+
+def assign(ctx: Ctx, mr: MRState, person: str | None, reason: str, by: str | None = None) -> bool:
+    if person is None or mr.assignee == person:
+        return False
+    for a in mr.assignments:
+        if a.removed_at is None:
+            a.removed_at = ctx.now
+    mr.assignments.append(Assignment(person=person, reason=reason, at=ctx.now, by=by))
+    if ctx.s.repos and (label := ctx.repo(mr.repo).label) not in mr.labels:
+        mr.labels.append(label)
+    return True
+
+
+def coach(ctx: Ctx, mr: MRState) -> None:
+    """N-6: one DM to the author per missing set."""
+    missing = ctx.facts(mr).check.missing
+    if not missing:
+        return
+    key = ",".join(sorted(missing))
+    if key in mr.coached:
+        return
+    mr.coached.append(key)
+    send(ctx, mr.author, "coaching",
+         render.coaching_dm(ref(mr), [field_label(m) for m in missing], ctx.s.rotation.template_url),
+         mr_ids=[mr.id], dedupe_key=f"coach:{mr.id}:{key}")
+    activity(ctx, "coaching", f"{ctx.s.name(mr.author)} told {ref(mr)} is missing "
+             f"{', '.join(field_label(m).lower() for m in missing)} (DM).", mr.id)
+
+
+def destroy_alert(ctx: Ctx, mr: MRState) -> None:
+    """RK-4: Critical and High destroys alert at once: assignee and secondary, team channel, label."""
+    f = ctx.facts(mr)
+    top = [r for r in f.risks if r.level in ("Critical", "High")]
+    if not top or mr.alerted:
+        return
+    mr.alerted = True
+    if "destroy-review" not in mr.labels:
+        mr.labels.append("destroy-review")
+    item = top[0]
+    text = render.destroy_alert(ref(mr), mr.title, item.level, item.address, item.env, not item.declared)
+    _, secondary = ctx.pair_today()
+    for p in dict.fromkeys(x for x in (mr.assignee, secondary) if x):
+        send(ctx, p, "destroy_alert", [text], buttons=mr_buttons(ctx, mr), mr_ids=[mr.id])
+    post_channel(ctx, "destroy_alert", text, [mr.id])
+    activity(ctx, "destroy", f"{item.level} destroy flagged on {ref(mr)}: {item.address.split('.')[-2]}.", mr.id)
+
+
+def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
+    """Assign newly ready MRs, DM the assignees (batched when more than 3, N-5), coach authors, alert destroys."""
+    if not ctx.in_working_hours(ctx.now):
+        for mr in mrs:
+            activity(ctx, "queued", f"{ctx.s.name(mr.author)} opened {ref(mr)} after hours: queued for "
+                     f"{fmt_day(ctx.next_workday(ctx.today) if ctx.now >= ctx.notify_time(ctx.today) else ctx.today)}.",
+                     mr.id)
+            coach(ctx, mr)
+        return
+    per_person: dict[str, list[tuple[MRState, str]]] = {}
+    for mr in mrs:
+        person, reason = route(ctx, mr)
+        if assign(ctx, mr, person, reason) and person:
+            per_person.setdefault(person, []).append((mr, reason))
+            why = {"rotation": "rotation", "overflow": "overflow: master past the limit",
+                   "author_is_master": "author is today's master"}[reason]
+            activity(ctx, "assigned", f"{ctx.s.name(mr.author)} opened {ref(mr)}, assigned to "
+                     f"{ctx.s.name(person)} ({why}).", mr.id)
+        coach(ctx, mr)
+        destroy_alert(ctx, mr)
+    for person, items in per_person.items():
+        overflow = any(r == "overflow" for _, r in items)
+        lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m, _ in items], overflow)
+        if len(items) <= 3:
+            for m, _ in items:
+                send(ctx, person, "new_mr", render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m))], overflow),
+                     buttons=mr_buttons(ctx, m), mr_ids=[m.id])
+        else:
+            send(ctx, person, "new_mr_batch", lines, buttons=[Button(label="Open queue", action="open_queue")],
+                 mr_ids=[m.id for m, _ in items])
+
+
+# ------------------------------------------------------------------ daily run (N-1, A-3, A-4)
+
+def attention_items(ctx: Ctx) -> list[render.Attention]:
+    out: list[render.Attention] = []
+    for mr in sorted(ctx.open_mrs(), key=lambda m: m.ready_at):
+        f = ctx.facts(mr)
+        if f.plan.undeclared:
+            out.append(render.Attention(ref(mr), f"undeclared destroy ({len(f.plan.undeclared)} resource), "
+                                                 "request information"))
+        elif ctx.open_escalation(mr):
+            out.append(render.Attention(ref(mr), "escalated, still open"))
+        elif f.max_risk in ("Critical", "High"):
+            out.append(render.Attention(ref(mr), f"{f.max_risk.lower()} destroy, check what depends on it"))
+    return out
+
+
+def oldest(ctx: Ctx) -> tuple[MRState | None, str | None]:
+    open_ = ctx.open_mrs()
+    if not open_:
+        return None, None
+    o = min(open_, key=lambda m: m.ready_at)
+    return o, render.duration(ctx.wait_minutes(o))
+
+
+def morning_messages(ctx: Ctx, d: date) -> None:
+    rec = ctx.s.days[d.isoformat()]
+    master, secondary = rec.master, rec.secondary
+    o, age = oldest(ctx)
+    n = len(ctx.open_mrs())
+    attn = attention_items(ctx)
+    name = ctx.s.rotation.name
+    mx = ctx.s.rotation.overflow_max_open
+    for person, role, other in ((master, "master", secondary), (secondary, "secondary", master)):
+        if not person:
+            continue
+        lines = render.morning_dm(role, name, ctx.s.name(other) if other else None, n, ref(o) if o else None, age,
+                                  attn, mx)
+        buttons = [Button(label="Open queue", action="open_queue", style="primary")]
+        if role == "master" and secondary:
+            buttons.append(Button(label=f"I'm out today, hand to {ctx.s.name(secondary)}", action="handover"))
+        send(ctx, person, f"morning_{role}", lines, buttons=buttons, dedupe_key=f"morning:{d}:{person}")
+        send(ctx, person, f"morning_{role}", lines, channel="email", dedupe_key=f"email:{d}:{person}")
+    post_channel(ctx, "morning", render.channel_post(master, secondary, n, age))
+    who = " and ".join(ctx.s.name(p) for p in (master, secondary) if p) or "nobody (understaffed)"
+    activity(ctx, "morning", f"Morning messages sent to {who}: Slack DM, channel and email.")
+
+
+def daily_run(ctx: Ctx, d: date) -> None:
+    key = f"daily:{ctx.s.rotation.id}:{d.isoformat()}"
+    if key in ctx.s.daily_runs or not ctx.is_workday(d):
+        return
+    ctx.s.daily_runs.append(key)
+    if d.isoformat() not in ctx.s.days:
+        planned = ctx.day(d)
+        rec = planned.model_copy() if planned else DayRecord(date=d, master=None, secondary=None)
+        ctx.s.days[d.isoformat()] = rec
+        ctx.s.pins.pop(d.isoformat(), None)
+        ctx.invalidate()
+    rec = ctx.s.days[d.isoformat()]
+    for p in ctx.ooo_on(d):
+        if p in ctx.active_pool():
+            activity(ctx, "skipped", f"{ctx.s.name(p)} is out today (calendar), skipped.")
+    master, secondary = rec.master, rec.secondary
+    fresh: list[MRState] = []
+    for mr in sorted(ctx.open_mrs(), key=lambda m: m.ready_at):
+        cur = mr.assignee
+        if cur is None:
+            fresh.append(mr)
+        elif cur not in (master, secondary) and not ctx.reviewed_by(mr, cur) and master:
+            # A-4: an untouched MR from yesterday moves to today's master.
+            person, reason = route(ctx, mr)
+            if assign(ctx, mr, person, "carry_over" if reason == "rotation" else reason):
+                activity(ctx, "assigned", f"{ref(mr)} carried over from {ctx.s.name(cur)} to {ctx.s.name(person)}.",
+                         mr.id)
+    for mr in fresh:
+        person, reason = route(ctx, mr)
+        if assign(ctx, mr, person, reason):
+            activity(ctx, "assigned", f"{ref(mr)} assigned to {ctx.s.name(person)} ({reason.replace('_', ' ')}).",
+                     mr.id)
+        coach(ctx, mr)
+        destroy_alert(ctx, mr)
+    morning_messages(ctx, d)
+
+
+def advance_clock(ctx: Ctx, to: datetime) -> int:
+    """Move the simulated clock forward, running each 08:45 that passes. Returns runs done."""
+    to = to.astimezone(ctx.tz)
+    if to < ctx.now:
+        raise ActionError(400, "The demo clock only moves forward. Use Reset to start over.")
+    runs = 0
+    d = ctx.today
+    while d <= to.date():
+        t = ctx.notify_time(d)
+        if ctx.is_workday(d) and ctx.now <= t <= to and f"daily:{ctx.s.rotation.id}:{d}" not in ctx.s.daily_runs:
+            ctx.s.now = t
+            daily_run(ctx, d)
+            runs += 1
+        d += timedelta(days=1)
+    ctx.s.now = to
+    ctx.invalidate()
+    return runs
+
+
+# ------------------------------------------------------------------ rotation changes (ROT-5, ROT-6, ROT-9)
+
+def _horizon(ctx: Ctx, days: int = 14) -> list[date]:
+    return workdays(ctx.today, ctx.today + timedelta(days=days), ctx.holidays, ctx.s.rotation.working_days)
+
+
+def plan_snapshot(ctx: Ctx) -> dict[date, tuple[str | None, str | None]]:
+    out = {}
+    for d in _horizon(ctx):
+        rec = ctx.day(d)
+        out[d] = (rec.master, rec.secondary) if rec else (None, None)
+    return out
+
+
+def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | None]], by: str,
+                        skip: set[str] | None = None) -> list[str]:
+    """DM everyone whose duty changed in the next two weeks. Returns who was told."""
+    ctx.invalidate()
+    after = plan_snapshot(ctx)
+    changes: dict[str, list[str]] = {}
+    for d, (m1, s1) in after.items():
+        m0, s0 = before.get(d, (None, None))
+        if (m0, s0) == (m1, s1):
+            continue
+        for p, now_role in ((m1, "merge master"), (s1, "secondary")):
+            was = "merge master" if p == m0 else "secondary" if p == s0 else None
+            if p and was != now_role:
+                changes.setdefault(p, []).append(f"{fmt_day(d)}: {now_role}")
+        for p in (m0, s0):
+            if p and p not in (m1, s1):
+                changes.setdefault(p, []).append(f"{fmt_day(d)}: off duty")
+    for p, lines in changes.items():
+        if skip and p in skip:
+            continue
+        send(ctx, p, "duty_change", render.duty_change_dm(by, lines))
+    return list(changes)
+
+
+def move_open_mrs(ctx: Ctx, old: str | None, new: str | None, reason: str) -> int:
+    if not old or not new or old == new:
+        return 0
+    moved = 0
+    for mr in ctx.open_mrs():
+        if mr.assignee == old and not ctx.reviewed_by(mr, old) and assign(ctx, mr, new, reason):
+            moved += 1
+    return moved
+
+
+def set_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, source: str, reason: str, by: str) -> None:
+    if d < ctx.today:
+        raise ActionError(400, "Past days can't change.")
+    if not ctx.is_workday(d):
+        raise ActionError(400, f"{fmt_day(d)} is not a working day.")
+    if master and master == secondary:
+        secondary = rotation.next_available(ctx.active_pool(), master, d, ctx.available, exclude=[master])
+    rec = DayRecord(date=d, master=master, secondary=secondary, source=source, pinned=True, reason=reason,
+                    updated_by=by, updated_at=ctx.now)
+    if d == ctx.today and d.isoformat() in ctx.s.days:
+        old = ctx.s.days[d.isoformat()]
+        ctx.s.days[d.isoformat()] = rec
+        move_open_mrs(ctx, old.master, master, "manual")
+    else:
+        ctx.s.pins[d.isoformat()] = rec
+    ctx.invalidate()
+
+
+def handover(ctx: Ctx, actor: str, role: str, out_today: bool = False) -> str:
+    rec = ctx.today_record()
+    if rec is None or rec.master is None:
+        raise ActionError(400, "Nobody is on duty today.")
+    if role == "engineer" and actor != rec.master:
+        raise ActionError(403, "Only today's merge master can hand over.")
+    before = plan_snapshot(ctx)
+    old = rec.master
+    if out_today:
+        ctx.s.ooo.append(OutOfOffice(id=ctx.s.next_id("ooo"), person=old, start=ctx.today, end=ctx.today,
+                                     title="Out today (handed over)", source="manual"))
+    plan = rotation.handover(ctx.plan_for(ctx.today), ctx.active_pool(),
+                             lambda p, d: ctx.available(p, d) and p != old, reason=f"{ctx.s.name(old)} handed over")
+    new_rec = DayRecord(date=ctx.today, master=plan.master, secondary=plan.secondary, source="handover", pinned=True,
+                        reason=plan.reason, updated_by=actor, updated_at=ctx.now)
+    ctx.s.days[ctx.today.isoformat()] = new_rec
+    moved = move_open_mrs(ctx, old, plan.master, "handover")
+    for p, lines in render.handover_dms(ctx.s.name(old), ctx.s.name(plan.master),
+                                        ctx.s.name(plan.secondary) if plan.secondary else None, moved).items():
+        pid = next((x for x in (old, plan.master, plan.secondary) if x and ctx.s.name(x) == p), None)
+        if pid:
+            send(ctx, pid, "handover", lines)
+    post_channel(ctx, "handover", f"Handover: @{plan.master} is merge master for the rest of today"
+                 f"{f', @{plan.secondary} is secondary' if plan.secondary else ''}.")
+    notify_plan_changes(ctx, before, ctx.s.name(actor), skip={old, *(p for p in (plan.master, plan.secondary) if p)})
+    audit(ctx, actor, role, "rotation.handover", "day", ctx.today.isoformat(),
+          f"{ctx.s.name(old)} handed today to {ctx.s.name(plan.master)}",
+          {"master": old, "secondary": rec.secondary}, {"master": plan.master, "secondary": plan.secondary})
+    activity(ctx, "handover", f"{ctx.s.name(old)} handed over: {ctx.s.name(plan.master)} is master, "
+             f"{ctx.s.name(plan.secondary)} is secondary. {moved} MRs moved.")
+    return f"{ctx.s.name(plan.master)} is merge master now, {ctx.s.name(plan.secondary)} secondary."
+
+
+def reassign_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, actor: str, role: str) -> str:
+    for p in (master, secondary):
+        if p and p not in ctx.active_pool():
+            raise ActionError(400, f"{p} is not in the pool.")
+    old = ctx.day(d)
+    before = plan_snapshot(ctx)
+    set_day(ctx, d, master, secondary, "override", f"Set by {ctx.s.name(actor)}", actor)
+    new = ctx.day(d)
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, role, "rotation.reassign", "day", d.isoformat(),
+          f"{fmt_day(d)}: {ctx.s.name(new.master if new else None)} master, "
+          f"{ctx.s.name(new.secondary if new else None)} secondary",
+          {"master": old.master if old else None, "secondary": old.secondary if old else None},
+          {"master": new.master if new else None, "secondary": new.secondary if new else None})
+    activity(ctx, "override", f"{ctx.s.name(actor)} set {fmt_day(d)}: {ctx.s.name(master)} master. "
+             f"{len(told)} people told.")
+    return f"{fmt_day(d)} saved and pinned. {len(told)} people notified."
+
+
+def swap_days(ctx: Ctx, a: date, b: date, actor: str, role: str, source: str = "swap") -> str:
+    ra, rb = ctx.day(a), ctx.day(b)
+    if ra is None or rb is None:
+        raise ActionError(400, "Both days must be working days.")
+    before = plan_snapshot(ctx)
+    pa, pb = (ra.master, ra.secondary), (rb.master, rb.secondary)
+    set_day(ctx, a, pb[0], pb[1], source, f"Swapped with {fmt_day(b)}", actor)
+    set_day(ctx, b, pa[0], pa[1], source, f"Swapped with {fmt_day(a)}", actor)
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, role, "rotation.swap", "day", f"{a}/{b}", f"Swapped {fmt_day(a)} and {fmt_day(b)}",
+          {a.isoformat(): list(pa), b.isoformat(): list(pb)}, {a.isoformat(): list(pb), b.isoformat(): list(pa)})
+    activity(ctx, "override", f"{ctx.s.name(actor)} swapped {fmt_day(a)} and {fmt_day(b)}.")
+    return f"Swapped {fmt_day(a)} and {fmt_day(b)}. {len(told)} people notified."
+
+
+def mark_out(ctx: Ctx, person: str, start: date, end: date, actor: str, role: str, title: str = "") -> str:
+    require_person(ctx, person)
+    if role == "engineer" and person != actor:
+        raise ActionError(403, "Engineers can only mark themselves out.")
+    if end < start:
+        raise ActionError(400, "The end date is before the start date.")
+    before = plan_snapshot(ctx)
+    ctx.s.ooo.append(OutOfOffice(id=ctx.s.next_id("ooo"), person=person, start=start, end=end,
+                                 title=title or "Out of office (set in MergeDuty)", source="manual"))
+    ctx.invalidate()
+    rec = ctx.today_record()
+    if rec and start <= ctx.today <= end and person in (rec.master, rec.secondary):
+        plan = rotation.replace_person(ctx.plan_for(ctx.today), person, ctx.active_pool(), ctx.available,
+                                       f"{ctx.s.name(person)} out")
+        ctx.s.days[ctx.today.isoformat()] = DayRecord(date=ctx.today, master=plan.master, secondary=plan.secondary,
+                                                      source=plan.source, pinned=True, reason=plan.reason,
+                                                      updated_by=actor, updated_at=ctx.now)
+        move_open_mrs(ctx, person, plan.master, "handover")
+    for k, pin in list(ctx.s.pins.items()):
+        d = date.fromisoformat(k)
+        if start <= d <= end and person in (pin.master, pin.secondary):
+            p = rotation.replace_person(rotation.DayPlan(d, pin.master, pin.secondary, pin.source, True), person,
+                                        ctx.active_pool(), ctx.available, f"{ctx.s.name(person)} out")
+            ctx.s.pins[k] = pin.model_copy(update={"master": p.master, "secondary": p.secondary})
+    span = fmt_day(start) if start == end else f"{fmt_day(start)} to {fmt_day(end)}"
+    if actor != person:
+        send(ctx, person, "out", render.out_dm(ctx.s.name(person), fmt_day(start), fmt_day(end), ctx.s.name(actor)))
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor), skip={person})
+    manager = ctx.s.rotation and next((p.id for p in ctx.s.people if p.role == "manager"), None)
+    if role == "engineer" and manager:
+        send(ctx, manager, "self_change", [f"{ctx.s.name(person)} marked themselves out {span}."])
+    audit(ctx, actor, role, "people.mark_out", "person", person, f"{ctx.s.name(person)} out {span}",
+          None, {"start": start.isoformat(), "end": end.isoformat()})
+    activity(ctx, "out", f"{ctx.s.name(person)} marked out {span} by {ctx.s.name(actor)}.")
+    return f"{ctx.s.name(person)} is out {span}. {len(told)} people notified."
+
+
+def request_swap(ctx: Ctx, requester: str, my_date: date, other: str, other_date: date) -> str:
+    mine, theirs = ctx.day(my_date), ctx.day(other_date)
+    if not mine or requester not in (mine.master, mine.secondary):
+        raise ActionError(400, f"You are not on duty on {fmt_day(my_date)}.")
+    if not theirs or other not in (theirs.master, theirs.secondary):
+        raise ActionError(400, f"{ctx.s.name(other)} is not on duty on {fmt_day(other_date)}.")
+    req = SwapRequest(id=ctx.s.next_id("swap"), requester=requester, requester_date=my_date, other=other,
+                      other_date=other_date, at=ctx.now)
+    ctx.s.swaps.append(req)
+    send(ctx, other, "swap_request", render.swap_request_dm(ctx.s.name(requester), fmt_day(my_date),
+                                                            fmt_day(other_date)),
+         buttons=[Button(label="Accept", action=f"accept_swap:{req.id}", style="primary"),
+                  Button(label="Decline", action=f"decline_swap:{req.id}")])
+    audit(ctx, requester, "engineer", "rotation.swap_request", "swap", req.id,
+          f"{ctx.s.name(requester)} asked {ctx.s.name(other)} to swap {fmt_day(my_date)} for {fmt_day(other_date)}")
+    return f"Swap request sent to {ctx.s.name(other)}."
+
+
+def answer_swap(ctx: Ctx, swap_id: str, person: str, accept: bool) -> str:
+    req = next((r for r in ctx.s.swaps if r.id == swap_id), None)
+    if req is None or req.state != "pending":
+        raise ActionError(404, "This swap request is no longer open.")
+    if person != req.other:
+        raise ActionError(403, "Only the person asked can answer.")
+    if not accept:
+        req.state = "declined"
+        send(ctx, req.requester, "swap_answer", [f"{ctx.s.name(person)} declined the swap."])
+        audit(ctx, person, "engineer", "rotation.swap_declined", "swap", req.id, "Swap declined")
+        return "Declined."
+    req.state = "accepted"
+    a, b = req.requester_date, req.other_date
+    ra, rb = ctx.day(a), ctx.day(b)
+    assert ra and rb
+    before = plan_snapshot(ctx)
+
+    def swapped(rec: DayRecord, out: str, into: str) -> tuple[str | None, str | None]:
+        return (into if rec.master == out else rec.master, into if rec.secondary == out else rec.secondary)
+
+    ma, sa = swapped(ra, req.requester, req.other)
+    mb, sb = swapped(rb, req.other, req.requester)
+    set_day(ctx, a, ma, sa, "swap", f"Swap accepted by {ctx.s.name(person)}", person)
+    set_day(ctx, b, mb, sb, "swap", f"Swap accepted by {ctx.s.name(person)}", person)
+    notify_plan_changes(ctx, before, ctx.s.name(person))
+    send(ctx, req.requester, "swap_answer", [f"{ctx.s.name(person)} accepted: you swapped {fmt_day(a)} and "
+                                             f"{fmt_day(b)}."])
+    audit(ctx, person, "engineer", "rotation.swap_accepted", "swap", req.id,
+          f"{ctx.s.name(req.requester)} and {ctx.s.name(person)} swapped {fmt_day(a)} and {fmt_day(b)}")
+    activity(ctx, "override", f"{ctx.s.name(req.requester)} and {ctx.s.name(person)} swapped duty days.")
+    return "Swap accepted. Both days are pinned."
+
+
+# ------------------------------------------------------------------ MR actions (A-7, E-1..E-5, RK-5, L-7)
+
+def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
+    mr = get_mr(ctx, mr_id)
+    if mr.state != "opened":
+        raise ActionError(400, "This MR is closed.")
+    if not assign(ctx, mr, actor, "manual", by=actor):
+        return f"{ref(mr)} is already yours."
+    activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
+    return f"{ref(mr)} is yours. GitLab reviewer set."
+
+
+def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
+    mr = get_mr(ctx, mr_id)
+    require_person(ctx, to)
+    if role == "engineer" and mr.assignee != actor:
+        raise ActionError(403, "You can only pass on MRs assigned to you.")
+    prev = mr.assignee
+    if not assign(ctx, mr, to, "manual", by=actor):
+        return f"{ref(mr)} is already with {ctx.s.name(to)}."
+    send(ctx, to, "new_mr", render.new_mr_dm([(ref(mr), mr.title, facts_line(ctx, mr))]) +
+         [f"Passed on by {ctx.s.name(actor)}."], buttons=mr_buttons(ctx, mr), mr_ids=[mr.id])
+    audit(ctx, actor, role, "mr.reassign", "mr", mr.id, f"{ref(mr)} from {ctx.s.name(prev)} to {ctx.s.name(to)}",
+          {"assignee": prev}, {"assignee": to})
+    activity(ctx, "assigned", f"{ctx.s.name(actor)} passed {ref(mr)} to {ctx.s.name(to)}.", mr.id)
+    return f"{ref(mr)} passed to {ctx.s.name(to)}."
+
+
+def _decision(ctx: Ctx, mr: MRState, kind: str, actor: str, note: str, source: str, checked: bool = False) -> None:
+    first_human = ctx.first_review(mr) is None
+    mr.decisions.append(Decision(kind=kind, person=actor, at=ctx.now, note=note, source=source,
+                                 checked_dependents=checked))
+    mr.events.append(Event(kind="approval" if kind == "approve" else "comment", actor=actor, at=ctx.now, note=note))
+    if first_human and mr.assignee is None:
+        assign(ctx, mr, actor, "manual", by=actor)
+    ctx.invalidate()
+
+
+def request_info(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source: str = "dashboard") -> str:
+    mr = get_mr(ctx, mr_id)
+    f = ctx.facts(mr)
+    missing = [field_label(m) for m in f.check.missing]
+    undeclared = [c.address for c in f.plan.undeclared]
+    body = render.request_info_comment(mr.author, missing, undeclared, note or None)
+    mr.comments.append(MRComment(at=ctx.now, author=MERGEDUTY, body=body))
+    _decision(ctx, mr, "request_info", actor, note or "Information requested.", source)
+    items = missing + [f"confirm the destroy of {a.split('.')[-2]}.{a.split('.')[-1]}" for a in undeclared]
+    send(ctx, mr.author, "info_requested",
+         [f"{ctx.s.name(actor)} asked for more on {ref(mr)} \"{mr.title}\":"] +
+         [f"  {i}" for i in (items or [note or "see the comment on the MR"])] +
+         [f"Template: {ctx.s.rotation.template_url}"], mr_ids=[mr.id])
+    audit(ctx, actor, role, "mr.request_info", "mr", mr.id, f"Information requested on {ref(mr)}", None,
+          {"note": note, "source": source})
+    activity(ctx, "decision", f"{ctx.s.name(actor)} requested information on {ref(mr)}; "
+             f"{ctx.s.name(mr.author)} was told.", mr.id)
+    return f"Comment posted on {ref(mr)} and {ctx.s.name(mr.author)} was told."
+
+
+def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source: str = "dashboard") -> str:
+    mr = get_mr(ctx, mr_id)
+    if ctx.open_escalation(mr):
+        raise ActionError(400, f"{ref(mr)} is already escalated.")
+    f = ctx.facts(mr)
+    master, secondary = ctx.pair_today()
+    owner = secondary if secondary and secondary != actor else master
+    mr.escalation = Escalation(owner=owner, opened_by=actor, opened_at=ctx.now, tagged=[mr.author, *f.owners],
+                               note=note)
+    _decision(ctx, mr, "escalate", actor, note or "Escalated to the area owners.", source)
+    post_channel(ctx, "escalation", render.escalation_post(ref(mr), mr.title, mr.author, f.owners, owner, note or None),
+                 [mr.id])
+    for p in dict.fromkeys([*f.owners, owner]):
+        if p and p != actor:
+            send(ctx, p, "escalation", [f"{ctx.s.name(actor)} escalated {ref(mr)} \"{mr.title}\" and tagged you."],
+                 buttons=[Button(label="Open", action="open_mr", mr_id=mr.id, ref=ref(mr))], mr_ids=[mr.id])
+    audit(ctx, actor, role, "mr.escalate", "mr", mr.id, f"Escalated {ref(mr)}", None,
+          {"owner": owner, "tagged": [mr.author, *f.owners]})
+    activity(ctx, "escalation", f"{ctx.s.name(actor)} escalated {ref(mr)} to "
+             f"{', '.join(ctx.s.name(o) for o in f.owners) or 'the team channel'}.", mr.id)
+    return f"Escalated. Owner: {ctx.s.name(owner)}. Posted in {ctx.s.rotation.team_channel}."
+
+
+def approve(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", checked: bool = False,
+            source: str = "dashboard") -> str:
+    """Records the decision note only; the real approval happens in GitLab (E-1, A-8)."""
+    mr = get_mr(ctx, mr_id)
+    if ctx.facts(mr).critical and not checked:
+        raise ActionError(422, "This MR destroys a Critical resource. Tick \"I checked what depends on this\" first.")
+    _decision(ctx, mr, "approve", actor, note or "Approved.", source, checked)
+    if mr.escalation and mr.escalation.state == "open":
+        mr.escalation.state = "resolved"
+        mr.escalation.resolved_at = ctx.now
+    audit(ctx, actor, role, "mr.approve", "mr", mr.id, f"Approval note recorded on {ref(mr)}", None,
+          {"note": note, "checked_dependents": checked})
+    activity(ctx, "decision", f"{ctx.s.name(actor)} recorded approval on {ref(mr)}"
+             f"{' (dependents checked)' if checked else ''}.", mr.id)
+    return f"Decision recorded for {ref(mr)}. Approve in GitLab to merge."
+
+
+def resolve_escalation(ctx: Ctx, mr_id: str, actor: str, role: str) -> str:
+    mr = get_mr(ctx, mr_id)
+    if not mr.escalation or mr.escalation.state != "open":
+        raise ActionError(400, "No open escalation.")
+    mr.escalation.state = "resolved"
+    mr.escalation.resolved_at = ctx.now
+    audit(ctx, actor, role, "mr.resolve_escalation", "mr", mr.id, f"Escalation on {ref(mr)} resolved")
+    activity(ctx, "escalation", f"{ctx.s.name(actor)} resolved the escalation on {ref(mr)}.", mr.id)
+    return "Escalation resolved."
+
+
+def hint_feedback(ctx: Ctx, mr_id: str, actor: str, useful: bool) -> str:
+    mr = get_mr(ctx, mr_id)
+    mr.hint_feedback[actor] = useful
+    return "Thanks. Hints learn from this." if useful else "Noted. Two \"not useful\" votes hide this hint."
+
+
+# ------------------------------------------------------------------ people and pool (P-1..P-6)
+
+def reorder_pool(ctx: Ctx, order: list[str], actor: str, role: str) -> str:
+    if sorted(order) != sorted(ctx.s.pool):
+        raise ActionError(400, "The new order must list the same people.")
+    before = plan_snapshot(ctx)
+    old = list(ctx.s.pool)
+    ctx.s.pool = order
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, role, "pool.reorder", "rotation", ctx.s.rotation.id, "Pool order changed",
+          {"pool": old}, {"pool": order})
+    return f"Pool order saved. {len(told)} people notified."
+
+
+def set_active(ctx: Ctx, person: str, active: bool, actor: str, role: str) -> str:
+    p = require_person(ctx, person)
+    before = plan_snapshot(ctx)
+    old = p.active
+    p.active = active
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, role, "people.active", "person", person,
+          f"{ctx.s.name(person)} {'active' if active else 'paused'} in the pool", {"active": old}, {"active": active})
+    return f"{ctx.s.name(person)} {'is back in' if active else 'is paused in'} the rotation. {len(told)} notified."
+
+
+def add_person(ctx: Ctx, email: str, display_name: str, role_for: str, position: int | None, actor: str,
+               role: str) -> str:
+    email = email.strip().lower()
+    if "@" not in email:
+        raise ActionError(400, "Enter an email address.")
+    pid = email.split("@")[0].replace(".", "-")
+    if ctx.s.person(pid):
+        raise ActionError(400, f"{email} is already here.")
+    # Fake identity lookup: GitLab, Slack and calendar are matched from the email.
+    person = Person(id=pid, display_name=display_name or pid.capitalize(), email=email, git_username=pid,
+                    chat_user_id=f"UDEMO{pid.upper():0<6}"[:11], calendar_id=email, role=role_for,
+                    team=ctx.s.rotation.id)
+    ctx.s.people.append(person)
+    first_day = None
+    if role_for in ("engineer", "manager") and position is not None:
+        # ROTATION edge case 4: keep the next 3 working days as they are.
+        for d in _horizon(ctx)[1:4]:
+            rec = ctx.day(d)
+            if rec and d.isoformat() not in ctx.s.pins:
+                ctx.s.pins[d.isoformat()] = rec.model_copy(update={"pinned": True,
+                                                                   "reason": f"Kept when {person.display_name} joined"})
+        pos = max(0, min(position, len(ctx.s.pool)))
+        before = plan_snapshot(ctx)
+        ctx.s.pool.insert(pos, pid)
+        notify_plan_changes(ctx, before, ctx.s.name(actor), skip={pid})
+        first_day = next((fmt_day(d) for d in sorted(ctx.future) if ctx.future[d].master == pid), None)
+    send(ctx, pid, "welcome", render.welcome_dm(person.display_name.split()[0], ctx.s.rotation.name, first_day))
+    audit(ctx, actor, role, "people.add", "person", pid, f"Added {person.display_name} ({role_for})", None,
+          person.model_dump())
+    activity(ctx, "people", f"{ctx.s.name(actor)} added {person.display_name} to the team.")
+    return f"{person.display_name} added. GitLab, Slack and calendar found from {email}."
+
+
+def edit_person(ctx: Ctx, person: str, changes: dict[str, object], actor: str, role: str) -> str:
+    p = require_person(ctx, person)
+    allowed = {"display_name", "email", "git_username", "chat_user_id", "calendar_id", "team"}
+    if role == "super_admin":
+        allowed.add("role")
+    bad = set(changes) - allowed
+    if bad:
+        raise ActionError(403, f"You can't change: {', '.join(sorted(bad))}.")
+    if "git_username" in changes and not str(changes["git_username"] or "").strip():
+        raise ActionError(400, "A GitLab username is required.")
+    before = {k: getattr(p, k) for k in changes}
+    for k, v in changes.items():
+        setattr(p, k, v)
+    audit(ctx, actor, role, "people.edit", "person", person, f"Edited {p.display_name}", before, changes)
+    return f"{p.display_name} saved."
+
+
+def remove_from_pool(ctx: Ctx, person: str, actor: str, role: str) -> str:
+    """P-6: history stays; future days are recomputed from tomorrow."""
+    if person not in ctx.s.pool:
+        raise ActionError(400, "Not in the pool.")
+    before = plan_snapshot(ctx)
+    old = list(ctx.s.pool)
+    ctx.s.pool.remove(person)
+    for k, pin in list(ctx.s.pins.items()):
+        if person in (pin.master, pin.secondary):
+            d = date.fromisoformat(k)
+            p = rotation.replace_person(rotation.DayPlan(d, pin.master, pin.secondary, pin.source, True), person,
+                                        ctx.active_pool(), ctx.available, f"{ctx.s.name(person)} left the pool")
+            ctx.s.pins[k] = pin.model_copy(update={"master": p.master, "secondary": p.secondary})
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, role, "pool.remove", "person", person, f"{ctx.s.name(person)} left the pool",
+          {"pool": old}, {"pool": ctx.s.pool})
+    return f"{ctx.s.name(person)} removed from the pool. History kept. {len(told)} notified."
+
+
+def reassign_person_mrs(ctx: Ctx, person: str, to: str | None, actor: str, role: str) -> str:
+    target = to or ctx.pair_today()[0]
+    if not target:
+        raise ActionError(400, "Nobody to give them to.")
+    moved = [m for m in ctx.open_mrs() if m.assignee == person]
+    for m in moved:
+        assign(ctx, m, target, "manual", by=actor)
+    if moved:
+        send(ctx, target, "new_mr_batch",
+             render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m in moved]) +
+             [f"Moved from {ctx.s.name(person)} by {ctx.s.name(actor)}."],
+             buttons=[Button(label="Open queue", action="open_queue")], mr_ids=[m.id for m in moved])
+    audit(ctx, actor, role, "mr.reassign_all", "person", person,
+          f"{len(moved)} open MRs moved from {ctx.s.name(person)} to {ctx.s.name(target)}")
+    return f"{len(moved)} MRs moved to {ctx.s.name(target)}."
+
+
+# ------------------------------------------------------------------ owners, repos, settings
+
+def save_owner_rule(ctx: Ctx, repo: str, pattern: str, owners: list[str], override: bool, rule_id: str | None,
+                    actor: str, role: str) -> str:
+    if not pattern.strip() or not owners:
+        raise ActionError(400, "A pattern and at least one owner are needed.")
+    ctx.repo(repo)
+    if rule_id:
+        r = next((x for x in ctx.s.portal_owners if x.id == rule_id), None)
+        if r is None:
+            raise ActionError(404, "Rule not found.")
+        before = r.model_dump(mode="json")
+        r.pattern, r.owners, r.override, r.updated_by, r.updated_at = pattern, owners, override, actor, ctx.now
+        audit(ctx, actor, role, "owners.edit", "owner_rule", r.id, f"{pattern} → {', '.join(owners)}", before,
+              r.model_dump(mode="json"))
+        return "Rule saved."
+    r = PortalOwnerRule(id=ctx.s.next_id("own"), repo=repo, pattern=pattern.strip().lstrip("/"), owners=owners,
+                        override=override, updated_by=actor, updated_at=ctx.now)
+    ctx.s.portal_owners.append(r)
+    audit(ctx, actor, role, "owners.add", "owner_rule", r.id, f"{repo}: {r.pattern} → {', '.join(owners)}", None,
+          r.model_dump(mode="json"))
+    return "Rule added. CODEOWNERS in GitLab is not changed."
+
+
+def delete_owner_rule(ctx: Ctx, rule_id: str, actor: str, role: str) -> str:
+    r = next((x for x in ctx.s.portal_owners if x.id == rule_id), None)
+    if r is None:
+        raise ActionError(404, "Rule not found.")
+    ctx.s.portal_owners.remove(r)
+    audit(ctx, actor, role, "owners.delete", "owner_rule", r.id, f"Removed {r.pattern}", r.model_dump(mode="json"))
+    return "Rule removed."
+
+
+def test_repo(project_path: str, token_ref: str) -> tuple[bool, str]:
+    """Fake GitLab connection check (R-1). A real check reads the project with the token."""
+    if not token_ref.strip() or "bad" in token_ref.lower() or "/" not in project_path.strip("/"):
+        return False, "Cannot read project: check the path and the token secret."
+    return True, "Project readable. CODEOWNERS found. Last 20 MRs read."
+
+
+def add_repo(ctx: Ctx, repo: RepoSettings, actor: str, role: str) -> str:
+    ok, msg = test_repo(repo.project_path, repo.token_ref)
+    if not ok:
+        raise ActionError(400, msg)
+    if any(r.id == repo.id for r in ctx.s.repos):
+        raise ActionError(400, "A repository with this id exists.")
+    base = ctx.s.repos[0] if ctx.s.repos else None
+    if base and not repo.area_rules:
+        repo.area_rules, repo.env_rules = list(base.area_rules), list(base.env_rules)
+    ctx.s.repos.append(repo)
+    audit(ctx, actor, role, "repos.add", "repo", repo.id, f"Added {repo.project_path}"
+          f"{' in shadow mode' if repo.shadow_mode else ''}", None, repo.model_dump(mode="json"))
+    return f"{repo.project_path} added{' in shadow mode: no comments or DMs yet' if repo.shadow_mode else ''}."
+
+
+def update_settings(ctx: Ctx, changes: dict[str, object], actor: str, role: str) -> str:
+    rot = ctx.s.rotation
+    before = {k: getattr(rot, k) for k in changes if hasattr(rot, k)}
+    data = rot.model_dump()
+    data.update(changes)
+    ctx.s.rotation = type(rot).model_validate(data)
+    audit(ctx, actor, role, "settings.edit", "rotation", rot.id, f"Settings changed: {', '.join(changes)}",
+          {k: _jsonable(v) for k, v in before.items()}, {k: _jsonable(v) for k, v in changes.items()})
+    return "Settings saved."
+
+
+def _jsonable(v: object) -> object:
+    return v.model_dump(mode="json") if hasattr(v, "model_dump") else v  # type: ignore[union-attr]
+
+
+# ------------------------------------------------------------------ demo injection
+
+def inject(ctx: Ctx, scenario: str, count: int) -> str:
+    pool = [m for m in ctx.sample.inject_scenarios if m["scenario"] == scenario]
+    used = {m.id for m in ctx.s.mrs.values() if m.injected}
+    pool = [m for m in pool if f"{m['repo']}-{m['iid']}" not in used]
+    if not pool:
+        raise ActionError(400, f"No more '{scenario}' MRs to inject. Reset to reuse them.")
+    added: list[MRState] = []
+    for raw in pool[:count]:
+        mr = MRState(id=f"{raw['repo']}-{raw['iid']}", repo=raw["repo"], iid=raw["iid"], title=raw["title"],
+                     author=raw["author"], state="opened", created_at=ctx.now, ready_at=ctx.now,
+                     description=raw["description"], changed_paths=raw["changed_paths"], ticket=raw["ticket"],
+                     scenario=raw["scenario"], web_url=raw["web_url"], injected=True,
+                     events=[Event(kind="opened", actor=raw["author"], at=ctx.now)])
+        if scenario == "author-is-master":
+            master = ctx.pair_today()[0]
+            if master:
+                mr.author = master
+        ctx.s.mrs[mr.id] = mr
+        added.append(mr)
+    process_new(ctx, added)
+    return f"{len(added)} MR{'s' if len(added) != 1 else ''} opened: {', '.join(ref(m) for m in added)}."

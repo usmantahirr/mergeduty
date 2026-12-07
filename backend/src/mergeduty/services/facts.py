@@ -1,0 +1,231 @@
+"""Derived facts per MR and rotation lookups, computed with the domain functions from state + sample data."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from functools import cached_property
+from zoneinfo import ZoneInfo
+
+from ..domain import calendar as cal
+from ..domain import checklist, hints, owners, paths, plan_facts, rotation
+from ..domain.render import SummaryInput
+from .sample import Sample, mr_key
+from .state import DayRecord, MRState, State
+
+
+@dataclass(frozen=True)
+class MRFacts:
+    areas: list[str]
+    envs: list[str]
+    plan: plan_facts.PlanFacts
+    risks: list[plan_facts.RiskItem]
+    check: checklist.CheckResult
+    bot: checklist.BotReview
+    ticket: dict[str, str] | None
+    owners: list[str]
+    features: hints.Features
+
+    @property
+    def max_risk(self) -> str | None:
+        return plan_facts.max_risk(self.risks)
+
+    @property
+    def critical(self) -> bool:
+        return self.max_risk == "Critical"
+
+
+class Ctx:
+    """One request's view of the world. Cheap to build; caches within the request."""
+
+    def __init__(self, state: State, sample: Sample, cache: dict[str, MRFacts]) -> None:
+        self.s = state
+        self.sample = sample
+        self._facts = cache
+        self.tz = ZoneInfo(state.rotation.time_zone)
+        self.holidays = set(sample.holidays)
+
+    # ------------------------------------------------------------ time
+    @property
+    def now(self) -> datetime:
+        return self.s.now.astimezone(self.tz)
+
+    @property
+    def today(self) -> date:
+        return self.now.date()
+
+    def is_workday(self, d: date) -> bool:
+        return cal.is_workday(d, self.holidays, self.s.rotation.working_days)
+
+    def next_workday(self, d: date) -> date:
+        return cal.next_workday(d, self.holidays, self.s.rotation.working_days)
+
+    def bm(self, a: datetime, b: datetime) -> int:
+        return cal.business_minutes(a, b, self.holidays, self.tz, self.s.rotation.working_days)
+
+    def notify_time(self, d: date) -> datetime:
+        h, m = (int(x) for x in self.s.rotation.notify_at.split(":"))
+        return datetime(d.year, d.month, d.day, h, m, tzinfo=self.tz)
+
+    def in_working_hours(self, t: datetime) -> bool:
+        t = t.astimezone(self.tz)
+        return self.is_workday(t.date()) and self.notify_time(t.date()) <= t < datetime.combine(
+            t.date(), cal.WORK_END, self.tz)
+
+    # ------------------------------------------------------------ people and availability
+    def active_pool(self) -> list[str]:
+        return [p for p in self.s.pool if (pp := self.s.person(p)) and pp.active]
+
+    def out_on(self, person: str, d: date) -> bool:
+        return any(o.person == person and o.start <= d <= o.end for o in self.s.ooo)
+
+    def ooo_on(self, d: date) -> list[str]:
+        return [o.person for o in self.s.ooo if o.start <= d <= o.end]
+
+    def available(self, person: str, d: date) -> bool:
+        return person in self.active_pool() and self.is_workday(d) and not self.out_on(person, d)
+
+    # ------------------------------------------------------------ rotation
+    def day(self, d: date) -> DayRecord | None:
+        """The plan for a working day: fixed record, pinned future day, or computed."""
+        key = d.isoformat()
+        if key in self.s.days:
+            return self.s.days[key]
+        if not self.is_workday(d):
+            return None
+        return self.future.get(d)
+
+    @cached_property
+    def future(self) -> dict[date, DayRecord]:
+        """Working days after today, 120 days ahead, computed from today's secondary (ROT-10)."""
+        start = max(date.fromisoformat(k) for k in self.s.days) if self.s.days else self.today - timedelta(days=1)
+        cursor_rec = self.s.days.get(start.isoformat())
+        cursor = cursor_rec.secondary if cursor_rec else None
+        dates = cal.workdays(start + timedelta(days=1), self.today + timedelta(days=120), self.holidays,
+                             self.s.rotation.working_days)
+        pinned = {date.fromisoformat(k): rotation.DayPlan(date.fromisoformat(k), v.master, v.secondary, v.source,
+                                                          True, v.reason)
+                  for k, v in self.s.pins.items()}
+        res = rotation.compute_days(dates, self.active_pool(), cursor, self.available, pinned)
+        out: dict[date, DayRecord] = {}
+        for p in res.days:
+            pin = self.s.pins.get(p.date.isoformat())
+            out[p.date] = pin or DayRecord(date=p.date, master=p.master, secondary=p.secondary, source=p.source,
+                                           pinned=p.pinned, reason=p.reason)
+        return out
+
+    def plan_for(self, d: date) -> rotation.DayPlan:
+        rec = self.day(d)
+        if rec is None:
+            return rotation.DayPlan(d, None, None)
+        return rotation.DayPlan(d, rec.master, rec.secondary, rec.source, rec.pinned, rec.reason)
+
+    def today_record(self) -> DayRecord | None:
+        return self.s.days.get(self.today.isoformat()) if self.is_workday(self.today) else None
+
+    def pair_today(self) -> tuple[str | None, str | None]:
+        rec = self.today_record()
+        return (rec.master, rec.secondary) if rec else (None, None)
+
+    def secondary_on(self, d: date) -> str | None:
+        rec = self.day(d)
+        return rec.secondary if rec else None
+
+    # ------------------------------------------------------------ MR facts
+    def repo(self, repo_id: str):
+        return next(r for r in self.s.repos if r.id == repo_id)
+
+    def risk_rules(self) -> plan_facts.RiskRules:
+        r = self.s.rotation.risk
+        return plan_facts.RiskRules(tuple(r.protected_types), tuple(r.protected_addresses), tuple(r.stateful_types))
+
+    def owner_rules(self, repo_id: str) -> list[owners.OwnerRule]:
+        co = owners.parse_codeowners(self.sample.codeowners.get(repo_id, ""))
+        portal = [owners.OwnerRule(p.pattern, tuple(p.owners), "portal", id=p.id, override=p.override)
+                  for p in self.s.portal_owners if p.repo == repo_id]
+        return owners.effective_rules(co, portal)
+
+    def facts(self, mr: MRState) -> MRFacts:
+        if mr.id in self._facts:
+            return self._facts[mr.id]
+        repo = self.repo(mr.repo)
+        areas = paths.areas_for(mr.changed_paths, [paths.AreaRule(r.glob, r.area) for r in repo.area_rules])
+        envs = paths.envs_for(mr.changed_paths, [paths.EnvRule(r.glob, r.env) for r in repo.env_rules])
+        key = mr_key(mr.repo, mr.iid)
+        declared = plan_facts.parse_declared(mr.description)
+        pf = plan_facts.plan_facts(self.sample.plans.get(key), declared)
+        risks = plan_facts.rate_all(pf, envs, self.risk_rules())
+        ticket = self.sample.tickets.get(mr.ticket) if mr.ticket else None
+        chk = checklist.check(mr.description, self.s.rotation.required_fields, self.s.rotation.headings,
+                              repo.ticket_key_pattern, ticket.get("body") if ticket else None)
+        bot = checklist.parse_bot_notes(self.sample.review_bot_notes.get(key, []), repo.bot_usernames)
+        own = owners.owners_for_paths(mr.changed_paths, self.owner_rules(mr.repo))
+        feats = hints.features([c.type for c in pf.changes], areas, mr.changed_paths, [c.action for c in pf.changes],
+                               mr.title)
+        f = MRFacts(areas, envs, pf, risks, chk, bot, ticket, own, feats)
+        self._facts[mr.id] = f
+        return f
+
+    @cached_property
+    def past_mrs(self) -> list[hints.PastMR]:
+        out = []
+        for m in self.s.mrs.values():
+            if m.state == "opened" or not m.decisions:
+                continue
+            first = m.decisions[0]
+            final = m.decisions[-1].kind if len(m.decisions) > 1 else None
+            f = self.facts(m)
+            out.append(hints.PastMR(m.id, f"!{m.iid}", f.features, first.kind, final, first.note,
+                                    first.at.isoformat(), hints.is_informative(first.kind, len(f.check.missing))))
+        return out
+
+    def hint(self, mr: MRState) -> hints.Hint | None:
+        suppressed = frozenset(pid for pid in self._suppressed(mr))
+        past = [p for p in self.past_mrs if p.id != mr.id and p.decided_at < mr.ready_at.isoformat()]
+        return hints.best_hint(self.facts(mr).features, past, suppressed=suppressed)
+
+    def _suppressed(self, mr: MRState) -> list[str]:
+        # L-7: two "not useful" votes on this MR's hint stop it.
+        votes = [v for v in mr.hint_feedback.values() if v is False]
+        if len(votes) >= 2:
+            h = hints.best_hint(self.facts(mr).features, [p for p in self.past_mrs if p.id != mr.id])
+            return [h.past_id] if h else []
+        return []
+
+    def summary_input(self, mr: MRState) -> SummaryInput:
+        f = self.facts(mr)
+        t = f.ticket
+        return SummaryInput(
+            title=mr.title, areas=f.areas, envs=f.envs, plan_found=f.plan.found, plan_source=f.plan.source,
+            counts=dict(f.plan.counts), destroyed=[c.address for c in f.plan.changes if c.action == "delete"],
+            replaced=[c.address for c in f.plan.changes if c.action == "replace"],
+            undeclared=[c.address for c in f.plan.undeclared], bot_found=f.bot.found, bot_parsed=f.bot.parsed,
+            bot_counts=dict(f.bot.counts), bot_open=f.bot.open_count, bot_resolved=f.bot.resolved_count,
+            ticket_key=mr.ticket, ticket_title=t["title"] if t else None, ticket_status=t["status"] if t else None,
+            critical=[i.address for i in f.risks if i.level == "Critical"])
+
+    # ------------------------------------------------------------ queue helpers
+    def open_mrs(self) -> list[MRState]:
+        return [m for m in self.s.mrs.values() if m.state == "opened"]
+
+    def wait_minutes(self, mr: MRState) -> int:
+        """Working minutes the MR has been open since it was ready (the queue's age column)."""
+        return self.bm(mr.ready_at, self.now)
+
+    def invalidate(self) -> None:
+        """Call after changing days, pins, out-of-office, the pool or decisions."""
+        for k in ("future", "past_mrs"):
+            self.__dict__.pop(k, None)
+
+    def first_review(self, mr: MRState):
+        bots = set(b for r in self.s.repos for b in r.bot_usernames)
+        for e in sorted(mr.events, key=lambda e: e.at):
+            if e.kind in ("comment", "approval", "changes_requested") and e.actor != mr.author and e.actor not in bots:
+                return e
+        return None
+
+    def reviewed_by(self, mr: MRState, person: str) -> bool:
+        return any(e.actor == person and e.kind in ("comment", "approval", "changes_requested") for e in mr.events)
+
+    def open_escalation(self, mr: MRState) -> bool:
+        return mr.escalation is not None and mr.escalation.state == "open"

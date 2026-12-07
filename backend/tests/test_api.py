@@ -1,0 +1,186 @@
+"""API acceptance: roles (AC-4, AC-5, D-4), the demo story (DEMO.md) and audit (D-6)."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from mergeduty.config import Settings
+from mergeduty.main import create_app
+
+
+def H(role: str, user: str | None = None) -> dict[str, str]:
+    h = {"X-MergeDuty-Role": role}
+    if user:
+        h["X-MergeDuty-User"] = user
+    return h
+
+
+MAX, DEE, ELI, VIEW, LEAD, ADMIN = H("manager", "max"), H("engineer", "dee"), H("engineer", "eli"), H("viewer"), \
+    H("team_lead", "kai"), H("admin", "hal")
+
+
+@pytest.fixture()
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    app = create_app(Settings(state_file=tmp_path / "state.json", web_dir=tmp_path / "none"))
+    with TestClient(app) as c:
+        yield c
+
+
+def test_d1_no_role_is_401(client: TestClient) -> None:
+    assert client.get("/api/today").status_code == 401
+
+
+def test_demo_step1_today(client: TestClient) -> None:
+    t = client.get("/api/today", headers=VIEW).json()
+    assert t["today"]["master"]["id"] == "dee" and t["today"]["secondary"]["id"] == "eli"
+    assert [p["id"] for p in t["out_today"]] == ["gus"]
+    q = client.get("/api/queue", headers=VIEW).json()["items"]
+    assert len(q) == 5
+    assert {i["ref"] for i in q if i["flagged"]} >= {"!919", "!624", "!918"}
+    assert all(i["assignee"]["id"] == "dee" for i in q)
+
+
+def test_demo_step2_morning_dm_channel_and_email(client: TestClient) -> None:
+    s = client.get("/api/slack?person=dee", headers=VIEW).json()
+    morning = [m for m in s["dms"] if m["kind"] == "morning_master"]
+    assert morning and "Needs attention first:" in morning[0]["lines"]
+    assert any(m["kind"] == "morning" for m in s["channel"])
+    assert s["emails"]
+
+
+def test_demo_step4_request_info_comments_and_coaches(client: TestClient) -> None:
+    r = client.post("/api/mrs/messaging-919/request-info", json={"note": ""}, headers=DEE)
+    assert r.status_code == 200, r.text
+    mr = client.get("/api/mrs/messaging-919", headers=DEE).json()
+    assert mr["comments"] and "@pia" in mr["comments"][0]["body"]
+    assert any(m["kind"] == "info_requested" for m in client.get("/api/slack?person=pia", headers=VIEW).json()["dms"])
+
+
+def test_demo_step5_burst_overflow_goes_to_secondary(client: TestClient) -> None:
+    r = client.post("/api/demo/inject", json={"scenario": "burst", "count": 9}, headers=MAX)
+    assert r.status_code == 200, r.text
+    q = client.get("/api/queue", headers=VIEW).json()["items"]
+    by = {}
+    for i in q:
+        by[i["assignee"]["id"]] = by.get(i["assignee"]["id"], 0) + 1
+    assert by["dee"] == 8 and by["eli"] == 6
+    eli_dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
+    assert any(m["kind"] == "new_mr_batch" for m in eli_dms)  # one batched DM (N-5)
+
+
+def test_demo_step6_handover(client: TestClient) -> None:
+    r = client.post("/api/rotation/handover", json={}, headers=DEE)
+    assert r.status_code == 200, r.text
+    t = client.get("/api/today", headers=VIEW).json()["today"]
+    assert t["master"]["id"] == "eli" and t["secondary"]["id"] == "fay"
+    rows = client.get("/api/audit", headers=MAX).json()["rows"]
+    assert rows[0]["action"] == "rotation.handover"
+
+
+def test_rot5_engineer_cannot_hand_over_someone_elses_day(client: TestClient) -> None:
+    assert client.post("/api/rotation/handover", json={}, headers=ELI).status_code == 403
+
+
+def test_d6_reassign_writes_audit_and_notifies(client: TestClient) -> None:
+    r = client.post("/api/rotation/reassign", json={"date": "2026-12-10", "master": "bo", "secondary": None},
+                    headers=MAX).json()
+    assert "bo" in [n.lower() for n in r["notify"]] or "Bo" in r["notify"]
+    assert r["undo_token"]
+    days = client.get("/api/rotation/days?start=2026-12-10&end=2026-12-10", headers=VIEW).json()["days"]
+    assert days[0]["master"]["id"] == "bo" and days[0]["pinned"]
+    assert client.get("/api/audit", headers=MAX).json()["rows"][0]["action"] == "rotation.reassign"
+
+
+def test_preview_changes_nothing(client: TestClient) -> None:
+    r = client.post("/api/rotation/reassign", json={"date": "2026-12-10", "master": "bo", "secondary": None,
+                                                     "preview": True}, headers=MAX).json()
+    assert r["preview"] and r["notify"]
+    days = client.get("/api/rotation/days?start=2026-12-10&end=2026-12-10", headers=VIEW).json()["days"]
+    assert days[0]["master"]["id"] != "bo"
+
+
+def test_undo_restores(client: TestClient) -> None:
+    r = client.post("/api/rotation/handover", json={}, headers=DEE).json()
+    assert client.post(f"/api/undo/{r['undo_token']}", headers=DEE).status_code == 200
+    assert client.get("/api/today", headers=VIEW).json()["today"]["master"]["id"] == "dee"
+
+
+def test_d4_engineer_cannot_edit_pool(client: TestClient) -> None:
+    order = ["bo", "ada", "cy", "dee", "eli", "fay", "gus", "hal", "ivy"]
+    assert client.post("/api/pool/order", json={"order": order}, headers=DEE).status_code == 403
+    assert client.post("/api/pool/order", json={"order": order}, headers=MAX).status_code == 200
+
+
+def test_ac4_viewer_and_team_lead_limits(client: TestClient) -> None:
+    assert client.get("/api/insights", headers=VIEW).status_code == 403
+    assert client.get("/api/team-overview", headers=LEAD).status_code == 403
+    assert client.get("/api/settings", headers=VIEW).status_code == 403
+
+
+def test_ac5_team_lead_gets_no_per_person_numbers(client: TestClient) -> None:
+    assert client.get("/api/insights", headers=LEAD).json()["load"] is None
+    assert client.get("/api/insights", headers=MAX).json()["load"] is not None
+
+
+def test_rk5_critical_needs_the_tick(client: TestClient) -> None:
+    client.patch("/api/settings", json={"risk": {"protected_types": ["aws_sqs_queue"], "stateful_types": []}},
+                 headers=ADMIN)
+    assert client.post("/api/mrs/messaging-919/record-approval", json={}, headers=DEE).status_code == 422
+    r = client.post("/api/mrs/messaging-919/record-approval", json={"checked_dependents": True}, headers=DEE)
+    assert r.status_code == 200
+
+
+def test_r1_bad_token_saves_nothing(client: TestClient) -> None:
+    body = {"id": "storage", "project_path": "infra/storage-terraform", "token_ref": "env:BAD_TOKEN"}
+    r = client.post("/api/repos", json=body, headers=ADMIN)
+    assert r.status_code == 400 and "Cannot read project" in r.json()["detail"]
+    assert len(client.get("/api/repos", headers=ADMIN).json()["repos"]) == 2
+
+
+def test_p1_git_username_required(client: TestClient) -> None:
+    assert client.patch("/api/people/bo", json={"git_username": ""}, headers=MAX).status_code == 400
+
+
+def test_p6_removing_keeps_past_days(client: TestClient) -> None:
+    before = client.get("/api/rotation/days?start=2026-11-09&end=2026-12-04", headers=VIEW).json()["days"]
+    assert client.post("/api/people/cy/remove-from-pool", json={}, headers=MAX).status_code == 200
+    after = client.get("/api/rotation/days?start=2026-11-09&end=2026-12-04", headers=VIEW).json()["days"]
+    assert before == after
+
+
+def test_engineer_marks_only_self_out(client: TestClient) -> None:
+    body = {"person": "bo", "start": "2026-12-08", "end": "2026-12-08"}
+    assert client.post("/api/rotation/mark-out", json=body, headers=DEE).status_code == 403
+    body["person"] = "dee"
+    assert client.post("/api/rotation/mark-out", json=body, headers=DEE).status_code == 200
+
+
+def test_clock_next_morning_runs_daily(client: TestClient) -> None:
+    r = client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
+    assert r.status_code == 200 and "1 morning run" in r.json()["message"]
+    t = client.get("/api/today", headers=VIEW).json()
+    assert t["today"]["master"]["id"] == "eli"
+
+
+def test_slack_im_out_button_hands_over(client: TestClient) -> None:
+    dms = client.get("/api/slack?person=dee", headers=VIEW).json()["dms"]
+    m = next(m for m in dms if m["kind"] == "morning_master")
+    r = client.post("/api/slack/actions", json={"message_id": m["id"], "action": "handover", "person": "dee"},
+                    headers=VIEW)
+    assert r.status_code == 200, r.text
+    assert client.get("/api/today", headers=VIEW).json()["today"]["master"]["id"] == "eli"
+
+
+def test_reset(client: TestClient) -> None:
+    client.post("/api/rotation/handover", json={}, headers=DEE)
+    assert client.post("/api/demo/reset", headers=MAX).status_code == 200
+    assert client.get("/api/today", headers=VIEW).json()["today"]["master"]["id"] == "dee"
+
+
+def test_a8_no_approve_or_status_calls_in_code() -> None:
+    src = Path(__file__).resolve().parents[1] / "src"
+    text = "\n".join(p.read_text() for p in src.rglob("*.py"))
+    for forbidden in ("approval_rules", "/approve\"", "statuses/", "commit_status"):
+        assert forbidden not in text

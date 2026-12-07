@@ -1,0 +1,38 @@
+# MergeDuty Phase 0: demo API over sample data + the dashboard.
+.PHONY: dev api web install check test lint typecheck build reset
+
+install:
+	cd backend && uv sync
+	cd web && pnpm install
+
+## Run the API (port 8000) and the dashboard (port 3000) together.
+dev:
+	@trap 'kill 0' INT TERM; \
+	(cd backend && uv run uvicorn mergeduty.main:app --reload --port 8000) & \
+	(cd web && pnpm dev --port 3000) & \
+	wait
+
+## Export OpenAPI from FastAPI and regenerate the typed frontend client.
+api:
+	cd backend && uv run python -m mergeduty.main ../web/openapi.json
+	cd web && pnpm exec openapi-typescript openapi.json --default-non-nullable false -o src/lib/api-types.ts
+
+lint:
+	cd backend && uv run ruff check src tests
+	cd web && pnpm lint
+
+typecheck:
+	cd backend && uv run pyright
+	cd web && pnpm exec tsc --noEmit
+
+test:
+	cd backend && uv run pytest -q
+
+check: api lint typecheck test
+
+## Static dashboard build, served by FastAPI at http://localhost:8000
+build:
+	cd web && pnpm build
+
+reset:
+	rm -f backend/demo_state.json

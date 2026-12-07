@@ -1,0 +1,168 @@
+"""Facts from the Terraform plan: creates, updates, destroys, replacements, declared vs actual (S-4, S-5, RK-1)
+and the risk rating of each destroy or replace (RK-3, RK-6)."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from .paths import glob_match
+
+ACTIONS = ("create", "update", "delete", "replace")
+RISK_ORDER = ["Low", "Medium", "High", "Critical"]
+
+
+def classify(actions: Sequence[str]) -> str:
+    acts = set(actions)
+    if acts == {"delete", "create"}:
+        return "replace"
+    if "delete" in acts:
+        return "delete"
+    if "create" in acts:
+        return "create"
+    if "update" in acts:
+        return "update"
+    return "no-op"
+
+
+@dataclass(frozen=True)
+class Change:
+    address: str
+    type: str
+    action: str  # create | update | delete | replace | no-op
+    declared: bool = True  # for delete / replace: listed in the MR's expected destroys
+
+
+@dataclass(frozen=True)
+class PlanFacts:
+    found: bool
+    source: str  # "plan artifact" | "review bot" | "plan not found"
+    changes: tuple[Change, ...] = ()
+    counts: Mapping[str, int] = field(default_factory=dict)
+
+    @property
+    def destroys(self) -> list[Change]:
+        return [c for c in self.changes if c.action in ("delete", "replace")]
+
+    @property
+    def undeclared(self) -> list[Change]:
+        return [c for c in self.destroys if not c.declared]
+
+
+def parse_declared(description: str, heading: str = "Expected destroys or replacements") -> list[str]:
+    """Addresses listed under the expected-destroys heading. "None" or an empty section means none."""
+    section = markdown_sections(description).get(heading.lower())
+    if not section:
+        return []
+    items = [s.strip(" -*`\t") for s in re.split(r"[,\n]", section)]
+    return [s for s in items if s and s.lower() not in ("none", "n/a", "-")]
+
+
+def markdown_sections(text: str) -> dict[str, str]:
+    """Map of lower-case heading text to the body under it (any heading level)."""
+    out: dict[str, str] = {}
+    current: str | None = None
+    body: list[str] = []
+    for line in (text or "").splitlines():
+        m = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if m:
+            if current is not None:
+                out[current] = "\n".join(body).strip()
+            current, body = m.group(1).strip().lower(), []
+        elif current is not None:
+            body.append(line)
+    if current is not None:
+        out[current] = "\n".join(body).strip()
+    return out
+
+
+def plan_facts(plan: Mapping[str, Any] | None, declared: Sequence[str]) -> PlanFacts:
+    """Facts from `terraform show -json` output (only `resource_changes` is read)."""
+    if not plan or "resource_changes" not in plan:
+        return PlanFacts(found=False, source="plan not found")
+    declared_set = set(declared)
+    changes: list[Change] = []
+    counts: dict[str, int] = dict.fromkeys(ACTIONS, 0)
+    for rc in plan["resource_changes"]:
+        action = classify(rc.get("change", {}).get("actions", []))
+        if action == "no-op":
+            continue
+        counts[action] += 1
+        is_destroy = action in ("delete", "replace")
+        changes.append(Change(rc["address"], rc.get("type", ""), action,
+                              declared=(rc["address"] in declared_set) if is_destroy else True))
+    return PlanFacts(found=True, source="plan artifact", changes=tuple(changes), counts=counts)
+
+
+# ------------------------------------------------------------------ risk (RK-3)
+
+DEFAULT_PROTECTED_TYPES = [
+    "aws_route53_zone", "aws_kms_key", "aws_vpc", "aws_subnet", "aws_ec2_transit_gateway*",
+    "aws_s3_bucket", "aws_db_instance", "aws_rds_cluster", "aws_dynamodb_table", "aws_iam_role",
+]
+DEFAULT_STATEFUL_TYPES = ["aws_sqs_queue", "aws_sns_topic", "aws_cloudwatch_log_group", "aws_lb_target_group"]
+
+
+@dataclass(frozen=True)
+class RiskRules:
+    protected_types: tuple[str, ...] = tuple(DEFAULT_PROTECTED_TYPES)
+    protected_addresses: tuple[str, ...] = ()  # globs over the resource address, e.g. "module.shared.*"
+    stateful_types: tuple[str, ...] = tuple(DEFAULT_STATEFUL_TYPES)
+
+
+@dataclass(frozen=True)
+class RiskItem:
+    address: str
+    type: str
+    action: str
+    env: str
+    level: str
+    rule: str  # which rule matched, shown as "why it matters"
+    declared: bool
+
+
+def _bump(level: str) -> str:
+    return RISK_ORDER[min(RISK_ORDER.index(level) + 1, len(RISK_ORDER) - 1)]
+
+
+def _matches_type(t: str, patterns: Sequence[str]) -> bool:
+    return any(glob_match(p, t) for p in patterns)
+
+
+def rate(change: Change, envs: Sequence[str], rules: RiskRules) -> RiskItem:
+    """Rate one destroy or replace.
+
+    Protected type or address: Critical in prod, High elsewhere. Stateful type or a replace: High in prod,
+    Medium elsewhere. Anything else: Medium in prod, Low elsewhere. Undeclared moves one level up (to at most
+    High, unless the item is protected).
+    """
+    env = "prod" if "prod" in envs else (envs[-1] if envs else "unknown")
+    prod = env == "prod"
+    protected = _matches_type(change.type, rules.protected_types) or any(
+        glob_match(p, change.address) for p in rules.protected_addresses)
+    if protected:
+        level, rule = ("Critical" if prod else "High"), f"Protected type: {change.type}"
+    elif _matches_type(change.type, rules.stateful_types):
+        level, rule = ("High" if prod else "Medium"), f"Stateful resource: {change.type} may hold data"
+    elif change.action == "replace":
+        level, rule = ("High" if prod else "Medium"), "Replaced: the resource is destroyed and recreated"
+    else:
+        level, rule = ("Medium" if prod else "Low"), "Removed resource"
+    if not change.declared:
+        rule += "; not declared in the MR"
+        if not protected and level != "High":
+            level = _bump(level)
+    return RiskItem(change.address, change.type, change.action, env, level, rule, change.declared)
+
+
+def rate_all(facts: PlanFacts, envs: Sequence[str], rules: RiskRules) -> list[RiskItem]:
+    items = [rate(c, envs, rules) for c in facts.destroys]
+    return sorted(items, key=lambda i: -RISK_ORDER.index(i.level))
+
+
+def max_risk(items: Sequence[RiskItem]) -> str | None:
+    if not items:
+        return None
+    return max((i.level for i in items), key=RISK_ORDER.index)

@@ -114,3 +114,23 @@ Socket Mode spreads events across connections. No code change, only config.
 
 `docker compose up` runs `mergeduty` (with `DEMO_MODE=true`, fake integrations, seeded sample data), `postgres`, `mock-oidc`
 (sign in as any sample person) and `mailpit` (shows the emails). Open http://localhost:8000.
+
+## Phase 0 (UI first, now)
+
+Until the UI is signed off there is no database, no scheduler and no integration. `backend/` is a thin FastAPI app
+over `sample-data/out/`:
+
+- `domain/` is the real, tested logic (rotation, plan facts and risk, checklist, review-bot parser, owners, hints,
+  metrics, render). It carries over unchanged.
+- `services/state.py` holds the demo state in memory and saves it to `backend/demo_state.json` (the database later).
+  `services/ops.py` runs actions; `services/views.py` builds the API shapes in `schemas.py`.
+- `auth.py`: `AUTH_MODE=dev` reads the role and person from `X-MergeDuty-Role` / `X-MergeDuty-User`, set by the
+  dashboard's role switcher. Every route checks a permission from `domain/roles.py`.
+- Actions accept `preview: true` (run on a copy, return who would be notified) and return an undo token (30 s).
+- Live updates: the dashboard polls `/api/version` every 3 s; SSE replaces this with the real backend.
+
+Settings (env, prefix `MERGEDUTY_`): `SAMPLE_DIR`, `STATE_FILE`, `WEB_DIR` (static build served at `/`),
+`DEMO_MODE` (default true), `AUTH_MODE` (`dev`), `CORS_ORIGINS`, `UNDO_SECONDS` (30).
+
+Run: `make install`, then `make dev` (API :8000, dashboard :3000). `make check` runs the OpenAPI export, lint,
+typecheck and tests.

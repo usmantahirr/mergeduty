@@ -42,7 +42,8 @@ LLM: off by default (template text, fully offline). Set `LLM=anthropic` with you
 5. **Inject a burst of 9 MRs:** the 9th goes to Eli (overflow); Eli gets one batched DM.
 6. **Dee presses "I'm out today":** Eli becomes master, Fay becomes secondary, everyone is told, dashboard updates.
 7. **Manager view:** calendar 30 days ahead with Fay's holiday (14 to 18 Dec) from the calendar; metrics for the last 12 weeks
-   with the baseline (median time to first review about 21 hours on the clock before launch on 9 Nov, about 1.4 hours after); reviews per engineer; warnings per MR
+   with the baseline (median time to first review about 5.6 working hours before launch on 9 Nov, about 1.2 after;
+   21 h to 1.4 h in clock hours, behind a toggle); reviews per engineer; warnings per MR
    trending down; owners editor with a CODEOWNERS-imported rule and a portal override; audit log of the handover.
 
 ## Sample data (`sample-data/`)

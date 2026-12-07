@@ -1,0 +1,325 @@
+"""The demo's mutable state: an in-memory copy of the sample data, saved to backend/demo_state.json.
+
+The real backend replaces this module with the database; the shapes follow docs/DATA-MODEL.md.
+"""
+
+from __future__ import annotations
+
+import copy
+import threading
+import time
+from datetime import date, datetime
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class Person(BaseModel):
+    id: str
+    display_name: str
+    email: str
+    git_username: str
+    chat_user_id: str = ""
+    calendar_id: str = ""
+    role: str = "engineer"  # super_admin | admin | manager | engineer | team_lead | viewer | author
+    team: str = ""
+    active: bool = True
+
+
+class Assignment(BaseModel):
+    person: str
+    reason: str  # rotation | author_is_master | overflow | manual | handover | carry_over
+    at: datetime
+    by: str | None = None
+    removed_at: datetime | None = None
+
+
+class Event(BaseModel):
+    kind: str  # opened | bot_review | comment | approval | changes_requested | merged | closed
+    actor: str
+    at: datetime
+    note: str = ""
+
+
+class Decision(BaseModel):
+    kind: str  # approve | request_info | escalate
+    person: str
+    at: datetime
+    note: str = ""
+    source: str = "git"  # git | chat | dashboard
+    checked_dependents: bool = False
+
+
+class Escalation(BaseModel):
+    owner: str | None
+    opened_by: str
+    opened_at: datetime
+    tagged: list[str] = Field(default_factory=list)
+    state: Literal["open", "resolved"] = "open"
+    note: str = ""
+    resolved_at: datetime | None = None
+
+
+class MRComment(BaseModel):
+    at: datetime
+    author: str
+    body: str
+    sticky: bool = False
+
+
+class MRState(BaseModel):
+    id: str
+    repo: str
+    iid: int
+    title: str
+    author: str
+    state: str  # opened | merged | closed
+    created_at: datetime
+    ready_at: datetime
+    merged_at: datetime | None = None
+    description: str
+    changed_paths: list[str]
+    ticket: str | None = None
+    scenario: str = "normal"
+    web_url: str
+    assignments: list[Assignment] = Field(default_factory=list)
+    events: list[Event] = Field(default_factory=list)
+    decisions: list[Decision] = Field(default_factory=list)
+    escalation: Escalation | None = None
+    comments: list[MRComment] = Field(default_factory=list)
+    labels: list[str] = Field(default_factory=list)
+    hint_feedback: dict[str, bool] = Field(default_factory=dict)  # person -> useful
+    coached: list[str] = Field(default_factory=list)  # missing-set keys already sent (N-6)
+    alerted: bool = False  # destroy alert sent (RK-4)
+    injected: bool = False
+
+    @property
+    def assignee(self) -> str | None:
+        live = [a for a in self.assignments if a.removed_at is None]
+        return live[-1].person if live else None
+
+
+class DayRecord(BaseModel):
+    date: date
+    master: str | None
+    secondary: str | None
+    source: str = "auto"
+    pinned: bool = False
+    reason: str = ""
+    updated_by: str | None = None
+    updated_at: datetime | None = None
+
+
+class OutOfOffice(BaseModel):
+    id: str
+    person: str
+    start: date
+    end: date
+    title: str = "Out of office"
+    source: Literal["calendar", "manual"] = "calendar"
+
+
+class Button(BaseModel):
+    label: str
+    action: str  # open_queue | handover | take | request_info | escalate | open_mr | accept_swap | decline_swap
+    mr_id: str | None = None
+    ref: str | None = None
+    style: Literal["primary", "default", "danger"] = "default"
+
+
+class Message(BaseModel):
+    id: str
+    at: datetime
+    channel: Literal["dm", "channel", "email"]
+    to: str  # person id, or the channel name
+    kind: str
+    lines: list[str]
+    buttons: list[Button] = Field(default_factory=list)
+    mr_ids: list[str] = Field(default_factory=list)
+    done: list[str] = Field(default_factory=list)  # button actions already used
+    dedupe_key: str | None = None
+
+
+class AuditRow(BaseModel):
+    id: str
+    at: datetime
+    actor: str
+    role: str
+    action: str
+    entity: str
+    entity_id: str
+    summary: str
+    before: dict[str, object] | None = None
+    after: dict[str, object] | None = None
+
+
+class Activity(BaseModel):
+    id: str
+    at: datetime
+    kind: str
+    text: str
+    mr_id: str | None = None
+
+
+class PortalOwnerRule(BaseModel):
+    id: str
+    repo: str
+    pattern: str
+    owners: list[str]
+    override: bool = False
+    updated_by: str = ""
+    updated_at: datetime | None = None
+
+
+class SwapRequest(BaseModel):
+    id: str
+    requester: str
+    requester_date: date
+    other: str
+    other_date: date
+    state: Literal["pending", "accepted", "declined"] = "pending"
+    at: datetime
+
+
+class AreaRuleModel(BaseModel):
+    glob: str
+    area: str
+
+
+class EnvRuleModel(BaseModel):
+    glob: str
+    env: str
+
+
+class RepoSettings(BaseModel):
+    id: str
+    host: str
+    project_path: str
+    token_ref: str
+    label: str = "merge-duty"
+    rotation: str = "platform-infra"
+    bot_usernames: list[str] = Field(default_factory=lambda: ["claude-review-bot"])
+    area_rules: list[AreaRuleModel] = Field(default_factory=list)
+    env_rules: list[EnvRuleModel] = Field(default_factory=list)
+    ticket_key_pattern: str = r"[A-Z][A-Z0-9]+-\d+"
+    shadow_mode: bool = False
+    active: bool = True
+
+
+class RiskRulesModel(BaseModel):
+    protected_types: list[str]
+    protected_addresses: list[str] = Field(default_factory=list)
+    stateful_types: list[str]
+
+
+class Channels(BaseModel):
+    slack_dm: bool = True
+    channel_post: bool = True
+    email: bool = True
+
+
+class RotationSettings(BaseModel):
+    id: str
+    name: str
+    time_zone: str
+    working_days: list[int]
+    notify_at: str
+    team_channel: str
+    holiday_calendar: str
+    launched_on: date
+    overflow_max_open: int = 8
+    turnaround_target_minutes: int | None = None
+    long_wait_minutes: int = 540  # amber "waiting long" while no target is set (one working day)
+    channels: Channels = Field(default_factory=Channels)
+    llm: Literal["off", "anthropic", "bedrock"] = "off"
+    shadow_mode: bool = False
+    required_fields: list[str]
+    headings: dict[str, str]
+    template_url: str = "https://gitlab.example.com/help/mr-template"
+    risk: RiskRulesModel
+    monday_digest: bool = True
+
+
+class State(BaseModel):
+    version: int = 0
+    seq: int = 0
+    now: datetime
+    rotation: RotationSettings
+    repos: list[RepoSettings]
+    people: list[Person]
+    pool: list[str]
+    days: dict[str, DayRecord]  # fixed records: past days and today
+    pins: dict[str, DayRecord] = Field(default_factory=dict)  # future pinned days
+    ooo: list[OutOfOffice]
+    mrs: dict[str, MRState]
+    messages: list[Message] = Field(default_factory=list)
+    audit: list[AuditRow] = Field(default_factory=list)
+    activity: list[Activity] = Field(default_factory=list)
+    portal_owners: list[PortalOwnerRule] = Field(default_factory=list)
+    swaps: list[SwapRequest] = Field(default_factory=list)
+    daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
+
+    def next_id(self, prefix: str) -> str:
+        self.seq += 1
+        return f"{prefix}{self.seq}"
+
+    def person(self, pid: str | None) -> Person | None:
+        return next((p for p in self.people if p.id == pid), None)
+
+    def name(self, pid: str | None) -> str:
+        p = self.person(pid)
+        return p.display_name.split()[0] if p else (pid or "nobody")
+
+
+class Store:
+    """Holds the state, saves it after each change, keeps short-lived snapshots for Undo."""
+
+    def __init__(self, path: Path, factory: callable[[], State]) -> None:  # type: ignore[valid-type]
+        self.path = path
+        self.factory = factory
+        self.lock = threading.RLock()
+        self.snapshots: dict[str, tuple[float, State]] = {}
+        self.state = self._load()
+
+    def _load(self) -> State:
+        if self.path.exists():
+            try:
+                return State.model_validate_json(self.path.read_text())
+            except ValueError:
+                pass
+        s = self.factory()
+        self._write(s)
+        return s
+
+    def _write(self, s: State) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(s.model_dump_json())
+        tmp.replace(self.path)
+
+    def save(self) -> None:
+        self.state.version += 1
+        self._write(self.state)
+
+    def reset(self) -> None:
+        with self.lock:
+            version = self.state.version
+            self.state = self.factory()
+            self.state.version = version
+            self.snapshots.clear()
+            self.save()
+
+    def snapshot(self, key: str) -> None:
+        now = time.monotonic()
+        self.snapshots = {k: v for k, v in self.snapshots.items() if now - v[0] < 120}
+        self.snapshots[key] = (now, copy.deepcopy(self.state))
+
+    def restore(self, key: str, max_age: float) -> bool:
+        snap = self.snapshots.pop(key, None)
+        if snap is None or time.monotonic() - snap[0] > max_age:
+            return False
+        version = self.state.version
+        self.state = snap[1]
+        self.state.version = version
+        return True

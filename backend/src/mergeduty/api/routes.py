@@ -1,0 +1,425 @@
+"""JSON API for the dashboard. Every route checks the caller's role server-side (AC-4).
+Routers hold no business logic: they check access, call a service and return its shape."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from .. import schemas as S
+from ..auth import Caller, caller, require
+from ..domain.roles import Role, permissions_for
+from ..services import ops, views
+from ..services.facts import Ctx
+from ..services.runtime import Runtime
+from ..services.state import AreaRuleModel, EnvRuleModel, RepoSettings
+
+router = APIRouter(prefix="/api")
+_rt: Runtime | None = None
+
+
+def set_runtime(rt: Runtime) -> None:
+    global _rt
+    _rt = rt
+
+
+def rt() -> Runtime:
+    assert _rt is not None, "runtime not started"
+    return _rt
+
+
+def run(fn: Callable[[Ctx], str], preview: bool = False, undoable: bool = False,
+        clears_facts: bool = False) -> S.ActionResult:
+    try:
+        msg, notify, token = rt().act(fn, preview=preview, undoable=undoable, clears_facts=clears_facts)
+    except ops.ActionError as e:
+        raise HTTPException(e.status, e.message) from e
+    return S.ActionResult(message=msg, notify=notify, undo_token=token, preview=preview)
+
+
+# ------------------------------------------------------------------ session
+
+@router.get("/me", response_model=S.Me, tags=["session"])
+def me(c: Caller = Depends(caller)) -> S.Me:
+    return rt().read(lambda ctx: S.Me(
+        role=c.role.value, person=views.pref(ctx, c.person), permissions=permissions_for(c.role),
+        demo_mode=rt().settings.demo_mode, now=ctx.now, roles=[r.value for r in Role],
+        personas=views.personas(ctx)))
+
+
+@router.get("/version", response_model=S.VersionView, tags=["session"])
+def version() -> S.VersionView:
+    """Cheap poll for live updates: the state version changes on every write."""
+    s = rt().store.state
+    last = max((a.at for a in s.activity), default=s.now)
+    return S.VersionView(version=s.version, now=s.now, last_change=last)
+
+
+# ------------------------------------------------------------------ today, queue, MRs
+
+@router.get("/today", response_model=S.TodayView, tags=["today"])
+def today(_: Caller = Depends(require("read.today"))) -> S.TodayView:
+    return rt().read(views.today_view)
+
+
+@router.get("/queue", response_model=S.QueueView, tags=["today"])
+def queue_(c: Caller = Depends(require("read.queue"))) -> S.QueueView:
+    v = rt().read(views.queue_view)
+    if c.role is Role.team_lead and c.person:
+        team = rt().read(lambda ctx: views.team_of(ctx, c.person or ""))
+        v.items = [i for i in v.items if i.author_team == team]
+    return v
+
+
+@router.get("/mrs", response_model=list[S.MRSearchItem], tags=["mrs"])
+def search_mrs(q: str = "", _: Caller = Depends(require("read.queue"))) -> list[S.MRSearchItem]:
+    return rt().read(lambda ctx: views.search(ctx, q))
+
+
+@router.get("/mrs/{mr_id}", response_model=S.MRDetail, tags=["mrs"])
+def mr_detail(mr_id: str, c: Caller = Depends(require("read.mr"))) -> S.MRDetail:
+    def fn(ctx: Ctx) -> S.MRDetail:
+        mr = ctx.s.mrs.get(mr_id)
+        if mr is None:
+            raise HTTPException(404, f"MR {mr_id} not found.")
+        if c.role is Role.team_lead and views.team_of(ctx, mr.author) != views.team_of(ctx, c.person or ""):
+            raise HTTPException(403, "Team leads see their own team's MRs only.")
+        return views.mr_detail(ctx, mr, c.person)
+    return rt().read(fn)
+
+
+@router.post("/mrs/{mr_id}/take", response_model=S.ActionResult, tags=["mrs"])
+def take(mr_id: str, body: S.PreviewBody, c: Caller = Depends(require("mr.take"))) -> S.ActionResult:
+    return run(lambda ctx: ops.take(ctx, mr_id, c.actor), body.preview)
+
+
+@router.post("/mrs/{mr_id}/pass", response_model=S.ActionResult, tags=["mrs"])
+def pass_on(mr_id: str, body: S.PassBody, c: Caller = Depends(require("mr.reassign"))) -> S.ActionResult:
+    return run(lambda ctx: ops.pass_mr(ctx, mr_id, body.to, c.actor, c.role.value), body.preview, undoable=True)
+
+
+@router.post("/mrs/{mr_id}/request-info", response_model=S.ActionResult, tags=["mrs"])
+def request_info(mr_id: str, body: S.NoteBody, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
+    return run(lambda ctx: ops.request_info(ctx, mr_id, c.actor, c.role.value, body.note), body.preview,
+               undoable=True)
+
+
+@router.post("/mrs/{mr_id}/escalate", response_model=S.ActionResult, tags=["mrs"])
+def escalate(mr_id: str, body: S.NoteBody, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
+    return run(lambda ctx: ops.escalate(ctx, mr_id, c.actor, c.role.value, body.note), body.preview, undoable=True)
+
+
+@router.post("/mrs/{mr_id}/record-approval", response_model=S.ActionResult, tags=["mrs"])
+def approve(mr_id: str, body: S.ApproveBody, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
+    return run(lambda ctx: ops.approve(ctx, mr_id, c.actor, c.role.value, body.note, body.checked_dependents),
+               body.preview, undoable=True)
+
+
+@router.post("/mrs/{mr_id}/resolve-escalation", response_model=S.ActionResult, tags=["mrs"])
+def resolve_escalation(mr_id: str, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
+    return run(lambda ctx: ops.resolve_escalation(ctx, mr_id, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/mrs/{mr_id}/hint-feedback", response_model=S.ActionResult, tags=["mrs"])
+def hint_feedback(mr_id: str, body: S.HintVote, c: Caller = Depends(require("mr.hint_feedback"))) -> S.ActionResult:
+    return run(lambda ctx: ops.hint_feedback(ctx, mr_id, c.actor, body.useful))
+
+
+# ------------------------------------------------------------------ rotation
+
+@router.get("/rotation/days", response_model=S.RotationView, tags=["rotation"])
+def rotation_days(start: date | None = None, end: date | None = None,
+                  _: Caller = Depends(require("read.rotation"))) -> S.RotationView:
+    return rt().read(lambda ctx: views.rotation_view(ctx, start, end))
+
+
+@router.post("/rotation/handover", response_model=S.ActionResult, tags=["rotation"])
+def handover(body: S.PreviewBody, c: Caller = Depends(require("rotation.handover"))) -> S.ActionResult:
+    return run(lambda ctx: ops.handover(ctx, c.actor, c.role.value), body.preview, undoable=True)
+
+
+@router.post("/rotation/reassign", response_model=S.ActionResult, tags=["rotation"])
+def reassign(body: S.ReassignBody, c: Caller = Depends(require("rotation.reassign"))) -> S.ActionResult:
+    return run(lambda ctx: ops.reassign_day(ctx, body.date, body.master, body.secondary, c.actor, c.role.value),
+               body.preview, undoable=True)
+
+
+@router.post("/rotation/swap", response_model=S.ActionResult, tags=["rotation"])
+def swap(body: S.SwapBody, c: Caller = Depends(require("rotation.reassign"))) -> S.ActionResult:
+    return run(lambda ctx: ops.swap_days(ctx, body.a, body.b, c.actor, c.role.value), body.preview, undoable=True)
+
+
+@router.post("/rotation/mark-out", response_model=S.ActionResult, tags=["rotation"])
+def mark_out(body: S.MarkOutBody, c: Caller = Depends(caller)) -> S.ActionResult:
+    self_only = body.person == c.person and c.can("rotation.mark_out_self")
+    if not (c.can("rotation.mark_out") or self_only):
+        raise HTTPException(403, "You can mark only yourself out.")
+    role = c.role.value if c.can("rotation.mark_out") else "engineer"
+    return run(lambda ctx: ops.mark_out(ctx, body.person, body.start, body.end, c.actor, role, body.title),
+               body.preview, undoable=True)
+
+
+@router.post("/rotation/swap-requests", response_model=S.ActionResult, tags=["rotation"])
+def swap_request(body: S.SwapRequestBody, c: Caller = Depends(require("rotation.swap_request"))) -> S.ActionResult:
+    return run(lambda ctx: ops.request_swap(ctx, c.actor, body.my_date, body.other, body.other_date))
+
+
+@router.post("/rotation/swap-requests/{swap_id}/{answer}", response_model=S.ActionResult, tags=["rotation"])
+def swap_answer(swap_id: str, answer: str, c: Caller = Depends(require("rotation.swap_request"))) -> S.ActionResult:
+    return run(lambda ctx: ops.answer_swap(ctx, swap_id, c.actor, answer == "accept"))
+
+
+@router.post("/undo/{token}", response_model=S.ActionResult, tags=["session"])
+def undo(token: str, _: Caller = Depends(caller)) -> S.ActionResult:
+    if not rt().undo(token):
+        raise HTTPException(410, "Too late to undo: changes can be undone for 30 seconds.")
+    return S.ActionResult(message="Undone.")
+
+
+# ------------------------------------------------------------------ insights and team overview
+
+@router.get("/insights", response_model=S.InsightsView, tags=["insights"])
+def insights(period: str = Query("12w", pattern="^(12w|4w|1w)$"), repo: str = "all",
+             clock: str = Query("working", pattern="^(wall|working)$"),
+             c: Caller = Depends(require("read.insights"))) -> S.InsightsView:
+    return rt().read(lambda ctx: views.insights_view(ctx, period, repo, clock, c.can("read.insights.people")))
+
+
+@router.get("/team-overview", response_model=S.TeamOverview, tags=["insights"])
+def team_overview(period: str = Query("launch", pattern="^(launch|week|month)$"),
+                  _: Caller = Depends(require("read.team_overview"))) -> S.TeamOverview:
+    return rt().read(lambda ctx: views.team_overview(ctx, period))
+
+
+# ------------------------------------------------------------------ my duty, people, repos
+
+@router.get("/my-duty", response_model=S.MyDuty, tags=["people"])
+def my_duty(c: Caller = Depends(require("read.my_duty"))) -> S.MyDuty:
+    return rt().read(lambda ctx: views.my_duty(ctx, c.person))
+
+
+@router.get("/people", response_model=S.PeopleView, tags=["people"])
+def people(_: Caller = Depends(require("read.people"))) -> S.PeopleView:
+    return rt().read(views.people_view)
+
+
+@router.post("/people", response_model=S.ActionResult, tags=["people"])
+def add_person(body: S.AddPersonBody, c: Caller = Depends(require("people.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.add_person(ctx, body.email, body.display_name, body.role, body.position, c.actor,
+                                          c.role.value), body.preview, undoable=True)
+
+
+@router.patch("/people/{pid}", response_model=S.ActionResult, tags=["people"])
+def edit_person(pid: str, body: S.EditPersonBody, c: Caller = Depends(require("people.edit"))) -> S.ActionResult:
+    changes = body.model_dump(exclude_none=True)
+    return run(lambda ctx: ops.edit_person(ctx, pid, changes, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/people/{pid}/active", response_model=S.ActionResult, tags=["people"])
+def set_active(pid: str, body: S.ActiveBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.set_active(ctx, pid, body.active, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/people/{pid}/remove-from-pool", response_model=S.ActionResult, tags=["people"])
+def remove_from_pool(pid: str, body: S.PreviewBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.remove_from_pool(ctx, pid, c.actor, c.role.value), body.preview, undoable=True)
+
+
+@router.post("/people/{pid}/move-mrs", response_model=S.ActionResult, tags=["people"])
+def move_mrs(pid: str, body: S.MoveMRsBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.reassign_person_mrs(ctx, pid, body.to, c.actor, c.role.value), undoable=True)
+
+
+@router.post("/pool/order", response_model=S.ActionResult, tags=["people"])
+def pool_order(body: S.PoolOrderBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.reorder_pool(ctx, body.order, c.actor, c.role.value), body.preview, undoable=True)
+
+
+@router.get("/repos", response_model=S.ReposView, tags=["repos"])
+def repos(_: Caller = Depends(require("read.repos"))) -> S.ReposView:
+    return rt().read(views.repos_view)
+
+
+@router.post("/repos/test", response_model=S.RepoTest, tags=["repos"])
+def test_repo(body: S.RepoTestBody, _: Caller = Depends(require("repos.edit"))) -> S.RepoTest:
+    ok, msg = ops.test_repo(body.project_path, body.token_ref)
+    preview = ["!101 would go to today's merge master (rotation)", "!102 would go to the secondary (author is master)"]
+    return S.RepoTest(ok=ok, message=msg, codeowners_rules=6 if ok else 0, recent_mrs=20 if ok else 0,
+                      preview=preview if ok else [])
+
+
+@router.post("/repos", response_model=S.ActionResult, tags=["repos"])
+def add_repo(body: S.RepoBody, c: Caller = Depends(require("repos.edit"))) -> S.ActionResult:
+    repo = RepoSettings(id=body.id, host=body.host, project_path=body.project_path, token_ref=body.token_ref,
+                        bot_usernames=[body.bot_username], shadow_mode=body.shadow_mode)
+    return run(lambda ctx: ops.add_repo(ctx, repo, c.actor, c.role.value), undoable=True)
+
+
+# ------------------------------------------------------------------ owners
+
+@router.get("/owners", response_model=S.OwnersView, tags=["owners"])
+def owners(repo: str = "network", _: Caller = Depends(require("read.owners"))) -> S.OwnersView:
+    return rt().read(lambda ctx: views.owners_view(ctx, repo))
+
+
+@router.get("/owners/test", response_model=S.OwnerTest, tags=["owners"])
+def owners_test(repo: str, path: str, _: Caller = Depends(require("read.owners"))) -> S.OwnerTest:
+    return rt().read(lambda ctx: views.owner_test(ctx, repo, path))
+
+
+@router.post("/owners", response_model=S.ActionResult, tags=["owners"])
+def add_owner_rule(body: S.OwnerRuleBody, c: Caller = Depends(require("owners.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.save_owner_rule(ctx, body.repo, body.pattern, body.owners, body.override, None, c.actor,
+                                               c.role.value), undoable=True, clears_facts=True)
+
+
+@router.put("/owners/{rule_id}", response_model=S.ActionResult, tags=["owners"])
+def edit_owner_rule(rule_id: str, body: S.OwnerRuleBody, c: Caller = Depends(require("owners.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.save_owner_rule(ctx, body.repo, body.pattern, body.owners, body.override, rule_id,
+                                               c.actor, c.role.value), undoable=True, clears_facts=True)
+
+
+@router.delete("/owners/{rule_id}", response_model=S.ActionResult, tags=["owners"])
+def delete_owner_rule(rule_id: str, c: Caller = Depends(require("owners.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.delete_owner_rule(ctx, rule_id, c.actor, c.role.value), undoable=True,
+               clears_facts=True)
+
+
+# ------------------------------------------------------------------ settings and audit
+
+@router.get("/settings", response_model=S.SettingsView, tags=["settings"])
+def get_settings(_: Caller = Depends(require("read.settings"))) -> S.SettingsView:
+    return rt().read(lambda ctx: S.SettingsView(rotation=ctx.s.rotation, repos=ctx.s.repos))
+
+
+@router.patch("/settings", response_model=S.ActionResult, tags=["settings"])
+def patch_settings(body: dict[str, object], c: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.update_settings(ctx, body, c.actor, c.role.value), undoable=True, clears_facts=True)
+
+
+@router.put("/settings/target", response_model=S.ActionResult, tags=["settings"])
+def set_target(body: S.TargetBody, c: Caller = Depends(require("settings.turnaround"))) -> S.ActionResult:
+    return run(lambda ctx: ops.update_settings(ctx, {"turnaround_target_minutes": body.minutes}, c.actor,
+                                               c.role.value), undoable=True)
+
+
+@router.post("/settings/rules-preview", response_model=list[S.RulePreviewRow], tags=["settings"])
+def rules_preview(body: S.RulesPreviewBody, _: Caller = Depends(require("read.settings"))) -> list[S.RulePreviewRow]:
+    from ..domain.paths import AreaRule, EnvRule, areas_for, envs_for
+
+    ar = [AreaRule(**AreaRuleModel(**x).model_dump()) for x in body.area_rules if x.get("glob")]
+    er = [EnvRule(**EnvRuleModel(**x).model_dump()) for x in body.env_rules if x.get("glob")]
+
+    def fn(ctx: Ctx) -> list[S.RulePreviewRow]:
+        last = sorted((m for m in ctx.s.mrs.values() if m.repo == body.repo), key=lambda m: m.ready_at)[-20:]
+        return [S.RulePreviewRow(ref=f"!{m.iid}", title=m.title, paths=m.changed_paths,
+                                 areas=areas_for(m.changed_paths, ar), envs=envs_for(m.changed_paths, er))
+                for m in reversed(last)]
+    return rt().read(fn)
+
+
+@router.get("/audit", response_model=S.AuditView, tags=["audit"])
+def audit(actor: str | None = None, action: str | None = None, q: str | None = None,
+          _: Caller = Depends(require("read.audit"))) -> S.AuditView:
+    return rt().read(lambda ctx: views.audit_view(ctx, actor, action, q))
+
+
+# ------------------------------------------------------------------ demo: fake Slack and controls
+
+def _demo() -> None:
+    if not rt().settings.demo_mode:
+        raise HTTPException(404, "Demo mode is off.")
+
+
+@router.get("/slack", response_model=S.SlackView, tags=["demo"])
+def slack(person: str = "dee", _: Caller = Depends(caller)) -> S.SlackView:
+    _demo()
+    return rt().read(lambda ctx: views.slack_view(ctx, person))
+
+
+@router.post("/slack/actions", response_model=S.ActionResult, tags=["demo"])
+def slack_action(body: S.SlackActionBody, _: Caller = Depends(caller)) -> S.ActionResult:
+    """A button press in the fake Slack, acting as the person whose DMs are shown (Slack identifies them)."""
+    _demo()
+
+    def fn(ctx: Ctx) -> str:
+        msg = next((m for m in ctx.s.messages if m.id == body.message_id), None)
+        if msg is None or (msg.channel == "dm" and msg.to != body.person):
+            raise ops.ActionError(404, "Message not found.")
+        btn = next((b for b in msg.buttons if b.action == body.action), None)
+        if btn is None:
+            raise ops.ActionError(400, "Unknown button.")
+        p = body.person
+        kind = btn.action.split(":")[0]
+        if kind == "take":
+            out = ops.take(ctx, btn.mr_id or "", p, "Slack")
+        elif kind == "request_info":
+            out = ops.request_info(ctx, btn.mr_id or "", p, "engineer", source="chat")
+        elif kind == "escalate":
+            out = ops.escalate(ctx, btn.mr_id or "", p, "engineer", source="chat")
+        elif kind == "handover":
+            out = ops.handover(ctx, p, "engineer", out_today=True)
+        elif kind in ("accept_swap", "decline_swap"):
+            out = ops.answer_swap(ctx, btn.action.split(":", 1)[1], p, kind == "accept_swap")
+        else:
+            return "Opened."
+        msg.done.append(f"{btn.action}:{btn.mr_id}" if btn.mr_id else btn.action)
+        return out
+    return run(fn)
+
+
+@router.get("/demo", response_model=S.DemoView, tags=["demo"])
+def demo(_: Caller = Depends(require("read.today"))) -> S.DemoView:
+    _demo()
+    return rt().read(views.demo_view)
+
+
+@router.post("/demo/clock", response_model=S.ActionResult, tags=["demo"])
+def demo_clock(body: S.ClockBody, _: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    _demo()
+
+    def fn(ctx: Ctx) -> str:
+        now = ctx.now
+        if body.action == "next_morning":
+            target = ctx.notify_time(ctx.next_workday(ctx.today)) + timedelta(minutes=5)
+        elif body.action == "plus_hour":
+            target = now + timedelta(hours=1)
+        elif body.action == "end_of_day":
+            target = now.replace(hour=18, minute=0)
+            if target <= now:
+                raise ops.ActionError(400, "It's already past 18:00.")
+        elif body.action == "play_week":
+            target = now + timedelta(days=7)
+        elif body.to is not None:
+            target = body.to if body.to.tzinfo else body.to.replace(tzinfo=ctx.tz)
+        else:
+            raise ops.ActionError(400, "Give a time or an action.")
+        runs = ops.advance_clock(ctx, target)
+        t = ctx.now
+        return f"Clock set to {t.strftime('%a')} {t.day} {t.strftime('%b %H:%M')}." + (
+            f" {runs} morning run{'s' if runs != 1 else ''} sent." if runs else "")
+    return run(fn)
+
+
+@router.post("/demo/inject", response_model=S.ActionResult, tags=["demo"])
+def demo_inject(body: S.InjectBody, _: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    _demo()
+    return run(lambda ctx: ops.inject(ctx, body.scenario, max(1, min(body.count, 15))))
+
+
+@router.post("/demo/mark-out", response_model=S.ActionResult, tags=["demo"])
+def demo_mark_out(body: S.MarkOutBody, c: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    _demo()
+    return run(lambda ctx: ops.mark_out(ctx, body.person, body.start, body.end, c.actor, "manager",
+                                        body.title or "Out of office (calendar)"), body.preview, undoable=True)
+
+
+@router.post("/demo/reset", response_model=S.ActionResult, tags=["demo"])
+def demo_reset(_: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    _demo()
+    rt().reset()
+    return S.ActionResult(message="Demo data reset to Monday 7 December, 08:52.")
+
+

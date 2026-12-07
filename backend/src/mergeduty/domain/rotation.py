@@ -1,0 +1,138 @@
+"""Rotation: who is merge master and secondary on each working day (ROT-1..10, ROTATION.md).
+
+Pure functions. The caller passes the pool, the starting cursor, an availability check and pinned days.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
+
+Available = Callable[[str, date], bool]
+
+
+@dataclass(frozen=True)
+class DayPlan:
+    date: date
+    master: str | None
+    secondary: str | None
+    source: str = "auto"  # auto | override | handover | swap
+    pinned: bool = False
+    reason: str = ""
+    skipped: tuple[str, ...] = ()  # people due that day but out (they become owed)
+
+    @property
+    def understaffed(self) -> bool:
+        return self.master is None or self.secondary is None
+
+
+@dataclass
+class RotationResult:
+    days: list[DayPlan]
+    next_cursor: str | None
+    owed: dict[str, int] = field(default_factory=dict)
+
+
+def rotate(pool: Sequence[str], cursor: str | None) -> list[str]:
+    """The pool reordered so `cursor` is first. An unknown cursor starts at the top."""
+    if not pool:
+        return []
+    i = pool.index(cursor) if cursor in pool else 0
+    return list(pool[i:]) + list(pool[:i])
+
+
+def plan_day(d: date, next_day: date | None, pool: Sequence[str], cursor: str | None, available: Available,
+             owed: dict[str, int]) -> tuple[DayPlan, str | None]:
+    """Plan one unpinned working day. Returns the plan and the cursor for the next day.
+
+    Owed people (skipped earlier while out) move to the front. The secondary is preferably someone who is
+    also available on the next working day, so they can lead it (ROT-2).
+    """
+    order = rotate(pool, cursor)
+    candidates = [p for p in order if available(p, d)]
+    owed_first = sorted((p for p in candidates if owed.get(p, 0) > 0), key=lambda p: -owed[p])
+    candidates = owed_first + [p for p in candidates if p not in owed_first]
+    if not candidates:
+        return DayPlan(d, None, None, skipped=tuple(order)), cursor
+    master = candidates[0]
+    rest = candidates[1:]
+    secondary = None
+    if rest:
+        tomorrow_ok = [p for p in rest if next_day is None or available(p, next_day)]
+        secondary = tomorrow_ok[0] if tomorrow_ok else rest[0]
+    # Everyone the turn passed over (out today, or not around to lead tomorrow) is owed a day (ROT-8).
+    stop = order.index(secondary) if secondary in order else len(order)
+    skipped = [p for p in order[:stop] if p not in (master, secondary)]
+    for p in skipped:
+        owed[p] = owed.get(p, 0) + 1
+    if owed.get(master, 0) > 0:
+        owed[master] -= 1
+    next_cursor = secondary if secondary is not None else master
+    return DayPlan(d, master, secondary, skipped=tuple(skipped)), next_cursor
+
+
+def compute_days(dates: Sequence[date], pool: Sequence[str], cursor: str | None, available: Available,
+                 pinned: dict[date, DayPlan] | None = None, owed: dict[str, int] | None = None) -> RotationResult:
+    """Plan the given working days in order. Pinned days are kept as they are (ROT-7).
+
+    After a pinned day the cursor moves to its secondary, so the day after still follows ROT-2.
+    """
+    pinned = pinned or {}
+    owed = dict(owed or {})
+    out: list[DayPlan] = []
+    for i, d in enumerate(dates):
+        nxt = dates[i + 1] if i + 1 < len(dates) else None
+        if d in pinned:
+            p = pinned[d]
+            out.append(p)
+            cursor = p.secondary or p.master or cursor
+            continue
+        plan, cursor = plan_day(d, nxt, pool, cursor, available, owed)
+        out.append(plan)
+    return RotationResult(out, cursor, owed)
+
+
+def next_available(pool: Sequence[str], after: str | None, d: date, available: Available,
+                   exclude: Sequence[str] = ()) -> str | None:
+    """The first available person in pool order after `after`, skipping `exclude`."""
+    order = rotate(pool, after)
+    if after in order:
+        order = order[1:] + [after]
+    for p in order:
+        if p not in exclude and available(p, d):
+            return p
+    return None
+
+
+def handover(day: DayPlan, pool: Sequence[str], available: Available, reason: str = "") -> DayPlan:
+    """ROT-5: the secondary becomes master; the next available person becomes secondary. Pinned."""
+    old_master, new_master = day.master, day.secondary
+    if new_master is None:
+        new_master = next_available(pool, old_master, day.date, available, exclude=[p for p in [old_master] if p])
+    exclude = [p for p in (old_master, new_master) if p]
+    new_secondary = next_available(pool, new_master, day.date, available, exclude=exclude)
+    return replace(day, master=new_master, secondary=new_secondary, source="handover", pinned=True,
+                   reason=reason or f"{old_master} handed over")
+
+
+def replace_person(day: DayPlan, person: str, pool: Sequence[str], available: Available, reason: str) -> DayPlan:
+    """Someone in today's pair is out: hand over if it is the master, else find a new secondary."""
+    if day.master == person:
+        return handover(day, pool, available, reason)
+    if day.secondary == person:
+        exclude = [p for p in (day.master, person) if p]
+        new_secondary = next_available(pool, day.master, day.date, available, exclude=exclude)
+        return replace(day, secondary=new_secondary, source="override", pinned=True, reason=reason)
+    return day
+
+
+def days_held(days: Sequence[DayPlan]) -> dict[str, dict[str, int]]:
+    """Fairness ledger over a set of days: days as master and as secondary per person."""
+    out: dict[str, dict[str, int]] = {}
+    for d in days:
+        if d.master:
+            out.setdefault(d.master, {"master": 0, "secondary": 0})["master"] += 1
+        if d.secondary:
+            out.setdefault(d.secondary, {"master": 0, "secondary": 0})["secondary"] += 1
+    return out

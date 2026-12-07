@@ -1,0 +1,766 @@
+"""API response and request shapes. This is the contract the real backend keeps (exported as OpenAPI)."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field
+
+from .services.state import AuditRow, RepoSettings, RotationSettings
+
+
+class PersonRef(BaseModel):
+    id: str
+    name: str
+    full_name: str
+    initials: str
+
+
+class Flag(BaseModel):
+    kind: str
+    label: str
+    tone: str
+
+
+class Me(BaseModel):
+    role: str
+    person: PersonRef | None
+    permissions: list[str]
+    demo_mode: bool
+    now: datetime
+    roles: list[str]
+    personas: dict[str, list[PersonRef]]
+
+
+class VersionView(BaseModel):
+    version: int
+    now: datetime
+    last_change: datetime
+
+
+class ActionResult(BaseModel):
+    ok: bool = True
+    message: str
+    undo_token: str | None = None
+    notify: list[str] = Field(default_factory=list)
+    preview: bool = False
+
+
+class Kpi(BaseModel):
+    key: str
+    label: str
+    value: str
+    numeric: float | None = None
+    note: str = ""
+    tone: str = "neutral"  # neutral | good | warn | bad
+
+
+# ------------------------------------------------------------------ today and queue
+
+class DutyPair(BaseModel):
+    date: date
+    master: PersonRef | None
+    secondary: PersonRef | None
+    source: str
+    pinned: bool
+    reason: str
+    master_open: int = 0
+    master_reviewed: int = 0
+
+
+class QueueItem(BaseModel):
+    id: str
+    ref: str
+    repo: str
+    repo_path: str
+    title: str
+    author: PersonRef
+    author_team: str
+    areas: list[str]
+    envs: list[str]
+    age_minutes: int
+    age_label: str
+    age_pct: int
+    assignee: PersonRef | None
+    assignment_reason: str | None
+    flags: list[Flag]
+    flagged: bool
+    escalated: bool
+    max_risk: str | None
+    missing_count: int
+    decision: str | None
+    last_action: str
+    last_action_at: datetime
+
+
+class EscalationItem(BaseModel):
+    mr_id: str
+    ref: str
+    title: str
+    owner: PersonRef | None
+    opened_by: PersonRef | None
+    age_label: str
+    note: str
+
+
+class ActivityItem(BaseModel):
+    id: str
+    at: datetime
+    time_label: str
+    kind: str
+    text: str
+    mr_id: str | None
+
+
+class TodayView(BaseModel):
+    version: int
+    now: datetime
+    date_label: str
+    time_label: str
+    next_run_label: str
+    rotation_name: str
+    time_zone: str
+    today: DutyPair | None
+    tomorrow: DutyPair | None
+    out_today: list[PersonRef]
+    kpis: list[Kpi]
+    escalations: list[EscalationItem]
+    activity: list[ActivityItem]
+    counts: dict[str, int]
+    overflow_max_open: int
+    turnaround_target_minutes: int | None
+
+
+class QueueView(BaseModel):
+    version: int
+    items: list[QueueItem]
+    target_minutes: int
+
+
+# ------------------------------------------------------------------ MR detail
+
+class ChangeRow(BaseModel):
+    address: str
+    type: str
+    action: str
+    declared: bool | None
+    risk: str | None
+    why: str | None
+
+
+class CheckRow(BaseModel):
+    field: str
+    label: str
+    ok: bool
+    where: str
+
+
+class FindingRow(BaseModel):
+    severity: str
+    title: str
+    path: str
+    line: int | None
+    resolved: bool
+
+
+class HintView(BaseModel):
+    past_id: str
+    ref: str
+    text: str
+    score: float
+    my_vote: bool | None
+
+
+class OwnerRow(BaseModel):
+    path: str
+    pattern: str
+    owners: list[PersonRef]
+    source: str
+
+
+class TimelineItem(BaseModel):
+    at: datetime
+    label: str
+    kind: str
+    text: str
+
+
+class AssignmentView(BaseModel):
+    person: PersonRef
+    reason: str
+    reason_label: str
+    at: datetime
+    removed_at: datetime | None
+
+
+class DecisionView(BaseModel):
+    kind: str
+    person: PersonRef
+    at: datetime
+    note: str
+    source: str
+    checked_dependents: bool
+
+
+class EscalationView(BaseModel):
+    owner: PersonRef | None
+    opened_by: PersonRef
+    opened_at: datetime
+    tagged: list[PersonRef]
+    state: str
+    note: str
+
+
+class CommentView(BaseModel):
+    at: datetime
+    author: str
+    body: str
+
+
+class TicketView(BaseModel):
+    key: str
+    title: str
+    status: str
+    url: str
+
+
+class MRDetail(BaseModel):
+    id: str
+    ref: str
+    repo: str
+    repo_path: str
+    title: str
+    author: PersonRef
+    author_team: str
+    state: str
+    web_url: str
+    ready_at: datetime
+    age_label: str
+    assignee: PersonRef | None
+    assignment_reason: str | None
+    flags: list[Flag]
+    labels: list[str]
+    top_line: str | None
+    summary_lines: list[str]
+    sticky_comment: str
+    plan_source: str
+    counts: dict[str, int]
+    changes: list[ChangeRow]
+    checklist: list[CheckRow]
+    findings: list[FindingRow]
+    bot_counts: dict[str, int]
+    bot_open: int
+    bot_resolved: int
+    bot_parsed: bool
+    hint: HintView | None
+    owners: list[OwnerRow]
+    timeline: list[TimelineItem]
+    assignments: list[AssignmentView]
+    decisions: list[DecisionView]
+    escalation: EscalationView | None
+    comments: list[CommentView]
+    ticket: TicketView | None
+    critical: bool
+    suggest_request_info: bool
+    description: str
+
+
+class MRSearchItem(BaseModel):
+    id: str
+    ref: str
+    title: str
+    repo: str
+    state: str
+
+
+# ------------------------------------------------------------------ rotation
+
+class RotationDay(BaseModel):
+    date: date
+    is_today: bool
+    is_past: bool
+    is_workday: bool
+    holiday: str | None
+    master: PersonRef | None
+    secondary: PersonRef | None
+    source: str | None
+    pinned: bool
+    reason: str
+    out: list[PersonRef]
+    understaffed: bool
+
+
+class FairRow(BaseModel):
+    person: PersonRef
+    master: int
+    secondary: int
+    out_days: int
+
+
+class RotationView(BaseModel):
+    version: int
+    start: date
+    end: date
+    today: date
+    days: list[RotationDay]
+    fairness: list[FairRow]
+    fair_share: str
+    pool: list[PersonRef]
+    time_zone: str
+    notify_at: str
+    rotation_name: str
+
+
+# ------------------------------------------------------------------ insights and team overview
+
+class WeekRow(BaseModel):
+    week: date
+    label: str
+    arrived: int
+    median_hours: float | None
+    worst_hours: float | None
+    resolved: int
+    resolved_by_secondary: int
+    missing_per_mr: float | None
+    past_target: int | None
+    within_share: float | None
+    after_launch: bool
+    spike: bool
+    missing_by_field: dict[str, int]
+    mr_ids: list[str]
+
+
+class StageRow(BaseModel):
+    key: str
+    label: str
+    median_hours: float | None
+    count: int
+
+
+class Heatmap(BaseModel):
+    days: list[str]
+    hours: list[int]
+    grid: list[list[int]]
+    peak: str
+
+
+class LoadRow(BaseModel):
+    person: PersonRef
+    first_reviews: int
+    decisions: int
+    days_master: int
+    out_days: int
+
+
+class LoadView(BaseModel):
+    rows: list[LoadRow]
+    average: float
+    band_low: float
+    band_high: float
+    answer: str
+
+
+class TargetView(BaseModel):
+    target_minutes: int | None
+    share: float | None
+    within: int
+    total: int
+    answer: str
+
+
+class ChartAnswer(BaseModel):
+    question: str
+    answer: str
+    use_it: str
+
+
+class InsightsView(BaseModel):
+    period: str
+    repo: str
+    clock: str
+    period_label: str
+    launch: date
+    kpis: list[Kpi]
+    weeks: list[WeekRow]
+    stages: list[StageRow]
+    heatmap: Heatmap
+    fields: list[CheckRow]
+    most_missed: list[Kpi]
+    target: TargetView
+    load: LoadView | None
+    answers: dict[str, ChartAnswer]
+    repos: list[dict[str, str]]
+
+
+class WatchRow(BaseModel):
+    mr_id: str
+    ref: str
+    title: str
+    team: str
+    state: str
+    address: str
+    action: str
+    env: str
+    risk: str
+    why: str
+    declared: bool
+    outcome: str
+    open: bool
+
+
+class TeamRow(BaseModel):
+    team: str
+    mrs: int
+    with_destroys: int
+    undeclared: int
+    missing_per_mr: float
+    median_wait_hours: float | None
+    escalated: int
+    approved_first: int
+    info_requested: int
+    mr_ids: list[str]
+
+
+class SankeyNode(BaseModel):
+    name: str
+    kind: str
+
+
+class SankeyLink(BaseModel):
+    source: int
+    target: int
+    value: int
+
+
+class RiskWeek(BaseModel):
+    week: date
+    label: str
+    critical: int
+    high: int
+    medium: int
+    low: int
+    undeclared: int
+
+
+class TeamOverview(BaseModel):
+    period: str
+    period_label: str
+    tiles: list[Kpi]
+    watch: list[WatchRow]
+    teams: list[TeamRow]
+    sankey_nodes: list[SankeyNode]
+    sankey_links: list[SankeyLink]
+    risk_weeks: list[RiskWeek]
+    load: LoadView
+    findings: dict[str, int]
+    bot_reviewed: int
+    answers: dict[str, ChartAnswer]
+
+
+# ------------------------------------------------------------------ people, repos, owners
+
+class PersonFull(BaseModel):
+    id: str
+    display_name: str
+    email: str
+    git_username: str
+    chat_user_id: str
+    calendar_id: str
+    role: str
+    team: str
+    active: bool
+    initials: str
+
+
+class OOOView(BaseModel):
+    id: str
+    person: PersonRef
+    start: date
+    end: date
+    title: str
+    source: str
+    current: bool
+
+
+class PoolRow(BaseModel):
+    person: PersonFull
+    position: int
+    status: str  # master | secondary | out | available | paused
+    status_label: str
+    open_mrs: int
+    days_master_30: int
+    next_duty: date | None
+
+
+class PeopleView(BaseModel):
+    version: int
+    pool: list[PoolRow]
+    others: list[PersonFull]
+    out_of_office: list[OOOView]
+
+
+class RepoRow(BaseModel):
+    settings: RepoSettings
+    status: str
+    status_label: str
+    codeowners_rules: int
+    open_mrs: int
+
+
+class ReposView(BaseModel):
+    repos: list[RepoRow]
+
+
+class RepoTest(BaseModel):
+    ok: bool
+    message: str
+    codeowners_rules: int
+    recent_mrs: int
+    preview: list[str]
+
+
+class OwnerRuleRow(BaseModel):
+    id: str
+    pattern: str
+    owners: list[PersonRef]
+    source: str
+    override: bool
+    overridden: bool
+    line: int | None
+    updated_by: str | None
+    updated_at: datetime | None
+
+
+class OwnersView(BaseModel):
+    repo: str
+    repos: list[dict[str, str]]
+    rules: list[OwnerRuleRow]
+    codeowners_text: str
+
+
+class OwnerTest(BaseModel):
+    path: str
+    owners: list[PersonRef]
+    rule: OwnerRuleRow | None
+    also_matched: list[OwnerRuleRow]
+
+
+class SettingsView(BaseModel):
+    rotation: RotationSettings
+    repos: list[RepoSettings]
+
+
+class RulePreviewRow(BaseModel):
+    ref: str
+    title: str
+    paths: list[str]
+    areas: list[str]
+    envs: list[str]
+
+
+class AuditView(BaseModel):
+    rows: list[AuditRow]
+    actors: list[str]
+    actions: list[str]
+
+
+class SwapView(BaseModel):
+    id: str
+    requester: PersonRef
+    requester_date: date
+    other: PersonRef
+    other_date: date
+    state: str
+
+
+class MyDuty(BaseModel):
+    person: PersonRef | None
+    next_days: list[RotationDay]
+    open_assigned: list[QueueItem]
+    reviews_this_month: int
+    decisions_this_month: int
+    days_this_month: int
+    swaps: list[SwapView]
+    linked: dict[str, str]
+
+
+# ------------------------------------------------------------------ fake Slack and demo
+
+class SlackButton(BaseModel):
+    label: str
+    action: str
+    style: str
+    mr_id: str | None
+    done: bool
+
+
+class SlackMessage(BaseModel):
+    id: str
+    at: datetime
+    time_label: str
+    day_label: str
+    channel: str
+    to: str
+    kind: str
+    lines: list[str]
+    buttons: list[SlackButton]
+
+
+class SlackPerson(BaseModel):
+    person: PersonRef
+    count: int
+    group: str
+
+
+class SlackView(BaseModel):
+    version: int
+    people: list[SlackPerson]
+    channel_name: str
+    dms: list[SlackMessage]
+    channel: list[SlackMessage]
+    emails: list[SlackMessage]
+
+
+class Scenario(BaseModel):
+    key: str
+    label: str
+    remaining: int
+
+
+class DemoView(BaseModel):
+    version: int
+    now: datetime
+    now_label: str
+    scenarios: list[Scenario]
+    pool: list[PersonRef]
+
+
+# ------------------------------------------------------------------ requests
+
+class NoteBody(BaseModel):
+    note: str = ""
+    preview: bool = False
+
+
+class ApproveBody(BaseModel):
+    note: str = ""
+    checked_dependents: bool = False
+    preview: bool = False
+
+
+class PassBody(BaseModel):
+    to: str
+    preview: bool = False
+
+
+class PreviewBody(BaseModel):
+    preview: bool = False
+
+
+class HintVote(BaseModel):
+    useful: bool
+
+
+class ReassignBody(BaseModel):
+    date: date
+    master: str | None
+    secondary: str | None
+    preview: bool = False
+
+
+class SwapBody(BaseModel):
+    a: date
+    b: date
+    preview: bool = False
+
+
+class MarkOutBody(BaseModel):
+    person: str
+    start: date
+    end: date
+    title: str = ""
+    preview: bool = False
+
+
+class SwapRequestBody(BaseModel):
+    my_date: date
+    other: str
+    other_date: date
+
+
+class PoolOrderBody(BaseModel):
+    order: list[str]
+    preview: bool = False
+
+
+class ActiveBody(BaseModel):
+    active: bool
+
+
+class AddPersonBody(BaseModel):
+    email: str
+    display_name: str = ""
+    role: str = "engineer"
+    position: int | None = None
+    preview: bool = False
+
+
+class EditPersonBody(BaseModel):
+    display_name: str | None = None
+    email: str | None = None
+    git_username: str | None = None
+    chat_user_id: str | None = None
+    calendar_id: str | None = None
+    team: str | None = None
+    role: str | None = None
+
+
+class MoveMRsBody(BaseModel):
+    to: str | None = None
+
+
+class OwnerRuleBody(BaseModel):
+    repo: str
+    pattern: str
+    owners: list[str]
+    override: bool = False
+
+
+class RepoBody(BaseModel):
+    id: str
+    project_path: str
+    host: str = "gitlab.example.com"
+    token_ref: str
+    bot_username: str = "claude-review-bot"
+    shadow_mode: bool = True
+
+
+class RepoTestBody(BaseModel):
+    project_path: str
+    token_ref: str
+
+
+class RulesPreviewBody(BaseModel):
+    repo: str
+    area_rules: list[dict[str, str]]
+    env_rules: list[dict[str, str]]
+
+
+class TargetBody(BaseModel):
+    minutes: int | None
+
+
+class ClockBody(BaseModel):
+    action: str = "set"  # set | next_morning | plus_hour | end_of_day | play_week
+    to: datetime | None = None
+
+
+class InjectBody(BaseModel):
+    scenario: str
+    count: int = 1
+
+
+class SlackActionBody(BaseModel):
+    message_id: str
+    action: str
+    person: str

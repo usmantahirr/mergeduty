@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/theme.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+
+  /* product tokens */
+  --color-ground: var(--md-ground);
+  --color-panel: var(--md-panel);
+  --color-line: var(--md-line);
+  --color-line-soft: var(--md-line-soft);
+  --color-ink: var(--md-ink);
+  --color-muted-ink: var(--md-muted);
+  --color-subtle: var(--md-subtle);
+  --color-navy: var(--md-navy);
+  --color-navy-ink: var(--md-navy-ink);
+  --color-navy-muted: var(--md-navy-muted);
+  --color-action: var(--md-blue);
+  --color-action-hover: var(--md-blue-hover);
+  --color-on-action: var(--md-on-blue);
+  --color-tint: var(--md-tint);
+  --color-tint-2: var(--md-tint-2);
+  --color-blue-3: var(--md-blue-3);
+  --color-blue-4: var(--md-blue-4);
+  --color-duty: var(--md-yellow);
+  --color-on-duty: var(--md-on-yellow);
+  --color-bad: var(--md-bad);
+  --color-bad-soft: var(--md-bad-soft);
+  --color-bad-line: var(--md-bad-line);
+  --color-warn: var(--md-warn);
+  --color-warn-strong: var(--md-warn-strong);
+  --color-warn-soft: var(--md-warn-soft);
+  --color-good: var(--md-good);
+  --color-good-soft: var(--md-good-soft);
+  --color-chart-before: var(--md-chart-before);
+
+  /* shadcn tokens, mapped onto the product tokens */
+  --color-background: var(--md-ground);
+  --color-foreground: var(--md-ink);
+  --color-card: var(--md-panel);
+  --color-card-foreground: var(--md-ink);
+  --color-popover: var(--md-panel);
+  --color-popover-foreground: var(--md-ink);
+  --color-primary: var(--md-blue);
+  --color-primary-foreground: var(--md-on-blue);
+  --color-secondary: var(--md-subtle);
+  --color-secondary-foreground: var(--md-ink);
+  --color-muted: var(--md-subtle);
+  --color-muted-foreground: var(--md-muted);
+  --color-accent: var(--md-tint);
+  --color-accent-foreground: var(--md-ink);
+  --color-destructive: var(--md-bad);
+  --color-border: var(--md-line);
+  --color-input: var(--md-line);
+  --color-ring: var(--md-blue);
+  --color-chart-1: var(--md-blue);
+  --color-chart-2: var(--md-blue-4);
+  --color-chart-3: var(--md-blue-3);
+  --color-chart-4: var(--md-warn-strong);
+  --color-chart-5: var(--md-chart-before);
+  --color-sidebar: var(--md-navy);
+  --color-sidebar-foreground: var(--md-navy-ink);
+
+  /* 12px panels, 8px controls */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+}
+
+@layer base {
+  * {
+    @apply border-line outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11", "ss01";
+  }
+  body {
+    @apply bg-ground text-ink antialiased;
+  }
+  a {
+    @apply text-action;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Motion only on cause: a row that changed glows once. Off for reduced motion. */
+@keyframes md-changed {
+  from { background-color: var(--md-tint); }
+  to { background-color: transparent; }
+}
+.md-changed {
+  animation: md-changed 1.2s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-changed { animation: none; }
+}

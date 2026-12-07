@@ -1,0 +1,94 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { api, unwrap } from "@/lib/api";
+import { can, useMe } from "./providers";
+import { NAV } from "./nav";
+
+/** Cmd+K: jump to an MR, a page or a person; run common actions. Also g t / g c / g i shortcuts. */
+export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
+  const router = useRouter();
+  const me = useMe();
+  const [q, setQ] = useState("");
+  const mrs = useQuery({
+    queryKey: ["search", q],
+    queryFn: () => unwrap(api.GET("/api/mrs", { params: { query: { q } } })),
+    enabled: open,
+  });
+
+  useEffect(() => {
+    let g = false;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen(!open);
+        return;
+      }
+      if (typing) return;
+      if (g) {
+        g = false;
+        const to = { t: "/", c: "/rotation", i: "/insights", p: "/people", a: "/audit", m: "/my-duty" }[e.key];
+        if (to) router.push(to);
+        return;
+      }
+      if (e.key === "g") g = true;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, router, setOpen]);
+
+  const go = (href: string) => {
+    setOpen(false);
+    router.push(href);
+  };
+
+  return (
+    <CommandDialog open={open} onOpenChange={setOpen} title="Jump to" description="Search MRs, pages and actions">
+      <CommandInput placeholder="MR number or title, a page, an action" value={q} onValueChange={setQ} />
+      <CommandList>
+        <CommandEmpty>Nothing matches. Try an MR number like 919.</CommandEmpty>
+        <CommandGroup heading="Merge requests">
+          {(mrs.data ?? []).slice(0, 8).map((m) => (
+            <CommandItem key={m.id} value={`${m.ref} ${m.title}`} onSelect={() => go(`/?mr=${m.id}`)}>
+              <span className="num font-mono text-[12px] text-muted-ink">{m.ref}</span>
+              <span className="truncate">{m.title}</span>
+              <span className="ml-auto text-[12px] text-muted-ink">{m.state === "opened" ? "open" : m.state}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Actions">
+          {can(me, "rotation.handover") ? (
+            <CommandItem onSelect={() => go("/?action=handover")}>Hand over today</CommandItem>
+          ) : null}
+          {can(me, "rotation.mark_out") ? (
+            <CommandItem onSelect={() => go("/rotation?action=mark-out")}>Mark someone out</CommandItem>
+          ) : null}
+          {can(me, "rotation.reassign") ? (
+            <CommandItem onSelect={() => go("/rotation")}>Reassign a day</CommandItem>
+          ) : null}
+          {can(me, "demo.control") ? <CommandItem onSelect={() => go("/demo")}>Jump the demo clock</CommandItem> : null}
+        </CommandGroup>
+        <CommandGroup heading="Pages">
+          {NAV.filter((n) => can(me, n.perm)).map((n) => (
+            <CommandItem key={n.href} onSelect={() => go(n.href)}>
+              {n.label}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  );
+}

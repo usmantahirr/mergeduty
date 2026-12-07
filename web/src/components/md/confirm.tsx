@@ -1,0 +1,92 @@
+"use client";
+
+/**
+ * Every manager action shows who will be notified before it runs (DASHBOARD.md). The action is called once
+ * with preview: true (the server runs it on a copy and lists the recipients), then for real on confirm.
+ */
+import { useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { type ActionResult, useAction } from "@/lib/api";
+
+export function ConfirmAction({
+  open,
+  onOpenChange,
+  title,
+  body,
+  confirmLabel,
+  run,
+  children,
+  destructive,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  body?: React.ReactNode;
+  confirmLabel: string;
+  run: (preview: boolean) => Promise<ActionResult>;
+  children?: React.ReactNode;
+  destructive?: boolean;
+}) {
+  const [preview, setPreview] = useState<ActionResult | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const action = useAction(() => run(false));
+
+  useEffect(() => {
+    if (!open) return;
+    setPreview(null);
+    setPreviewError(null);
+    run(true)
+      .then(setPreview)
+      .catch((e: Error) => setPreviewError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {body ? <DialogDescription asChild><div className="text-[13px] leading-relaxed text-muted-ink">{body}</div></DialogDescription> : null}
+        </DialogHeader>
+        {children}
+        <div className="rounded-md bg-subtle px-3 py-2.5 text-[13px] leading-relaxed text-ink">
+          {previewError ? (
+            <span className="text-bad">{previewError}</span>
+          ) : preview === null ? (
+            <span className="text-muted-ink">Checking who will be told…</span>
+          ) : (
+            <>
+              <strong className="font-semibold">On confirm:</strong> {preview.message}
+              <br />
+              <span className="text-muted-ink">
+                {preview.notify?.length ? `Notified: ${preview.notify.join(", ")}.` : "Nobody is notified."} Recorded in
+                the audit log. Undo for 30 seconds.
+              </span>
+            </>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant={destructive ? "destructive" : "default"}
+            disabled={!!previewError || action.isPending}
+            onClick={() => action.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
+          >
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

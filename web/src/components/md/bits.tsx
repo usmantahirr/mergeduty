@@ -1,0 +1,171 @@
+"use client";
+
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import type { Schemas } from "@/lib/api";
+import { useCountUp } from "@/hooks/use-count-up";
+
+export type PersonRef = Schemas["PersonRef"];
+export type Flag = Schemas["Flag"];
+
+/** A plain panel: white, one border colour, 12px radius, no shadow. */
+export function Panel({ className, children, ...rest }: React.HTMLAttributes<HTMLElement>) {
+  return (
+    <section className={cn("rounded-lg border border-line bg-panel", className)} {...rest}>
+      {children}
+    </section>
+  );
+}
+
+export function PanelHeader({ title, meta, children }: { title: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
+      <h2 className="mr-auto text-[15px] font-semibold text-ink">
+        {title}
+        {meta ? <span className="ml-1.5 font-normal text-muted-ink">{meta}</span> : null}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end gap-3">
+      <div className="mr-auto min-w-0">
+        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-ink">{title}</h1>
+        {sub ? <p className="num mt-0.5 text-[13px] text-muted-ink">{sub}</p> : null}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+export function Avatar({ person, size = 28, variant = "default" }: { person: PersonRef | null | undefined; size?: number; variant?: "default" | "master" | "muted" }) {
+  if (!person) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-line text-[11px] text-muted-ink"
+        style={{ width: size, height: size }}
+        aria-hidden
+      >
+        ?
+      </span>
+    );
+  }
+  return (
+    <span
+      title={person.full_name}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
+        variant === "master" && "bg-navy text-navy-ink",
+        variant === "default" && "bg-tint-2 text-navy dark:text-ink",
+        variant === "muted" && "bg-subtle text-muted-ink",
+      )}
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) }}
+    >
+      {person.initials}
+    </span>
+  );
+}
+
+export function PersonChip({ person, variant }: { person: PersonRef | null | undefined; variant?: "default" | "master" | "muted" }) {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <Avatar person={person} size={22} variant={variant} />
+      <span className="text-[13px] text-ink">{person?.name ?? "Unassigned"}</span>
+    </span>
+  );
+}
+
+const TONES: Record<string, string> = {
+  red: "bg-bad-soft text-bad",
+  amber: "bg-warn-soft text-warn",
+  blue: "bg-tint text-navy dark:text-blue-4",
+  green: "bg-good-soft text-good",
+  grey: "bg-subtle text-muted-ink",
+};
+
+export function FlagChip({ flag }: { flag: Flag }) {
+  return (
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", TONES[flag.tone] ?? TONES.grey)}>
+      {flag.label}
+    </span>
+  );
+}
+
+export function Tag({ children, tone = "grey" }: { children: React.ReactNode; tone?: keyof typeof TONES }) {
+  return <span className={cn("inline-flex items-center rounded-md px-1.5 py-0.5 text-[12px] font-semibold", TONES[tone])}>{children}</span>;
+}
+
+const RISK: Record<string, string> = {
+  Critical: "bg-bad text-white dark:text-[#1a0000]",
+  High: "bg-bad-soft text-bad",
+  Medium: "bg-warn-soft text-warn",
+  Low: "bg-subtle text-muted-ink",
+};
+
+export function RiskChip({ level }: { level: string }) {
+  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap", RISK[level])}>{level}</span>;
+}
+
+/** A number that rolls to its new value when the data changes (never on first load). */
+export function CountUp({ value, format }: { value: number; format?: (n: number) => string }) {
+  const n = useCountUp(value);
+  return <span className="num">{format ? format(n) : n}</span>;
+}
+
+export function MrLink({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
+  return (
+    <Link href={`?mr=${encodeURIComponent(id)}`} scroll={false} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="px-5 py-8 text-center text-[13px] text-muted-ink">{children}</p>;
+}
+
+export function ErrorState({ error }: { error: unknown }) {
+  const e = error as { status?: number; message?: string };
+  const text =
+    e?.status === 403
+      ? "Your role can't open this page. Switch role in the top bar to see it."
+      : e?.message?.includes("fetch")
+        ? "Can't reach the MergeDuty API on port 8000. Start it with make dev."
+        : (e?.message ?? "Something went wrong.");
+  return (
+    <div className="rounded-lg border border-line bg-panel px-5 py-10 text-center text-[14px] text-muted-ink">{text}</div>
+  );
+}
+
+export function Loading({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" aria-busy>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-lg bg-panel" />
+      ))}
+    </div>
+  );
+}
+
+/** Ranked figures in one panel, separated by dividers (not equal tiles). */
+export function FigureList({ items }: { items: Schemas["Kpi"][] }) {
+  const tone: Record<string, string> = { bad: "text-bad", warn: "text-warn", good: "text-good", neutral: "text-ink" };
+  return (
+    <dl className="divide-y divide-line">
+      {items.map((k) => (
+        <div key={k.key} className="flex items-baseline gap-3 px-4 py-3 sm:px-5">
+          <dt className="mr-auto min-w-0">
+            <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
+            {k.note ? <div className="num text-[12px] text-muted-ink">{k.note}</div> : null}
+          </dt>
+          <dd className={cn("num shrink-0 text-[22px] font-bold tracking-[-0.01em] whitespace-nowrap", tone[k.tone ?? "neutral"] ?? "text-ink")}>
+            {typeof k.numeric === "number" && /^\d+$/.test(k.value) ? <CountUp value={k.numeric} /> : k.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

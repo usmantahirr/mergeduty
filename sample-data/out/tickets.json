@@ -1494,7 +1494,7 @@
     "key": "ABC-314",
     "title": "Add retry worker for billing",
     "status": "To Do",
-    "body": "Request from the billing team: add retry worker for billing.\n\nRollback: revert the MR and re-apply; no data is lost.",
+    "body": "Request from the billing team: add retry worker for billing.",
     "url": "https://jira.example.com/browse/ABC-314"
   },
   {

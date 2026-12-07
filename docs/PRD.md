@@ -226,3 +226,16 @@ through a group). The first super admin is created at deploy time.
 - OPEN: does "resolved" (M-3) mean merged, or first decision? Default: first decision; configurable.
 - OPEN: turnaround target value (team has no SLA yet). M-2 and N-4 stay off until set.
 - OPEN: who receives email: both master and secondary (as in the source requirements) or the master only.
+  Phase 0 sends both.
+- OPEN (decided 7 Dec: working hours): M-1 is shown in working hours by default (09:00 to 18:00, working days,
+  holidays excluded); clock hours stay as a toggle on Insights.
+- OPEN: M-1 sample numbers: 5.6 working hours before launch, 1.2 after (21.3 h and 1.4 h in clock hours).
+- OPEN: after a pinned day (override, handover, swap) the next day's master is the pinned day's secondary, so ROT-2
+  still holds; ROTATION.md said "cursor unchanged". Phase 0 follows ROT-2.
+- OPEN: owed days (ROT-8) are created for everyone the turn passed over that day (out, or the secondary was moved
+  because they are out tomorrow), not only the person due as master; this keeps the 4-week fairness check true.
+- OPEN: hints (L-3) only learn from decisions that carry a lesson: escalations, and information requested on an MR
+  that already had every required field. Plain approvals and "fill in the template" requests make noisy hints.
+- OPEN: the "missing-rollback" sample MR had its rollback in the linked ticket, which C-5 counts. generate.py now
+  strips it for that scenario only.
+- OPEN: Phase 0 demo starts at 08:52 on Mon 7 Dec, after the 08:45 run (as in the approved design), not at 08:40.

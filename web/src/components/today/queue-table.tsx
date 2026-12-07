@@ -1,0 +1,131 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { Avatar, Empty, FlagChip } from "@/components/md/bits";
+import type { Schemas } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type Item = Schemas["QueueItem"];
+
+/** Remember each row's last action so a row that changed while you watch glows once (motion only on cause). */
+function useChanged(items: Item[]) {
+  const prev = useRef<Map<string, string> | null>(null);
+  const [changed, setChanged] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const now = new Map(items.map((i) => [i.id, i.last_action_at + i.flags.map((f) => f.kind).join()]));
+    if (prev.current) {
+      const c = new Set<string>();
+      now.forEach((v, k) => {
+        if (prev.current!.get(k) !== v) c.add(k);
+      });
+      setChanged(c);
+    }
+    prev.current = now;
+  }, [items]);
+  return changed;
+}
+
+export function QueueTable({ items, emptyText, compact }: { items: Item[]; emptyText: string; compact?: boolean }) {
+  const router = useRouter();
+  const [cursor, setCursor] = useState(-1);
+  const changed = useChanged(items);
+  const open = (id: string) => router.push(`?mr=${encodeURIComponent(id)}`, { scroll: false });
+
+  // j / k / Enter on the queue (DASHBOARD keyboard shortcuts).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.closest("[role=dialog]"))) return;
+      if (e.key === "j") setCursor((c) => Math.min(items.length - 1, c + 1));
+      else if (e.key === "k") setCursor((c) => Math.max(0, c - 1));
+      else if (e.key === "Enter" && cursor >= 0 && items[cursor]) open(items[cursor].id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, cursor]);
+
+  if (!items.length) return <Empty>{emptyText}</Empty>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[720px] text-[13px]">
+        <thead>
+          <tr className="text-left text-[12px] text-muted-ink">
+            <th className="px-5 py-2 font-semibold">MR</th>
+            <th className="px-2 py-2 font-semibold">Area · env</th>
+            <th className="px-2 py-2 font-semibold">Waiting</th>
+            <th className="px-2 py-2 font-semibold">Assignee</th>
+            <th className="px-2 py-2 pr-5 font-semibold">Flag</th>
+            {!compact ? <th className="hidden px-2 py-2 pr-5 font-semibold 2xl:table-cell">Last action</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((r, i) => (
+            <tr
+              key={r.id}
+              onClick={() => open(r.id)}
+              className={cn(
+                "cursor-pointer border-t border-line-soft align-top hover:bg-subtle",
+                i === cursor && "bg-tint",
+                changed.has(r.id) && "md-changed",
+              )}
+            >
+              <td className="px-5 py-3">
+                <a
+                  href={`?mr=${r.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    open(r.id);
+                  }}
+                  className="block font-semibold text-ink no-underline hover:underline"
+                >
+                  {r.title}
+                </a>
+                <span className="num font-mono text-[12px] text-muted-ink">
+                  {r.ref} · {r.repo} · by {r.author.name} ({r.author_team})
+                </span>
+              </td>
+              <td className="px-2 py-3 whitespace-nowrap">
+                {r.areas.map((a) => (
+                  <span key={a} className="mr-1 rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold">
+                    {a}
+                  </span>
+                ))}
+                <span className={cn("text-[12px]", r.envs.includes("prod") ? "font-semibold text-ink" : "text-muted-ink")}>
+                  {r.envs.join(", ")}
+                </span>
+              </td>
+              <td className="min-w-[120px] px-2 py-3">
+                <div className="num font-semibold">{r.age_label}</div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-subtle" aria-hidden>
+                  <div
+                    className={cn("h-1.5 rounded-full", r.age_pct >= 100 ? "bg-warn-strong" : "bg-action")}
+                    style={{ width: `${Math.max(3, r.age_pct)}%` }}
+                  />
+                </div>
+              </td>
+              <td className="px-2 py-3 whitespace-nowrap">
+                <span className="inline-flex items-center gap-2">
+                  <Avatar person={r.assignee} size={22} />
+                  {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
+                </span>
+              </td>
+              <td className="px-2 py-3 pr-5">
+                <div className="flex flex-wrap gap-1">
+                  {r.flags.slice(0, 2).map((f) => (
+                    <FlagChip key={f.kind} flag={f} />
+                  ))}
+                </div>
+              </td>
+              {!compact ? (
+                <td className="hidden max-w-[240px] px-2 py-3 pr-5 text-[12px] text-muted-ink 2xl:table-cell">{r.last_action}</td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -360,6 +360,8 @@ def main() -> None:
         mr.state, mr.events, mr.decision = "opened", [], None
         if scenario == "missing-rollback":
             mr.missing = ["rollback_plan"]
+            if mr.ticket:  # the rollback must be missing from the ticket too (C-5 reads both)
+                tickets[mr.ticket]["body"] = tickets[mr.ticket]["body"].split("\n\nRollback:")[0]
         if scenario == "undeclared-destroy":
             mr.changes.append({"address": f"module.{mr.area}.aws_sqs_queue.legacy", "type": "aws_sqs_queue", "actions": ["delete"]})
             mr.declared_destroys = []
