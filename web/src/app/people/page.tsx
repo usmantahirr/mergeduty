@@ -1,0 +1,507 @@
+"use client";
+
+import { DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { ConfirmAction } from "@/components/md/confirm";
+import { SelfService } from "@/components/people/self-service";
+import { can, useMe } from "@/components/shell/providers";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type Row = Schemas["PoolRow"];
+
+const STATUS: Record<string, string> = {
+  master: "bg-tint text-navy dark:text-blue-4",
+  secondary: "bg-tint text-navy dark:text-blue-4",
+  out: "bg-warn-soft text-warn",
+  planned_out: "bg-subtle text-ink",
+  available: "bg-good-soft text-good",
+  paused: "bg-subtle text-muted-ink",
+};
+
+function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onEdit: (r: Row) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.person.id, disabled: !manager });
+  const me = useMe();
+  const self = me?.person?.id === row.person.id;
+  return (
+    <tr
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn("border-t border-line-soft bg-panel", isDragging && "relative z-10 shadow-sm", self && "bg-tint/40")}
+    >
+      <td className="w-14 px-3 py-2.5 text-muted-ink">
+        <span className="flex items-center gap-1">
+          {manager ? (
+            <button type="button" className="cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
+              <GripVertical className="size-4" />
+            </button>
+          ) : null}
+          <span className="num font-semibold">{row.position}</span>
+        </span>
+      </td>
+      <td className="px-2 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <Avatar person={{ id: row.person.id, name: row.person.display_name, full_name: row.person.display_name, initials: row.person.initials }} size={28} />
+          <div>
+            <div className="font-semibold">{row.person.display_name}{self ? " (you)" : ""}</div>
+            <div className="text-[12px] text-muted-ink">{row.person.email}</div>
+          </div>
+        </div>
+      </td>
+      <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold capitalize">{row.person.role.replace("_", " ")}</span></td>
+      <td className={cn("px-2 py-2.5 text-[12px]", row.problems.length ? "font-semibold text-warn" : "text-muted-ink")}>
+        {row.problems.length ? row.problems.join(", ") : "None"}
+      </td>
+      <td className="px-2 py-2.5">
+        <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{row.status_label}</span>
+      </td>
+      <td className="num px-2 py-2.5">{row.open_mrs ? `${row.open_mrs} assigned` : "None"}</td>
+      <td className="px-4 py-2.5 text-right">
+        {manager ? (
+          <Button variant="outline" size="sm" onClick={() => onEdit(row)}>
+            {row.open_mrs ? "Edit · move MRs" : "Edit"}
+          </Button>
+        ) : null}
+      </td>
+    </tr>
+  );
+}
+
+function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) {
+  const me = useMe();
+  const [name, setName] = useState(row?.person.display_name ?? "");
+  const [git, setGit] = useState(row?.person.git_username ?? "");
+  const [moveTo, setMoveTo] = useState("");
+  const [remove, setRemove] = useState(false);
+  const save = useAction(() =>
+    unwrap(api.PATCH("/api/people/{pid}", { params: { path: { pid: row!.person.id } }, body: { display_name: name, git_username: git } })),
+  );
+  const active = useAction((on: boolean) => unwrap(api.POST("/api/people/{pid}/active", { params: { path: { pid: row!.person.id } }, body: { active: on } })));
+  const move = useAction(() => unwrap(api.POST("/api/people/{pid}/move-mrs", { params: { path: { pid: row!.person.id } }, body: { to: moveTo || null } })));
+  if (!row) return null;
+  const pool = (me?.personas?.engineer ?? []).filter((p) => p.id !== row.person.id);
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-panel p-0 sm:max-w-[440px]">
+        <SheetHeader className="border-b border-line p-5">
+          <SheetTitle>{row.person.display_name}</SheetTitle>
+          <SheetDescription>Identity, availability and open MRs. Every change is in the audit log.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-5 p-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="p-name">Display name</Label>
+            <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="p-git">GitLab username</Label>
+            <Input id="p-git" value={git} onChange={(e) => setGit(e.target.value)} />
+            {!git.trim() ? <p className="text-[12px] text-bad">A GitLab username is required: MergeDuty assigns MRs with it.</p> : null}
+          </div>
+          <dl className="grid grid-cols-[110px_1fr] gap-y-1.5 text-[13px]">
+            <dt className="text-muted-ink">Okta email</dt><dd>{row.person.email}</dd>
+            <dt className="text-muted-ink">Slack user</dt><dd className="font-mono text-[12px]">{row.person.chat_user_id || "not found"}</dd>
+            <dt className="text-muted-ink">Calendar</dt><dd>{row.problems.includes("Calendar can't be read") ? <span className="text-warn">Can&apos;t read {row.person.display_name.split(" ")[0]}&apos;s calendar</span> : row.person.calendar_id}</dd>
+          </dl>
+          <Button disabled={!git.trim() || save.isPending} onClick={() => save.mutate(undefined)}>Save details</Button>
+          <div className="flex items-center justify-between border-t border-line pt-4">
+            <div>
+              <div className="text-[13px] font-semibold">In the rotation</div>
+              <div className="text-[12px] text-muted-ink">Paused people get no duty days; their history stays.</div>
+            </div>
+            <Switch checked={row.person.active} onCheckedChange={(v) => active.mutate(v)} aria-label="Active in the rotation" />
+          </div>
+          {row.open_mrs ? (
+            <div className="space-y-2 border-t border-line pt-4">
+              <div className="text-[13px] font-semibold">Move {row.open_mrs} open MRs</div>
+              <div className="flex gap-2">
+                <Select value={moveTo} onValueChange={setMoveTo}>
+                  <SelectTrigger className="flex-1"><SelectValue placeholder="Today's merge master" /></SelectTrigger>
+                  <SelectContent>{pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button variant="outline" onClick={() => move.mutate(undefined)} disabled={move.isPending}>Move MRs</Button>
+              </div>
+            </div>
+          ) : null}
+          <div className="border-t border-line pt-4">
+            <Button variant="destructive" onClick={() => setRemove(true)}>Remove from the pool</Button>
+            <p className="mt-1.5 text-[12px] text-muted-ink">History is kept; future days are recomputed from tomorrow.</p>
+          </div>
+        </div>
+        <ConfirmAction
+          open={remove}
+          onOpenChange={setRemove}
+          destructive
+          title={`Remove ${row.person.display_name} from the pool?`}
+          confirmLabel="Remove and notify"
+          run={(preview) => unwrap(api.POST("/api/people/{pid}/remove-from-pool", { params: { path: { pid: row.person.id } }, body: { preview } }))}
+        />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function AddPerson({ open, onOpenChange, poolSize }: { open: boolean; onOpenChange: (o: boolean) => void; poolSize: number }) {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("engineer");
+  const [pos, setPos] = useState(String(poolSize + 1));
+  const ready = email.includes("@");
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-panel p-0 sm:max-w-[440px]">
+        <SheetHeader className="border-b border-line p-5">
+          <SheetTitle>Add a person</SheetTitle>
+          <SheetDescription>Enter their work email. GitLab, Slack and calendar are found from it.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-4 p-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="a-email">Work email</Label>
+            <Input id="a-email" type="email" placeholder="jo@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="a-name">Display name</Label>
+            <Input id="a-name" placeholder="Jo Example" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Role</Label>
+              <Select value={role} onValueChange={setRole}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="engineer">Engineer</SelectItem>
+                  <SelectItem value="viewer">Viewer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="a-pos">Place in the pool</Label>
+              <Input id="a-pos" type="number" min={1} max={poolSize + 1} value={pos} onChange={(e) => setPos(e.target.value)} disabled={role !== "engineer"} />
+            </div>
+          </div>
+          <p className="text-[12px] text-muted-ink">They join without moving anyone&apos;s next 3 duty days, and get a welcome DM.</p>
+          <ConfirmButton
+            ready={ready}
+            label="Add and notify"
+            run={(preview) =>
+              unwrap(api.POST("/api/people", { body: { email, display_name: name, role, position: role === "engineer" ? Number(pos) - 1 : null, preview } }))
+            }
+            onDone={() => {
+              setEmail("");
+              setName("");
+              onOpenChange(false);
+            }}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ConfirmButton({ ready, label, run, onDone }: { ready: boolean; label: string; run: (p: boolean) => Promise<Schemas["ActionResult"]>; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button disabled={!ready} onClick={() => setOpen(true)}>{label}</Button>
+      <ConfirmAction open={open} onOpenChange={(o) => { setOpen(o); if (!o) onDone(); }} title="Check before saving" confirmLabel={label} run={run} />
+    </>
+  );
+}
+
+function AddRepo({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [path, setPath] = useState("");
+  const [token, setToken] = useState("");
+  const [bot, setBot] = useState("claude-review-bot");
+  const [expiry, setExpiry] = useState("");
+  const [shadow, setShadow] = useState(true);
+  const [test, setTest] = useState<Schemas["RepoTest"] | null>(null);
+  const add = useAction(() =>
+    unwrap(api.POST("/api/repos", { body: { id: path.split("/").pop()?.replace(/-terraform$/, "") || path, project_path: path, token_ref: token, bot_username: bot, shadow_mode: shadow } })),
+  );
+  const check = async () => setTest(await unwrap(api.POST("/api/repos/test", { body: { project_path: path, token_ref: token } })));
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-panel p-0 sm:max-w-[460px]">
+        <SheetHeader className="border-b border-line p-5">
+          <SheetTitle>Add a repository</SheetTitle>
+          <SheetDescription>Self-managed GitLab, project access token with the Developer role and api scope.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-4 p-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="r-path">GitLab project path</Label>
+            <Input id="r-path" placeholder="infra/storage-terraform" value={path} onChange={(e) => { setPath(e.target.value); setTest(null); }} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="r-token">Token secret name (not the token)</Label>
+            <Input id="r-token" placeholder="env:GITLAB_TOKEN_STORAGE" value={token} onChange={(e) => { setToken(e.target.value); setTest(null); }} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="r-exp">Token expires on</Label>
+              <Input id="r-exp" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="r-bot">Review bot username</Label>
+              <Input id="r-bot" value={bot} onChange={(e) => setBot(e.target.value)} />
+            </div>
+          </div>
+          <p className="text-[12px] text-muted-ink">We ask for the expiry date because GitLab may not report it for project tokens; Connections warns 30 days before.</p>
+          <label className="flex items-center justify-between rounded-md border border-line px-3 py-2.5 text-[13px]">
+            <span>
+              <span className="font-semibold">Start in shadow mode</span>
+              <span className="block text-[12px] text-muted-ink">Computes everything; posts no comments and sends no DMs.</span>
+            </span>
+            <Switch checked={shadow} onCheckedChange={setShadow} />
+          </label>
+          <Button variant="outline" disabled={!path || !token} onClick={check}>Test connection</Button>
+          {test ? (
+            <div className={cn("rounded-md px-3 py-2.5 text-[13px]", test.ok ? "bg-good-soft text-good" : "bg-bad-soft text-bad")}>
+              <div className="font-semibold">{test.message}</div>
+              {test.ok ? (
+                <ul className="mt-1 text-ink">
+                  <li>{test.codeowners_rules} CODEOWNERS rules · last {test.recent_mrs} MRs read</li>
+                  {test.preview.map((p) => <li key={p} className="text-muted-ink">{p}</li>)}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+          <Button disabled={!test?.ok || add.isPending} onClick={() => add.mutate(undefined, { onSuccess: () => onOpenChange(false) })}>
+            {shadow ? "Add in shadow mode" : "Add and go live"}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function AuthorsTab({ canEdit }: { canEdit: boolean }) {
+  const q = useApiQuery(["authors"], () => unwrap(api.GET("/api/people/authors")));
+  const [editing, setEditing] = useState<Schemas["AuthorRow"] | null>(null);
+  const [team, setTeam] = useState("");
+  const save = useAction(() => unwrap(api.PUT("/api/people/{pid}/team", { params: { path: { pid: editing!.person.id } }, body: { team: team === "__clear" ? null : team } })));
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!q.data) return <Loading />;
+  const teams = new Set(q.data.authors.map((a) => a.team));
+  return (
+    <Panel className="overflow-hidden">
+      <PanelHeader title="Authors and their teams" meta={`· ${q.data.authors.length} authors, ${[...teams].filter((t) => t !== "Unassigned").length} teams`} />
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="text-left text-[12px] text-muted-ink">
+            <th className="px-5 py-2 font-semibold">Author</th>
+            <th className="px-2 py-2 font-semibold">Team</th>
+            <th className="px-2 py-2 font-semibold">From</th>
+            <th className="px-5 py-2" aria-label="Actions" />
+          </tr>
+        </thead>
+        <tbody>
+          {q.data.authors.map((a) => (
+            <tr key={a.person.id} className="border-t border-line-soft">
+              <td className="px-5 py-2.5 font-semibold">{a.person.full_name}</td>
+              <td className={cn("px-2 py-2.5", a.team === "Unassigned" && "text-muted-ink")}>{a.team}</td>
+              <td className="px-2 py-2.5 text-[12px] text-muted-ink">{a.detail}</td>
+              <td className="px-5 py-2.5 text-right">
+                {canEdit ? <Button variant="outline" size="sm" onClick={() => { setEditing(a); setTeam(a.source === "manual" ? a.team : ""); }}>Set team</Button> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="border-t border-line px-5 py-3 text-[12px] text-muted-ink">
+        Teams come from GitLab group membership (mapped in Settings). A team set here overrides it. Authors with neither show as Unassigned.
+      </p>
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Team for {editing?.person.full_name}</DialogTitle>
+            <DialogDescription>Overrides the GitLab group. Clear it to use the group again.</DialogDescription>
+          </DialogHeader>
+          <Select value={team} onValueChange={setTeam}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Pick a team" /></SelectTrigger>
+            <SelectContent>
+              {q.data.teams.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              <SelectItem value="__clear">Use the GitLab group</SelectItem>
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button disabled={!team || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: () => setEditing(null) })}>Save team</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Panel>
+  );
+}
+
+function ReposTab({ canAdd }: { canAdd: boolean }) {
+  const q = useApiQuery(["repos"], () => unwrap(api.GET("/api/repos")));
+  const [add, setAdd] = useState(false);
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!q.data) return <Loading />;
+  return (
+    <Panel className="overflow-hidden">
+      <PanelHeader title="Watched repositories" meta={`· ${q.data.repos.length}`}>
+        {canAdd ? <Button onClick={() => setAdd(true)}>Add repository</Button> : null}
+      </PanelHeader>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-[13px]">
+          <thead>
+            <tr className="text-left text-[12px] text-muted-ink">
+              <th className="px-5 py-2 font-semibold">Repository</th>
+              <th className="px-2 py-2 font-semibold">Connection</th>
+              <th className="px-2 py-2 font-semibold">Owners</th>
+              <th className="px-2 py-2 font-semibold">Review bot</th>
+              <th className="px-5 py-2 font-semibold">Open MRs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.repos.map((r) => (
+              <tr key={r.settings.id} className="border-t border-line-soft">
+                <td className="px-5 py-3">
+                  <div className="font-mono text-[13px] font-semibold">{r.settings.project_path}</div>
+                  <div className="text-[12px] text-muted-ink">{r.settings.host} · token {r.settings.token_ref}</div>
+                </td>
+                <td className="px-2 py-3">
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", r.status === "ok" ? "bg-good-soft text-good" : "bg-subtle text-ink")}>{r.status_label}</span>
+                </td>
+                <td className="num px-2 py-3 text-[12px]">{r.codeowners_rules} rules from CODEOWNERS</td>
+                <td className="px-2 py-3 font-mono text-[12px]">@{r.settings.bot_usernames?.[0]}</td>
+                <td className="num px-5 py-3">{r.open_mrs}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AddRepo open={add} onOpenChange={setAdd} />
+    </Panel>
+  );
+}
+
+export default function PeoplePage() {
+  const me = useMe();
+  const q = useApiQuery(["people"], () => unwrap(api.GET("/api/people")));
+  const manager = can(me, "pool.edit");
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
+  const [confirmOrder, setPendingOrderConfirm] = useState(false);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const rows = useMemo(() => {
+    const all = q.data?.pool ?? [];
+    if (!pendingOrder) return all;
+    return pendingOrder.map((id, i) => ({ ...all.find((r) => r.person.id === id)!, position: i + 1 }));
+  }, [q.data, pendingOrder]);
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!q.data) return <Loading rows={4} />;
+  const shown = rows.filter((r) => !search || `${r.person.display_name} ${r.person.email}`.toLowerCase().includes(search.toLowerCase()));
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const ids = rows.map((r) => r.person.id);
+    setPendingOrder(arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id))));
+  };
+  const today = me?.now?.slice(0, 10) ?? "";
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="People and repositories" sub="Platform infra · who is in the rotation, who sends changes, and which repos are watched" />
+      <Tabs defaultValue="people">
+        <TabsList>
+          <TabsTrigger value="people">People</TabsTrigger>
+          <TabsTrigger value="authors">Authors and teams</TabsTrigger>
+          <TabsTrigger value="repos">Repositories</TabsTrigger>
+        </TabsList>
+        <TabsContent value="people" className="mt-4">
+          <div className={cn("grid items-start gap-5", !manager && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
+            <Panel className="overflow-hidden">
+              <PanelHeader title="People" meta={`· ${q.data.pool.length} in the pool${q.data.others.filter((o) => o.role === "manager").length ? ", 1 manager" : ""}`}>
+                <Input className="h-9 w-[200px]" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search people" />
+                {manager ? <Button onClick={() => setAdding(true)}>Add person</Button> : null}
+              </PanelHeader>
+              <div className="overflow-x-auto">
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                  <table className="w-full min-w-[820px] text-[13px]">
+                    <thead>
+                      <tr className="text-left text-[12px] text-muted-ink">
+                        <th className="px-3 py-2 font-semibold">#</th>
+                        <th className="px-2 py-2 font-semibold">Person</th>
+                        <th className="px-2 py-2 font-semibold">Role</th>
+                        <th className="px-2 py-2 font-semibold">Problems</th>
+                        <th className="px-2 py-2 font-semibold">Status</th>
+                        <th className="px-2 py-2 font-semibold">Open MRs</th>
+                        <th className="px-4 py-2" aria-label="Actions" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <SortableContext items={shown.map((r) => r.person.id)} strategy={verticalListSortingStrategy}>
+                        {shown.map((r) => <SortableRow key={r.person.id} row={r} manager={manager && !search} onEdit={setEditing} />)}
+                      </SortableContext>
+                      {q.data.others.filter((o) => o.role === "manager").map((o) => (
+                        <tr key={o.id} className="border-t border-line-soft text-muted-ink">
+                          <td className="px-3 py-2.5">–</td>
+                          <td className="px-2 py-2.5"><div className="font-semibold text-ink">{o.display_name}</div><div className="text-[12px]">{o.email}</div></td>
+                          <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
+                          <td className="px-2 py-2.5 text-[12px]">None</td>
+                          <td className="px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
+                          <td className="px-2 py-2.5">None</td>
+                          <td />
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </DndContext>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-[12px] text-muted-ink">
+                {pendingOrder ? (
+                  <>
+                    <span className="font-semibold text-ink">Pool order changed.</span>
+                    <Button size="sm" onClick={() => setPendingOrderConfirm(true)}>Save order</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setPendingOrder(null)}>Discard</Button>
+                  </>
+                ) : manager ? (
+                  "Drag rows to change the pool order. Removing someone keeps their history; their open MRs move to today's merge master unless you pick another person first."
+                ) : (
+                  "You can edit your own availability here. The manager changes roles, the pool order and other people."
+                )}
+              </div>
+            </Panel>
+            {!manager ? <SelfService today={today} /> : null}
+          </div>
+        </TabsContent>
+        <TabsContent value="authors" className="mt-4">
+          <AuthorsTab canEdit={can(me, "people.edit")} />
+        </TabsContent>
+        <TabsContent value="repos" className="mt-4">
+          <ReposTab canAdd={can(me, "repos.edit")} />
+        </TabsContent>
+      </Tabs>
+      {editing ? <EditPerson key={editing.person.id} row={editing} onClose={() => setEditing(null)} /> : null}
+      <AddPerson open={adding} onOpenChange={setAdding} poolSize={q.data.pool.length} />
+      {pendingOrder ? (
+        <ConfirmAction
+          open={confirmOrder}
+          onOpenChange={setPendingOrderConfirm}
+          title="Save the new pool order?"
+          body="Future days are recomputed from tomorrow; past and pinned days don't change."
+          confirmLabel="Save and notify"
+          run={async (preview) => {
+            const r = await unwrap(api.POST("/api/pool/order", { body: { order: pendingOrder, preview } }));
+            if (!preview) setPendingOrder(null);
+            return r;
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

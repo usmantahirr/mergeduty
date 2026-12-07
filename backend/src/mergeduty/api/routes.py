@@ -237,6 +237,16 @@ def pool_order(body: S.PoolOrderBody, c: Caller = Depends(require("pool.edit")))
     return run(lambda ctx: ops.reorder_pool(ctx, body.order, c.actor, c.role.value), body.preview, undoable=True)
 
 
+@router.get("/people/authors", response_model=S.AuthorsView, tags=["people"])
+def authors(_: Caller = Depends(require("read.people"))) -> S.AuthorsView:
+    return rt().read(views.authors_view)
+
+
+@router.put("/people/{pid}/team", response_model=S.ActionResult, tags=["people"])
+def set_team(pid: str, body: S.TeamBody, c: Caller = Depends(require("people.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.set_author_team(ctx, pid, body.team, c.actor, c.role.value), undoable=True)
+
+
 @router.get("/repos", response_model=S.ReposView, tags=["repos"])
 def repos(_: Caller = Depends(require("read.repos"))) -> S.ReposView:
     return rt().read(views.repos_view)

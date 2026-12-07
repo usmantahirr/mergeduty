@@ -217,3 +217,28 @@ def test_mi2_manager_toggles_monday_digest(client: TestClient) -> None:
     assert client.put("/api/settings/digest", json={"active": False}, headers=DEE).status_code == 403
     assert client.put("/api/settings/digest", json={"active": False}, headers=MAX).status_code == 200
     assert client.get("/api/settings", headers=MAX).json()["rotation"]["monday_digest"] is False
+
+
+def test_author_team_sources_and_manual_override(client: TestClient) -> None:
+    a = {r["person"]["id"]: r for r in client.get("/api/people/authors", headers=MAX).json()["authors"]}
+    assert a["kai"]["team"] == "Payments" and a["kai"]["source"] == "GitLab group"
+    assert a["wes"]["source"] == "manual"
+    assert client.put("/api/people/kai/team", json={"team": "Billing"}, headers=DEE).status_code == 403
+    assert client.put("/api/people/kai/team", json={"team": "Billing"}, headers=MAX).status_code == 200
+    a = {r["person"]["id"]: r for r in client.get("/api/people/authors", headers=MAX).json()["authors"]}
+    assert a["kai"]["team"] == "Billing" and a["kai"]["source"] == "manual"
+
+
+def test_people_problems_say_cant_read_calendar(client: TestClient) -> None:
+    rows = {r["person"]["id"]: r for r in client.get("/api/people", headers=MAX).json()["pool"]}
+    assert rows["hal"]["problems"] == ["Calendar can't be read"]
+    assert rows["ada"]["problems"] == []
+
+
+def test_add_person_keeps_next_three_days(client: TestClient) -> None:
+    before = client.get("/api/rotation/days?start=2026-12-08&end=2026-12-10", headers=VIEW).json()["days"]
+    r = client.post("/api/people", json={"email": "jo@example.com", "display_name": "Jo Example", "position": 2},
+                    headers=MAX)
+    assert r.status_code == 200, r.text
+    after = client.get("/api/rotation/days?start=2026-12-08&end=2026-12-10", headers=VIEW).json()["days"]
+    assert [d["master"]["id"] for d in before] == [d["master"]["id"] for d in after]

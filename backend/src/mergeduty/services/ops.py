@@ -770,6 +770,20 @@ def reassign_person_mrs(ctx: Ctx, person: str, to: str | None, actor: str, role:
     return f"{len(moved)} MRs moved to {ctx.s.name(target)}."
 
 
+def set_author_team(ctx: Ctx, person: str, team: str | None, actor: str, role: str) -> str:
+    """Manual team for an author; overrides GitLab group membership. None clears it."""
+    require_person(ctx, person)
+    before = ctx.author_team(person)
+    if team:
+        ctx.s.author_teams[person] = team.strip()
+    else:
+        ctx.s.author_teams.pop(person, None)
+    after = ctx.author_team(person)
+    audit(ctx, actor, role, "people.team", "person", person, f"{ctx.s.name(person)}: team {after[0]} ({after[1]})",
+          {"team": before[0], "source": before[1]}, {"team": after[0], "source": after[1]})
+    return f"{ctx.s.name(person)} is in {after[0]} ({after[1]})."
+
+
 # ------------------------------------------------------------------ owners, repos, settings
 
 def save_owner_rule(ctx: Ctx, repo: str, pattern: str, owners: list[str], override: bool, rule_id: str | None,

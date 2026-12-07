@@ -518,6 +518,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authors */
+        get: operations["authors_api_people_authors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{pid}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Team */
+        put: operations["set_team_api_people__pid__team_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/repos": {
         parameters: {
             query?: never;
@@ -980,6 +1014,27 @@ export interface components {
             actors: string[];
             /** Actions */
             actions: string[];
+        };
+        /** AuthorRow */
+        AuthorRow: {
+            person: components["schemas"]["PersonRef"];
+            /** Team */
+            team: string;
+            /** Source */
+            source: string;
+            /** Detail */
+            detail: string;
+        };
+        /** AuthorsView */
+        AuthorsView: {
+            /** Authors */
+            authors: components["schemas"]["AuthorRow"][];
+            /** Teams */
+            teams: string[];
+            /** Team Groups */
+            team_groups: {
+                [key: string]: string;
+            }[];
         };
         /** ChangeRow */
         ChangeRow: {
@@ -1687,6 +1742,8 @@ export interface components {
             person: components["schemas"]["PersonFull"];
             /** Position */
             position: number;
+            /** Problems */
+            problems: string[];
             /** Status */
             status: string;
             /** Status Label */
@@ -2245,6 +2302,11 @@ export interface components {
             total: number;
             /** Answer */
             answer: string;
+        };
+        /** TeamBody */
+        TeamBody: {
+            /** Team */
+            team: string | null;
         };
         /**
          * TeamGroup
@@ -3541,6 +3603,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PoolOrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    authors_api_people_authors_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_team_api_people__pid__team_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamBody"];
             };
         };
         responses: {

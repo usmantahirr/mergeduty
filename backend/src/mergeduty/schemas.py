@@ -497,11 +497,29 @@ class OOOView(BaseModel):
 class PoolRow(BaseModel):
     person: PersonFull
     position: int
+    problems: list[str]
     status: str  # master | secondary | out | available | paused
     status_label: str
     open_mrs: int
     days_master_30: int
     next_duty: date | None
+
+
+class AuthorRow(BaseModel):
+    person: PersonRef
+    team: str
+    source: str  # GitLab group | manual | none
+    detail: str
+
+
+class AuthorsView(BaseModel):
+    authors: list[AuthorRow]
+    teams: list[str]
+    team_groups: list[dict[str, str]]
+
+
+class TeamBody(BaseModel):
+    team: str | None
 
 
 class PeopleView(BaseModel):

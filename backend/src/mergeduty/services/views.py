@@ -612,8 +612,23 @@ def people_view(ctx: Ctx) -> S.PeopleView:
             st, lab = "out", "Out today"
         else:
             st, lab = "available", "Available"
+            soon = [o for o in ctx.s.ooo
+                    if o.person == pid and ctx.today < o.start <= ctx.today + timedelta(days=30)]
+            nxt_out = min(soon, key=lambda o: o.start, default=None)
+            if nxt_out:
+                st, lab = "planned_out", (f"Out {fmt_day(nxt_out.start)}" if nxt_out.start == nxt_out.end
+                                          else f"Out {fmt_day(nxt_out.start)} to {fmt_day(nxt_out.end)}")
+        # Audit 7 Dec: only problems, never a row of ticks. The calendar API can't tell "not shared" from
+        # "doesn't exist", so we say we can't read it.
+        problems = []
+        if pid in ctx.s.calendar_unreadable:
+            problems.append("Calendar can't be read")
+        if not p.chat_user_id:
+            problems.append("Slack user not found")
+        if not p.git_username:
+            problems.append("No GitLab username")
         nxt = next((r.date for r in horizon if r and r.master == pid), None)
-        rows.append(S.PoolRow(person=person_full(p), position=i + 1, status=st, status_label=lab,
+        rows.append(S.PoolRow(person=person_full(p), position=i + 1, problems=problems, status=st, status_label=lab,
                               open_mrs=sum(1 for m in ctx.open_mrs() if m.assignee == pid),
                               days_master_30=sum(1 for r in horizon if r and r.master == pid), next_duty=nxt))
     others = [person_full(p) for p in ctx.s.people if p.id not in ctx.s.pool]
@@ -621,6 +636,22 @@ def people_view(ctx: Ctx) -> S.PeopleView:
     return S.PeopleView(version=ctx.s.version, pool=rows, others=others, out_of_office=[
         S.OOOView(id=o.id, person=pref_req(ctx, o.person), start=o.start, end=o.end, title=o.title, source=o.source,
                   current=o.start <= ctx.today <= o.end) for o in ooo])
+
+
+def authors_view(ctx: Ctx) -> S.AuthorsView:
+    rows = []
+    for p in ctx.s.people:
+        if p.role != "author":
+            continue
+        team, source = ctx.author_team(p.id)
+        groups = ctx.s.gitlab_groups.get(p.id, [])
+        detail = {"manual": "Set in People", "GitLab group": f"GitLab group {groups[0]}" if groups else "GitLab group",
+                  "none": "Not in a mapped GitLab group"}.get(source, source)
+        rows.append(S.AuthorRow(person=pref_req(ctx, p.id), team=team, source=source, detail=detail))
+    rows.sort(key=lambda r: (r.team == "Unassigned", r.team, r.person.name))
+    teams = sorted({tg.team for tg in ctx.s.rotation.team_groups} | set(ctx.s.author_teams.values()))
+    return S.AuthorsView(authors=rows, teams=teams,
+                         team_groups=[tg.model_dump() for tg in ctx.s.rotation.team_groups])
 
 
 def repos_view(ctx: Ctx) -> S.ReposView:

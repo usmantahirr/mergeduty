@@ -88,6 +88,7 @@ def build_state(sample: Sample) -> State:
                   gitlab_groups={p["id"]: [f"teams/{p['team']}"] for p in authors if p["id"] != "wes"})
     # One author outside any mapped GitLab group, placed by hand in People (shows the manual source).
     state.author_teams = {"wes": "Payments"}
+    state.calendar_unreadable = ["hal", "ivy"]
     # Portal owner rules: one override of a CODEOWNERS line and one addition (P-4 demo).
     t0 = sample.demo_now - timedelta(days=10)
     state.portal_owners = [

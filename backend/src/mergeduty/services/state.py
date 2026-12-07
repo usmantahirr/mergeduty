@@ -267,6 +267,7 @@ class State(BaseModel):
     swaps: list[SwapRequest] = Field(default_factory=list)
     author_teams: dict[str, str] = Field(default_factory=dict)  # manual author -> team, overrides GitLab groups
     gitlab_groups: dict[str, list[str]] = Field(default_factory=dict)  # fake GitLab: person -> group paths
+    calendar_unreadable: list[str] = Field(default_factory=list)  # fake Google Calendar: 404 for these people
     daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
 
     def next_id(self, prefix: str) -> str:
