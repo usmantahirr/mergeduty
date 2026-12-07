@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { HoldButton } from "@/components/md/motion-bits";
 import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
 
 /** DEMO.md controls: simulated clock, inject an MR scenario, mark someone out, reset. Manager or admin only. */
@@ -82,9 +83,9 @@ export function DemoControls({ compact }: { compact?: boolean }) {
       </div>
       <div className={section}>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="destructive" onClick={() => { if (window.confirm("Reset all demo data to Monday 7 December, 08:52?")) reset.mutate(undefined); }}>
-            Reset demo data
-          </Button>
+          <HoldButton disabled={reset.isPending} onConfirm={() => reset.mutate(undefined)} label="Hold to reset demo data to Monday 7 December, 08:52">
+            Hold to reset demo data
+          </HoldButton>
           <Link href="/slack" className="text-[13px] font-semibold">Open the chat view</Link>
         </div>
       </div>

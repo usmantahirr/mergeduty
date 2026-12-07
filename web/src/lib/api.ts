@@ -3,7 +3,10 @@
 /** Typed API client generated from FastAPI's OpenAPI (src/lib/api-types.ts) plus TanStack Query hooks. */
 import createClient from "openapi-fetch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createElement } from "react";
 import { toast } from "sonner";
+
+import { UNDO_MS, UndoToast } from "@/components/md/undo-toast";
 
 import type { components, paths } from "./api-types";
 import { sessionHeaders, useSession } from "./session";
@@ -64,24 +67,23 @@ export function useAction<V>(fn: (v: V) => Promise<ActionResult>, opts: { quiet?
       if (opts.quiet || res.preview) return;
       const notify = res.notify?.length ? ` Notified: ${res.notify.join(", ")}.` : "";
       const token = res.undo_token;
-      toast.success(res.message, {
-        description: notify || undefined,
-        duration: token ? 30000 : 5000,
-        action: token
-          ? {
-              label: "Undo",
-              onClick: async () => {
-                try {
-                  await unwrap(api.POST("/api/undo/{token}", { params: { path: { token } } }));
-                  qc.invalidateQueries();
-                  toast("Undone.");
-                } catch (e) {
-                  toast.error((e as Error).message);
-                }
-              },
-            }
-          : undefined,
-      });
+      if (!token) {
+        toast.success(res.message, { description: notify || undefined, duration: 5000 });
+        return;
+      }
+      const undo = async () => {
+        try {
+          await unwrap(api.POST("/api/undo/{token}", { params: { path: { token } } }));
+          qc.invalidateQueries();
+          toast("Undone.");
+        } catch (e) {
+          toast.error((e as Error).message);
+        }
+      };
+      toast.custom(
+        (id) => createElement(UndoToast, { id, message: res.message, description: notify.trim() || undefined, onUndo: undo }),
+        { duration: UNDO_MS },
+      );
     },
     onError(e) {
       toast.error((e as Error).message);

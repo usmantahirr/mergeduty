@@ -145,6 +145,7 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
           open={remove}
           onOpenChange={setRemove}
           destructive
+          hold
           title={`Remove ${row.person.display_name} from the pool?`}
           confirmLabel="Remove and notify"
           run={(preview) => unwrap(api.POST("/api/people/{pid}/remove-from-pool", { params: { path: { pid: row.person.id } }, body: { preview } }))}

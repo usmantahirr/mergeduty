@@ -1,13 +1,39 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Empty, FlagChip } from "@/components/md/bits";
 import type { Schemas } from "@/lib/api";
+import { EASE_OUT, dur } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Item = Schemas["QueueItem"];
+
+/** Rows slide to their new place when the queue re-sorts (motion layout); nothing moves on first load. */
+const rowMove = () => ({ layout: { duration: dur.panel(), ease: EASE_OUT } });
+
+/** Status pills cross-fade when a flag changes instead of popping. */
+function Flags({ flags }: { flags: Item["flags"] }) {
+  return (
+    <AnimatePresence initial={false} mode="popLayout">
+      {flags.slice(0, 2).map((f) => (
+        <motion.span
+          key={f.kind}
+          layout="position"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: dur.base(), ease: EASE_OUT }}
+          className="inline-flex"
+        >
+          <FlagChip flag={f} />
+        </motion.span>
+      ))}
+    </AnimatePresence>
+  );
+}
 
 /** Remember each row's last action so a row that changed while you watch glows once (motion only on cause). */
 function useChanged(items: Item[]) {
@@ -53,7 +79,7 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
     {/* Phone (audit M2): each MR is a card with what matters: title, waiting, flag, assignee. */}
     <ul className="divide-y divide-line-soft sm:hidden">
       {items.map((r) => (
-        <li key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
+        <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
           <button type="button" onClick={() => open(r.id)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left">
             <span className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
@@ -63,14 +89,14 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
             </span>
             <span className="num font-mono text-[12px] text-muted-ink">{r.ref} · {r.repo}</span>
             <span className="flex flex-wrap items-center gap-1.5">
-              {r.flags.slice(0, 2).map((f) => <FlagChip key={f.kind} flag={f} />)}
+              <Flags flags={r.flags} />
               <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-muted-ink">
                 <Avatar person={r.assignee} size={20} />
                 {r.assignee?.name ?? "waiting for 08:45"}
               </span>
             </span>
           </button>
-        </li>
+        </motion.li>
       ))}
     </ul>
     <div className="hidden overflow-x-auto sm:block">
@@ -87,7 +113,9 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
         </thead>
         <tbody>
           {items.map((r, i) => (
-            <tr
+            <motion.tr
+              layout="position"
+              transition={rowMove()}
               key={r.id}
               onClick={() => open(r.id)}
               className={cn(
@@ -138,15 +166,13 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
               </td>
               <td className="px-2 py-3 pr-5">
                 <div className="flex flex-wrap gap-1">
-                  {r.flags.slice(0, 2).map((f) => (
-                    <FlagChip key={f.kind} flag={f} />
-                  ))}
+                  <Flags flags={r.flags} />
                 </div>
               </td>
               {!compact ? (
                 <td className="hidden max-w-[240px] px-2 py-3 pr-5 text-[12px] text-muted-ink 2xl:table-cell">{r.last_action}</td>
               ) : null}
-            </tr>
+            </motion.tr>
           ))}
         </tbody>
       </table>

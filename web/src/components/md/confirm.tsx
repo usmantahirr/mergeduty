@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 
+import { HoldButton } from "@/components/md/motion-bits";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +27,7 @@ export function ConfirmAction({
   run,
   children,
   destructive,
+  hold,
   ready = true,
   inputsKey = "",
 }: {
@@ -37,6 +39,8 @@ export function ConfirmAction({
   run: (preview: boolean) => Promise<ActionResult>;
   children?: React.ReactNode;
   destructive?: boolean;
+  /** Hold to confirm instead of a click (removing someone from the pool). */
+  hold?: boolean;
   /** False while the form inside is incomplete: no preview, confirm disabled. */
   ready?: boolean;
   /** Changes whenever the form inside changes, so the preview is re-run. */
@@ -94,6 +98,14 @@ export function ConfirmAction({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
+          {hold ? (
+            <HoldButton
+              disabled={!ready || !preview || !!previewError || action.isPending}
+              onConfirm={() => action.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
+            >
+              {`Hold to ${confirmLabel.charAt(0).toLowerCase()}${confirmLabel.slice(1)}`}
+            </HoldButton>
+          ) : (
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={!ready || !preview || !!previewError || action.isPending}
@@ -101,6 +113,7 @@ export function ConfirmAction({
           >
             {confirmLabel}
           </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

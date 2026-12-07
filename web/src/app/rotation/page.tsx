@@ -4,6 +4,7 @@ import {
   DndContext,
   type DragEndEvent,
   DragOverlay,
+  defaultDropAnimationSideEffects,
   type DragStartEvent,
   PointerSensor,
   KeyboardSensor,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
+import { dur, reducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Day = Schemas["RotationDay"];
@@ -336,7 +338,21 @@ function RotationInner() {
           </aside>
           ) : null}
         </div>
-        <DragOverlay>{dragging ? <span className="inline-flex items-center gap-2 rounded-md border border-action bg-panel px-2 py-1.5 text-[13px] font-semibold"><Avatar person={dragging} size={22} />{dragging.name}</span> : null}</DragOverlay>
+        {/* Lifted chip while dragging; on drop it settles into the slot over the panel duration (motion.css). */}
+        <DragOverlay
+          dropAnimation={
+            reducedMotion()
+              ? null
+              : { duration: dur.panel() * 1000, easing: "cubic-bezier(0.23, 1, 0.32, 1)", sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.4" } } }) }
+          }
+        >
+          {dragging ? (
+            <span className="inline-flex scale-[1.02] cursor-grabbing items-center gap-2 rounded-md border border-action bg-panel px-2 py-1.5 text-[13px] font-semibold shadow-lg">
+              <Avatar person={dragging} size={22} />
+              {dragging.name}
+            </span>
+          ) : null}
+        </DragOverlay>
       </DndContext>
 
       {pending ? (

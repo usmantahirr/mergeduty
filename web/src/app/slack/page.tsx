@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 
 import { Avatar, ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { EASE_OUT, dur } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { HelpButton } from "@/components/md/help";
 
@@ -65,11 +67,19 @@ function Thread({ msgs, person, empty, onOpen }: { msgs: Msg[]; person: string; 
   let day = "";
   return (
     <div className="py-2">
+      {/* Animated List: a new message slides in; the first render (and switching person) is static. */}
+      <AnimatePresence initial={false}>
       {msgs.map((m) => {
         const header = m.day_label !== day;
         day = m.day_label;
         return (
-          <Fragment key={m.id}>
+          <motion.div
+            key={m.id}
+            layout="position"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: dur.base(), ease: EASE_OUT }}
+          >
             {header ? (
               <div className="my-2 flex items-center gap-3 px-5 text-[12px] font-semibold text-muted-ink">
                 <span className="h-px flex-1 bg-line" />
@@ -78,9 +88,10 @@ function Thread({ msgs, person, empty, onOpen }: { msgs: Msg[]; person: string; 
               </div>
             ) : null}
             <Message m={m} person={person} onOpen={onOpen} />
-          </Fragment>
+          </motion.div>
         );
       })}
+      </AnimatePresence>
     </div>
   );
 }
@@ -158,9 +169,9 @@ export default function SlackPage() {
               {view === "channel" ? (
                 <Thread msgs={d.channel} person={person} empty="No channel posts yet." onOpen={open} />
               ) : view === "email" ? (
-                <Thread msgs={d.emails} person={person} empty="No emails for this person. Master and secondary get one at 08:45." onOpen={open} />
+                <Thread key={`e-${person}`} msgs={d.emails} person={person} empty="No emails for this person. Master and secondary get one at 08:45." onOpen={open} />
               ) : (
-                <Thread msgs={d.dms} person={person} empty={`No messages for ${who?.name ?? "this person"} yet.`} onOpen={open} />
+                <Thread key={`d-${person}`} msgs={d.dms} person={person} empty={`No messages for ${who?.name ?? "this person"} yet.`} onOpen={open} />
               )}
             </div>
           </section>

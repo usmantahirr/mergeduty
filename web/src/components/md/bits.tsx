@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/lib/api";
-import { useCountUp } from "@/hooks/use-count-up";
+import NumberFlow from "@number-flow/react";
 import type { HelpId } from "@/help/registry";
 import { HelpButton } from "./help";
 
@@ -117,10 +117,10 @@ export function RiskChip({ level }: { level: string }) {
   return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap", RISK[level])}>{level}</span>;
 }
 
-/** A number that rolls to its new value when the data changes (never on first load). */
-export function CountUp({ value, format }: { value: number; format?: (n: number) => string }) {
-  const n = useCountUp(value);
-  return <span className="num">{format ? format(n) : n}</span>;
+/** A live number: digits slide to the new value when the data changes; static on first load and under reduced
+ * motion (NumberFlow respects it). */
+export function LiveNumber({ value }: { value: number }) {
+  return <NumberFlow value={value} className="num" willChange />;
 }
 
 export function MrLink({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
@@ -178,7 +178,7 @@ export function FigureList({ items, onSelect }: { items: Schemas["Kpi"][]; onSel
             {k.note ? <div className="num text-[12px] text-muted-ink">{k.note}</div> : null}
           </dt>
           <dd className={cn("num shrink-0 text-[22px] font-bold tracking-[-0.01em] whitespace-nowrap", tone[k.tone ?? "neutral"] ?? "text-ink")}>
-            {typeof k.numeric === "number" && /^\d+$/.test(k.value) ? <CountUp value={k.numeric} /> : k.value}
+            {typeof k.numeric === "number" && /^\d+$/.test(k.value) ? <LiveNumber value={k.numeric} /> : k.value}
           </dd>
         </div>
       ))}

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMe } from "@/components/shell/providers";
+import { HoldButton } from "@/components/md/motion-bits";
 import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { ROLE_LABELS, type Role, useSession } from "@/lib/session";
 
@@ -78,9 +79,9 @@ export function DemoPill({ onNavigate }: { onNavigate?: () => void }) {
           <Link href="/slack" onClick={() => { setOpen(false); onNavigate?.(); }}>Chat and email</Link>
           {canControl ? <Link href="/demo" onClick={() => { setOpen(false); onNavigate?.(); }}>Demo controls</Link> : null}
           {canControl ? (
-            <button type="button" className="ml-auto text-bad" onClick={() => { if (window.confirm("Reset all demo data to Monday 7 December, 08:52?")) reset.mutate(undefined); }}>
-              Reset
-            </button>
+            <HoldButton className="ml-auto h-8 px-2.5 text-[12px]" disabled={reset.isPending} onConfirm={() => reset.mutate(undefined)} label="Hold to reset demo data">
+              Hold to reset
+            </HoldButton>
           ) : null}
         </div>
       </PopoverContent>

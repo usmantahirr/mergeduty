@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LayoutGroup, motion } from "motion/react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
-import { Avatar, ErrorState, FigureList, Loading, MrLink, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, FigureList, LiveNumber, Loading, MrLink, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
+import { AnimatedList, SpotlightCard } from "@/components/md/motion-bits";
 import { can, useMe } from "@/components/shell/providers";
 import { QueueTable } from "@/components/today/queue-table";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
+import { EASE_OUT, dur } from "@/lib/motion";
 
 function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   const me = useMe();
@@ -35,31 +38,51 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   const mayHandOver = can(me, "rotation.handover") && me?.person?.id === d.master?.id;
   return (
     <Panel>
+      <SpotlightCard className="rounded-[inherit]">
       <PanelHeader help="today.duty" title="On duty today" />
       <div className="flex flex-col gap-4 p-5">
+      {/* On handover the badge travels to the new master and the blocks swap places (shared layout). */}
+      <LayoutGroup id="duty">
       <div className="flex flex-wrap gap-x-10 gap-y-4">
-        <div className="flex items-center gap-3">
+        <motion.div
+          key={`m-${d.master?.id ?? "none"}`}
+          layout="position"
+          layoutId={`duty-${d.master?.id ?? "none"}`}
+          transition={{ duration: dur.panel(), ease: EASE_OUT }}
+          className="flex items-center gap-3"
+        >
           <Avatar person={d.master} size={52} variant="master" />
           <div>
-            <span className="inline-flex rounded-sm bg-duty px-1.5 py-px text-[11px] font-bold tracking-[0.05em] text-on-duty uppercase">
+            <motion.span
+              layoutId="merge-master-badge"
+              transition={{ duration: dur.panel(), ease: EASE_OUT }}
+              className="inline-flex rounded-sm bg-duty px-1.5 py-px text-[11px] font-bold tracking-[0.05em] text-on-duty uppercase"
+            >
               Merge master
-            </span>
+            </motion.span>
             <div className="text-[18px] font-semibold text-ink">{d.master?.full_name ?? "Nobody"}</div>
             <div className="num text-[12px] text-muted-ink">
               {d.master_open} assigned · {d.master_reviewed} reviewed
               {d.source !== "auto" ? ` · ${d.reason}` : ""}
             </div>
           </div>
-        </div>
-        <div className="flex items-center gap-3">
+        </motion.div>
+        <motion.div
+          key={`s-${d.secondary?.id ?? "none"}`}
+          layout="position"
+          layoutId={`duty-${d.secondary?.id ?? "none-s"}`}
+          transition={{ duration: dur.panel(), ease: EASE_OUT }}
+          className="flex items-center gap-3"
+        >
           <Avatar person={d.secondary} size={52} />
           <div>
             <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-ink uppercase">Secondary</span>
             <div className="text-[18px] font-semibold text-ink">{d.secondary?.full_name ?? "Nobody (understaffed)"}</div>
             <div className="num text-[12px] text-muted-ink">covers above {t.overflow_max_open} open MRs</div>
           </div>
-        </div>
+        </motion.div>
       </div>
+      </LayoutGroup>
       {t.out_today.length ? (
         <p className="text-[12px] text-muted-ink">
           {t.out_today.map((p) => p.name).join(", ")} out today (calendar), skipped
@@ -92,6 +115,7 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
         run={(preview) => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))}
       />
       </div>
+      </SpotlightCard>
     </Panel>
   );
 }
@@ -148,9 +172,9 @@ function TodayInner() {
             size="sm"
             aria-label="Filter the queue"
           >
-            <ToggleGroupItem value="all" className="num">All {t.counts.all}</ToggleGroupItem>
-            {t.counts.flagged ? <ToggleGroupItem value="flagged" className="num">Flagged {t.counts.flagged}</ToggleGroupItem> : null}
-            {mineCount ? <ToggleGroupItem value="mine" className="num">Mine {mineCount}</ToggleGroupItem> : null}
+            <ToggleGroupItem value="all" className="num">All <LiveNumber value={t.counts.all} /></ToggleGroupItem>
+            {t.counts.flagged ? <ToggleGroupItem value="flagged" className="num">Flagged <LiveNumber value={t.counts.flagged} /></ToggleGroupItem> : null}
+            {mineCount ? <ToggleGroupItem value="mine" className="num">Mine <LiveNumber value={mineCount} /></ToggleGroupItem> : null}
           </ToggleGroup>
           <Button variant="ghost" size="sm" onClick={() => setSort(sort === "attention" ? "age" : "attention")}>
             {sort === "attention" ? "Sort oldest first" : "Sort by attention"}
@@ -178,9 +202,13 @@ function TodayInner() {
             </Link>
           ) : null}
         </PanelHeader>
-        <ol className="space-y-1.5 px-5 py-3">
-          {t.activity.slice(0, 3).map((a) => (
-            <li key={a.id} className="flex gap-3 text-[13px] leading-snug">
+        <AnimatedList
+          className="space-y-1.5 px-5 py-3"
+          itemClassName="flex gap-3 text-[13px] leading-snug"
+          items={t.activity.slice(0, 3)}
+          getKey={(a) => a.id}
+          render={(a) => (
+            <>
               <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
               <span className="min-w-0">
                 {a.mr_id ? (
@@ -191,9 +219,9 @@ function TodayInner() {
                   a.text
                 )}
               </span>
-            </li>
-          ))}
-        </ol>
+            </>
+          )}
+        />
       </Panel>
     </div>
   );

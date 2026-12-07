@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { AnimatedContent } from "@/components/md/motion-bits";
 import { useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { type Role, useSession } from "@/lib/session";
@@ -39,7 +40,7 @@ export default function SignInPage() {
   });
   return (
     <div className="grid min-h-dvh bg-panel lg:grid-cols-2">
-      <section className="flex flex-col justify-center gap-8 px-8 py-12 sm:px-16">
+      <AnimatedContent className="flex flex-col justify-center gap-8 px-8 py-12 sm:px-16">
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/mergeduty-icon.svg" alt="" width={36} height={36} className="rounded-md" />
@@ -73,10 +74,11 @@ export default function SignInPage() {
         <p className="max-w-[420px] text-[13px] leading-relaxed text-muted-ink">
           No access yet? Request MergeDuty in Okta. Once it&apos;s approved, sign in here; a manager then adds you to a project&apos;s rotation and you&apos;ll get a Slack message.
         </p>
-      </section>
-      <div className="hidden items-center justify-center bg-tint p-12 lg:flex">
+      </AnimatedContent>
+      {/* Dot grid (static CSS, sign-in only). */}
+      <div className="md-dot-grid hidden items-center justify-center bg-tint p-12 lg:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sign-in.svg" alt="" className="max-h-[70vh] w-full max-w-[560px]" />
+        <img src="/sign-in.svg" alt="" className="max-h-[70vh] w-full max-w-[560px] rounded-2xl shadow-sm ring-1 ring-line" />
       </div>
     </div>
   );

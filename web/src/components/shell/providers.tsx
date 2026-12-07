@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
@@ -56,10 +57,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 2000, refetchOnWindowFocus: false } } }),
   );
   return (
+    <MotionConfig reducedMotion="user">
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={qc}>
         <SessionProvider>
-          <TooltipProvider delayDuration={300}>
+          <TooltipProvider>
             <LiveUpdates>
               <MeLoader>{children}</MeLoader>
             </LiveUpdates>
@@ -68,5 +70,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <Toaster position="bottom-right" />
       </QueryClientProvider>
     </ThemeProvider>
+    </MotionConfig>
   );
 }

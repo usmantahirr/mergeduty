@@ -22,7 +22,7 @@ function TeamSankey({ nodes, links }: { nodes: Schemas["SankeyNode"][]; links: S
   };
   if (!links.length) return <p className="text-[13px] text-muted-ink">No decided MRs in this period.</p>;
   return (
-    <div className="h-[280px]">
+    <div className="md-draw h-[280px]">
       <ResponsiveContainer width="100%" height="100%">
         <Sankey
           data={{ nodes: nodes.map((n) => ({ name: n.name })), links }}

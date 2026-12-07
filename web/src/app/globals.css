@@ -99,14 +99,57 @@
   }
 }
 
-/* Motion only on cause: a row that changed glows once. Off for reduced motion. */
+/* Focus: 2 px action blue, offset 2 px, on every control (POLISH-RESEARCH 13). */
+:where(button, a, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [tabindex]):focus-visible {
+  outline: 2px solid var(--md-blue);
+  outline-offset: 2px;
+}
+
+/* Motion only on cause: a row that changed (or arrived) while you watched gets a one-off yellow wash. */
 @keyframes md-changed {
-  from { background-color: var(--md-tint); }
+  from { background-color: color-mix(in oklab, var(--md-yellow) 28%, transparent); }
   to { background-color: transparent; }
 }
 .md-changed {
   animation: md-changed var(--md-dur-changed) var(--md-ease-out) 1;
 }
+
+/*
+ * Animated Content (React Bits' behaviour, rebuilt in CSS on our tokens): each page section rises 16 px and fades
+ * in once, 50 ms apart, on in-app navigation only. Not on a reload, not when data refreshes, not under reduced
+ * motion (the tokens are 0 there).
+ */
+@keyframes md-rise {
+  from { opacity: 0; transform: translateY(var(--md-enter-distance)); }
+  to { opacity: 1; transform: none; }
+}
+.md-enter > * > * {
+  animation: md-rise var(--md-dur-enter) var(--md-ease-out) both;
+}
+.md-enter > * > *:nth-child(2) { animation-delay: 50ms; }
+.md-enter > * > *:nth-child(3) { animation-delay: 100ms; }
+.md-enter > * > *:nth-child(4) { animation-delay: 150ms; }
+.md-enter > * > *:nth-child(5) { animation-delay: 200ms; }
+.md-enter > * > *:nth-child(n + 6) { animation-delay: 250ms; }
+
+/* Charts draw in from the left on first mount only (the container stays mounted on data updates). */
+@keyframes md-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.md-draw {
+  animation: md-draw var(--md-dur-chart) var(--md-ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .md-changed { animation: none; }
+  .md-changed, .md-enter > * > *, .md-draw { animation: none; }
+}
+
+/* Sign-in only: a quiet dot grid behind the illustration. Static, so nothing to reduce. */
+.md-dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--md-navy) 14%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.dark .md-dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, white 10%, transparent) 1px, transparent 1.2px);
 }

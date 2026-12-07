@@ -32,7 +32,7 @@ export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: W
         <LegendDot color={CHART.spike}>Spike week</LegendDot>
         <LegendDot color={CHART.action}>Median {unit} to first review (right axis)</LegendDot>
       </div>
-      <div className="h-[260px]">
+      <div className="md-draw h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={c.grid} />
@@ -201,7 +201,7 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
         <LegendDot color={CHART.after}>Medium</LegendDot>
         <LegendDot color="var(--md-bad)">Undeclared (marker)</LegendDot>
       </div>
-      <div className="h-[200px]">
+      <div className="md-draw h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={c.grid} />
