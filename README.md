@@ -1,0 +1,48 @@
+# MergeDuty (working name)
+
+A daily merge-request rotation for teams that review a lot of incoming changes. Each working day one engineer is
+the **merge master** and one is the **secondary**. MergeDuty assigns every new merge request, tells the right
+people at the start of the day, writes a short summary on each MR for the approver, warns when an MR is missing
+information, remembers how similar MRs were decided, and gives the manager a dashboard to run the rotation.
+
+It is built to be **generic and open source**. Everything company-specific (SSO, the Git host's address and token,
+chat workspace, calendar credentials, LLM endpoint, CODEOWNERS paths) is configuration or an adapter. A company
+forks it, adds its adapters and config inside its own cloud, and no company data ever lives in this repo.
+
+## Why
+
+Teams that own a shared repo get a steady stream of MRs from other teams. Without a named owner per day, MRs wait,
+people chase each other, and the approver opens each MR without context. Existing tools either assign a reviewer
+silently (nobody notices) or only send reminders (nobody owns the queue). MergeDuty does the whole loop:
+**own, notify, summarise, check, learn, measure.**
+
+## Features (v1)
+
+| Feature | What it does |
+|---|---|
+| Rotation | Merge master + secondary per working day, round-robin, holidays and out-of-office aware, fair by load |
+| Assignment | New or ready MR gets the merge master as reviewer; author is never their own reviewer |
+| Notifications | 08:45 (configurable) chat DM, channel mention and email with the open queue and what needs attention first |
+| Approver summary | One sticky comment per MR, at most 5 lines: what it does, which areas and environments, destroys or replacements |
+| Minimum-information check | Checklist of required fields; warns, never blocks; ticks itself off as the author fixes things |
+| Learning memory | Records each decision; shows a 2-line hint when a new MR resembles a decided one |
+| Escalation | One button: requester + area owners are pulled in, the summary goes with it |
+| Dashboard | Calendar, live queue, metrics, owners editor, reassign / swap / out-of-office, audit log; SSO |
+| Multi-repo | Each repo has its own pool, rules and owners, or shares a rotation |
+
+## Docs
+
+- [docs/PRD.md](docs/PRD.md): requirements with IDs and acceptance checks (the source of truth)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): ports and adapters, stack, deployment
+- [docs/ROTATION.md](docs/ROTATION.md): the rotation algorithm and its edge cases
+- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md): every port's interface and the default adapters
+- [docs/DATA-MODEL.md](docs/DATA-MODEL.md): tables
+- [docs/UX.md](docs/UX.md): chat messages, MR comment, dashboard screens
+- [docs/SECURITY.md](docs/SECURITY.md): secrets, prompt injection, retention
+- [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md): milestones sized for one AI-assisted session each
+- [docs/LANDSCAPE.md](docs/LANDSCAPE.md): existing tools compared, and what we copy
+- [CLAUDE.md](CLAUDE.md): rules for the coding agent
+
+## Status
+
+Specification. Nothing is built yet.
