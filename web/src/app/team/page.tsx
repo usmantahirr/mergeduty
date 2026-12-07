@@ -9,6 +9,7 @@ import { ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader, RiskChip }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { drawIn } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Period = "launch" | "month" | "week";
@@ -22,7 +23,7 @@ function TeamSankey({ nodes, links }: { nodes: Schemas["SankeyNode"][]; links: S
   };
   if (!links.length) return <p className="text-[13px] text-muted-ink">No decided MRs in this period.</p>;
   return (
-    <div className="md-draw h-[280px]">
+    <div ref={drawIn("team-flow")} className="h-[280px]">
       <ResponsiveContainer width="100%" height="100%">
         <Sankey
           data={{ nodes: nodes.map((n) => ({ name: n.name })), links }}

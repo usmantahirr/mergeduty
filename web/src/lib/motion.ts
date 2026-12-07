@@ -33,3 +33,23 @@ export function enterDistance(): number {
 export function reducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+const drawn = new Set<string>();
+
+/**
+ * Charts draw in left to right over the chart token (600 ms), once per chart per session. Started from JS on the
+ * first frame after mount and timed by the clock, so a busy main thread can't stretch it (the CSS version stalled
+ * for seconds while the dev server was busy). Skipped under reduced motion.
+ */
+export function drawIn(id: string) {
+  return (el: HTMLElement | null) => {
+    if (!el || drawn.has(id) || reducedMotion()) return;
+    drawn.add(id);
+    requestAnimationFrame(() => {
+      el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
+        duration: dur.chart() * 1000,
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      });
+    });
+  };
+}

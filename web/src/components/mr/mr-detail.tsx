@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { HelpButton } from "@/components/md/help";
 import { MrActions } from "./mr-actions";
 
 const ACTION_TONE: Record<string, "green" | "blue" | "red" | "amber"> = {
@@ -36,6 +35,7 @@ export function MrDetailView({ id, inDrawer }: { id: string; inDrawer?: boolean 
 function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean }) {
   const [showComment, setShowComment] = useState(false);
   const [allChanges, setAllChanges] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
   const done = mr.checklist.filter((c) => c.ok).length;
   const missing = mr.checklist.filter((c) => !c.ok);
   const destroys = mr.changes.filter((c) => c.action === "delete" || c.action === "replace");
@@ -230,15 +230,15 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           ) : null}
 
           <Panel>
-            <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3 text-[15px] font-semibold">
-              Timeline and assignments
-              <span className="flex items-center gap-2">
-                <span className="text-[12px] font-normal text-muted-ink group-open:hidden">{mr.timeline.length} events · show</span>
-                <HelpButton id="mr.timeline" />
-              </span>
-            </summary>
-            <ol className="space-y-2 border-t border-line px-5 py-3">
+            {/* Audit 8 Dec: the shared PanelHeader (title, meta, action, "?" on one row). */}
+            <PanelHeader help="mr.timeline" title="Timeline" meta={`${mr.timeline.length} events`}>
+              <Button size="sm" variant="ghost" aria-expanded={showTimeline} onClick={() => setShowTimeline((v) => !v)}>
+                {showTimeline ? "Hide" : "Show"}
+              </Button>
+            </PanelHeader>
+            {showTimeline ? (
+            <>
+            <ol className="space-y-2 px-5 py-3">
               {mr.timeline.map((t, i) => (
                 <li key={i} className="flex gap-3 text-[13px] leading-snug">
                   <span className="num w-[76px] shrink-0 font-mono text-[12px] text-muted-ink">{t.label}</span>
@@ -262,7 +262,8 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                 <p className="text-[13px] text-muted-ink">Not assigned yet: it waits for the next 08:45 run.</p>
               )}
             </div>
-            </details>
+            </>
+            ) : null}
           </Panel>
         </aside>
       </div>

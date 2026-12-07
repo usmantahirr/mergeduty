@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
 import { ArrivalHeatmap, FieldBars, StageBars, TargetGauge, WaitsCombo } from "@/components/charts/insight-charts";
-import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { HelpButton } from "@/components/md/help";
 import { cn } from "@/lib/utils";
 
 type Period = "12w" | "4w" | "1w";
@@ -98,9 +99,12 @@ export default function InsightsPage() {
         <Loading rows={4} />
       ) : (
         <>
-          <Panel>
-          <PanelHeader help="insights.figures" title="Headline numbers" />
-          <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <Panel className="relative">
+          {/* Audit 8 Dec: no title row; the strip speaks for itself, help sits in its corner. */}
+          <div className="absolute top-3 right-3">
+            <HelpButton id="insights.figures" />
+          </div>
+          <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0 [&>*:last-child]:pr-12">
             {d.kpis.map((k) => (
               <div key={k.key} className="px-5 py-4">
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>

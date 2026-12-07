@@ -14,7 +14,7 @@ import { GROUP_LABELS, NAV } from "./nav";
 function roleLine(me: NonNullable<ReturnType<typeof useMe>>): string {
   const isAdmin = (me.personas?.admin ?? []).some((p) => p.id === me.person?.id);
   const isManager = (me.personas?.manager ?? []).some((p) => p.id === me.person?.id);
-  if (isManager && isAdmin) return "Manager and admin";
+  if (isManager && isAdmin) return "Manager · Admin";
   if (isManager) return "Manager";
   if (isAdmin) return "Admin";
   return "Engineer";

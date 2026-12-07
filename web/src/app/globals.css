@@ -133,16 +133,9 @@
 .md-enter > * > *:nth-child(n + 6) { animation-delay: 250ms; }
 
 /* Charts draw in from the left on first mount only (the container stays mounted on data updates). */
-@keyframes md-draw {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-.md-draw {
-  animation: md-draw var(--md-dur-chart) var(--md-ease-out) both;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .md-changed, .md-enter > * > *, .md-draw { animation: none; }
+  .md-changed, .md-enter > * > * { animation: none; }
 }
 
 /* Sign-in only: a quiet dot grid behind the illustration. Static, so nothing to reduce. */
@@ -152,4 +145,13 @@
 }
 .dark .md-dot-grid {
   background-image: radial-gradient(color-mix(in oklab, white 10%, transparent) 1px, transparent 1.2px);
+}
+
+/* Undo toast: the bar empties over the undo window and pauses while Sonner pauses the toast (hover). */
+@keyframes md-undo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.md-undo-bar { animation-name: md-undo; animation-timing-function: linear; animation-fill-mode: forwards; }
+[data-sonner-toaster]:hover .md-undo-bar,
+[data-sonner-toast][data-expanded="true"] .md-undo-bar { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .md-undo-bar { display: none; }
 }

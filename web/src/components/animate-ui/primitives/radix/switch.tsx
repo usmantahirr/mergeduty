@@ -10,8 +10,8 @@ import {
   type LegacyAnimationControls,
 } from 'motion/react';
 
-import { getStrictContext } from '@/lib/get-strict-context';
-import { useControlledState } from '@/hooks/use-controlled-state';
+import { getStrictContext } from '@/components/animate-ui/lib/get-strict-context';
+import { useControlledState } from '@/components/animate-ui/hooks/use-controlled-state';
 
 type SwitchContextType = {
   isChecked: boolean;

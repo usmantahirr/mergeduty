@@ -62,3 +62,7 @@ make check     # OpenAPI export + client, lint, typecheck, tests, template check
 
 Sign in at http://localhost:3000/sign-in with "Continue as ..." (engineer, manager, admin). Demo controls
 (clock, inject MRs, mark out, reset) are under Demo; the fake Slack and email are under Chat (demo).
+
+## Licence
+
+Third-party code copied into this repo is listed in [THIRD_PARTY.md](THIRD_PARTY.md). `web/src/components/animate-ui/` is MIT + Commons Clause (its `LICENSE.md` is in that folder): it may be used and redistributed with MergeDuty, not sold on its own.

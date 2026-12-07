@@ -19,45 +19,88 @@ function nice(name: string) {
   return name.replace(/\./g, " ").replace(/_/g, " ");
 }
 
-/** What a token looks like as a pill. */
-export function pillLabel(raw: string): { text: string; kind: "field" | "block" } {
+type PillKind = "field" | "list" | "hidden" | "otherwise";
+
+/** What a token looks like in the plain view (audit 8 Dec follow-up 1: no logic markers in the text). */
+export function pillLabel(raw: string): { text: string; kind: PillKind } {
   const v = raw.match(/^\{\{\s*([\w.]+)\s*(?:\|\s*default\(\s*["']?([^"')]*)["']?\s*\))?[^}]*\}\}$/);
   if (v) return { text: nice(v[1]) + (v[2] !== undefined ? ` · or "${v[2]}"` : ""), kind: "field" };
-  const b = raw.match(/^\{%\s*(\w+)\s*(.*?)\s*%\}$/);
-  if (b) {
-    const [, tag, rest] = b;
-    if (tag === "if") return { text: `Only when ${nice(rest)} is set`, kind: "block" };
-    if (tag === "elif") return { text: `Or when ${nice(rest)} is set`, kind: "block" };
-    if (tag === "else") return { text: "Otherwise", kind: "block" };
-    if (tag === "endif") return { text: "End of condition", kind: "block" };
-    if (tag === "for") return { text: `For each in ${nice(rest.split(" in ")[1] ?? rest)}`, kind: "block" };
-    if (tag === "endfor") return { text: "End of list", kind: "block" };
+  const loop = raw.match(/^\{%\s*for\s+(\w+)\s+in\s+([\w.]+)\s*%\}/);
+  if (loop) {
+    // A repeated list is one pill: "each attention item: ref, reason".
+    const [, item, coll] = loop;
+    const names = Array.from(raw.matchAll(new RegExp(`\\{\\{\\s*${item}\\.(\\w+)`, "g"))).map((m) => nice(m[1]));
+    const uniq = Array.from(new Set(names));
+    const what = nice(coll.split(".").pop() ?? coll);
+    return { text: `each ${what} item${uniq.length ? `: ${uniq.join(", ")}` : ""}`, kind: "list" };
   }
-  return { text: raw, kind: "block" };
+  const b = raw.match(/^\{%\s*(\w+)/);
+  // if / endif live only in the "Show only when" switches; the alternative branch gets a quiet "otherwise".
+  if (b && (b[1] === "else" || b[1] === "elif")) return { text: "otherwise", kind: "otherwise" };
+  return { text: "", kind: "hidden" };
 }
 
 const PILL = "inline-flex items-center rounded-md px-1.5 mx-0.5 text-[12px] font-semibold align-baseline select-none";
+const PILL_CLASS: Record<PillKind, string> = {
+  field: `${PILL} bg-tint-2 text-navy dark:text-ink`,
+  list: `${PILL} bg-tint-2 text-navy dark:text-ink`,
+  otherwise: `${PILL} bg-subtle text-muted-ink`,
+  hidden: "hidden",
+};
 
 function pillEl(raw: string): HTMLSpanElement {
   const { text, kind } = pillLabel(raw);
   const s = document.createElement("span");
   s.contentEditable = "false";
   s.dataset.raw = raw;
-  s.className = `${PILL} ${kind === "field" ? "bg-tint-2 text-navy dark:text-ink" : "bg-subtle text-muted-ink"}`;
+  s.className = PILL_CLASS[kind];
   s.textContent = text;
+  if (kind === "list") s.title = "Repeated for each item. Change the list in Advanced.";
   return s;
+}
+
+/** Split the body into text and tokens, keeping each for-loop (with everything inside) as one token. */
+function tokens(body: string): string[] {
+  const parts = body.split(TOKEN).filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (/^\{%\s*for\b/.test(parts[i])) {
+      let depth = 0;
+      let j = i;
+      for (; j < parts.length; j++) {
+        if (/^\{%\s*for\b/.test(parts[j])) depth++;
+        else if (/^\{%\s*endfor\b/.test(parts[j]) && --depth === 0) break;
+      }
+      out.push(parts.slice(i, j + 1).join(""));
+      i = j;
+    } else out.push(parts[i]);
+  }
+  return out;
+}
+
+/** A hidden tag alone on its line takes its line break with it, so the plain view has no empty lines. */
+function absorbLines(parts: string[]): string[] {
+  const out = [...parts];
+  for (let i = 0; i < out.length; i++) {
+    if (!/^\{%/.test(out[i]) || pillLabel(out[i]).kind !== "hidden") continue;
+    const prev = i === 0 ? "\n" : out[i - 1];
+    const next = out[i + 1] ?? "";
+    if (/^\{[{%]/.test(prev) || /^\{[{%]/.test(next)) continue;
+    const lineStart = i === 0 || /\n[ \t]*$/.test(prev);
+    const m = next.match(/^[ \t]*\n/);
+    if (lineStart && m) {
+      out[i] += m[0];
+      out[i + 1] = next.slice(m[0].length);
+    }
+  }
+  return out.filter(Boolean);
 }
 
 function build(root: HTMLElement, body: string) {
   root.replaceChildren();
-  for (const part of body.split(TOKEN)) {
-    if (!part) continue;
-    if (TOKEN.test(part)) {
-      TOKEN.lastIndex = 0;
-      root.appendChild(pillEl(part));
-    } else {
-      root.appendChild(document.createTextNode(part));
-    }
+  for (const part of absorbLines(tokens(body))) {
+    if (/^\{[{%]/.test(part)) root.appendChild(pillEl(part));
+    else root.appendChild(document.createTextNode(part));
   }
 }
 

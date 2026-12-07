@@ -276,3 +276,10 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   overrides it; default "Unassigned"; the source is shown per author.
 - GitLab is self-managed with a project access token (Developer, api); no Premium features.
 - RK-6 "why it matters" is the matched rule plus the review bot's own finding on the same file, nothing else.
+
+## Decisions (8 Dec 2026)
+
+- Animate UI components stay in their own folder, `web/src/components/animate-ui/`, with their licence copied in
+  (`LICENSE.md`, MIT + Commons Clause): they may be used and redistributed as part of MergeDuty, not sold on their
+  own. Recorded in `THIRD_PARTY.md` and pointed to from the README's licence section.
+- OPEN: MergeDuty's own licence is not chosen yet; the README's licence section only covers third-party code until it is.
