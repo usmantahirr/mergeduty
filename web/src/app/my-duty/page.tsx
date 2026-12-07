@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
+
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { SelfService } from "@/components/people/self-service";
 import { useMe } from "@/components/shell/providers";
-import { QueueTable } from "@/components/today/queue-table";
 import { Button } from "@/components/ui/button";
 import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,13 @@ export default function MyDutyPage() {
         <PageHeader title="My duty" sub={d.person.full_name} />
         <Panel>
           <PanelHeader help="myduty.notinpool" title="Not in the rotation" />
-          <p className="px-5 py-4 text-[14px]">You can see the queue and the rotation, but you have no duty days. Ask a manager to add you to a project.</p>
+          {me?.role === "manager" ? (
+            <p className="px-5 py-4 text-[14px]">
+              You&apos;re not in a rotation. <Link href="/people">Add yourself in People</Link> if you take duty days too.
+            </p>
+          ) : (
+            <p className="px-5 py-4 text-[14px]">You can see the queue and the rotation, but you have no duty days. Ask a manager to add you to a project.</p>
+          )}
         </Panel>
       </div>
     );
@@ -41,7 +48,14 @@ export default function MyDutyPage() {
       <PageHeader
         title="My duty"
         sub={`${d.person.full_name} · ${d.days_this_month} days as merge master this month · ${d.reviews_this_month} first reviews · ${d.decisions_this_month} decisions`}
-      />
+      >
+        {d.open_assigned.length ? (
+          <Button variant="outline" asChild>
+            <Link href="/?tab=mine" className="no-underline">{d.open_assigned.length} MRs assigned to you</Link>
+          </Button>
+        ) : null}
+      </PageHeader>
+
       {pending.length ? (
         <Panel>
           <PanelHeader help="myduty.swaps" title="Swap requests" meta={`· ${pending.length} waiting`} />
@@ -68,10 +82,6 @@ export default function MyDutyPage() {
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel className="overflow-hidden">
-            <PanelHeader help="myduty.assigned" title="Assigned to me" meta={`· ${d.open_assigned.length} open`} />
-            <QueueTable items={d.open_assigned} compact emptyText="Nothing assigned to you right now." />
-          </Panel>
           <Panel>
             <PanelHeader help="myduty.days" title="My next duty days" />
             {d.next_days.length ? (

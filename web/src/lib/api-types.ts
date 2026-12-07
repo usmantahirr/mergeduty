@@ -1321,6 +1321,11 @@ export interface components {
             ok: boolean;
             /** Where */
             where: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
         };
         /** CheckView */
         CheckView: {
@@ -1703,6 +1708,16 @@ export interface components {
             days_master: number;
             /** Out Days */
             out_days: number;
+            /**
+             * Weeks Outside
+             * @default 0
+             */
+            weeks_outside?: number;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention?: boolean;
         };
         /** LoadView */
         LoadView: {

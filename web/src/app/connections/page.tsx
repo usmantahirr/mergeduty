@@ -26,9 +26,11 @@ export default function ConnectionsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Connections" sub="Every system MergeDuty depends on, checked on a schedule. Healthy ones stay one line." />
       {d.banner.length ? (
-        <div className="rounded-lg border border-warn-strong/40 bg-warn-soft px-5 py-3 text-[13px] text-ink" role="status">
-          <div className="mb-1 font-semibold text-warn">Needs attention</div>
-          <ul className="space-y-0.5">{d.banner.map((b) => <li key={b}>{b}</li>)}</ul>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warn-strong/40 bg-warn-soft px-5 py-3 text-[13px]" role="status">
+          <span className="font-semibold text-warn">{d.banner.length} need attention:</span>
+          {d.systems.filter((s) => s.status === "warn").map((s) => (
+            <a key={s.key} href={`#${s.key}`} className="font-semibold">{s.name}</a>
+          ))}
         </div>
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -38,7 +40,7 @@ export default function ConnectionsPage() {
             {d.systems.map((s) => {
               const expanded = s.status === "warn" || open === s.key;
               return (
-                <li key={s.key} className="px-5 py-3">
+                <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className={cn("size-2 shrink-0 rounded-full", DOT[s.status])} aria-hidden />
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>

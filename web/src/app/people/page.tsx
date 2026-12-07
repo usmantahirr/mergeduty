@@ -63,12 +63,12 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
       </td>
       <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold capitalize">{row.person.role.replace("_", " ")}</span></td>
       <td className={cn("px-2 py-2.5 text-[12px]", row.problems.length ? "font-semibold text-warn" : "text-muted-ink")}>
-        {row.problems.length ? row.problems.join(", ") : "None"}
+        {row.problems.join(", ")}
       </td>
       <td className="px-2 py-2.5">
         <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{row.status_label}</span>
       </td>
-      <td className="num px-2 py-2.5">{row.open_mrs ? `${row.open_mrs} assigned` : "None"}</td>
+      <td className="num px-2 py-2.5">{row.open_mrs ? `${row.open_mrs} assigned` : ""}</td>
       <td className="px-4 py-2.5 text-right">
         {manager ? (
           <Button variant="outline" size="sm" onClick={() => onEdit(row)}>
@@ -411,9 +411,9 @@ export default function PeoplePage() {
                           <td className="px-3 py-2.5 text-muted-ink">–</td>
                           <td className="px-2 py-2.5"><div className="font-semibold">{w.person.display_name}</div><div className="text-[12px] text-muted-ink">{w.person.email}</div></td>
                           <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold">Engineer</span></td>
-                          <td className="px-2 py-2.5 text-[12px] text-muted-ink">None</td>
+                          <td className="px-2 py-2.5" />
                           <td className="px-2 py-2.5"><span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">{w.status_label}</span></td>
-                          <td className="px-2 py-2.5 text-muted-ink">None</td>
+                          <td className="px-2 py-2.5" />
                           <td className="px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
                         </tr>
                       ))}
@@ -422,9 +422,9 @@ export default function PeoplePage() {
                           <td className="px-3 py-2.5">–</td>
                           <td className="px-2 py-2.5"><div className="font-semibold text-ink">{o.display_name}</div><div className="text-[12px]">{o.email}</div></td>
                           <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
-                          <td className="px-2 py-2.5 text-[12px]">None</td>
+                          <td className="px-2 py-2.5" />
                           <td className="px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
-                          <td className="px-2 py-2.5">None</td>
+                          <td className="px-2 py-2.5" />
                           <td />
                         </tr>
                       ))}

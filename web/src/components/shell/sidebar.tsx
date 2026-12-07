@@ -1,8 +1,12 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { DemoPill } from "@/components/demo/demo-pill";
+import { ThemeToggle } from "./topbar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useMe } from "./providers";
 import { GROUP_LABELS, NAV } from "./nav";
@@ -19,8 +23,8 @@ function roleLine(me: NonNullable<ReturnType<typeof useMe>>): string {
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
   const path = usePathname();
-  const items = NAV.filter((n) => !!me && n.roles.includes(me.role) && (n.group !== "demo" || me.demo_mode));
-  const groups = (["work", "manage", "demo"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
+  const items = NAV.filter((n) => !!me && n.roles.includes(me.role));
+  const groups = (["work", "manage"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
   return (
     <nav aria-label="Main" className="flex h-full flex-col gap-5 bg-navy px-3 py-4 text-navy-ink">
       <Link href="/" className="flex items-center gap-2.5 px-2 text-navy-ink no-underline" onClick={onNavigate}>
@@ -58,16 +62,32 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           ))}
       </div>
+      <div className="flex items-center gap-2 px-2 lg:hidden">
+        <DemoPill onNavigate={onNavigate} />
+        <span className="text-navy-ink [&_button:hover]:bg-white/10"><ThemeToggle /></span>
+      </div>
       {me?.person ? (
         <div className="flex items-center gap-2.5 border-t border-white/15 px-2 pt-3">
-          <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/15 text-[12px] font-semibold">{me.person.initials}</span>
-          <div className="min-w-0">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-[12px] font-semibold">
+            {me.person.initials}
+          </span>
+          <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] font-semibold">{me.person.full_name}</div>
-            <div className="text-[12px] text-navy-muted">{roleLine(me)} · Okta</div>
+            <div className="truncate text-[12px] text-navy-muted">{roleLine(me)}</div>
           </div>
-          <Link href="/sign-in" className="ml-auto text-[12px] font-semibold text-navy-muted no-underline hover:text-navy-ink" onClick={onNavigate}>
-            Sign out
-          </Link>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                href="/sign-in"
+                onClick={onNavigate}
+                aria-label="Sign out"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-navy-muted hover:bg-white/10 hover:text-navy-ink"
+              >
+                <LogOut className="size-4" />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="top">Sign out (signed in with Okta)</TooltipContent>
+          </Tooltip>
         </div>
       ) : null}
     </nav>

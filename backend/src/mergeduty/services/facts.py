@@ -173,6 +173,8 @@ class Ctx:
         ticket = self.sample.tickets.get(mr.ticket) if mr.ticket else None
         chk = checklist.check(mr.description, self.s.rotation.required_fields, self.s.rotation.headings,
                               repo.ticket_key_pattern, ticket.get("body") if ticket else None)
+        if "expected_destroys" in self.s.rotation.required_fields:
+            chk = checklist.with_plan(chk, len(pf.undeclared))
         bot = checklist.parse_bot_notes(self.sample.review_bot_notes.get(key, []), repo.bot_usernames)
         own = owners.owners_for_paths(mr.changed_paths, self.owner_rules(mr.repo))
         feats = hints.features([c.type for c in pf.changes], areas, mr.changed_paths, [c.action for c in pf.changes],

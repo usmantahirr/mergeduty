@@ -102,7 +102,8 @@ function TodayInner() {
   const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
   const queue = useApiQuery(["queue"], () => unwrap(api.GET("/api/queue")));
   const me = useMe();
-  const [tab, setTab] = useState<"all" | "flagged" | "mine">("all");
+  const params = useSearchParams();
+  const [tab, setTab] = useState<"all" | "flagged" | "mine">(params.get("tab") === "mine" ? "mine" : "all");
   const [sort, setSort] = useState<"attention" | "age">("attention");
   const t = today.data;
   const myId = me?.person?.id;
@@ -127,7 +128,15 @@ function TodayInner() {
         <DutyPanel t={t} />
         <Panel className="relative">
           <div className="absolute top-3 right-3 z-10"><HelpButton id="today.figures" /></div>
-          <FigureList items={t.kpis} />
+          <FigureList
+            items={t.kpis}
+            onSelect={{
+              mine: () => {
+                setTab("mine");
+                document.getElementById("queue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              },
+            }}
+          />
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <div className="mb-2 flex items-baseline justify-between">
               <h2 className="text-[13px] font-semibold text-muted-ink">Latest</h2>
@@ -160,7 +169,7 @@ function TodayInner() {
         </Panel>
       </div>
 
-      <Panel className="overflow-hidden">
+      <Panel className="overflow-hidden" id="queue">
         <PanelHeader help="today.queue" title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
           <ToggleGroup
             type="single"

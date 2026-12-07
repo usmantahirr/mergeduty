@@ -88,7 +88,8 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     return S.QueueItem(
         id=mr.id, ref=ref(mr), repo=mr.repo, repo_path=repo_path(ctx, mr.repo), title=mr.title,
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), areas=f.areas, envs=f.envs,
-        age_minutes=wait, age_label=render.duration(wait), age_pct=min(100, round(100 * wait / target_minutes(ctx))),
+        age_minutes=wait, age_label="New" if wait < 5 else render.duration(wait),
+        age_pct=min(100, round(100 * wait / target_minutes(ctx))),
         assignee=pref(ctx, mr.assignee), assignment_reason=a.reason if a else None,
         flags=[S.Flag(kind=x.kind, label=x.label, tone=x.tone) for x in flags],
         flagged=queue.is_flagged(flags) and decided != "approve", escalated=ctx.open_escalation(mr),  # type: ignore[arg-type]
@@ -172,7 +173,7 @@ def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
                                         opened_by=pref(ctx, m.escalation.opened_by),
                                         age_label=render.duration(ctx.bm(m.escalation.opened_at, now)),
                                         note=m.escalation.note))
-    acts = sorted(ctx.s.activity, key=lambda a: a.at, reverse=True)[:30]
+    acts = sorted((a for a in ctx.s.activity if a.kind != "skipped"), key=lambda a: a.at, reverse=True)[:30]
     tomorrow_d = ctx.next_workday(ctx.today)
     nxt_run = ctx.notify_time(ctx.today) if now < ctx.notify_time(ctx.today) and ctx.is_workday(ctx.today) \
         else ctx.notify_time(tomorrow_d)
@@ -259,7 +260,8 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         plan_note="from the mergeduty-plan job on the MR's latest commit" if f.plan.found
         else "estimated: no mergeduty-plan job on this MR, read from the diff and the review bot",
         counts=dict(f.plan.counts), changes=changes,
-        checklist=[S.CheckRow(field=i.field, label=i.label, ok=i.ok, where=i.where) for i in f.check.items],
+        checklist=[S.CheckRow(field=i.field, label=i.label, ok=i.ok, where=i.where, detail=i.detail)
+                   for i in f.check.items],
         findings=[S.FindingRow(severity=x.severity, title=x.title, path=x.path, line=x.line, resolved=x.resolved,
                                url=f"{mr.web_url}#note_{x.note_id}") for x in f.bot.findings],
         bot_counts=dict(f.bot.counts), bot_open=f.bot.open_count, bot_resolved=f.bot.resolved_count,
@@ -339,17 +341,23 @@ def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) ->
     dm = Counter(r.master for r in days if r and r.master)
     od = Counter(p for i in range((end - start).days + 1) for p in ctx.ooo_on(start + timedelta(days=i))
                  if ctx.is_workday(start + timedelta(days=i)))
-    rows = [S.LoadRow(person=pref_req(ctx, x.person), first_reviews=x.first_reviews, decisions=x.decisions,
-                      days_master=dm.get(x.person, 0), out_days=od.get(x.person, 0)) for x in stats]
-    outside = [r for r in rows if r.first_reviews > hi + 0.01 or r.first_reviews < lo - 0.01]
-    who, share = metrics.busiest_share(recs)
+    weeks = [week_start(start) + timedelta(days=7 * i) for i in range(((end - week_start(start)).days // 7) + 1)]
+    outside = metrics.weeks_outside(recs, pool, weeks, ctx.tz)
+    rows = []
+    for x in stats:
+        off_band = x.first_reviews > hi + 0.01 or x.first_reviews < lo - 0.01
+        rows.append(S.LoadRow(person=pref_req(ctx, x.person), first_reviews=x.first_reviews, decisions=x.decisions,
+                              days_master=dm.get(x.person, 0), out_days=od.get(x.person, 0),
+                              weeks_outside=outside.get(x.person, 0),
+                              needs_attention=off_band and outside.get(x.person, 0) >= 2))
+    flagged = [r for r in rows if r.needs_attention]
     if not recs:
         answer = "No reviews in this period."
-    elif outside:
-        answer = (f"{len(rows) - len(outside)} of {len(rows)} people are within one review of the average "
-                  f"({avg}); the busiest, {ctx.s.name(who)}, did {share:.0%} of first reviews.")
+    elif flagged:
+        answer = (f"{len(rows) - len(flagged)} of {len(rows)} people are within the fair share ({lo:g} to {hi:g}); "
+                  f"{', '.join(r.person.name for r in flagged)} sat outside it for 2 or more weeks.")
     else:
-        answer = f"Everyone is within one review of the average ({avg})."
+        answer = f"Everyone is within the fair share ({lo:g} to {hi:g} first reviews) or only briefly outside it."
     return S.LoadView(rows=rows, average=avg, band_low=lo, band_high=hi, answer=answer)
 
 
@@ -405,7 +413,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
               note=f"was {pre_miss:.1f} before launch" if pre_miss is not None else "", tone="good"),
     ]
     grid = metrics.heatmap(in_period, ctx.tz)
-    hours = list(range(7, 20))
+    hours = list(range(8, 18))
     cells = [(v, d, h) for d, row in enumerate(grid) for h, v in enumerate(row)]
     peak_v, peak_d, peak_h = max(cells) if in_period else (0, 0, 0)
     dnames = ["Mon", "Tue", "Wed", "Thu", "Fri"]
@@ -495,6 +503,16 @@ def outcome(ctx: Ctx, mr: MRState) -> str:
     return f"Escalated by {who}; approved after the owners confirmed"
 
 
+def _risk_trend(weeks: list[S.RiskWeek]) -> str:
+    """Compare the last 4 weeks with the 4 before (the tiles already give the totals)."""
+    hi = [w.critical + w.high for w in weeks]
+    last, prev = sum(hi[-4:]), sum(hi[-8:-4])
+    if len(hi) < 8 or not prev:
+        return f"{last} High or Critical destroys in the last 4 weeks."
+    trend = "fewer" if last < prev else ("more" if last > prev else "the same number of")
+    return f"{trend.capitalize()} High or Critical destroys lately: {last} in the last 4 weeks, {prev} in the 4 before."
+
+
 def _same_file(address: str, finding_path: str, changed: list[str]) -> bool:
     """True only when the finding's file is the one the plan resource comes from. The plan JSON does not carry
     file names, so this needs the resource name to appear in that file's path; otherwise we make no claim."""
@@ -528,7 +546,6 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
                 bot_finding_path=bot.path if bot else None,
                 declared=r.declared, outcome=outcome(ctx, m), open=m.state == "opened"))
     watch.sort(key=lambda w: (not w.open, -RISK_ORDER.index(w.risk), w.ref))
-    with_destroy = [r for r in recs if r.risk_levels]
     undeclared = [r for r in recs if r.undeclared]
     protected = [w for w in watch if w.risk == "Critical" or w.why.startswith("Protected")]
     open_d = [w for w in watch if w.open]
@@ -565,7 +582,6 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
                              critical=int(x["Critical"]), high=int(x["High"]), medium=int(x["Medium"]),
                              low=int(x["Low"]), undeclared=int(x["undeclared"])) for x in rw]
     worst_team = max(rows, key=lambda r: (r.info_requested + r.escalated) / max(1, r.mrs), default=None)
-    total_destroy_weeks = sum(w.critical + w.high for w in risk_weeks)
     lv = load_view(ctx, recs, start, min(ctx.today, ctx.today))
     fnd = metrics.findings_totals(recs)
     answers = {
@@ -573,11 +589,10 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
             question="Which teams send changes that need more work?",
             answer=(f"{worst_team.team}: {worst_team.info_requested + worst_team.escalated} of {worst_team.mrs} MRs "
                     "needed information or an escalation before approval." if worst_team else "No MRs yet."),
-            use_it="Talk to that team's lead and share their read-only page."),
+            use_it="Talk to the team that sends them; their numbers are in the table below."),
         "risk": S.ChartAnswer(
             question="How risky is what's coming in?",
-            answer=f"{len(with_destroy)} MRs destroyed something; {total_destroy_weeks} rated High or Critical, "
-                   f"{len(undeclared)} undeclared.",
+            answer=_risk_trend(risk_weeks),
             use_it="Tighten the protected resource rules, or brief the team that sends undeclared destroys."),
         "load": S.ChartAnswer(question="Is the load fair?", answer=lv.answer,
                               use_it="Rebalance the pool order if someone sits outside the band for weeks."),

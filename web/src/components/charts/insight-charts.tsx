@@ -40,7 +40,7 @@ export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: W
             <YAxis yAxisId="n" {...ax} allowDecimals={false} />
             <YAxis yAxisId="h" orientation="right" {...ax} unit=" h" />
             <Tooltip cursor={{ fill: c.subtle }} content={<ChartTooltip unit={{ "Median to first review": "h" }} />} />
-            <Bar yAxisId="n" dataKey="MRs arrived" radius={[4, 4, 0, 0]} onClick={(_, i) => onBar(weeks[i])} className="cursor-pointer">
+            <Bar yAxisId="n" dataKey="MRs arrived" radius={[4, 4, 0, 0]} isAnimationActive={false} onClick={(_, i) => onBar(weeks[i])} className="cursor-pointer">
               {weeks.map((w) => (
                 <Cell key={w.label} fill={w.spike ? c.spike : w.after_launch ? c.after : c.before} />
               ))}
@@ -163,7 +163,7 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
   return (
     <ul className="space-y-2">
       {load.rows.map((r) => {
-        const inside = r.first_reviews >= load.band_low && r.first_reviews <= load.band_high;
+        const inside = !r.needs_attention;
         return (
           <li key={r.person.id} className="flex items-center gap-2.5 text-[13px]">
             <span className="w-9 shrink-0 font-semibold">{r.person.name}</span>
@@ -183,7 +183,7 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
         );
       })}
       <li className="num pt-1 text-[11px] text-muted-ink">
-        Outlined band: fair share {load.band_low} to {load.band_high} (pool average {load.average} ± 1). Orange: outside it.
+        Outlined band: fair share {load.band_low} to {load.band_high} (within 25% of the average {load.average}). Orange: outside it for 2 or more weeks.
       </li>
     </ul>
   );
@@ -208,9 +208,9 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
             <XAxis dataKey="label" {...ax} />
             <YAxis {...ax} allowDecimals={false} />
             <Tooltip content={<ChartTooltip unit={{}} />} cursor={{ fill: c.subtle }} />
-            <Bar dataKey="Critical" stackId="r" fill={c.navy} />
-            <Bar dataKey="High" stackId="r" fill={c.action} />
-            <Bar dataKey="Medium" stackId="r" fill={c.after} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Critical" stackId="r" fill={c.navy} isAnimationActive={false} />
+            <Bar dataKey="High" stackId="r" fill={c.action} isAnimationActive={false} />
+            <Bar dataKey="Medium" stackId="r" fill={c.after} radius={[4, 4, 0, 0]} isAnimationActive={false} />
             <Line dataKey="Undeclared" stroke="transparent" dot={{ r: 5, fill: c.spike, stroke: c.panel, strokeWidth: 2 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>

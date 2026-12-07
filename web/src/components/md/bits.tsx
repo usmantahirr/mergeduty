@@ -154,14 +154,22 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 }
 
 /** Ranked figures in one panel, separated by dividers (not equal tiles). */
-export function FigureList({ items }: { items: Schemas["Kpi"][] }) {
+export function FigureList({ items, onSelect }: { items: Schemas["Kpi"][]; onSelect?: Record<string, () => void> }) {
   const tone: Record<string, string> = { bad: "text-bad", warn: "text-warn", good: "text-good", neutral: "text-ink" };
   return (
     <dl className="divide-y divide-line">
       {items.map((k) => (
         <div key={k.key} className="flex items-baseline gap-3 py-3 pr-12 pl-4 sm:pl-5">
           <dt className="mr-auto min-w-0">
-            <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
+            <div className="text-[13px] font-medium text-muted-ink">
+              {onSelect?.[k.key] ? (
+                <button type="button" className="font-medium text-action hover:underline" onClick={onSelect[k.key]}>
+                  {k.label}
+                </button>
+              ) : (
+                k.label
+              )}
+            </div>
             {k.note ? <div className="num text-[12px] text-muted-ink">{k.note}</div> : null}
           </dt>
           <dd className={cn("num shrink-0 text-[22px] font-bold tracking-[-0.01em] whitespace-nowrap", tone[k.tone ?? "neutral"] ?? "text-ink")}>

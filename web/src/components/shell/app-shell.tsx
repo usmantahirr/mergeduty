@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { DemoFab } from "@/components/demo/demo-fab";
 import { MrDrawerHost } from "@/components/mr/mr-drawer";
 import { CommandPalette } from "./command-palette";
 import { Sidebar } from "./sidebar";
@@ -31,7 +30,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-8">{children}</main>
       </div>
       <CommandPalette open={palette} setOpen={setPalette} />
-      <DemoFab />
       <Suspense>
         <MrDrawerHost />
       </Suspense>

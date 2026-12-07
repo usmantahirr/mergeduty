@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Avatar, ErrorState, FlagChip, Loading, Panel, PanelHeader, RiskChip, Tag } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading, Panel, PanelHeader, RiskChip, Tag } from "@/components/md/bits";
 import { InlineMd } from "@/components/md/inline-md";
 import { Button } from "@/components/ui/button";
 import { can, useMe } from "@/components/shell/providers";
@@ -48,9 +48,6 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           <span className="num font-mono text-[13px] text-muted-ink">
             {mr.ref} · {mr.repo_path}
           </span>
-          {mr.flags.map((f) => (
-            <FlagChip key={f.kind} flag={f} />
-          ))}
           <Tag>Waiting {mr.age_label} (working hours)</Tag>
         </div>
         <h1 className={cn("font-bold tracking-[-0.01em] text-ink", inDrawer ? "text-[20px]" : "text-[24px]")}>{mr.title}</h1>
@@ -153,6 +150,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             )}
           </Panel>
 
+          {openFindings.length ? (
           <Panel>
             <PanelHeader help="mr.bot" title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
             <div className="px-5 py-3 text-[13px]">
@@ -161,7 +159,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                   ? `${mr.bot_counts.high ?? 0} high, ${mr.bot_counts.medium ?? 0} medium, ${mr.bot_counts.low ?? 0} low. Full review in GitLab.`
                   : `${mr.findings.length} comments, severity unknown. Full review in GitLab.`}
               </p>
-              {openFindings.length ? (
+              {openFindings.length > 0 && (
                 <ul className="mt-2 space-y-1.5">
                   {openFindings.map((f, i) => (
                     <li key={i} className="flex items-start gap-2.5">
@@ -172,9 +170,10 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                     </li>
                   ))}
                 </ul>
-              ) : null}
+              )}
             </div>
           </Panel>
+          ) : null}
 
           {mr.comments.length ? (
             <Panel>
@@ -198,7 +197,10 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                     {missing.map((c) => (
                       <li key={c.field} className="flex items-center gap-2.5 text-[13px]">
                         <span aria-hidden className="inline-flex size-5 items-center justify-center rounded-md bg-warn-soft text-[12px] font-bold text-warn">!</span>
-                        <span className="font-semibold">Missing: {c.label.toLowerCase()}</span>
+                        <span>
+                          <span className="font-semibold">{c.detail ? c.label : `Missing: ${c.label.toLowerCase()}`}</span>
+                          {c.detail ? <span className="text-warn">: {c.detail}</span> : null}
+                        </span>
                       </li>
                     ))}
                   </ul>

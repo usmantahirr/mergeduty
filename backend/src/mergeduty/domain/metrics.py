@@ -144,7 +144,7 @@ def stages(records: Sequence[MRRecord], bm: BusinessMinutes) -> list[StageStat]:
 
 # ------------------------------------------------------------------ arrivals heatmap
 
-def heatmap(records: Sequence[MRRecord], tz: ZoneInfo, hours: range = range(7, 20)) -> list[list[int]]:
+def heatmap(records: Sequence[MRRecord], tz: ZoneInfo, hours: range = range(8, 18)) -> list[list[int]]:
     """Rows Monday..Friday, columns per hour."""
     grid = [[0 for _ in hours] for _ in range(5)]
     for r in records:
@@ -170,12 +170,40 @@ def load(records: Sequence[MRRecord], pool: Sequence[str]) -> list[LoadStat]:
                   key=lambda s: -s.first_reviews)
 
 
+def band(avg: float) -> tuple[float, float]:
+    """Fair share: within 25% of the average, and never narrower than plus or minus 2 reviews."""
+    width = max(2.0, 0.25 * avg)
+    return max(0.0, avg - width), avg + width
+
+
 def fair_band(stats: Sequence[LoadStat]) -> tuple[float, float, float]:
-    """Pool average and the band of average plus or minus one."""
+    """Pool average and its fair-share band."""
     if not stats:
         return 0.0, 0.0, 0.0
     avg = sum(s.first_reviews for s in stats) / len(stats)
-    return round(avg, 1), round(max(0.0, avg - 1), 1), round(avg + 1, 1)
+    lo, hi = band(avg)
+    return round(avg, 1), round(lo, 1), round(hi, 1)
+
+
+def weeks_outside(records: Sequence[MRRecord], pool: Sequence[str], weeks: Sequence[date],
+                  tz: ZoneInfo) -> dict[str, int]:
+    """How many weeks each person's first reviews sat outside that week's fair-share band (B5: orange only
+    after two or more)."""
+    out = dict.fromkeys(pool, 0)
+    by_week: dict[date, Counter[str]] = defaultdict(Counter)
+    for r in records:
+        if r.first_reviewer and r.first_review_at:
+            by_week[week_start(r.first_review_at.astimezone(tz).date())][r.first_reviewer] += 1
+    for w in weeks:
+        c = by_week.get(w)
+        if not c:
+            continue
+        avg = sum(c.get(p, 0) for p in pool) / max(1, len(pool))
+        lo, hi = band(avg)
+        for p in pool:
+            if not lo <= c.get(p, 0) <= hi:
+                out[p] += 1
+    return out
 
 
 def busiest_share(records: Sequence[MRRecord]) -> tuple[str | None, float]:

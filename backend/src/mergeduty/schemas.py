@@ -154,6 +154,7 @@ class CheckRow(BaseModel):
     label: str
     ok: bool
     where: str
+    detail: str = ""
 
 
 class FindingRow(BaseModel):
@@ -361,6 +362,8 @@ class LoadRow(BaseModel):
     decisions: int
     days_master: int
     out_days: int
+    weeks_outside: int = 0
+    needs_attention: bool = False  # outside the band for the period and in 2+ weeks
 
 
 class LoadView(BaseModel):

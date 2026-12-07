@@ -30,6 +30,7 @@ class CheckItem:
     label: str
     ok: bool
     where: str  # "description" | "ticket" | ""
+    detail: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,21 @@ class CheckResult:
     @property
     def passed(self) -> list[str]:
         return [i.field for i in self.items if i.ok]
+
+
+def with_plan(result: CheckResult, undeclared: int, field: str = "expected_destroys") -> CheckResult:
+    """The expected-destroys field fails when the plan destroys something the MR doesn't list (S-5), even if the
+    heading is there ("None" counts as a claim)."""
+    if not undeclared:
+        return result
+    items = []
+    for i in result.items:
+        if i.field == field:
+            what = f"{undeclared} destroy" + ("s" if undeclared != 1 else "")
+            i = CheckItem(i.field, i.label, False, i.where,
+                          f"the plan has {what} not listed" if i.ok else f"missing, and the plan has {what}")
+        items.append(i)
+    return CheckResult(tuple(items))
 
 
 def label(field: str) -> str:
