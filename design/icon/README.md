@@ -13,6 +13,6 @@ Before use: export option A as favicon (16, 32), apple-touch (180) and Slack app
 
 ## Chosen: calendar + rotation (founder, 7 Dec)
 
-The founder preferred D (calendar) mixed with B (rotation). Four mixes were made; **mix-1-arrows-inside.svg** is the
-app icon: a calendar page with a blue and a yellow arrow chasing each other inside it. It reads at 16 px.
-Runner-up: mix-2-arrow-around.svg (yellow "today" square with a rotation arrow around it).
+The founder preferred D (calendar) mixed with B (rotation). Four mixes were made. Final choice, between
+mix-3 and mix-4: **mix-3-pass-the-day.svg** is the app icon: a calendar with today in yellow and an arrow
+passing duty to the next day, which is what the product does. mix-1 and mix-4 are retired.
