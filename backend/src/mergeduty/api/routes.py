@@ -34,10 +34,10 @@ def rt() -> Runtime:
 def run(fn: Callable[[Ctx], str], preview: bool = False, undoable: bool = False,
         clears_facts: bool = False) -> S.ActionResult:
     try:
-        msg, notify, token = rt().act(fn, preview=preview, undoable=undoable, clears_facts=clears_facts)
+        msg, notify, token, details = rt().act(fn, preview=preview, undoable=undoable, clears_facts=clears_facts)
     except ops.ActionError as e:
         raise HTTPException(e.status, e.message) from e
-    return S.ActionResult(message=msg, notify=notify, undo_token=token, preview=preview)
+    return S.ActionResult(message=msg, notify=notify, undo_token=token, preview=preview, details=details)
 
 
 # ------------------------------------------------------------------ session

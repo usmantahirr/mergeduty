@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpButton } from "@/components/md/help";
 import { Fragment, useState } from "react";
 
 import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
@@ -57,7 +58,8 @@ export default function AuditPage() {
       {!d ? (
         <Loading rows={3} />
       ) : (
-        <Panel className="overflow-hidden">
+        <Panel className="relative overflow-hidden">
+          <div className="absolute top-1.5 right-3 z-10"><HelpButton id="audit.log" /></div>
           {d.rows.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-[13px]">

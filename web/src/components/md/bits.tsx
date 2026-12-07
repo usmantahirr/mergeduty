@@ -4,6 +4,8 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/lib/api";
 import { useCountUp } from "@/hooks/use-count-up";
+import type { HelpId } from "@/help/registry";
+import { HelpButton } from "./help";
 
 export type PersonRef = Schemas["PersonRef"];
 export type Flag = Schemas["Flag"];
@@ -17,7 +19,7 @@ export function Panel({ className, children, ...rest }: React.HTMLAttributes<HTM
   );
 }
 
-export function PanelHeader({ title, meta, children }: { title: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode }) {
+export function PanelHeader({ title, meta, children, help }: { title: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode; help: HelpId }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
       <h2 className="mr-auto text-[15px] font-semibold text-ink">
@@ -25,6 +27,7 @@ export function PanelHeader({ title, meta, children }: { title: React.ReactNode;
         {meta ? <span className="ml-1.5 font-normal text-muted-ink">{meta}</span> : null}
       </h2>
       {children}
+      <HelpButton id={help} />
     </div>
   );
 }
@@ -156,7 +159,7 @@ export function FigureList({ items }: { items: Schemas["Kpi"][] }) {
   return (
     <dl className="divide-y divide-line">
       {items.map((k) => (
-        <div key={k.key} className="flex items-baseline gap-3 px-4 py-3 sm:px-5">
+        <div key={k.key} className="flex items-baseline gap-3 py-3 pr-12 pl-4 sm:pl-5">
           <dt className="mr-auto min-w-0">
             <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
             {k.note ? <div className="num text-[12px] text-muted-ink">{k.note}</div> : null}

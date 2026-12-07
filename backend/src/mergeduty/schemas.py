@@ -43,6 +43,7 @@ class ActionResult(BaseModel):
     message: str
     undo_token: str | None = None
     notify: list[str] = Field(default_factory=list)
+    details: list[str] = Field(default_factory=list)
     preview: bool = False
 
 

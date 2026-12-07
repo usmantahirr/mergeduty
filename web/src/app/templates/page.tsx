@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 
 type Detail = Schemas["TemplateDetail"];
 const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", slack_channel: "Team channel", email: "Email" };
@@ -61,7 +62,8 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
       <Panel className="flex min-w-0 flex-col gap-4 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[17px] font-bold">{d.title}</h2>
-          <span className="text-[12px] text-muted-ink">
+          <span className="flex items-center gap-2 text-[12px] text-muted-ink">
+            <HelpButton id="templates.editor" />
             {d.edited ? `Edited · version ${d.versions.length}` : "Default"}
             {d.locked ? " · locked fields" : ""}
           </span>
@@ -146,7 +148,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
 
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-muted-ink">Preview with today&apos;s data</span>
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-muted-ink">Preview with today&apos;s data <HelpButton id="templates.preview" /></span>
           <div className="flex rounded-md border border-line p-0.5 text-[12px] font-semibold">
             {(["slack", "email"] as const).map((m) => (
               <button key={m} type="button" onClick={() => setMode(m)} className={cn("rounded px-2.5 py-1", mode === m ? "bg-tint text-navy dark:text-ink" : "text-muted-ink")}>
@@ -223,7 +225,8 @@ export default function TemplatesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Message templates" sub="What MergeDuty says in Slack and email. Edit the words; fields and buttons come from fixed lists, every save is versioned, and nothing saves until all checks pass." />
       <div className="grid items-start gap-5 xl:grid-cols-[240px_minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Panel className="p-2">
+        <Panel className="relative p-2">
+          <div className="absolute top-2 right-2"><HelpButton id="templates.list" /></div>
           <nav aria-label="Templates" className="flex flex-col gap-0.5">
             {groups.map((g) => (
               <div key={g}>

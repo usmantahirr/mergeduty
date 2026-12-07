@@ -6,6 +6,7 @@ Decisions are made by domain functions; this module loads, calls the domain and 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
 from ..domain import render, rotation
@@ -681,16 +682,39 @@ def hint_feedback(ctx: Ctx, mr_id: str, actor: str, useful: bool) -> str:
 
 # ------------------------------------------------------------------ people and pool (P-1..P-6)
 
+def keep_next_days(ctx: Ctx, reason: str, n: int = 3) -> None:
+    """ROTATION edge case 4: the next n working days after today stay as they are (pinned)."""
+    for d in _horizon(ctx)[1:n + 1]:
+        rec = ctx.day(d)
+        if rec and d.isoformat() not in ctx.s.pins:
+            ctx.s.pins[d.isoformat()] = rec.model_copy(update={"pinned": True, "reason": reason})
+    ctx.invalidate()
+
+
+def plan_diff(before: dict[date, tuple[str | None, str | None]], after: dict[date, tuple[str | None, str | None]],
+              name: Callable[[str | None], str]) -> list[str]:
+    out = []
+    for d, pair in after.items():
+        if before.get(d) != pair:
+            m0, s0 = before.get(d, (None, None))
+            out.append(f"{fmt_day(d)}: {name(m0)} + {name(s0)} → {name(pair[0])} + {name(pair[1])}")
+    return out
+
+
 def reorder_pool(ctx: Ctx, order: list[str], actor: str, role: str) -> str:
+    """The pool order is the order people take duty in; each day's secondary leads the next day."""
     if sorted(order) != sorted(ctx.s.pool):
         raise ActionError(400, "The new order must list the same people.")
     before = plan_snapshot(ctx)
     old = list(ctx.s.pool)
+    keep_next_days(ctx, "Kept when the pool order changed")
     ctx.s.pool = order
+    ctx.invalidate()
+    ctx.details = plan_diff(before, plan_snapshot(ctx), ctx.s.name) or ["No duty days change in the next two weeks."]
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
     audit(ctx, actor, role, "pool.reorder", "rotation", ctx.s.rotation.id, "Pool order changed",
           {"pool": old}, {"pool": order})
-    return f"Pool order saved. {len(told)} people notified."
+    return f"Pool order saved. The next 3 days stay; {len(ctx.details)} later days change. {len(told)} people notified."
 
 
 def set_active(ctx: Ctx, person: str, active: bool, actor: str, role: str) -> str:
@@ -719,12 +743,7 @@ def add_person(ctx: Ctx, email: str, display_name: str, role_for: str, position:
     ctx.s.people.append(person)
     first_day = None
     if role_for in ("engineer", "manager") and position is not None:
-        # ROTATION edge case 4: keep the next 3 working days as they are.
-        for d in _horizon(ctx)[1:4]:
-            rec = ctx.day(d)
-            if rec and d.isoformat() not in ctx.s.pins:
-                ctx.s.pins[d.isoformat()] = rec.model_copy(update={"pinned": True,
-                                                                   "reason": f"Kept when {person.display_name} joined"})
+        keep_next_days(ctx, f"Kept when {person.display_name} joined")
         pos = max(0, min(position, len(ctx.s.pool)))
         before = plan_snapshot(ctx)
         ctx.s.pool.insert(pos, pid)

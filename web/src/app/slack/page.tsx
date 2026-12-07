@@ -6,6 +6,7 @@ import { Fragment, useState } from "react";
 import { Avatar, ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 
 type Msg = Schemas["SlackMessage"];
 type View = "dm" | "channel" | "email";
@@ -139,6 +140,7 @@ export default function SlackPage() {
           </nav>
           <section className="flex min-w-0 flex-col">
             <div className="flex items-center gap-3 border-b border-line px-5 py-3">
+              <HelpButton id="demo.chat" />
               <h2 className="mr-auto text-[15px] font-semibold">
                 {view === "channel" ? d.channel_name : view === "email" ? `Email to ${who?.full_name}` : `MergeDuty → ${who?.full_name}`}
               </h2>

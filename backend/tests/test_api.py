@@ -267,3 +267,14 @@ def test_templates_edit_save_reset(client: TestClient) -> None:
     assert any(m["lines"][0].startswith("Good morning") for m in dms if m["kind"] == "morning_master")
     assert client.post("/api/templates/morning_dm_master/reset", headers=MAX).status_code == 200
     assert not client.get("/api/templates/morning_dm_master", headers=MAX).json()["edited"]
+
+
+def test_p7_reorder_keeps_next_three_days_and_lists_changes(client: TestClient) -> None:
+    days = lambda: [d["master"]["id"] for d in client.get(  # noqa: E731
+        "/api/rotation/days?start=2026-12-08&end=2026-12-10", headers=VIEW).json()["days"]]
+    before = days()
+    order = ["ivy", "hal", "gus", "fay", "eli", "dee", "cy", "bo", "ada"]
+    r = client.post("/api/pool/order", json={"order": order, "preview": True}, headers=MAX).json()
+    assert r["details"] and "→" in r["details"][0]
+    assert client.post("/api/pool/order", json={"order": order}, headers=MAX).status_code == 200
+    assert days() == before

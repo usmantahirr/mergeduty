@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 
 type Period = "12w" | "4w" | "1w";
 
@@ -98,7 +99,8 @@ export default function InsightsPage() {
         <Loading rows={4} />
       ) : (
         <>
-          <Panel className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <Panel className="relative grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="absolute top-3 right-3 z-10"><HelpButton id="insights.figures" /></div>
             {d.kpis.map((k) => (
               <div key={k.key} className="px-5 py-4">
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
@@ -108,24 +110,24 @@ export default function InsightsPage() {
             ))}
           </Panel>
 
-          <ChartPanel question={d.answers.waits.question} answer={d.answers.waits.answer} useIt={d.answers.waits.use_it}>
+          <ChartPanel help="insights.waits" question={d.answers.waits.question} answer={d.answers.waits.answer} useIt={d.answers.waits.use_it}>
             <WaitsCombo weeks={d.weeks} unit={unit} onBar={(w) => drill.open({ title: `MRs that arrived in the week of ${w.label}`, ids: w.mr_ids })} />
           </ChartPanel>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <ChartPanel question={d.answers.stages.question} answer={d.answers.stages.answer} useIt={d.answers.stages.use_it}>
+            <ChartPanel help="insights.stages" question={d.answers.stages.question} answer={d.answers.stages.answer} useIt={d.answers.stages.use_it}>
               <StageBars stages={d.stages} />
               <p className="mt-3 text-[11px] text-muted-ink">
                 Median {unit} since launch. &quot;Author fixed&quot; is the approval that followed a request for information.
               </p>
             </ChartPanel>
-            <ChartPanel question={d.answers.missing.question} answer={d.answers.missing.answer} useIt={d.answers.missing.use_it}>
+            <ChartPanel help="insights.missing" question={d.answers.missing.question} answer={d.answers.missing.answer} useIt={d.answers.missing.use_it}>
               <FieldBars rates={d.field_rates} />
             </ChartPanel>
           </div>
 
           {d.target.target_minutes ? (
-            <ChartPanel question={d.answers.target.question} answer={d.answers.target.answer} useIt={d.answers.target.use_it}>
+            <ChartPanel help="insights.target" question={d.answers.target.question} answer={d.answers.target.answer} useIt={d.answers.target.use_it}>
               {d.target.share !== null && d.target.share !== undefined ? <TargetGauge share={d.target.share} /> : <p className="text-[13px] text-muted-ink">No first reviews last week.</p>}
             </ChartPanel>
           ) : (
@@ -140,7 +142,7 @@ export default function InsightsPage() {
             </Panel>
           )}
 
-          <ChartPanel question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
+          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
             <ArrivalHeatmap heat={d.heatmap} />
           </ChartPanel>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpButton } from "@/components/md/help";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -37,6 +38,7 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
     <Panel className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="mr-auto text-[14px] font-semibold text-muted-ink">On duty today</h2>
+        <HelpButton id="today.duty" />
         {t.out_today.length ? (
           <span className="text-[12px] text-muted-ink">
             {t.out_today.map((p) => p.name).join(", ")} out today (calendar), skipped
@@ -123,16 +125,20 @@ function TodayInner() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <DutyPanel t={t} />
-        <Panel>
+        <Panel className="relative">
+          <div className="absolute top-3 right-3 z-10"><HelpButton id="today.figures" /></div>
           <FigureList items={t.kpis} />
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <div className="mb-2 flex items-baseline justify-between">
               <h2 className="text-[13px] font-semibold text-muted-ink">Latest</h2>
-              {can(me, "read.audit") ? (
-                <Link href="/audit" className="text-[12px] font-semibold">
-                  All changes
-                </Link>
-              ) : null}
+              <span className="flex items-center gap-2">
+                {can(me, "read.audit") ? (
+                  <Link href="/audit" className="text-[12px] font-semibold">
+                    All changes
+                  </Link>
+                ) : null}
+                <HelpButton id="today.latest" />
+              </span>
             </div>
             <ol className="space-y-1.5">
               {t.activity.slice(0, 3).map((a) => (
@@ -155,7 +161,7 @@ function TodayInner() {
       </div>
 
       <Panel className="overflow-hidden">
-        <PanelHeader title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
+        <PanelHeader help="today.queue" title="Open queue" meta={sort === "attention" ? "· needs attention first" : "· oldest first"}>
           <ToggleGroup
             type="single"
             value={tab}

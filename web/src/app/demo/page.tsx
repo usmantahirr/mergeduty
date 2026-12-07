@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpButton } from "@/components/md/help";
 import { DemoControls } from "@/components/demo/demo-controls";
 import { PageHeader, Panel } from "@/components/md/bits";
 
@@ -18,7 +19,8 @@ export default function DemoPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Demo controls" sub="Only in demo mode. Integrations are fakes reading sample-data; nothing leaves this laptop." />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <Panel className="p-5">
+        <Panel className="relative p-5">
+          <div className="absolute top-3 right-3"><HelpButton id="demo.controls" /></div>
           <DemoControls />
         </Panel>
         <Panel className="p-5">

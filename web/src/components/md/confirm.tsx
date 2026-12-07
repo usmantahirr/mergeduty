@@ -77,6 +77,11 @@ export function ConfirmAction({
           ) : (
             <>
               <strong className="font-semibold">On confirm:</strong> {preview.message}
+              {preview.details?.length ? (
+                <ul className="num my-1.5 max-h-[180px] space-y-0.5 overflow-y-auto font-mono text-[12px]">
+                  {preview.details.map((d) => <li key={d}>{d}</li>)}
+                </ul>
+              ) : null}
               <br />
               <span className="text-muted-ink">
                 {preview.notify?.length ? `Notified: ${preview.notify.join(", ")}.` : "Nobody is notified."} Recorded in

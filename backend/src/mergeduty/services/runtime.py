@@ -32,8 +32,8 @@ class Runtime:
             return fn(self.ctx())
 
     def act(self, fn: Callable[[Ctx], str], *, preview: bool = False, undoable: bool = False,
-            clears_facts: bool = False) -> tuple[str, list[str], str | None]:
-        """Run an action. Returns (message, people notified, undo token)."""
+            clears_facts: bool = False) -> tuple[str, list[str], str | None, list[str]]:
+        """Run an action. Returns (message, people notified, undo token, detail lines)."""
         with self.store.lock:
             if preview:
                 state = copy.deepcopy(self.store.state)
@@ -41,7 +41,7 @@ class Runtime:
                 ctx = Ctx(state, self.sample, cache)
                 before = len(state.messages)
                 msg = fn(ctx)
-                return msg, _recipients(ctx, before), None
+                return msg, _recipients(ctx, before), None, ctx.details
             token = None
             if undoable:
                 token = f"undo{self.store.state.seq + 1}-{self.store.state.version}"
@@ -57,7 +57,7 @@ class Runtime:
                     self.store.restore(token, 1e9)
                 raise
             self.store.save()
-            return msg, _recipients(ctx, before), token
+            return msg, _recipients(ctx, before), token, ctx.details
 
     def undo(self, token: str) -> bool:
         with self.store.lock:

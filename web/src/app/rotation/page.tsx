@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 
 type Day = Schemas["RotationDay"];
 type Person = Schemas["PersonRef"];
@@ -270,6 +271,7 @@ function RotationInner() {
             {editable ? (
               <Panel className="flex flex-wrap items-center gap-2 px-4 py-3">
                 <span className="mr-1 text-[12px] font-semibold text-muted-ink">Drag a person onto a day to reassign it, or drag a day&apos;s master onto another day to swap.</span>
+                <span className="ml-auto order-last"><HelpButton id="rotation.pool" /></span>
                 {data.pool.map((p) => (
                   <DraggablePerson key={p.id} p={p} from="pool" />
                 ))}
@@ -297,7 +299,8 @@ function RotationInner() {
                   ))}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 border-t border-line px-4 py-3 text-[12px] text-muted-ink">
+              <div className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-3 text-[12px] text-muted-ink">
+                <span className="order-last ml-auto"><HelpButton id="rotation.calendar" /></span>
                 <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-action" />Today</span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-strong) 0 2px, transparent 2px 4px)" }} />
@@ -313,7 +316,7 @@ function RotationInner() {
           <aside className="flex flex-col gap-5">
             <DayEditor day={sel} pool={data.pool} editable={editable} onDone={() => router.refresh()} days={data.days} />
             <Panel>
-              <PanelHeader title="Next 30 days per person" />
+              <PanelHeader help="rotation.fairness" title="Next 30 days per person" />
               <div className="space-y-2 px-5 py-3">
                 <p className="text-[12px] text-muted-ink">Days as merge master. Fair share is {data.fair_share}. Out-of-office days in brackets.</p>
                 {fair.map((f) => (
@@ -387,7 +390,7 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
   return (
     <Panel className="flex flex-col gap-4 p-5">
       <div>
-        <div className="text-[11px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Selected day</div>
+        <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Selected day <HelpButton id="rotation.day" /></div>
         <h2 className="text-[18px] font-bold">{label(day.date)}</h2>
         <div className="text-[12px] text-muted-ink">{source}</div>
       </div>

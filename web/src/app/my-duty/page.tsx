@@ -33,7 +33,7 @@ export default function MyDutyPage() {
       />
       {pending.length ? (
         <Panel>
-          <PanelHeader title="Swap requests" meta={`· ${pending.length} waiting`} />
+          <PanelHeader help="myduty.swaps" title="Swap requests" meta={`· ${pending.length} waiting`} />
           <ul className="divide-y divide-line-soft">
             {pending.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-[13px]">
@@ -58,11 +58,11 @@ export default function MyDutyPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel className="overflow-hidden">
-            <PanelHeader title="Assigned to me" meta={`· ${d.open_assigned.length} open`} />
+            <PanelHeader help="myduty.assigned" title="Assigned to me" meta={`· ${d.open_assigned.length} open`} />
             <QueueTable items={d.open_assigned} compact emptyText="Nothing assigned to you right now." />
           </Panel>
           <Panel>
-            <PanelHeader title="My next duty days" />
+            <PanelHeader help="myduty.days" title="My next duty days" />
             {d.next_days.length ? (
               <ul className="divide-y divide-line-soft">
                 {d.next_days.map((day) => {

@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { Panel } from "@/components/md/bits";
+import { HelpButton } from "@/components/md/help";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /**
@@ -17,7 +18,9 @@ export function ChartPanel({
   children,
   className,
   legend,
+  help,
 }: {
+  help: import("@/help/registry").HelpId;
   question: string;
   answer: string;
   useIt?: string;
@@ -28,9 +31,12 @@ export function ChartPanel({
   return (
     <Panel className={className}>
       <div className="flex flex-col gap-3 px-5 pt-4 pb-4">
-        <div>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
           <h2 className="text-[15px] font-semibold text-ink">{question}</h2>
           <p className="num mt-1 text-[13px] leading-relaxed text-ink">{answer}</p>
+          </div>
+          <HelpButton id={help} />
         </div>
         {legend ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">{legend}</div> : null}
         <div className="min-w-0">{children}</div>

@@ -43,6 +43,7 @@ class Ctx:
         self.sample = sample
         self._facts = cache
         self.tz = ZoneInfo(state.rotation.time_zone)
+        self.details: list[str] = []  # extra lines an action wants to show in its preview
         self.holidays = set(sample.holidays)
 
     # ------------------------------------------------------------ time

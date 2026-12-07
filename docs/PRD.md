@@ -146,6 +146,8 @@ MergeDuty reads them; it never runs its own code review.
 | D-6 | M | Audit log: every change with who, what, when, before and after. | Reassigning a day creates an audit row. |
 | D-7 | S | MR detail page: assignment history, summary, checklist, decision, hint, timeline. | Page shows all assignment reasons. |
 | D-8 | S | Export metrics as CSV. | CSV download for a week. |
+| H-1 | M | Every widget has a "?" (24 px, aria-label "What is this?") that opens four short lines: what it shows, why it matters, where the data comes from, what to do with it. Copy lives in one registry (`web/src/help/registry.ts`), under 60 words each; opens on click or Enter, closes on Esc; no auto-open, no tour. | A panel header or chart without a registry id fails the typecheck in `make check`. |
+| P-7 | M | People shows the pool order as "Order" with an explanation: each day's secondary is the next day's merge master, so neighbours are paired. Reordering keeps past, pinned and the next 3 days, and its preview lists which future days and pairs change. | Reorder preview lists the changed days; the next 3 days don't move. |
 
 ## 10b. Message templates (decided 7 Dec, docs/MESSAGE-TEMPLATES.md)
 

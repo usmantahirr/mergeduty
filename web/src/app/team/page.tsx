@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 
 type Period = "launch" | "month" | "week";
 
@@ -81,7 +82,8 @@ export default function TeamPage() {
         <Loading rows={4} />
       ) : (
         <>
-          <Panel className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <Panel className="relative grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="absolute top-3 right-3 z-10"><HelpButton id="team.tiles" /></div>
             {d.tiles.map((k) => (
               <div key={k.key} className={cn("px-5 py-4", k.tone === "bad" && k.key !== "undeclared" && "bg-bad-soft")}>
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
@@ -92,7 +94,7 @@ export default function TeamPage() {
           </Panel>
 
           <Panel className="overflow-hidden">
-            <PanelHeader title="Destroy watch" meta="· every delete or replace, open ones first, highest risk first">
+            <PanelHeader help="team.watch" title="Destroy watch" meta="· every delete or replace, open ones first, highest risk first">
               <span className="text-[12px] text-muted-ink">Protected resource rules are in Settings</span>
             </PanelHeader>
             {d.watch.length ? (
@@ -146,16 +148,16 @@ export default function TeamPage() {
           </Panel>
 
           <div className="grid gap-5 xl:grid-cols-2">
-            <ChartPanel question={d.answers.risk.question} answer={d.answers.risk.answer} useIt={d.answers.risk.use_it}>
+            <ChartPanel help="team.risk" question={d.answers.risk.question} answer={d.answers.risk.answer} useIt={d.answers.risk.use_it}>
               <RiskWeeks weeks={d.risk_weeks} />
             </ChartPanel>
-            <ChartPanel question={d.answers.teams.question} answer={d.answers.teams.answer} useIt={d.answers.teams.use_it}>
+            <ChartPanel help="team.outcomes" question={d.answers.teams.question} answer={d.answers.teams.answer} useIt={d.answers.teams.use_it}>
               <TeamSankey nodes={d.sankey_nodes} links={d.sankey_links} />
             </ChartPanel>
           </div>
 
           <Panel className="overflow-hidden">
-            <PanelHeader title="Changes from other teams" meta="· who sends what, and how ready it arrives; for coaching, not blame" />
+            <PanelHeader help="team.teams" title="Changes from other teams" meta="· who sends what, and how ready it arrives; for coaching, not blame" />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[13px]">
                 <thead>
@@ -187,7 +189,7 @@ export default function TeamPage() {
             </p>
           </Panel>
 
-          <ChartPanel question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it}>
+          <ChartPanel help="team.load" question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it}>
             <LoadBars load={d.load} />
             <p className="mt-2 text-[11px] text-muted-ink">First reviews in the period. Visible to the person, their manager and admins only.</p>
           </ChartPanel>

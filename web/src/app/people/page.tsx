@@ -296,7 +296,7 @@ function AuthorsTab({ canEdit }: { canEdit: boolean }) {
   const teams = new Set(q.data.authors.map((a) => a.team));
   return (
     <Panel className="overflow-hidden">
-      <PanelHeader title="Authors and their teams" meta={`· ${q.data.authors.length} authors, ${[...teams].filter((t) => t !== "Unassigned").length} teams`} />
+      <PanelHeader help="people.authors" title="Authors and their teams" meta={`· ${q.data.authors.length} authors, ${[...teams].filter((t) => t !== "Unassigned").length} teams`} />
       <table className="w-full text-[13px]">
         <thead>
           <tr className="text-left text-[12px] text-muted-ink">
@@ -352,7 +352,7 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
   if (!q.data) return <Loading />;
   return (
     <Panel className="overflow-hidden">
-      <PanelHeader title="Watched repositories" meta={`· ${q.data.repos.length}`}>
+      <PanelHeader help="people.repos" title="Watched repositories" meta={`· ${q.data.repos.length}`}>
         {canAdd ? <Button onClick={() => setAdd(true)}>Add repository</Button> : null}
       </PanelHeader>
       <div className="overflow-x-auto">
@@ -425,7 +425,7 @@ export default function PeoplePage() {
         <TabsContent value="people" className="mt-4">
           <div className={cn("grid items-start gap-5", !manager && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
             <Panel className="overflow-hidden">
-              <PanelHeader title="People" meta={`· ${q.data.pool.length} in the pool${q.data.others.filter((o) => o.role === "manager").length ? ", 1 manager" : ""}`}>
+              <PanelHeader help="people.pool" title="People" meta={`· ${q.data.pool.length} in the pool${q.data.others.filter((o) => o.role === "manager").length ? ", 1 manager" : ""}`}>
                 <Input className="h-9 w-[200px]" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search people" />
                 {manager ? <Button onClick={() => setAdding(true)}>Add person</Button> : null}
               </PanelHeader>
@@ -434,7 +434,7 @@ export default function PeoplePage() {
                   <table className="w-full min-w-[820px] text-[13px]">
                     <thead>
                       <tr className="text-left text-[12px] text-muted-ink">
-                        <th className="px-3 py-2 font-semibold">#</th>
+                        <th className="px-3 py-2 font-semibold">Order</th>
                         <th className="px-2 py-2 font-semibold">Person</th>
                         <th className="px-2 py-2 font-semibold">Role</th>
                         <th className="px-2 py-2 font-semibold">Problems</th>
@@ -470,7 +470,7 @@ export default function PeoplePage() {
                     <Button size="sm" variant="ghost" onClick={() => setPendingOrder(null)}>Discard</Button>
                   </>
                 ) : manager ? (
-                  "Drag rows to change the pool order. Removing someone keeps their history; their open MRs move to today's merge master unless you pick another person first."
+                  "Order is the order people take duty in. Each day's secondary is the next day's merge master, so people next to each other are paired. Put a new joiner after an experienced person so their first days are paired with them. Drag to change it: future days move; past, pinned and the next 3 days stay."
                 ) : (
                   "You can edit your own availability here. The manager changes roles, the pool order and other people."
                 )}
@@ -493,7 +493,7 @@ export default function PeoplePage() {
           open={confirmOrder}
           onOpenChange={setPendingOrderConfirm}
           title="Save the new pool order?"
-          body="Future days are recomputed from tomorrow; past and pinned days don't change."
+          body="Each day's secondary leads the next day, so neighbours in the order are paired. Past days, pinned days and the next 3 days stay. These days change:"
           confirmLabel="Save and notify"
           run={async (preview) => {
             const r = await unwrap(api.POST("/api/pool/order", { body: { order: pendingOrder, preview } }));

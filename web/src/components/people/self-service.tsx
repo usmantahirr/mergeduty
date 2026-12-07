@@ -35,7 +35,7 @@ export function SelfService({ today }: { today: string }) {
   if (!me?.person) return null;
   return (
     <Panel>
-      <PanelHeader title={`Your settings (${me.person.name})`} />
+      <PanelHeader help="people.self" title={`Your settings (${me.person.name})`} />
       <p className="px-5 pt-3 text-[12px] text-muted-ink">Changes notify the manager and go in the audit log.</p>
       <ul className="divide-y divide-line-soft px-5 pb-2">
         {items.map((i) => (

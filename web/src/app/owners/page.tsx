@@ -83,7 +83,7 @@ function PathTester({ repo }: { repo: string }) {
   });
   return (
     <Panel>
-      <PanelHeader title="Test a path" />
+      <PanelHeader help="owners.test" title="Test a path" />
       <div className="space-y-3 px-5 py-4">
         <Input className="font-mono" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Path to test" placeholder="lobs/billing/prod/queues.tf" />
         {q.data ? (
@@ -136,7 +136,7 @@ export default function OwnersPage() {
       ) : (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <Panel className="overflow-hidden">
-            <PanelHeader title="Rules" meta={`· ${d.rules.filter((r) => r.source === "codeowners").length} from CODEOWNERS, ${d.rules.filter((r) => r.source === "portal").length} set here · later rules win`}>
+            <PanelHeader help="owners.rules" title="Rules" meta={`· ${d.rules.filter((r) => r.source === "codeowners").length} from CODEOWNERS, ${d.rules.filter((r) => r.source === "portal").length} set here · later rules win`}>
               <Button variant="ghost" size="sm" onClick={() => setRaw((v) => !v)}>{raw ? "Show rules" : "Show the CODEOWNERS file"}</Button>
             </PanelHeader>
             {raw ? (

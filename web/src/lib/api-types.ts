@@ -997,6 +997,8 @@ export interface components {
             undo_token?: string | null;
             /** Notify */
             notify?: string[];
+            /** Details */
+            details?: string[];
             /**
              * Preview
              * @default false

@@ -51,7 +51,7 @@ function RotationSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   const ch = v.channels ?? { slack_dm: true, channel_post: true, email: true };
   return (
     <Panel>
-      <PanelHeader title="Rotation" meta={`· ${rot.name}`}>
+      <PanelHeader help="settings.rotation" title="Rotation" meta={`· ${rot.name}`}>
         {!readOnly ? (
           <Button disabled={!dirtyKeys.length || save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
             Save rotation settings
@@ -137,7 +137,7 @@ function RequiredFields({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   const dirty = JSON.stringify(fields) !== JSON.stringify(rot.required_fields);
   return (
     <Panel>
-      <PanelHeader title="Required fields" meta="· checked on every MR; warns only, never blocks">
+      <PanelHeader help="settings.fields" title="Required fields" meta="· checked on every MR; warns only, never blocks">
         {!readOnly ? <Button disabled={!dirty || !fields.length || save.isPending} onClick={() => save.mutate(undefined)}>Save fields</Button> : null}
       </PanelHeader>
       <div className="grid gap-2 px-5 py-4 sm:grid-cols-2">
@@ -195,7 +195,7 @@ function RulesSection({ repos, readOnly }: { repos: Repo[]; readOnly: boolean })
   );
   return (
     <Panel>
-      <PanelHeader title="Areas and environments" meta="· from changed file paths (S-6)">
+      <PanelHeader help="settings.paths" title="Areas and environments" meta="· from changed file paths (S-6)">
         <Select value={repoId} onValueChange={setRepoId}>
           <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
           <SelectContent>{repos.map((r) => <SelectItem key={r.id} value={r.id}>{r.project_path}</SelectItem>)}</SelectContent>
@@ -243,7 +243,7 @@ function RiskSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   );
   return (
     <Panel>
-      <PanelHeader title="Protected resource rules" meta="· how destroys are rated (RK-3)">
+      <PanelHeader help="settings.risk" title="Protected resource rules" meta="· how destroys are rated (RK-3)">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
       </PanelHeader>
       <div className="grid gap-5 px-5 py-4 md:grid-cols-3">
@@ -273,7 +273,7 @@ function TeamGroupsSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
   const save = useAction(() => unwrap(api.PATCH("/api/settings", { body: { team_groups: rows.filter((r) => r.group && r.team) } })));
   return (
     <Panel>
-      <PanelHeader title="Requesting teams" meta="· GitLab group → team; People can override per author">
+      <PanelHeader help="settings.teams" title="Requesting teams" meta="· GitLab group → team; People can override per author">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save teams</Button> : null}
       </PanelHeader>
       <div className="space-y-2 px-5 py-4">

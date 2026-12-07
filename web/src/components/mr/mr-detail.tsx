@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HelpButton } from "@/components/md/help";
 import { MrActions } from "./mr-actions";
 
 const ACTION_TONE: Record<string, "green" | "blue" | "red" | "amber"> = {
@@ -69,7 +70,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
       <div className={cn("grid gap-5", !inDrawer && "xl:grid-cols-[minmax(0,1fr)_340px]")}>
         <div className="flex min-w-0 flex-col gap-5">
           <Panel>
-            <PanelHeader title="Approver summary" meta="· same text as the comment on the MR">
+            <PanelHeader help="mr.summary" title="Approver summary" meta="· same text as the comment on the MR">
               <Button variant="ghost" size="sm" onClick={() => setShowComment((v) => !v)}>
                 {showComment ? "Show summary" : "Show the MR comment"}
               </Button>
@@ -99,7 +100,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           </Panel>
 
           <Panel>
-            <PanelHeader
+            <PanelHeader help="mr.plan"
               title={allChanges ? "Plan changes" : "Destroys and replacements"}
               meta={`· ${shown.length} of ${mr.changes.length} · ${mr.plan_note}`}
             >
@@ -153,7 +154,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           </Panel>
 
           <Panel>
-            <PanelHeader title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
+            <PanelHeader help="mr.bot" title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
             <div className="px-5 py-3 text-[13px]">
               <p className="num text-muted-ink">
                 {mr.bot_parsed
@@ -177,7 +178,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
 
           {mr.comments.length ? (
             <Panel>
-              <PanelHeader title="Comments MergeDuty posted" />
+              <PanelHeader help="mr.comments" title="Comments MergeDuty posted" />
               {mr.comments.map((c, i) => (
                 <pre key={i} className="border-t border-line-soft px-5 py-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap first:border-0">
                   {c.body.replace(/<\/?sub>/g, "")}
@@ -189,7 +190,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
 
         <aside className="flex min-w-0 flex-col gap-5">
           <Panel>
-            <PanelHeader title="Minimum information" meta={`· ${done} of ${mr.checklist.length} present`} />
+            <PanelHeader help="mr.checklist" title="Minimum information" meta={`· ${done} of ${mr.checklist.length} present`} />
             <div className="px-5 py-3">
               {missing.length ? (
                 <>
@@ -230,7 +231,10 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             <details className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3 text-[15px] font-semibold">
               Timeline and assignments
-              <span className="text-[12px] font-normal text-muted-ink group-open:hidden">{mr.timeline.length} events · show</span>
+              <span className="flex items-center gap-2">
+                <span className="text-[12px] font-normal text-muted-ink group-open:hidden">{mr.timeline.length} events · show</span>
+                <HelpButton id="mr.timeline" />
+              </span>
             </summary>
             <ol className="space-y-2 border-t border-line px-5 py-3">
               {mr.timeline.map((t, i) => (
@@ -272,7 +276,7 @@ function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
   if (!mr.hint) return null;
   return (
     <Panel>
-      <PanelHeader title="From past decisions" />
+      <PanelHeader help="mr.hint" title="From past decisions" />
       <div className="space-y-3 px-5 py-3">
         <p className="text-[13px] leading-relaxed">
           {mr.hint.text.split(mr.hint.ref).map((part, i, arr) => (
