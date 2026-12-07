@@ -403,6 +403,7 @@ class WatchRow(BaseModel):
     env: str
     risk: str
     why: str
+    bot_finding_path: str | None = None
     declared: bool
     outcome: str
     open: bool

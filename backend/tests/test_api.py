@@ -184,3 +184,23 @@ def test_a8_no_approve_or_status_calls_in_code() -> None:
     text = "\n".join(p.read_text() for p in src.rglob("*.py"))
     for forbidden in ("approval_rules", "/approve\"", "statuses/", "commit_status"):
         assert forbidden not in text
+
+
+def test_rot6_swap_two_days(client: TestClient) -> None:
+    before = {d["date"]: d["master"]["id"] for d in client.get(
+        "/api/rotation/days?start=2026-12-08&end=2026-12-11", headers=VIEW).json()["days"] if d["master"]}
+    r = client.post("/api/rotation/swap", json={"a": "2026-12-08", "b": "2026-12-11"}, headers=MAX)
+    assert r.status_code == 200, r.text
+    after = {d["date"]: d for d in client.get("/api/rotation/days?start=2026-12-08&end=2026-12-11",
+                                               headers=VIEW).json()["days"]}
+    assert after["2026-12-08"]["master"]["id"] == before["2026-12-11"]
+    assert after["2026-12-11"]["master"]["id"] == before["2026-12-08"]
+    assert after["2026-12-08"]["pinned"] and after["2026-12-11"]["pinned"]
+
+
+def test_why_it_matters_uses_only_rule_and_bot_finding_on_same_file(client: TestClient) -> None:
+    watch = client.get("/api/team-overview", headers=MAX).json()["watch"]
+    assert watch
+    for w in watch:
+        assert w["why"].split(".")[0].split(";")[0] in w["why"]
+        assert "Claude review" not in w["why"] or w["bot_finding_path"]

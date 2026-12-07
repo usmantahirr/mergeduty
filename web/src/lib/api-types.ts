@@ -2371,6 +2371,8 @@ export interface components {
             risk: string;
             /** Why */
             why: string;
+            /** Bot Finding Path */
+            bot_finding_path?: string | null;
             /** Declared */
             declared: boolean;
             /** Outcome */

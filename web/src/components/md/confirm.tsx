@@ -26,6 +26,8 @@ export function ConfirmAction({
   run,
   children,
   destructive,
+  ready = true,
+  inputsKey = "",
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -35,20 +37,27 @@ export function ConfirmAction({
   run: (preview: boolean) => Promise<ActionResult>;
   children?: React.ReactNode;
   destructive?: boolean;
+  /** False while the form inside is incomplete: no preview, confirm disabled. */
+  ready?: boolean;
+  /** Changes whenever the form inside changes, so the preview is re-run. */
+  inputsKey?: string;
 }) {
   const [preview, setPreview] = useState<ActionResult | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const action = useAction(() => run(false));
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !ready) {
+      setPreview(null);
+      return;
+    }
     setPreview(null);
     setPreviewError(null);
     run(true)
       .then(setPreview)
       .catch((e: Error) => setPreviewError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, ready, inputsKey]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,7 +68,9 @@ export function ConfirmAction({
         </DialogHeader>
         {children}
         <div className="rounded-md bg-subtle px-3 py-2.5 text-[13px] leading-relaxed text-ink">
-          {previewError ? (
+          {!ready ? (
+            <span className="text-muted-ink">Fill in the form to see who will be told.</span>
+          ) : previewError ? (
             <span className="text-bad">{previewError}</span>
           ) : preview === null ? (
             <span className="text-muted-ink">Checking who will be told…</span>
@@ -80,7 +91,7 @@ export function ConfirmAction({
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
-            disabled={!!previewError || action.isPending}
+            disabled={!ready || !preview || !!previewError || action.isPending}
             onClick={() => action.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
           >
             {confirmLabel}

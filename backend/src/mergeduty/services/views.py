@@ -489,6 +489,13 @@ def outcome(ctx: Ctx, mr: MRState) -> str:
     return f"Escalated by {who}; approved after the owners confirmed"
 
 
+def _same_file(address: str, finding_path: str, changed: list[str]) -> bool:
+    """True only when the finding's file is the one the plan resource comes from. The plan JSON does not carry
+    file names, so this needs the resource name to appear in that file's path; otherwise we make no claim."""
+    name = address.split(".")[-1].split("_")[0]
+    return bool(name) and finding_path in changed and name in finding_path
+
+
 def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
     launch = ctx.s.rotation.launched_on
     if period == "week":
@@ -505,10 +512,14 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
     for m in mrs:
         f = ctx.facts(m)
         for r in f.risks:
+            # RK-6: the matched rule, plus the review bot's own finding only when it is on the file that holds
+            # this resource (module.<area>.<type>.<name> lives in lobs/<area>/<env>/ or modules/<module>/).
+            bot = next((b for b in f.bot.findings if _same_file(r.address, b.path, m.changed_paths)), None)
             watch.append(S.WatchRow(
                 mr_id=m.id, ref=ref(m), title=m.title, team=team_of(ctx, m.author), state=m.state,
                 address=r.address, action="replace" if r.action == "replace" else "destroy", env=r.env, risk=r.level,
-                why=r.rule + (f". Claude review: {f.bot.findings[0].title}." if f.bot.findings else ""),
+                why=r.rule + (f". Claude review: {bot.title}." if bot else ""),
+                bot_finding_path=bot.path if bot else None,
                 declared=r.declared, outcome=outcome(ctx, m), open=m.state == "opened"))
     watch.sort(key=lambda w: (not w.open, -RISK_ORDER.index(w.risk), w.ref))
     with_destroy = [r for r in recs if r.risk_levels]
