@@ -16,7 +16,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Main" className="flex h-full flex-col gap-5 bg-navy px-3 py-4 text-navy-ink">
       <Link href="/" className="flex items-center gap-2.5 px-2 text-navy-ink no-underline" onClick={onNavigate}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={28} height={28} className="rounded-md bg-white/95 p-0.5" />
+        <img src="/mergeduty-icon.svg" alt="" width={28} height={28} className="rounded-md bg-white/95 p-0.5" />
         <span className="text-[16px] font-bold tracking-[-0.01em]">MergeDuty</span>
       </Link>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto">

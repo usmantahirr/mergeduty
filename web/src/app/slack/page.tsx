@@ -1,0 +1,169 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
+
+import { Avatar, ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
+import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type Msg = Schemas["SlackMessage"];
+type View = "dm" | "channel" | "email";
+
+/** A neutral chat look (no third-party logos): the demo's stand-in for Slack DMs, the team channel and email. */
+function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: string) => void }) {
+  const act = useAction((action: string) => unwrap(api.POST("/api/slack/actions", { body: { message_id: m.id, action, person } })));
+  return (
+    <div className="flex gap-3 px-5 py-3 hover:bg-subtle/50">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/mergeduty-icon.svg" alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0 rounded-md bg-white p-0.5 ring-1 ring-line" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[14px] font-bold">MergeDuty</span>
+          <span className="rounded-sm bg-subtle px-1 text-[10px] font-semibold text-muted-ink uppercase">App</span>
+          <span className="num text-[12px] text-muted-ink">{m.time_label}</span>
+        </div>
+        <div className="mt-0.5 space-y-0.5 text-[14px] leading-relaxed whitespace-pre-wrap text-ink">
+          {m.lines.map((l, i) => (
+            <div key={i} className={cn(l.startsWith("  ") && "pl-4")}>
+              {l.split(/(`[^`]+`)/g).map((part, j) =>
+                part.startsWith("`") ? <code key={j} className="rounded bg-subtle px-1 font-mono text-[12.5px]">{part.slice(1, -1)}</code> : <span key={j}>{part}</span>,
+              )}
+            </div>
+          ))}
+        </div>
+        {m.buttons.length ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {m.buttons.map((b) => (
+              <button
+                key={`${b.action}-${b.mr_id}`}
+                type="button"
+                disabled={b.done || act.isPending}
+                onClick={() => {
+                  if (b.action === "open_mr" && b.mr_id) return onOpen(b.mr_id);
+                  if (b.action === "open_queue") return onOpen("");
+                  act.mutate(b.action);
+                }}
+                className={cn(
+                  "h-8 rounded-md border px-3 text-[13px] font-semibold disabled:opacity-60",
+                  b.style === "primary" ? "border-action bg-action text-on-action" : "border-line bg-panel text-ink hover:bg-subtle",
+                )}
+              >
+                {b.done ? `${b.label} ✓` : b.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Thread({ msgs, person, empty, onOpen }: { msgs: Msg[]; person: string; empty: string; onOpen: (mr: string) => void }) {
+  if (!msgs.length) return <p className="px-5 py-10 text-center text-[13px] text-muted-ink">{empty}</p>;
+  let day = "";
+  return (
+    <div className="py-2">
+      {msgs.map((m) => {
+        const header = m.day_label !== day;
+        day = m.day_label;
+        return (
+          <Fragment key={m.id}>
+            {header ? (
+              <div className="my-2 flex items-center gap-3 px-5 text-[12px] font-semibold text-muted-ink">
+                <span className="h-px flex-1 bg-line" />
+                {m.day_label}
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            ) : null}
+            <Message m={m} person={person} onOpen={onOpen} />
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function SlackPage() {
+  const router = useRouter();
+  const [person, setPerson] = useState("dee");
+  const [view, setView] = useState<View>("dm");
+  const q = useApiQuery(["slack", person], () => unwrap(api.GET("/api/slack", { params: { query: { person } } })));
+  if (q.error) return <ErrorState error={q.error} />;
+  const d = q.data;
+  const open = (mr: string) => router.push(mr ? `/slack?mr=${mr}` : "/", { scroll: false });
+  const groups = ["Pool", "Manager", "Authors"] as const;
+  const who = d?.people.find((p) => p.person.id === person)?.person;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Chat (demo)" sub="What each person sees in Slack and email. Buttons work: they go through the same handlers as the real Slack app." />
+      {!d ? (
+        <Loading rows={3} />
+      ) : (
+        <Panel className="grid min-h-[620px] overflow-hidden md:grid-cols-[230px_minmax(0,1fr)]">
+          <nav aria-label="Conversations" className="border-b border-line bg-subtle/60 p-3 md:border-r md:border-b-0">
+            <button
+              type="button"
+              onClick={() => setView("channel")}
+              className={cn("mb-3 flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[14px] font-semibold", view === "channel" ? "bg-action text-on-action" : "hover:bg-panel")}
+            >
+              {d.channel_name}
+            </button>
+            {groups.map((g) => {
+              const ps = d.people.filter((p) => p.group === g);
+              if (!ps.length) return null;
+              return (
+                <div key={g} className="mb-3">
+                  <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-[0.06em] text-muted-ink uppercase">{g}</div>
+                  {ps.map((p) => {
+                    const active = view !== "channel" && p.person.id === person;
+                    return (
+                      <button
+                        key={p.person.id}
+                        type="button"
+                        onClick={() => {
+                          setPerson(p.person.id);
+                          if (view === "channel") setView("dm");
+                        }}
+                        className={cn("flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px]", active ? "bg-action text-on-action" : "hover:bg-panel")}
+                      >
+                        <Avatar person={p.person} size={20} />
+                        <span className="flex-1 truncate">{p.person.full_name}</span>
+                        {p.count ? <span className={cn("num text-[11px] font-semibold", active ? "text-on-action" : "text-muted-ink")}>{p.count}</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+          <section className="flex min-w-0 flex-col">
+            <div className="flex items-center gap-3 border-b border-line px-5 py-3">
+              <h2 className="mr-auto text-[15px] font-semibold">
+                {view === "channel" ? d.channel_name : view === "email" ? `Email to ${who?.full_name}` : `MergeDuty → ${who?.full_name}`}
+              </h2>
+              {view !== "channel" ? (
+                <div className="flex rounded-md border border-line p-0.5 text-[12px] font-semibold">
+                  {(["dm", "email"] as const).map((v) => (
+                    <button key={v} type="button" onClick={() => setView(v)} className={cn("rounded px-2.5 py-1", view === v ? "bg-tint text-navy dark:text-ink" : "text-muted-ink")}>
+                      {v === "dm" ? "Direct messages" : "Email"}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <div className="max-h-[680px] flex-1 overflow-y-auto">
+              {view === "channel" ? (
+                <Thread msgs={d.channel} person={person} empty="No channel posts yet." onOpen={open} />
+              ) : view === "email" ? (
+                <Thread msgs={d.emails} person={person} empty="No emails for this person. Master and secondary get one at 08:45." onOpen={open} />
+              ) : (
+                <Thread msgs={d.dms} person={person} empty={`No messages for ${who?.name ?? "this person"} yet.`} onOpen={open} />
+              )}
+            </div>
+          </section>
+        </Panel>
+      )}
+    </div>
+  );
+}

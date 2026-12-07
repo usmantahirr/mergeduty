@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
+
+/** DEMO.md controls: simulated clock, inject an MR scenario, mark someone out, reset. Manager or admin only. */
+export function DemoControls({ compact }: { compact?: boolean }) {
+  const q = useApiQuery(["demo"], () => unwrap(api.GET("/api/demo")));
+  const [scenario, setScenario] = useState("undeclared-destroy");
+  const [count, setCount] = useState("9");
+  const [person, setPerson] = useState("");
+  const [at, setAt] = useState("");
+  const clock = useAction((body: { action: string; to?: string }) => unwrap(api.POST("/api/demo/clock", { body: { action: body.action, to: body.to ?? null } })));
+  const inject = useAction(() => unwrap(api.POST("/api/demo/inject", { body: { scenario, count: scenario === "burst" ? Number(count) : 1 } })));
+  const out = useAction(() => {
+    const day = q.data!.now.slice(0, 10);
+    return unwrap(api.POST("/api/demo/mark-out", { body: { person, start: day, end: day, title: "", preview: false } }));
+  });
+  const reset = useAction(() => unwrap(api.POST("/api/demo/reset")));
+  const d = q.data;
+  if (!d) return <p className="text-[13px] text-muted-ink">Loading the demo clock…</p>;
+  const sc = d.scenarios.find((s) => s.key === scenario);
+  const section = "space-y-2.5 border-t border-line-soft pt-3.5 first:border-0 first:pt-0";
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div className={section}>
+        <div className="flex items-baseline justify-between">
+          <span className="text-[13px] font-semibold">Clock</span>
+          <span className="num font-mono text-[13px]">{d.now_label}</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" onClick={() => clock.mutate({ action: "next_morning" })}>Jump to 08:45 next working day</Button>
+          <Button size="sm" variant="outline" onClick={() => clock.mutate({ action: "plus_hour" })}>+1 hour</Button>
+          <Button size="sm" variant="outline" onClick={() => clock.mutate({ action: "end_of_day" })}>To 18:00</Button>
+          {!compact ? <Button size="sm" variant="outline" onClick={() => clock.mutate({ action: "play_week" })}>Play a week</Button> : null}
+        </div>
+        {!compact ? (
+          <div className="flex items-end gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="demo-at" className="text-[12px]">Or set a time (forward only)</Label>
+              <Input id="demo-at" type="datetime-local" className="h-8 w-[220px]" value={at} onChange={(e) => setAt(e.target.value)} />
+            </div>
+            <Button size="sm" variant="outline" disabled={!at} onClick={() => clock.mutate({ action: "set", to: at })}>Set clock</Button>
+          </div>
+        ) : null}
+        <p className="text-[12px] text-muted-ink">Every 08:45 that passes runs the morning messages and assigns waiting MRs.</p>
+      </div>
+      <div className={section}>
+        <span className="text-[13px] font-semibold">Inject an MR</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Select value={scenario} onValueChange={setScenario}>
+            <SelectTrigger className="h-8 w-[220px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {d.scenarios.map((s) => (
+                <SelectItem key={s.key} value={s.key} disabled={!s.remaining}>
+                  {s.label} ({s.remaining} left)
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {scenario === "burst" ? <Input type="number" min={1} max={sc?.remaining ?? 15} className="h-8 w-[70px]" value={count} onChange={(e) => setCount(e.target.value)} aria-label="How many" /> : null}
+          <Button size="sm" disabled={!sc?.remaining || inject.isPending} onClick={() => inject.mutate(undefined)}>Open MR</Button>
+        </div>
+        <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the master holds 8, the rest go to the secondary in one batched DM.</p>
+      </div>
+      <div className={section}>
+        <span className="text-[13px] font-semibold">Mark someone out today</span>
+        <div className="flex gap-1.5">
+          <Select value={person} onValueChange={setPerson}>
+            <SelectTrigger className="h-8 w-[180px]"><SelectValue placeholder="Pick a person" /></SelectTrigger>
+            <SelectContent>{d.pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" disabled={!person || out.isPending} onClick={() => out.mutate(undefined)}>Mark out</Button>
+        </div>
+        <p className="text-[12px] text-muted-ink">Like a calendar entry: if they hold today, the day is handed over.</p>
+      </div>
+      <div className={section}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="destructive" onClick={() => { if (window.confirm("Reset all demo data to Monday 7 December, 08:52?")) reset.mutate(undefined); }}>
+            Reset demo data
+          </Button>
+          <Link href="/slack" className="text-[13px] font-semibold">Open the chat view</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
