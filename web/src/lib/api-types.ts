@@ -641,6 +641,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Digest
+         * @description MI-2: the manager turns the Monday digest on or off.
+         */
+        put: operations["set_digest_api_settings_digest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/rules-preview": {
         parameters: {
             query?: never;
@@ -1982,6 +2002,8 @@ export interface components {
              * @default true
              */
             monday_digest?: boolean;
+            /** Team Groups */
+            team_groups?: components["schemas"]["TeamGroup"][];
         };
         /** RotationView */
         RotationView: {
@@ -2223,6 +2245,16 @@ export interface components {
             total: number;
             /** Answer */
             answer: string;
+        };
+        /**
+         * TeamGroup
+         * @description A GitLab group whose members belong to a requesting team (decided 7 Dec).
+         */
+        TeamGroup: {
+            /** Group */
+            group: string;
+            /** Team */
+            team: string;
         };
         /** TeamOverview */
         TeamOverview: {
@@ -3896,6 +3928,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TargetBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_digest_api_settings_digest_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveBody"];
             };
         };
         responses: {

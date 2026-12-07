@@ -213,6 +213,12 @@ class RiskRulesModel(BaseModel):
     stateful_types: list[str]
 
 
+class TeamGroup(BaseModel):
+    """A GitLab group whose members belong to a requesting team (decided 7 Dec)."""
+    group: str
+    team: str
+
+
 class Channels(BaseModel):
     slack_dm: bool = True
     channel_post: bool = True
@@ -239,6 +245,7 @@ class RotationSettings(BaseModel):
     template_url: str = "https://gitlab.example.com/help/mr-template"
     risk: RiskRulesModel
     monday_digest: bool = True
+    team_groups: list[TeamGroup] = Field(default_factory=list)
 
 
 class State(BaseModel):
@@ -258,6 +265,8 @@ class State(BaseModel):
     activity: list[Activity] = Field(default_factory=list)
     portal_owners: list[PortalOwnerRule] = Field(default_factory=list)
     swaps: list[SwapRequest] = Field(default_factory=list)
+    author_teams: dict[str, str] = Field(default_factory=dict)  # manual author -> team, overrides GitLab groups
+    gitlab_groups: dict[str, list[str]] = Field(default_factory=dict)  # fake GitLab: person -> group paths
     daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
 
     def next_id(self, prefix: str) -> str:

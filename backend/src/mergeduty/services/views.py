@@ -50,8 +50,7 @@ def time_label(ctx: Ctx, t: datetime) -> str:
 
 
 def team_of(ctx: Ctx, pid: str) -> str:
-    p = ctx.s.person(pid)
-    return p.team if p else ""
+    return ctx.author_team(pid)[0]
 
 
 def repo_path(ctx: Ctx, repo: str) -> str:
@@ -533,9 +532,8 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
     undeclared = [r for r in recs if r.undeclared]
     protected = [w for w in watch if w.risk == "Critical" or w.why.startswith("Protected")]
     open_d = [w for w in watch if w.open]
+    # Audit 7 Dec: three tiles; "MRs that destroy something" is dropped.
     tiles = [
-        S.Kpi(key="destroys", label="MRs that destroy something", value=f"{len(with_destroy)} of {len(recs)}",
-              numeric=len(with_destroy), note="delete or replace at least one resource"),
         S.Kpi(key="undeclared", label="Destroys not declared", value=str(len(undeclared)), numeric=len(undeclared),
               note="each one gets \"request information\" first", tone="bad" if undeclared else "neutral"),
         S.Kpi(key="protected", label="Protected infrastructure hit", value=str(len(protected)),
@@ -548,7 +546,7 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
     ]
     bm = ctx.bm
     teams = metrics.teams(recs, bm)
-    rows = [S.TeamRow(team=t.team.capitalize(), mrs=t.mrs, with_destroys=t.with_destroys, undeclared=t.undeclared,
+    rows = [S.TeamRow(team=t.team, mrs=t.mrs, with_destroys=t.with_destroys, undeclared=t.undeclared,
                       missing_per_mr=t.missing_per_mr, median_wait_hours=_h(t.median_wait), escalated=t.escalated,
                       approved_first=t.approved_first, info_requested=t.info_requested, mr_ids=list(t.mr_ids))
             for t in teams]

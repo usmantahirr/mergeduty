@@ -131,6 +131,20 @@ class Ctx:
         rec = self.day(d)
         return rec.secondary if rec else None
 
+    # ------------------------------------------------------------ requesting teams
+    def author_team(self, pid: str) -> tuple[str, str]:
+        """(team, source): manual entry in People wins, then GitLab group membership, else Unassigned."""
+        if pid in self.s.author_teams:
+            return self.s.author_teams[pid], "manual"
+        groups = self.s.gitlab_groups.get(pid, [])
+        for tg in self.s.rotation.team_groups:
+            if tg.group in groups:
+                return tg.team, "GitLab group"
+        p = self.s.person(pid)
+        if p and pid in self.s.pool:
+            return self.s.rotation.name, "rotation"
+        return "Unassigned", "none"
+
     # ------------------------------------------------------------ MR facts
     def repo(self, repo_id: str):
         return next(r for r in self.s.repos if r.id == repo_id)

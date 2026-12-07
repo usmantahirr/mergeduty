@@ -26,6 +26,7 @@ from .state import (
     RiskRulesModel,
     RotationSettings,
     State,
+    TeamGroup,
 )
 
 
@@ -78,9 +79,15 @@ def build_state(sample: Sample) -> State:
                        end=date.fromisoformat(o["to"]), title=o["title"], source="calendar")
            for i, o in enumerate(sample.out_of_office, start=1)]
     mrs = {m.id: m for m in (_mr(raw) for raw in sample.merge_requests)}
+    authors = [p for p in sample.people if p["role"] == "author"]
+    teams = sorted({p["team"] for p in authors})
+    rotation.team_groups = [TeamGroup(group=f"teams/{t}", team=t.capitalize()) for t in teams]
     state = State(now=sample.demo_now, rotation=rotation, repos=repos, people=people, pool=list(r["pool"]),
                   days=days, ooo=ooo, mrs=mrs,
-                  daily_runs=[f"daily:{r['id']}:{d}" for d in days if date.fromisoformat(d) < demo_day])
+                  daily_runs=[f"daily:{r['id']}:{d}" for d in days if date.fromisoformat(d) < demo_day],
+                  gitlab_groups={p["id"]: [f"teams/{p['team']}"] for p in authors if p["id"] != "wes"})
+    # One author outside any mapped GitLab group, placed by hand in People (shows the manual source).
+    state.author_teams = {"wes": "Payments"}
     # Portal owner rules: one override of a CODEOWNERS line and one addition (P-4 demo).
     t0 = sample.demo_now - timedelta(days=10)
     state.portal_owners = [

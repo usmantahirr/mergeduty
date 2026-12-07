@@ -305,6 +305,13 @@ def set_target(body: S.TargetBody, c: Caller = Depends(require("settings.turnaro
                                                c.role.value), undoable=True)
 
 
+@router.put("/settings/digest", response_model=S.ActionResult, tags=["settings"])
+def set_digest(body: S.ActiveBody, c: Caller = Depends(require("pool.edit"))) -> S.ActionResult:
+    """MI-2: the manager turns the Monday digest on or off."""
+    return run(lambda ctx: ops.update_settings(ctx, {"monday_digest": body.active}, c.actor, c.role.value),
+               undoable=True)
+
+
 @router.post("/settings/rules-preview", response_model=list[S.RulePreviewRow], tags=["settings"])
 def rules_preview(body: S.RulesPreviewBody, _: Caller = Depends(require("read.settings"))) -> list[S.RulePreviewRow]:
     from ..domain.paths import AreaRule, EnvRule, areas_for, envs_for

@@ -168,8 +168,12 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
           <li key={r.person.id} className="flex items-center gap-2.5 text-[13px]">
             <span className="w-9 shrink-0 font-semibold">{r.person.name}</span>
             <div className="relative h-3 flex-1 rounded-full bg-subtle">
-              <div className="absolute inset-y-0 rounded-sm bg-tint-2/70" style={{ left: pct(load.band_low), width: pct(load.band_high - load.band_low) }} aria-hidden />
-              <div className="relative h-3 rounded-full" style={{ width: pct(r.first_reviews), background: inside ? CHART.action : CHART.spike }} />
+              <div className="h-3 rounded-full" style={{ width: pct(r.first_reviews), background: inside ? CHART.action : CHART.spike }} />
+              <div
+                className="absolute -inset-y-1 rounded-sm border-x-2 border-navy/60 bg-navy/5 dark:border-blue-4/70"
+                style={{ left: pct(load.band_low), width: pct(load.band_high - load.band_low) }}
+                aria-hidden
+              />
             </div>
             <span className="num w-[86px] shrink-0 text-right text-muted-ink">
               {r.first_reviews}
@@ -179,7 +183,7 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
         );
       })}
       <li className="num pt-1 text-[11px] text-muted-ink">
-        Shaded band: fair share {load.band_low} to {load.band_high} (pool average {load.average} ± 1). Orange: outside it.
+        Outlined band: fair share {load.band_low} to {load.band_high} (pool average {load.average} ± 1). Orange: outside it.
       </li>
     </ul>
   );

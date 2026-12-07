@@ -204,3 +204,16 @@ def test_why_it_matters_uses_only_rule_and_bot_finding_on_same_file(client: Test
     for w in watch:
         assert w["why"].split(".")[0].split(";")[0] in w["why"]
         assert "Claude review" not in w["why"] or w["bot_finding_path"]
+
+
+def test_mi1_team_overview_three_tiles_and_teams_from_groups(client: TestClient) -> None:
+    d = client.get("/api/team-overview", headers=MAX).json()
+    assert [t["key"] for t in d["tiles"]] == ["undeclared", "protected", "open"]
+    assert {t["team"] for t in d["teams"]} == {"Payments", "Partners", "Identity", "Billing", "Support"}
+    assert d["load"]["rows"]
+
+
+def test_mi2_manager_toggles_monday_digest(client: TestClient) -> None:
+    assert client.put("/api/settings/digest", json={"active": False}, headers=DEE).status_code == 403
+    assert client.put("/api/settings/digest", json={"active": False}, headers=MAX).status_code == 200
+    assert client.get("/api/settings", headers=MAX).json()["rotation"]["monday_digest"] is False
