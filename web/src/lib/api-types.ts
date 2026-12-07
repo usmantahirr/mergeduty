@@ -1160,6 +1160,17 @@ export interface components {
             /** Out Days */
             out_days: number;
         };
+        /** FieldRate */
+        FieldRate: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Before */
+            before: number;
+            /** Recent */
+            recent: number;
+        };
         /** FindingRow */
         FindingRow: {
             /** Severity */
@@ -1252,6 +1263,8 @@ export interface components {
             heatmap: components["schemas"]["Heatmap"];
             /** Fields */
             fields: components["schemas"]["CheckRow"][];
+            /** Field Rates */
+            field_rates: components["schemas"]["FieldRate"][];
             /** Most Missed */
             most_missed: components["schemas"]["Kpi"][];
             target: components["schemas"]["TargetView"];

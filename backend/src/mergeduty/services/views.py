@@ -380,28 +380,31 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
     period_med = metrics.median(t for t in (metrics.ttfr(r, bm) for r in in_period) if t is not None)
     pre_miss = round(sum(len(r.missing) for r in pre) / len(pre), 2) if pre else None
     last_miss = week_rows[-1].missing_per_mr if week_rows else None
-    who_pre, share_pre = metrics.busiest_share(pre)
-    who_post, share_post = metrics.busiest_share([r for r in recs if r.ready_at.date() >= launch])
     unit = "clock hours" if clock == "wall" else "working hours"
+    st = metrics.stages([r for r in in_period if r.ready_at.date() >= launch] or in_period, bm)
+    stage_rows = [S.StageRow(key=s.key, label=s.label, median_hours=_h(s.median), count=s.count) for s in st]
+    biggest = max((s for s in stage_rows if s.median_hours is not None), key=lambda s: s.median_hours or 0,
+                  default=None)
+    author_wait = next((x for x in stage_rows if x.key == "waiting_on_author"), None)
+    review_wait = next((x for x in stage_rows if x.key == "assigned_to_review"), None)
+    # Audit 7 Dec: three figures; "MRs arrived" is cut (the chart shows it).
     kpis = [
         S.Kpi(key="ttfr",
               label=f"Median first review{' since launch' if period == '12w' else ', this period'} ({unit})",
               value=render.hours(post_med if period == "12w" else period_med), numeric=_h(post_med),
               note=f"was {render.hours(pre_med)} before launch" + (
                   f" (-{1 - (post_med or 0) / pre_med:.0%})" if pre_med and post_med else ""), tone="good"),
-        S.Kpi(key="arrived", label="MRs arrived", value=str(len(in_period)), numeric=len(in_period),
-              note=f"about {typical} a week" + (f", {sum(1 for w in week_rows if w.spike)} spike weeks"
-                                                if any(w.spike for w in week_rows) else "")),
-        S.Kpi(key="share", label="Busiest reviewer share since launch", value=f"{share_post:.0%}", numeric=share_post,
-              note=f"was {share_pre:.0%} ({ctx.s.name(who_pre)}) before launch", tone="good"),
+        S.Kpi(key="author_wait", label="Waiting on authors, median",
+              value=f"{author_wait.median_hours} h" if author_wait and author_wait.median_hours is not None else "n/a",
+              numeric=author_wait.median_hours if author_wait else None,
+              note=f"after we ask for information · our first review takes {review_wait.median_hours} h"
+              if review_wait and review_wait.median_hours is not None else "after we ask for information",
+              tone="warn" if author_wait and review_wait and (author_wait.median_hours or 0) >
+              (review_wait.median_hours or 0) else "neutral"),
         S.Kpi(key="missing", label="Missing fields per MR, last week",
               value=f"{last_miss:.2f}" if last_miss is not None else "n/a", numeric=last_miss,
               note=f"was {pre_miss:.1f} before launch" if pre_miss is not None else "", tone="good"),
     ]
-    st = metrics.stages([r for r in in_period if r.ready_at.date() >= launch] or in_period, bm)
-    stage_rows = [S.StageRow(key=s.key, label=s.label, median_hours=_h(s.median), count=s.count) for s in st]
-    biggest = max((s for s in stage_rows if s.median_hours is not None), key=lambda s: s.median_hours or 0,
-                  default=None)
     grid = metrics.heatmap(in_period, ctx.tz)
     hours = list(range(7, 20))
     cells = [(v, d, h) for d, row in enumerate(grid) for h, v in enumerate(row)]
@@ -416,6 +419,13 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         answer=(f"{within} of {len(tw)} MRs last week were first-reviewed within {render.duration(tgt)}."
                 if tgt else "Set a turnaround target to track this."))
     fields = [S.CheckRow(field=f, label=field_label(f), ok=True, where="") for f in ctx.s.rotation.required_fields]
+    last4 = [r for r in recs if r.ready_at.astimezone(ctx.tz).date() >= weeks[-1] - timedelta(days=21)
+             and r.ready_at.astimezone(ctx.tz).date() <= end]
+    rates = [S.FieldRate(field=f, label=field_label(f),
+                         before=round(sum(1 for r in pre if f in r.missing) / len(pre), 3) if pre else 0.0,
+                         recent=round(sum(1 for r in last4 if f in r.missing) / len(last4), 3) if last4 else 0.0)
+             for f in ctx.s.rotation.required_fields]
+    rates.sort(key=lambda x: -x.recent)
     mm = metrics.most_missed(in_period, 4)
     recent: Counter[str] = Counter()
     for w in week_rows[-4:]:
@@ -438,7 +448,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
             answer=(f"Missing fields per MR went from {pre_miss:.1f} before launch to {last_miss:.2f} last week."
                     if pre_miss is not None and last_miss is not None else "No MRs in this period.")
             + (f" Most often missing lately: {field_label(stuck).lower()}." if stuck else ""),
-            use_it="The band that won't shrink shows which template section to rewrite."),
+            use_it="The field that stays high shows which template section to rewrite."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
             answer=(f"Busiest hour: {dnames[peak_d]} {hours[peak_h]}:00 ({peak_v} MRs). "
@@ -460,7 +470,8 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         launch=launch, kpis=kpis, weeks=week_rows, stages=stage_rows,
         heatmap=S.Heatmap(days=dnames, hours=hours, grid=grid,
                           peak=f"{dnames[peak_d]} {hours[peak_h]}:00" if in_period else ""),
-        fields=fields, most_missed=[S.Kpi(key=f, label=field_label(f), value=str(n), numeric=n) for f, n in mm],
+        fields=fields, field_rates=rates,
+        most_missed=[S.Kpi(key=f, label=field_label(f), value=str(n), numeric=n) for f, n in mm],
         target=target, load=lv, answers=answers,
         repos=[{"id": r.id, "path": r.project_path} for r in ctx.s.repos])
 

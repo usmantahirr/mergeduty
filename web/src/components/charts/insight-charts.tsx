@@ -1,10 +1,7 @@
 "use client";
 
 import {
-  Area,
-  AreaChart,
   Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
@@ -17,12 +14,14 @@ import {
 } from "recharts";
 
 import type { Schemas } from "@/lib/api";
-import { CHART, ChartTooltip, LegendDot, axisProps } from "./chart-panel";
+import { CHART, ChartTooltip, LegendDot, axisProps, useChartColors } from "./chart-panel";
 
 type Week = Schemas["WeekRow"];
 
 /** 1. Arrivals (bars, left axis) and median hours to first review (line, right axis), launch marker. */
 export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: Week) => void; unit: string }) {
+  const c = useChartColors();
+  const ax = axisProps(c);
   const launch = weeks.find((w) => w.after_launch)?.label;
   const data = weeks.map((w) => ({ ...w, "MRs arrived": w.arrived, "Median to first review": w.median_hours }));
   return (
@@ -36,19 +35,19 @@ export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: W
       <div className="h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={CHART.grid} />
-            <XAxis dataKey="label" {...axisProps} />
-            <YAxis yAxisId="n" {...axisProps} allowDecimals={false} />
-            <YAxis yAxisId="h" orientation="right" {...axisProps} unit=" h" />
-            <Tooltip cursor={{ fill: "var(--md-subtle)" }} content={<ChartTooltip unit={{ "Median to first review": "h" }} />} />
+            <CartesianGrid vertical={false} stroke={c.grid} />
+            <XAxis dataKey="label" {...ax} />
+            <YAxis yAxisId="n" {...ax} allowDecimals={false} />
+            <YAxis yAxisId="h" orientation="right" {...ax} unit=" h" />
+            <Tooltip cursor={{ fill: c.subtle }} content={<ChartTooltip unit={{ "Median to first review": "h" }} />} />
             <Bar yAxisId="n" dataKey="MRs arrived" radius={[4, 4, 0, 0]} onClick={(_, i) => onBar(weeks[i])} className="cursor-pointer">
               {weeks.map((w) => (
-                <Cell key={w.label} fill={w.spike ? CHART.spike : w.after_launch ? CHART.after : CHART.before} />
+                <Cell key={w.label} fill={w.spike ? c.spike : w.after_launch ? c.after : c.before} />
               ))}
             </Bar>
-            <Line yAxisId="h" dataKey="Median to first review" stroke={CHART.action} strokeWidth={2.5} dot={{ r: 3, fill: CHART.action }} isAnimationActive={false} connectNulls />
+            <Line yAxisId="h" dataKey="Median to first review" stroke={c.action} strokeWidth={2.5} dot={{ r: 3, fill: c.action }} isAnimationActive={false} connectNulls />
             {launch ? (
-              <ReferenceLine yAxisId="n" x={launch} stroke={CHART.action} strokeDasharray="5 5" label={{ value: "MergeDuty launched", position: "insideTopLeft", fill: CHART.ink, fontSize: 11 }} />
+              <ReferenceLine yAxisId="n" x={launch} stroke={c.action} strokeDasharray="5 5" label={{ value: "MergeDuty launched", position: "insideTopLeft", fill: c.ink, fontSize: 11 }} />
             ) : null}
           </ComposedChart>
         </ResponsiveContainer>
@@ -116,46 +115,6 @@ export function TargetGauge({ share }: { share: number }) {
         {Math.round(share * 100)}%
       </text>
     </svg>
-  );
-}
-
-const BAND = [CHART.spike, CHART.action, CHART.blue4, CHART.after, CHART.tint2];
-
-/** 5. Missing fields per MR per week, one band per field; expected destroys in orange. */
-export function MissingArea({ weeks, fields }: { weeks: Week[]; fields: { key: string; label: string }[] }) {
-  const ordered = [...fields].sort((a, b) => (a.key === "expected_destroys" ? -1 : b.key === "expected_destroys" ? 1 : 0));
-  const data = weeks.map((w) => {
-    const row: Record<string, number | string> = { label: w.label };
-    for (const f of ordered) row[f.label] = w.arrived ? Math.round(((w.missing_by_field[f.key] ?? 0) / w.arrived) * 100) / 100 : 0;
-    return row;
-  });
-  const launch = weeks.find((w) => w.after_launch)?.label;
-  return (
-    <>
-      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
-        {ordered.map((f, i) => (
-          <LegendDot key={f.key} color={f.key === "expected_destroys" ? CHART.spike : BAND[(i % 4) + 1]}>
-            {f.label}
-          </LegendDot>
-        ))}
-      </div>
-      <div className="h-[200px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={CHART.grid} />
-            <XAxis dataKey="label" {...axisProps} />
-            <YAxis {...axisProps} />
-            <Tooltip content={<ChartTooltip unit={{}} />} />
-            {ordered.map((f, i) => {
-              const c = f.key === "expected_destroys" ? CHART.spike : BAND[(i % 4) + 1];
-              return <Area key={f.key} type="monotone" dataKey={f.label} stackId="1" stroke={c} fill={c} fillOpacity={0.85} isAnimationActive={false} />;
-            })}
-            {launch ? <ReferenceLine x={launch} stroke={CHART.ink} strokeDasharray="4 4" /> : null}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="num mt-1 text-[11px] text-muted-ink">Missing fields per MR, by week. Dashed line: launch.</p>
-    </>
   );
 }
 
@@ -227,6 +186,8 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
 }
 
 export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
+  const c = useChartColors();
+  const ax = axisProps(c);
   const data = weeks.map((w) => ({ label: w.label, Critical: w.critical, High: w.high, Medium: w.medium, Undeclared: w.undeclared }));
   return (
     <>
@@ -239,14 +200,14 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
       <div className="h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={CHART.grid} />
-            <XAxis dataKey="label" {...axisProps} />
-            <YAxis {...axisProps} allowDecimals={false} />
-            <Tooltip content={<ChartTooltip unit={{}} />} cursor={{ fill: "var(--md-subtle)" }} />
-            <Bar dataKey="Critical" stackId="r" fill="var(--md-navy)" />
-            <Bar dataKey="High" stackId="r" fill={CHART.action} />
-            <Bar dataKey="Medium" stackId="r" fill={CHART.after} radius={[4, 4, 0, 0]} />
-            <Line dataKey="Undeclared" stroke="transparent" dot={{ r: 5, fill: CHART.spike, stroke: "var(--md-panel)", strokeWidth: 2 }} isAnimationActive={false} />
+            <CartesianGrid vertical={false} stroke={c.grid} />
+            <XAxis dataKey="label" {...ax} />
+            <YAxis {...ax} allowDecimals={false} />
+            <Tooltip content={<ChartTooltip unit={{}} />} cursor={{ fill: c.subtle }} />
+            <Bar dataKey="Critical" stackId="r" fill={c.navy} />
+            <Bar dataKey="High" stackId="r" fill={c.action} />
+            <Bar dataKey="Medium" stackId="r" fill={c.after} radius={[4, 4, 0, 0]} />
+            <Line dataKey="Undeclared" stroke="transparent" dot={{ r: 5, fill: c.spike, stroke: c.panel, strokeWidth: 2 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -254,4 +215,35 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
   );
 }
 
-export { BarChart };
+/** 5. Missing fields: share of MRs missing each field before launch vs the last 4 weeks, sorted (audit 7 Dec). */
+export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
+  const max = Math.max(0.01, ...rates.flatMap((r) => [r.before, r.recent]));
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
+        <LegendDot color={CHART.before}>Before launch</LegendDot>
+        <LegendDot color={CHART.action}>Last 4 weeks</LegendDot>
+        <LegendDot color={CHART.spike}>Expected destroys (matters most)</LegendDot>
+      </div>
+      <ul className="space-y-2.5">
+        {rates.map((r) => (
+          <li key={r.field} className="grid grid-cols-[150px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]">
+            <span className={r.field === "expected_destroys" ? "font-semibold text-warn" : "text-ink"}>{r.label}</span>
+            <div className="space-y-1">
+              <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
+              <div
+                className="h-2.5 rounded-full"
+                style={{ width: `${(r.recent / max) * 100}%`, background: r.field === "expected_destroys" ? CHART.spike : CHART.action, minWidth: 2 }}
+              />
+            </div>
+            <span className="num text-right text-[12px] text-muted-ink">
+              {pct(r.before)} → <strong className="text-ink">{pct(r.recent)}</strong>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-muted-ink">Share of MRs missing each field.</p>
+    </>
+  );
+}

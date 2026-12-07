@@ -333,6 +333,13 @@ class WeekRow(BaseModel):
     mr_ids: list[str]
 
 
+class FieldRate(BaseModel):
+    field: str
+    label: str
+    before: float  # share of MRs missing it before launch
+    recent: float  # share of MRs missing it in the last 4 weeks
+
+
 class StageRow(BaseModel):
     key: str
     label: str
@@ -388,6 +395,7 @@ class InsightsView(BaseModel):
     stages: list[StageRow]
     heatmap: Heatmap
     fields: list[CheckRow]
+    field_rates: list[FieldRate]
     most_missed: list[Kpi]
     target: TargetView
     load: LoadView | None

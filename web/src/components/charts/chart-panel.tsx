@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { Panel } from "@/components/md/bits";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -84,6 +85,40 @@ export function useDrill() {
   return { open: setDrill, node };
 }
 
+const VARS = {
+  action: "--md-blue",
+  before: "--md-chart-before",
+  after: "--md-blue-3",
+  spike: "--md-warn-strong",
+  blue4: "--md-blue-4",
+  tint2: "--md-tint-2",
+  grid: "--md-line",
+  ink: "--md-ink",
+  muted: "--md-muted",
+  navy: "--md-navy",
+  panel: "--md-panel",
+  subtle: "--md-subtle",
+} as const;
+export type ChartColors = Record<keyof typeof VARS, string>;
+
+/** CSS variables don't work in SVG presentation attributes, so read the theme's colours as values. */
+export function useChartColors(): ChartColors {
+  const { resolvedTheme } = useTheme();
+  const read = () => {
+    const out = {} as ChartColors;
+    const cs = typeof window === "undefined" ? null : getComputedStyle(document.documentElement);
+    for (const [k, v] of Object.entries(VARS)) out[k as keyof ChartColors] = cs?.getPropertyValue(v).trim() || "#888";
+    return out;
+  };
+  const [c, setC] = useState<ChartColors>(read);
+  useEffect(() => {
+    const t = setTimeout(() => setC(read()), 0);
+    return () => clearTimeout(t);
+  }, [resolvedTheme]);
+  return c;
+}
+
+/** For HTML (not SVG) elements, CSS variables are fine. */
 export const CHART = {
   action: "var(--md-blue)",
   before: "var(--md-chart-before)",
@@ -96,11 +131,9 @@ export const CHART = {
   muted: "var(--md-muted)",
 };
 
-export const axisProps = {
-  tick: { fill: "var(--md-muted)", fontSize: 11 },
-  axisLine: { stroke: "var(--md-line)" },
-  tickLine: false,
-} as const;
+export function axisProps(c: ChartColors) {
+  return { tick: { fill: c.muted, fontSize: 11 }, axisLine: { stroke: c.grid }, tickLine: false } as const;
+}
 
 export function ChartTooltip({ active, payload, label, unit }: { active?: boolean; payload?: { name?: string; value?: number | string; color?: string }[]; label?: string; unit?: Record<string, string> }) {
   if (!active || !payload?.length) return null;
