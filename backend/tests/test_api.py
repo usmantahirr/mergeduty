@@ -316,3 +316,12 @@ def test_ac3_signed_in_not_in_rotation_then_added(client: TestClient) -> None:
 def test_manager_who_is_also_admin_can_manage_managers(client: TestClient) -> None:
     assert client.put("/api/managers/bo", json={"active": True}, headers=MAX).status_code == 200
     assert "managers.edit" in client.get("/api/me", headers=MAX).json()["permissions"]
+
+
+def test_cx1_connections_for_managers(client: TestClient) -> None:
+    assert client.get("/api/connections", headers=DEE).status_code == 403
+    d = client.get("/api/connections", headers=MAX).json()
+    assert len(d["systems"]) == 8 and d["banner"]
+    okta = next(s for s in d["systems"] if s["key"] == "okta")
+    assert okta["lines"][0]["text"].startswith("Sign-in works. Access is granted by Okta access requests")
+    assert client.post("/api/connections/slack/test", headers=MAX).status_code == 200

@@ -804,6 +804,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connections */
+        get: operations["connections_api_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{key}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_connections__key__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates": {
         parameters: {
             query?: never;
@@ -1304,6 +1338,19 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** ConnectionsView */
+        ConnectionsView: {
+            /** Banner */
+            banner: string[];
+            /** Systems */
+            systems: components["schemas"]["HealthView"][];
+            /** Bot */
+            bot: components["schemas"]["Kpi"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobView"][];
+            /** Errors */
+            errors: components["schemas"]["ErrorView"][];
+        };
         /** DecisionView */
         DecisionView: {
             /** Kind */
@@ -1386,6 +1433,17 @@ export interface components {
             glob: string;
             /** Env */
             env: string;
+        };
+        /** ErrorView */
+        ErrorView: {
+            /** Time */
+            time: string;
+            /** System */
+            system: string;
+            /** Message */
+            message: string;
+            /** Count */
+            count: number;
         };
         /** EscalationItem */
         EscalationItem: {
@@ -1483,6 +1541,30 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HealthLine */
+        HealthLine: {
+            /** Text */
+            text: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** HealthView */
+        HealthView: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /** When */
+            when: string;
+            /** Action */
+            action: string;
+            /** Lines */
+            lines: components["schemas"]["HealthLine"][];
+        };
         /** Heatmap */
         Heatmap: {
             /** Days */
@@ -1560,6 +1642,17 @@ export interface components {
             repos: {
                 [key: string]: string;
             }[];
+        };
+        /** JobView */
+        JobView: {
+            /** Name */
+            name: string;
+            /** Last */
+            last: string;
+            /** Note */
+            note: string;
+            /** Ok */
+            ok: boolean;
         };
         /** Kpi */
         Kpi: {
@@ -2085,6 +2178,8 @@ export interface components {
             host?: string;
             /** Token Ref */
             token_ref: string;
+            /** Token Expires On */
+            token_expires_on?: string | null;
             /**
              * Bot Username
              * @default claude-review-bot
@@ -2164,6 +2259,8 @@ export interface components {
              * @default true
              */
             active?: boolean;
+            /** Token Expires On */
+            token_expires_on?: string | null;
         };
         /** RepoTest */
         RepoTest: {
@@ -4664,6 +4761,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connections_api_connections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_connections__key__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */

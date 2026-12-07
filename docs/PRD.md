@@ -184,6 +184,7 @@ Definitions are fixed so numbers compare over time.
 | O-6 | M | Runs as one app container plus PostgreSQL on one machine; safe to run two app copies (advisory lock). | `docker compose up` runs the full system with fakes; two copies send the 08:45 messages once. |
 | O-7 | M | Demo mode: fake integrations, mock Okta, seeded sample data, demo controls (clock, inject MR, mark out, reset). | The 7-minute script in DEMO.md runs offline. |
 | O-8 | M | Alerts: the manager is told (Slack DM and dashboard banner) if the daily send or the poll has not succeeded in time. | Breaking the Slack token shows the banner within 10 minutes. |
+| CX-1 | M | Connections (managers): one list of every system MergeDuty depends on (GitLab with token expiry from the date entered at setup, Claude review bot, Slack, email, Google Calendar, Jira, LLM, Okta) with status, last check, plain check results and an action; healthy systems collapse to one line; a banner only when something needs attention, written as what to do; side panels for the review bot, scheduled runs and errors in the last 24 hours. Checks are pure functions (`domain/connections.py`) so the real integrations fill the same inputs. Wording says what we can't do ("can't read Hal's calendar"), never a guess why. | Unreadable calendars show "Can't read Hal's and Ivy's calendars" and the banner. |
 | O-9 | M | Nightly database backup to S3, 30 days kept; restore documented and tested. | Restore into an empty database reproduces the dashboard. |
 
 ## 13. Destructive changes (destroy watch)

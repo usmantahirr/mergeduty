@@ -779,6 +779,7 @@ class RepoBody(BaseModel):
     project_path: str
     host: str = "gitlab.example.com"
     token_ref: str
+    token_expires_on: date | None = None
     bot_username: str = "claude-review-bot"
     shadow_mode: bool = True
 
@@ -891,3 +892,42 @@ class TemplateEdit(BaseModel):
     buttons: list[str]
     channels: list[str]
     note: str = ""
+
+
+# ------------------------------------------------------------------ connections
+
+class HealthLine(BaseModel):
+    text: str
+    ok: bool
+
+
+class HealthView(BaseModel):
+    key: str
+    name: str
+    role: str
+    status: str
+    when: str
+    action: str
+    lines: list[HealthLine]
+
+
+class JobView(BaseModel):
+    name: str
+    last: str
+    note: str
+    ok: bool
+
+
+class ErrorView(BaseModel):
+    time: str
+    system: str
+    message: str
+    count: int
+
+
+class ConnectionsView(BaseModel):
+    banner: list[str]
+    systems: list[HealthView]
+    bot: list[Kpi]
+    jobs: list[JobView]
+    errors: list[ErrorView]

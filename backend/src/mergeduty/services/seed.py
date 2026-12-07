@@ -70,7 +70,8 @@ def build_state(sample: Sample) -> State:
         id=x["id"], host=x["host"], project_path=x["project_path"], token_ref=x["token_ref"], label=x["label"],
         rotation=x["rotation"], bot_usernames=x["review_bot"]["usernames"],
         area_rules=[AreaRuleModel(**a) for a in x["area_rules"]], env_rules=[EnvRuleModel(**e) for e in x["env_rules"]],
-        ticket_key_pattern=x["ticket_key_pattern"]) for x in sample.repos]
+        ticket_key_pattern=x["ticket_key_pattern"],
+        token_expires_on=date(2026, 12, 30) if x["id"] == "network" else date(2027, 9, 1)) for x in sample.repos]
     people = [Person(**{k: v for k, v in p.items() if k in Person.model_fields}) for p in sample.people]
     for p in people:  # BOOTSTRAP_ADMIN_EMAIL in the real app: the first admin is also a manager
         if p.role == "manager":

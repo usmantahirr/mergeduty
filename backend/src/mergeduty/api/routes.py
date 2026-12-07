@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from .. import schemas as S
 from ..auth import Caller, caller, require
 from ..domain.roles import Role, permissions_for
+from ..services import connections as conn
 from ..services import ops, views
 from ..services import templates as tpl
 from ..services.facts import Ctx
@@ -299,7 +300,8 @@ def test_repo(body: S.RepoTestBody, _: Caller = Depends(require("repos.edit"))) 
 @router.post("/repos", response_model=S.ActionResult, tags=["repos"])
 def add_repo(body: S.RepoBody, c: Caller = Depends(require("repos.edit"))) -> S.ActionResult:
     repo = RepoSettings(id=body.id, host=body.host, project_path=body.project_path, token_ref=body.token_ref,
-                        bot_usernames=[body.bot_username], shadow_mode=body.shadow_mode)
+                        bot_usernames=[body.bot_username], shadow_mode=body.shadow_mode,
+                        token_expires_on=body.token_expires_on)
     return run(lambda ctx: ops.add_repo(ctx, repo, c.actor, c.role.value), undoable=True)
 
 
@@ -377,6 +379,18 @@ def rules_preview(body: S.RulesPreviewBody, _: Caller = Depends(require("read.se
 def audit(actor: str | None = None, action: str | None = None, q: str | None = None,
           _: Caller = Depends(require("read.audit"))) -> S.AuditView:
     return rt().read(lambda ctx: views.audit_view(ctx, actor, action, q))
+
+
+# ------------------------------------------------------------------ connections (CX-1)
+
+@router.get("/connections", response_model=S.ConnectionsView, tags=["connections"])
+def connections(_: Caller = Depends(require("read.connections"))) -> S.ConnectionsView:
+    return rt().read(conn.connections_view)
+
+
+@router.post("/connections/{key}/test", response_model=S.ActionResult, tags=["connections"])
+def test_connection(key: str, c: Caller = Depends(require("read.connections"))) -> S.ActionResult:
+    return run(lambda ctx: conn.test(ctx, key, c.actor))
 
 
 # ------------------------------------------------------------------ message templates

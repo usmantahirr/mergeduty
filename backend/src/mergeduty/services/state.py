@@ -207,6 +207,7 @@ class RepoSettings(BaseModel):
     ticket_key_pattern: str = r"[A-Z][A-Z0-9]+-\d+"
     shadow_mode: bool = False
     active: bool = True
+    token_expires_on: date | None = None  # asked when the token is added; GitLab may not report it
 
 
 class RiskRulesModel(BaseModel):

@@ -161,7 +161,7 @@ function AddRepo({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bool
   const [shadow, setShadow] = useState(true);
   const [test, setTest] = useState<Schemas["RepoTest"] | null>(null);
   const add = useAction(() =>
-    unwrap(api.POST("/api/repos", { body: { id: path.split("/").pop()?.replace(/-terraform$/, "") || path, project_path: path, token_ref: token, bot_username: bot, shadow_mode: shadow } })),
+    unwrap(api.POST("/api/repos", { body: { id: path.split("/").pop()?.replace(/-terraform$/, "") || path, project_path: path, token_ref: token, bot_username: bot, shadow_mode: shadow, token_expires_on: expiry || null } })),
   );
   const check = async () => setTest(await unwrap(api.POST("/api/repos/test", { body: { project_path: path, token_ref: token } })));
   return (

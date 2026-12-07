@@ -38,6 +38,7 @@ PERMISSIONS: dict[str, frozenset[Role]] = {
     "read.repos": EM,
     "read.audit": ONLY_M,
     "read.templates": ONLY_M,
+    "read.connections": ONLY_M,
     "read.my_duty": EM,
     "read.managers": frozenset({A, M}),
     # an engineer's own work

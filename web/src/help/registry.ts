@@ -276,6 +276,30 @@ export const HELP = {
     source: "Swap requests in MergeDuty and Slack.",
     use: "Accept or decline here or in Slack.",
   },
+  "connections.systems": {
+    what: "Each system MergeDuty depends on, its last check and what's wrong.",
+    why: "If GitLab, Slack or the calendar stops working, assignments and messages stop.",
+    source: "Scheduled checks: GitLab every 2 minutes, calendar every 30, the rest on use.",
+    use: "Fix the line in amber; it says what to do.",
+  },
+  "connections.bot": {
+    what: "How the Claude review bot did on the last 20 MRs.",
+    why: "Summaries and risk reasons read its comments.",
+    source: "The bot's GitLab notes and discussions.",
+    use: "If reviews stop parsing, update the parser rule for the new layout.",
+  },
+  "connections.jobs": {
+    what: "Scheduled runs and when each last ran.",
+    why: "The 08:45 run sends the morning messages; a missed run means nobody is told.",
+    source: "MergeDuty's run log.",
+    use: "If a run is missing, check the system it depends on.",
+  },
+  "connections.errors": {
+    what: "Errors in the last 24 hours, grouped with counts.",
+    why: "Repeated errors point at one broken connection.",
+    source: "MergeDuty's integration logs (no tokens or MR text).",
+    use: "Fix the system with the highest count first.",
+  },
   "managers.list": {
     what: "Who can run MergeDuty for this team.",
     why: "Managers change the rotation, people, repos, rules and templates; admins only choose managers.",
