@@ -356,6 +356,11 @@ class MRSearchItem(BaseModel):
 
 # ------------------------------------------------------------------ rotation
 
+class SkipNote(BaseModel):
+    person: PersonRef
+    why: str  # "out" | "not around tomorrow"
+
+
 class RotationDay(BaseModel):
     date: date
     is_today: bool
@@ -369,6 +374,10 @@ class RotationDay(BaseModel):
     reason: str
     out: list[PersonRef]
     understaffed: bool
+    # Rotation redesign (8 Dec): why the day looks the way it does
+    skipped: list[SkipNote]  # people passed over that day, and why
+    clash: list[PersonRef]  # on duty while out of office
+    pinned_by: str | None  # who set a pinned day
 
 
 class FairRow(BaseModel):
@@ -390,6 +399,10 @@ class RotationView(BaseModel):
     time_zone: str
     notify_at: str
     rotation_name: str
+    calendar_unreadable: list[str]  # person ids whose calendar can't be read
+    size_view: str  # timeline | list: the default for this pool size (domain.rotation.default_view)
+    timeline_max_people: int
+    range_fair: list[int]  # [lo, hi] merge-master days per person over the requested range
 
 
 # ------------------------------------------------------------------ insights and team overview
@@ -802,6 +815,15 @@ class ReassignBody(BaseModel):
     date: date
     master: str | None
     secondary: str | None
+    preview: bool = False
+
+
+class MoveDutyBody(BaseModel):
+    """Drag an M or S badge along a person's row: that role moves from one day to the other (the other day's holder
+    takes the first day)."""
+    from_date: date
+    to_date: date
+    role: str  # master | secondary
     preview: bool = False
 
 

@@ -196,6 +196,12 @@ def reassign(body: S.ReassignBody, c: Caller = Depends(require("rotation.reassig
                body.preview, undoable=True)
 
 
+@router.post("/rotation/move", response_model=S.ActionResult, tags=["rotation"])
+def move_duty(body: S.MoveDutyBody, c: Caller = Depends(require("rotation.reassign"))) -> S.ActionResult:
+    return run(lambda ctx: ops.move_duty(ctx, body.from_date, body.to_date, body.role, c.actor, c.role.value),
+               body.preview, undoable=True)
+
+
 @router.post("/rotation/swap", response_model=S.ActionResult, tags=["rotation"])
 def swap(body: S.SwapBody, c: Caller = Depends(require("rotation.reassign"))) -> S.ActionResult:
     return run(lambda ctx: ops.swap_days(ctx, body.a, body.b, c.actor, c.role.value), body.preview, undoable=True)

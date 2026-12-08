@@ -1129,3 +1129,31 @@ def flood(ctx: Ctx, count: int = 45) -> str:
     ctx.invalidate()
     process_new(ctx, picked)
     return f"Flooded the queue: {count} MRs reopened. Reset the demo to undo."
+
+
+def move_duty(ctx: Ctx, a: date, b: date, role: str, actor: str, actor_role: str) -> str:
+    """Rotation timeline drag: the merge master (or secondary) of day `a` takes that role on day `b`, and `b`'s holder
+    takes it on `a`. Both days are pinned; the people affected are told (ROT-5)."""
+    if role not in ("master", "secondary"):
+        raise ActionError(400, "Pick the merge master or the secondary.")
+    ra, rb = ctx.day(a), ctx.day(b)
+    if ra is None or rb is None:
+        raise ActionError(400, "Both days must be working days.")
+    if a == b:
+        raise ActionError(400, "Drop it on another day.")
+    pa, pb = getattr(ra, role), getattr(rb, role)
+    other = "secondary" if role == "master" else "master"
+    if pa and pa == getattr(rb, other):
+        raise ActionError(400, f"{ctx.s.name(pa)} is already on {fmt_day(b)}.")
+    before = plan_snapshot(ctx)
+    label = "merge master" if role == "master" else "secondary"
+    new_a = (pb, ra.secondary) if role == "master" else (ra.master, pb)
+    new_b = (pa, rb.secondary) if role == "master" else (rb.master, pa)
+    set_day(ctx, a, new_a[0], new_a[1], "swap", f"{label.capitalize()} moved to {fmt_day(b)}", actor)
+    set_day(ctx, b, new_b[0], new_b[1], "swap", f"{label.capitalize()} moved from {fmt_day(a)}", actor)
+    told = notify_plan_changes(ctx, before, ctx.s.name(actor))
+    audit(ctx, actor, actor_role, "rotation.move", "day", f"{a}/{b}",
+          f"{ctx.s.name(pa)} moved as {label} from {fmt_day(a)} to {fmt_day(b)}",
+          {a.isoformat(): pa, b.isoformat(): pb}, {a.isoformat(): pb, b.isoformat(): pa})
+    activity(ctx, "override", f"{ctx.s.name(actor)} moved {ctx.s.name(pa)}'s {label} day to {fmt_day(b)}.")
+    return f"{ctx.s.name(pa)} is {label} on {fmt_day(b)} instead. {len(told)} people notified."

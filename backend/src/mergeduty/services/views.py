@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 
 from .. import schemas as S
-from ..domain import metrics, queue, render
+from ..domain import metrics, queue, render, rotation
 from ..domain.calendar import week_start
 from ..domain.checklist import label as field_label
 from ..domain.owners import owners_for, parse_codeowners
@@ -421,13 +421,18 @@ def rotation_view(ctx: Ctx, start: date | None, end: date | None) -> S.RotationV
         work = ctx.is_workday(d)
         rec = ctx.day(d) if work else None
         out = [p for p in ctx.ooo_on(d) if p in ctx.s.pool]
+        skipped = [S.SkipNote(person=pref_req(ctx, p), why="out" if p in out else "not around tomorrow")
+                   for p in (rec.skipped if rec else []) if p in ctx.s.pool]
+        clash = [pref_req(ctx, p) for p in ((rec.master, rec.secondary) if rec else ()) if p and p in out]
+        pinned_by = ctx.s.name(rec.updated_by) if rec and rec.updated_by else None
         days.append(S.RotationDay(
             date=d, is_today=d == ctx.today, is_past=d < ctx.today, is_workday=work,
             holiday=ctx.sample.holidays.get(d), master=pref(ctx, rec.master) if rec else None,
             secondary=pref(ctx, rec.secondary) if rec else None, source=rec.source if rec else None,
             pinned=bool(rec and rec.pinned and rec.source != "auto") or bool(rec and d.isoformat() in ctx.s.pins),
             reason=rec.reason if rec else "", out=[pref_req(ctx, p) for p in out],
-            understaffed=bool(work and rec and (rec.master is None or rec.secondary is None))))
+            understaffed=bool(work and rec and (rec.master is None or rec.secondary is None)),
+            skipped=skipped, clash=clash, pinned_by=pinned_by))
         d += timedelta(days=1)
     horizon = [x for x in days if x.is_workday and ctx.today <= x.date <= ctx.today + timedelta(days=30)]
     m = Counter(x.master.id for x in horizon if x.master)
@@ -440,7 +445,11 @@ def rotation_view(ctx: Ctx, start: date | None, end: date | None) -> S.RotationV
     return S.RotationView(version=ctx.s.version, start=start, end=end, today=ctx.today, days=days, fairness=fair,
                           fair_share=f"{lo} to {lo + 1}" if len(horizon) % max(1, len(pool)) else str(lo),
                           pool=[pref_req(ctx, p) for p in pool], time_zone=ctx.s.rotation.time_zone,
-                          notify_at=ctx.s.rotation.notify_at, rotation_name=ctx.s.rotation.name)
+                          notify_at=ctx.s.rotation.notify_at, rotation_name=ctx.s.rotation.name,
+                          calendar_unreadable=[p for p in ctx.s.calendar_unreadable if p in pool],
+                          size_view=rotation.default_view(len(pool), ctx.s.rotation.timeline_max_people),
+                          timeline_max_people=ctx.s.rotation.timeline_max_people,
+                          range_fair=list(rotation.fair_band(sum(1 for x in days if x.is_workday), len(pool))))
 
 
 # ------------------------------------------------------------------ insights (Research chart brief)

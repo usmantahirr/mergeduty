@@ -159,3 +159,19 @@ def review_pair(master: str | None, secondary: str | None, author: str, overflow
     if second is None:
         second = next_person([p for p in (author, owner, master, secondary) if p])
     return owner, second, reason
+
+
+# ------------------------------------------------------------------ Rotation page (redesign, 8 Dec)
+
+def default_view(pool_size: int, timeline_max_people: int) -> str:
+    """Which view Rotation opens in when the person hasn't picked one: Timeline (one row per person) fits small teams;
+    above `timeline_max_people` it is List. A narrow screen and the person's own choice are applied by the page."""
+    return "timeline" if pool_size <= timeline_max_people else "list"
+
+
+def fair_band(working_days: int, pool_size: int) -> tuple[int, int]:
+    """Fair share of merge-master days over a stretch: every person gets the floor, some one more."""
+    if pool_size <= 0:
+        return 0, 0
+    lo = working_days // pool_size
+    return lo, lo + (1 if working_days % pool_size else 0)

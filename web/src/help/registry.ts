@@ -133,11 +133,11 @@ export const HELP = {
     use: "Follow up in GitLab if the author hasn't answered.",
   },
   "rotation.calendar": {
-    short: "Who is merge master and secondary each working day, 90 days back and 30 ahead.",
-    what: "Who is merge master and secondary each working day, 90 days back and 30 ahead.",
+    short: "Who is merge master (M) and secondary (S) each working day of the month.",
+    what: "Who is merge master (M) and secondary (S) each working day of the month, who is out, what was pinned by hand and what needs a look.",
     why: "Plans cover and keeps duty fair.",
     source: "Rotation plan from the pool order; out-of-office from Google Calendar or set here.",
-    use: "Big avatar: merge master. Small avatar: secondary. Hover for names. An amber dot band: out of office (calendar or set here). Grey days: holiday or past. Pinned days were set by hand and are never recomputed. Managers drag a person onto a day to reassign, or a day onto a day to swap.",
+    use: "M: merge master. S: secondary. Hatched amber: out of office (calendar or set here). Red with a warning: on duty while out. Pin: set by hand, never recomputed. Warning on a badge: someone was skipped; hover for who. \"cal\" by a name: their calendar can't be read. Timeline: click a cell to open the day, drag an M or S along its row to move it (or Space, arrows, Space). List: click a row. The pool order is changed in People.",
   },
   "rotation.day": {
     short: "The selected day's pair and how it was set.",

@@ -356,6 +356,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rotation/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Duty */
+        post: operations["move_duty_api_rotation_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rotation/swap": {
         parameters: {
             query?: never;
@@ -2279,6 +2296,30 @@ export interface components {
                 [key: string]: components["schemas"]["PersonRef"][];
             };
         };
+        /**
+         * MoveDutyBody
+         * @description Drag an M or S badge along a person's row: that role moves from one day to the other (the other day's holder
+         *     takes the first day).
+         */
+        MoveDutyBody: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Role */
+            role: string;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+        };
         /** MoveMRsBody */
         MoveMRsBody: {
             /** To */
@@ -2937,6 +2978,12 @@ export interface components {
             out: components["schemas"]["PersonRef"][];
             /** Understaffed */
             understaffed: boolean;
+            /** Skipped */
+            skipped: components["schemas"]["SkipNote"][];
+            /** Clash */
+            clash: components["schemas"]["PersonRef"][];
+            /** Pinned By */
+            pinned_by: string | null;
         };
         /** RotationSettings */
         RotationSettings: {
@@ -2964,6 +3011,11 @@ export interface components {
              * @default 8
              */
             overflow_max_open?: number;
+            /**
+             * Timeline Max People
+             * @default 10
+             */
+            timeline_max_people?: number;
             /** Turnaround Target Minutes */
             turnaround_target_minutes?: number | null;
             /**
@@ -3041,6 +3093,14 @@ export interface components {
             notify_at: string;
             /** Rotation Name */
             rotation_name: string;
+            /** Calendar Unreadable */
+            calendar_unreadable: string[];
+            /** Size View */
+            size_view: string;
+            /** Timeline Max People */
+            timeline_max_people: number;
+            /** Range Fair */
+            range_fair: number[];
         };
         /** RulePreviewRow */
         RulePreviewRow: {
@@ -3134,6 +3194,12 @@ export interface components {
             done: number;
             /** Total */
             total: number;
+        };
+        /** SkipNote */
+        SkipNote: {
+            person: components["schemas"]["PersonRef"];
+            /** Why */
+            why: string;
         };
         /** SlackActionBody */
         SlackActionBody: {
@@ -4390,6 +4456,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReassignBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_duty_api_rotation_move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveDutyBody"];
             };
         };
         responses: {

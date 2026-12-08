@@ -1,458 +1,272 @@
 "use client";
 
-import {
-  DndContext,
-  type DragEndEvent,
-  DragOverlay,
-  defaultDropAnimationSideEffects,
-  type DragStartEvent,
-  PointerSensor,
-  KeyboardSensor,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+/**
+ * Rotation (redesign 8 Dec): two views behind a switch, Timeline (people × days) and List (one row per day), with one
+ * side panel for the selected day. Both views only render GET /api/rotation/days for the month, so a day's master and
+ * secondary always match between them and Today. The pool order is edited in People, not here.
+ *
+ * Default view: the person's own saved choice (saved only when they click the switch); otherwise List on screens
+ * under 1024 px or when the pool has more than `timeline_max_people` (rotation setting, 10), Timeline otherwise.
+ */
+import { ChevronDown } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { FairBars } from "@/components/charts/insight-charts";
-import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
+import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
+import { HelpButton } from "@/components/md/help";
+import { DayList } from "@/components/rotation/day-list";
+import { DayPanel, dayLabel } from "@/components/rotation/day-panel";
 import { MarkOutDialog } from "@/components/rotation/mark-out";
+import { type Move, Timeline } from "@/components/rotation/timeline";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
-import { dur, reducedMotion } from "@/lib/motion";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { api, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type Day = Schemas["RotationDay"];
-type Person = Schemas["PersonRef"];
-type Pending =
-  | { kind: "reassign"; date: string; master: string | null; secondary: string | null; label: string }
-  | { kind: "swap"; a: string; b: string; label: string };
+type View = "timeline" | "list";
 
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-
-function parse(d: string) {
-  const [y, m, dd] = d.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, dd));
-}
-function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-function addDays(d: Date, n: number) {
-  return new Date(d.getTime() + n * 86400000);
-}
-function monday(d: Date) {
-  const wd = (d.getUTCDay() + 6) % 7;
-  return addDays(d, -wd);
-}
-function label(d: string, withWeekday = true) {
-  const x = parse(d);
-  const day = x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  return withWeekday ? day : x.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return narrow;
 }
 
-/** A person chip you can drag onto a day's master or secondary slot. */
-function DraggablePerson({ p, from }: { p: Person; from: string }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `person:${p.id}:${from}`, data: { person: p } });
-  return (
-    <button
-      ref={setNodeRef}
-      type="button"
-      {...listeners}
-      {...attributes}
-      className={cn(
-        "inline-flex cursor-grab items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[13px] font-medium text-ink active:cursor-grabbing",
-        isDragging && "opacity-40",
-      )}
-    >
-      <Avatar person={p} size={22} />
-      {p.name}
-    </button>
-  );
-}
-
-function Slot({ day, role, person, editable, children }: { day: Day; role: "master" | "secondary"; person: Person | null | undefined; editable: boolean; children: React.ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `slot:${day.date}:${role}`, disabled: !editable, data: { day, role } });
-  return (
-    <div ref={setNodeRef} className={cn("rounded-md", isOver && "bg-tint outline-2 outline-action outline-dashed")} aria-label={`${role} ${person?.name ?? "nobody"}`}>
-      {children}
-    </div>
-  );
-}
-
-function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; selected: boolean; onSelect: (d: string) => void; editable: boolean }) {
-  const drag = useDraggable({ id: `day:${day?.date}`, disabled: !editable || !day?.master, data: { day } });
-  const drop = useDroppable({ id: `daydrop:${day?.date}`, disabled: !editable, data: { day } });
-  if (!day) return <div className="min-h-[96px] border-r border-line-soft bg-subtle/50" />;
-  const n = parse(day.date).getUTCDate();
-  const tag = day.holiday ?? (day.is_today ? "Today" : day.pinned ? "Pinned" : "");
-  return (
-    <div
-      ref={drop.setNodeRef}
-      onClick={() => onSelect(day.date)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(day.date)}
-      aria-label={`${label(day.date)}${day.master ? `: ${day.master.name} master, ${day.secondary?.name ?? "nobody"} secondary` : ""}`}
-      className={cn(
-        "flex min-h-[96px] cursor-pointer flex-col gap-1.5 border-r border-line-soft p-2.5 text-left outline-none",
-        (day.is_past || !day.is_workday) && "bg-subtle/60",
-        day.is_past && "opacity-70",
-        day.is_today && "shadow-[inset_0_3px_0_var(--md-blue)]",
-        selected && "shadow-[inset_0_0_0_2px_var(--md-blue)]",
-        drop.isOver && "bg-tint",
-        day.understaffed && "bg-bad-soft",
-      )}
-    >
-      <span className="num flex items-center gap-1.5 text-[12px] font-semibold text-muted-ink">
-        {n}
-        {tag ? (
-          <span className={cn("text-[11px] font-bold", day.is_today ? "text-action" : day.pinned ? "text-pill-ink" : "text-muted-ink")}>
-            {tag}
-          </span>
-        ) : null}
-      </span>
-      {day.is_workday && day.master ? (
-        <>
-          <Slot day={day} role="master" person={day.master} editable={editable}>
-            <span
-              ref={drag.setNodeRef}
-              {...drag.listeners}
-              {...drag.attributes}
-              className={cn("flex items-center gap-2", editable && "cursor-grab", drag.isDragging && "opacity-40")}
-            >
-              {/* QA 8 Dec #7: a click (under the 6 px drag threshold) bubbles up and selects the day. */}
-              {/* Text audit (Rotation): master avatar and name; the secondary is a small avatar, name on hover. */}
-              <Avatar person={day.master} size={24} variant={day.is_today ? "master" : "default"} />
-              <span className="text-[13px] font-semibold text-ink">{day.master.name}</span>
-            </span>
-          </Slot>
-          <Slot day={day} role="secondary" person={day.secondary} editable={editable}>
-            {day.secondary ? (
-              <span title={`Secondary: ${day.secondary.full_name}`} className="inline-flex opacity-80">
-                <Avatar person={day.secondary} size={20} />
-              </span>
-            ) : (
-              <span className="text-[12px] text-bad" title="No secondary">–</span>
-            )}
-          </Slot>
-        </>
-      ) : day.is_workday ? (
-        <span className="text-[12px] font-semibold text-bad">Nobody available</span>
-      ) : null}
-    </div>
-  );
-}
-
-/** One striped band per person across the days they are out in this week (not a chip on every day). */
-function OutBands({ row }: { row: (Day | undefined)[] }) {
-  const spans: { person: Person; from: number; to: number }[] = [];
-  row.forEach((d, i) => {
-    for (const p of d?.out ?? []) {
-      const open = spans.find((s) => s.person.id === p.id && s.to === i - 1);
-      if (open) open.to = i;
-      else spans.push({ person: p, from: i, to: i });
+/** The person's own view choice, stored in this browser and saved only when they click the switch. */
+function useSavedView(person: string | null): [View | null, (v: View) => void] {
+  const key = `mergeduty.rotation.view.${person ?? "anon"}`;
+  const [saved, setSaved] = useState<View | null>(null);
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(key);
+      setSaved(v === "timeline" || v === "list" ? v : null);
+    } catch {
+      setSaved(null);
     }
-  });
-  if (!spans.length) return null;
-  return (
-    <div className="grid grid-cols-5 gap-y-1 px-1 pb-1.5">
-      {spans.map((s) => (
-        <span
-          key={`${s.person.id}-${s.from}`}
-          className="mx-1 flex h-4 items-center rounded-sm px-1"
-          style={{
-            gridColumn: `${s.from + 1} / ${s.to + 2}`,
-            backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-soft) 0 6px, transparent 6px 10px)",
-            boxShadow: "inset 0 0 0 1px var(--md-warn-soft)",
-          }}
-          title={`${s.person.full_name} out of office`}
-        >
-          <span role="img" aria-label={`${s.person.full_name} out`} className="size-2 rounded-full bg-warn-strong" />
-          <span aria-hidden data-initials={s.person.initials} className="ml-1 text-[10px] font-bold text-warn before:content-[attr(data-initials)]" />
-        </span>
-      ))}
-    </div>
-  );
+  }, [key]);
+  const save = (v: View) => {
+    setSaved(v);
+    try {
+      localStorage.setItem(key, v);
+    } catch {
+      // ignore
+    }
+  };
+  return [saved, save];
+}
+
+function monthBounds(month: string): { start: string; end: string; title: string } {
+  const [y, m] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(y, m - 1, 1));
+  const end = new Date(Date.UTC(y, m, 0));
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10),
+    title: start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
+  };
+}
+
+function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 }
 
 function RotationInner() {
   const me = useMe();
   const router = useRouter();
   const params = useSearchParams();
-  const q = useApiQuery(["rotation"], () => unwrap(api.GET("/api/rotation/days")));
-  const editable = can(me, "rotation.reassign");
-  const [cursor, setCursor] = useState<string | null>(null);
+  const narrow = useNarrow();
+  const person = me?.person?.id ?? null;
+  const [saved, saveView] = useSavedView(person);
+  const todayIso = me?.now?.slice(0, 10) ?? "";
+  const month = params.get("month") ?? todayIso.slice(0, 7);
+  const bounds = month ? monthBounds(month) : null;
+  const q = useApiQuery(
+    ["rotation", month],
+    () => unwrap(api.GET("/api/rotation/days", { params: { query: { start: bounds!.start, end: bounds!.end } } })),
+    { enabled: !!bounds, keepPrevious: true },
+  );
+  const next30 = useApiQuery(["rotation"], () => unwrap(api.GET("/api/rotation/days")));
   const [selected, setSelected] = useState<string | null>(params.get("date"));
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [dragging, setDragging] = useState<Person | null>(null);
-  const [markOut, setMarkOut] = useState(params.get("action") === "mark-out");
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
-
+  const [sheet, setSheet] = useState(false);
+  const [mine, setMine] = useState(false);
+  const [fairOpen, setFairOpen] = useState(false);
+  const [move, setMove] = useState<Move | null>(null);
+  const [markOut, setMarkOut] = useState<string | null>(params.get("action") === "mark-out" ? todayIso || "" : null);
+  const editable = can(me, "rotation.reassign");
   const data = q.data;
-  const byDate = useMemo(() => new Map((data?.days ?? []).map((d) => [d.date, d])), [data]);
-  const today = data?.today ?? "";
-  const anchor = cursor ?? today;
+  const unreadable = useMemo(() => new Set(data?.calendar_unreadable ?? []), [data]);
+
   useEffect(() => {
-    if (!selected && today) setSelected(today);
-  }, [today, selected]);
+    if (!selected && data) setSelected(data.days.some((d) => d.date === data.today) ? data.today : (data.days.find((d) => d.is_workday)?.date ?? null));
+  }, [data, selected]);
 
   if (q.error) return <ErrorState error={q.error} />;
-  if (!data) return <Loading rows={5} />;
+  if (!data || !bounds) return <Loading rows={5} />;
 
-  // Grid: weekdays of the month (month view) or of the week (week view).
-  const a = parse(anchor);
-  // Month view only (audit 7 Dec): five weekday columns already read as weeks.
-  const first = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1));
-  const start = monday(first);
-  const last = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0));
-  let weeks = Math.ceil((last.getTime() - start.getTime()) / (7 * 86400000)) + 1;
-  if (addDays(start, (weeks - 1) * 7) > last) weeks -= 1;
-  const rows: (Day | undefined)[][] = [];
-  for (let w = 0; w < weeks; w++) rows.push([0, 1, 2, 3, 4].map((i) => byDate.get(iso(addDays(start, w * 7 + i)))));
-  const title = a.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const step = (n: number) => {
-    const next = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + n, 1));
-    const nIso = iso(next);
-    if (nIso < data.start.slice(0, 8) + "01" || nIso > data.end) return;
-    setCursor(nIso);
+  const sizeDefault = data.size_view as View;
+  const view: View = saved ?? (narrow ? "list" : sizeDefault);
+  const inPool = !!person && data.pool.some((p) => p.id === person);
+  const people = mine && person ? data.pool.filter((p) => p.id === person) : data.pool;
+  const day = data.days.find((d) => d.date === selected);
+  const setMonth = (m: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set("month", m);
+    router.replace(`/rotation?${next.toString()}`, { scroll: false });
+    setSelected(null);
   };
-
-  const sel = selected ? byDate.get(selected) : undefined;
-  const onDragStart = (e: DragStartEvent) => {
-    const d = e.active.data.current as { person?: Person; day?: Day };
-    setDragging(d.person ?? d.day?.master ?? null);
+  const select = (d: string) => {
+    setSelected(d);
+    if (narrow) setSheet(true);
   };
-  const onDragEnd = (e: DragEndEvent) => {
-    setDragging(null);
-    if (!e.over) return;
-    const src = e.active.data.current as { person?: Person; day?: Day };
-    const dst = e.over.data.current as { day: Day; role?: "master" | "secondary" };
-    if (!dst?.day || dst.day.is_past || !dst.day.is_workday) return;
-    if (src.day && src.day.date !== dst.day.date) {
-      setPending({ kind: "swap", a: src.day.date, b: dst.day.date, label: `Swap ${label(src.day.date)} and ${label(dst.day.date)}?` });
-      return;
-    }
-    if (src.person) {
-      const role = dst.role ?? "master";
-      const master = role === "master" ? src.person.id : (dst.day.master?.id ?? null);
-      const secondary = role === "secondary" ? src.person.id : (dst.day.secondary?.id === src.person.id ? null : (dst.day.secondary?.id ?? null));
-      setPending({
-        kind: "reassign",
-        date: dst.day.date,
-        master,
-        secondary,
-        label: `Make ${src.person.name} ${role === "master" ? "merge master" : "secondary"} on ${label(dst.day.date)}?`,
-      });
-    }
+  const panel = (
+    <DayPanel day={day} pool={data.pool} days={data.days} editable={editable} unreadable={unreadable} onMarkOut={(d) => setMarkOut(d)} />
+  );
+  const timelineHint = !saved && sizeDefault === "list" ? `Timeline fits up to ${data.timeline_max_people} people; switch any time` : null;
+  const tab = (v: View, label: string) => {
+    const btn = (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === v}
+        onClick={() => saveView(v)}
+        className={cn("min-h-[30px] rounded-md px-3 text-[13px] font-semibold", view === v ? "bg-panel text-ink shadow-xs" : "text-muted-ink hover:text-ink")}
+      >
+        {label}
+      </button>
+    );
+    return v === "timeline" && timelineHint ? (
+      <Tooltip key={v}>
+        <TooltipTrigger asChild>{btn}</TooltipTrigger>
+        <TooltipContent>{timelineHint}</TooltipContent>
+      </Tooltip>
+    ) : (
+      <span key={v}>{btn}</span>
+    );
   };
-  const fair = data.fairness;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={`Rotation · ${title}`} sub={undefined}>
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Rotation">
+        <div role="tablist" aria-label="View" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
+          {tab("timeline", "Timeline")}
+          {tab("list", "List")}
+        </div>
+        {inPool ? (
+          <div role="group" aria-label="Show" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
+            {(
+              [
+                [false, "Everyone"],
+                [true, "My days"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={mine === v}
+                onClick={() => setMine(v)}
+                className={cn("min-h-[30px] rounded-md px-3 text-[13px] font-semibold", mine === v ? "bg-panel text-ink shadow-xs" : "text-muted-ink hover:text-ink")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" onClick={() => step(-1)} aria-label="Previous">
+          <Button variant="outline" size="sm" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
             ←
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setCursor(today)}>
-            Today
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => step(1)} aria-label="Next">
+          <span className="num min-w-[120px] text-center text-[14px] font-semibold">{bounds.title}</span>
+          <Button variant="outline" size="sm" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
             →
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setMonth(todayIso.slice(0, 7))}>
+            Today
           </Button>
         </div>
         {can(me, "rotation.mark_out") || can(me, "rotation.mark_out_self") ? (
-          <Button variant="outline" onClick={() => setMarkOut(true)}>
+          <Button variant="outline" onClick={() => setMarkOut(selected && selected >= todayIso ? selected : todayIso)}>
             {can(me, "rotation.mark_out") ? "Mark someone out" : "Mark myself out"}
           </Button>
         ) : null}
       </PageHeader>
 
-      <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-        <div className={cn("grid items-start gap-5", editable && "xl:grid-cols-[minmax(0,1fr)_330px]")}>
-          <div className="flex min-w-0 flex-col gap-3">
-            {editable ? (
-              <Panel>
-                <PanelHeader help="rotation.pool" title="Pool" />
-                <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-                {data.pool.map((p) => (
-                  <DraggablePerson key={p.id} p={p} from="pool" />
-                ))}
-                </div>
-              </Panel>
-            ) : null}
-            <Panel className="overflow-hidden">
-              <PanelHeader help="rotation.calendar" title="Duty days" />
-              <div className="overflow-x-auto">
-                <div className="min-w-[680px]">
-                  <div className="grid grid-cols-5 border-b border-line">
-                    {WEEKDAYS.map((w) => (
-                      <div key={w} className="px-3 py-2 text-[12px] font-semibold text-muted-ink">
-                        {w}
-                      </div>
-                    ))}
-                  </div>
-                  {rows.map((row, ri) => (
-                    <div key={ri} className="border-b border-line-soft">
-                      <div className="grid grid-cols-5">
-                        {row.map((c, i) => (
-                          <DayCell key={c?.date ?? `x${ri}-${i}`} day={c} selected={c?.date === selected} onSelect={setSelected} editable={editable && !!c && !c.is_past && c.is_workday} />
-                        ))}
-                      </div>
-                      <OutBands row={row} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Panel>
-          </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Panel className={cn("min-w-0 overflow-hidden transition-opacity", q.isPlaceholderData && "opacity-60")}>
+          <PanelHeader help="rotation.calendar" title={view === "timeline" ? "Who is on when" : "Duty days"} />
+          {view === "timeline" ? (
+            <Timeline
+              days={data.days}
+              people={people}
+              selected={selected}
+              onSelect={select}
+              editable={editable}
+              unreadable={unreadable}
+              fair={[data.range_fair[0] ?? 0, data.range_fair[1] ?? 0]}
+              onMove={setMove}
+            />
+          ) : (
+            <DayList days={data.days} selected={selected} onSelect={select} unreadable={unreadable} mine={mine ? person : null} />
+          )}
+        </Panel>
+        {!narrow ? <aside className="lg:sticky lg:top-[73px]">{panel}</aside> : null}
+      </div>
 
-          {editable ? (
-          <aside className="flex flex-col gap-5">
-            <DayEditor day={sel} pool={data.pool} editable={editable} onDone={() => router.refresh()} days={data.days} />
-            <Panel>
-              <PanelHeader help="rotation.fairness" title="Next 30 days per person" />
-              <div className="px-5 py-3">
-                <FairBars
-                  label="Fair share"
-                  lo={Number(data.fair_share.split(" to ")[0])}
-                  hi={Number(data.fair_share.split(" to ").at(-1))}
-                  rows={fair.map((f) => ({ id: f.person.id, name: f.person.name, value: f.master, outDays: f.out_days }))}
-                />
-              </div>
-            </Panel>
-          </aside>
-          ) : null}
+      <Panel>
+        <div className="flex items-center gap-2 px-5 py-4">
+          <button type="button" aria-expanded={fairOpen} onClick={() => setFairOpen(!fairOpen)} className="flex flex-1 items-center gap-2 text-left">
+            <span className="t-card">Next 30 days per person</span>
+            <ChevronDown aria-hidden className={cn("size-4 text-muted-ink transition-transform", fairOpen && "rotate-180")} />
+          </button>
+          <HelpButton id="rotation.fairness" />
         </div>
-        {/* Lifted chip while dragging; on drop it settles into the slot over the panel duration (motion.css). */}
-        <DragOverlay
-          dropAnimation={
-            reducedMotion()
-              ? null
-              : { duration: dur.panel() * 1000, easing: "cubic-bezier(0.23, 1, 0.32, 1)", sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.4" } } }) }
-          }
-        >
-          {dragging ? (
-            <span className="inline-flex scale-[1.02] cursor-grabbing items-center gap-2 rounded-md border border-action bg-panel px-2 py-1.5 text-[13px] font-semibold shadow-lg">
-              <Avatar person={dragging} size={22} />
-              {dragging.name}
-            </span>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+        {fairOpen && next30.data ? (
+          <div className="border-t border-line-soft px-5 py-3">
+            <FairBars
+              lo={Number(next30.data.fair_share.split(" to ")[0])}
+              hi={Number(next30.data.fair_share.split(" to ").at(-1))}
+              rows={next30.data.fairness.map((f) => ({ id: f.person.id, name: f.person.name, value: f.master, outDays: f.out_days }))}
+            />
+          </div>
+        ) : null}
+      </Panel>
 
-      {pending ? (
+      {narrow ? (
+        <Sheet open={sheet && !!day} onOpenChange={setSheet}>
+          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl border-line bg-ground p-3">
+            <SheetTitle className="sr-only">{day ? dayLabel(day.date) : "Day"}</SheetTitle>
+            {panel}
+          </SheetContent>
+        </Sheet>
+      ) : null}
+
+      {move ? (
         <ConfirmAction
           open
-          onOpenChange={(o) => !o && setPending(null)}
-          title={pending.label}
-          body="The day is pinned: automatic recomputation never changes it. The people whose duty changes get a Slack DM."
-          confirmLabel="Save and notify"
-          run={(preview) =>
-            pending.kind === "swap"
-              ? unwrap(api.POST("/api/rotation/swap", { body: { a: pending.a, b: pending.b, preview } }))
-              : unwrap(api.POST("/api/rotation/reassign", { body: { date: pending.date, master: pending.master, secondary: pending.secondary, preview } }))
-          }
+          onOpenChange={(o) => !o && setMove(null)}
+          title={`Move ${move.person.name}'s ${move.role === "master" ? "merge master" : "secondary"} day from ${dayLabel(move.from)} to ${dayLabel(move.to)}?`}
+          body={`Whoever has that role on ${dayLabel(move.to)} takes ${dayLabel(move.from)}. Both days are pinned; the people whose duty changes get a Slack DM.`}
+          confirmLabel="Move and notify"
+          run={(preview) => unwrap(api.POST("/api/rotation/move", { body: { from_date: move.from, to_date: move.to, role: move.role, preview } }))}
         />
       ) : null}
       <MarkOutDialog
-        open={markOut}
-        onOpenChange={setMarkOut}
+        open={markOut !== null}
+        onOpenChange={(o) => !o && setMarkOut(null)}
         people={data.pool}
         fixedPerson={can(me, "rotation.mark_out") ? null : me?.person}
-        defaultDate={selected && selected >= today ? selected : today}
+        defaultDate={markOut || todayIso}
       />
     </div>
-  );
-}
-
-function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: Person[]; editable: boolean; onDone: () => void; days: Day[] }) {
-  const [master, setMaster] = useState<string>("");
-  const [secondary, setSecondary] = useState<string>("");
-  const [swapWith, setSwapWith] = useState<string>("");
-  const [confirm, setConfirm] = useState<"save" | "swap" | null>(null);
-  useEffect(() => {
-    setMaster(day?.master?.id ?? "");
-    setSecondary(day?.secondary?.id ?? "");
-    setSwapWith("");
-  }, [day]);
-  if (!day) return null;
-  const canEdit = editable && !day.is_past && day.is_workday;
-  const changed = master !== (day.master?.id ?? "") || secondary !== (day.secondary?.id ?? "");
-  const future = days.filter((d) => !d.is_past && d.is_workday && d.date !== day.date && d.master);
-  const source = day.holiday
-    ? "Public holiday, skipped"
-    : !day.is_workday
-      ? "Weekend"
-      : day.pinned
-        ? `Pinned · ${day.reason || day.source}`
-        : day.is_past
-          ? "Past day, kept as it was"
-          : "Automatic from the rotation";
-  return (
-    <Panel>
-      <PanelHeader help="rotation.day" title={label(day.date)} />
-      <div className="flex flex-col gap-4 p-5">
-      {/* Text audit rule 2: only say how the day was set when it isn't the normal automatic case. */}
-      {source !== "Automatic from the rotation" ? <div className="text-[12px] text-muted-ink">{source}</div> : null}
-      {day.is_workday ? (
-        <>
-          <div className="space-y-1.5">
-            <Label>Merge master</Label>
-            <Select value={master} onValueChange={setMaster} disabled={!canEdit}>
-              <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
-              <SelectContent>{pool.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Secondary</Label>
-            <Select value={secondary} onValueChange={setSecondary} disabled={!canEdit}>
-              <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Nobody" /></SelectTrigger>
-              <SelectContent>{pool.filter((p) => p.id !== master).map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          {day.out.length ? <p className="text-[12px] text-warn">Out: {day.out.map((p) => p.name).join(", ")}</p> : null}
-          {canEdit ? (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={!changed || !master} onClick={() => setConfirm("save")}>Save and notify</Button>
-                <Why>{!master ? "Pick a merge master first" : !changed ? "Change the master or secondary to save" : null}</Why>
-                <Select value={swapWith} onValueChange={(v) => { setSwapWith(v); setConfirm("swap"); }}>
-                  <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="Swap with a day" /></SelectTrigger>
-                  <SelectContent>
-                    {future.slice(0, 25).map((d) => (
-                      <SelectItem key={d.date} value={d.date}>{label(d.date)} · {d.master?.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          ) : !editable && !day.is_past ? (
-            <p className="text-[12px] text-muted-ink">Only the manager changes days. You can hand over your own day or ask for a swap on My duty.</p>
-          ) : null}
-        </>
-      ) : null}
-      {confirm ? (
-        <ConfirmAction
-          open
-          onOpenChange={(o) => !o && setConfirm(null)}
-          title={confirm === "save" ? `Save ${label(day.date)}?` : `Swap ${label(day.date)} and ${label(swapWith)}?`}
-          confirmLabel="Save and notify"
-          run={(preview) =>
-            confirm === "save"
-              ? unwrap(api.POST("/api/rotation/reassign", { body: { date: day.date, master: master || null, secondary: secondary || null, preview } }))
-              : unwrap(api.POST("/api/rotation/swap", { body: { a: day.date, b: swapWith, preview } }))
-          }
-        />
-      ) : null}
-      </div>
-    </Panel>
   );
 }
 

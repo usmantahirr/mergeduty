@@ -114,7 +114,7 @@ class Ctx:
         for p in res.days:
             pin = self.s.pins.get(p.date.isoformat())
             out[p.date] = pin or DayRecord(date=p.date, master=p.master, secondary=p.secondary, source=p.source,
-                                           pinned=p.pinned, reason=p.reason)
+                                           pinned=p.pinned, reason=p.reason, skipped=list(p.skipped))
         return out
 
     def plan_for(self, d: date) -> rotation.DayPlan:

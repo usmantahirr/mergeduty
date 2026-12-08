@@ -148,3 +148,18 @@ def test_queue_flag_priority_group_and_next_step() -> None:
     assert group_of([Flag("long_wait", "Waiting long", "amber")], approved=False) == "review"
     assert next_step([Flag("long_wait", "", "amber")], "review", True) == ("Review now", True)
     assert next_step([Flag("approval_reset", "", "amber")], "attention", False) == ("Review again", False)
+
+
+def test_rotation_page_default_view_by_team_size() -> None:
+    """Rotation redesign, 8 Dec: Timeline up to `timeline_max_people` (10), List above it."""
+    from mergeduty.domain import rotation as R
+    assert R.default_view(10, 10) == "timeline"
+    assert R.default_view(11, 10) == "list"
+    assert R.default_view(4, 3) == "list"
+
+
+def test_fair_band_floor_and_one_more() -> None:
+    from mergeduty.domain import rotation as R
+    assert R.fair_band(23, 9) == (2, 3)
+    assert R.fair_band(18, 9) == (2, 2)
+    assert R.fair_band(5, 0) == (0, 0)

@@ -164,6 +164,7 @@ class DayRecord(BaseModel):
     reason: str = ""
     updated_by: str | None = None
     updated_at: datetime | None = None
+    skipped: list[str] = Field(default_factory=list)  # due that day but passed over (out, or not around tomorrow)
 
 
 class OutOfOffice(BaseModel):
@@ -300,6 +301,7 @@ class RotationSettings(BaseModel):
     holiday_calendar: str
     launched_on: date
     overflow_max_open: int = 8
+    timeline_max_people: int = 10  # Rotation opens as List above this many people in the pool (8 Dec)
     turnaround_target_minutes: int | None = None
     long_wait_minutes: int = 540  # amber "waiting long" while no target is set (one working day)
     channels: Channels = Field(default_factory=Channels)

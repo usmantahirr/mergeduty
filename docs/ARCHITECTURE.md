@@ -58,9 +58,14 @@ call the domain, then call integrations.
 ## Frontend
 
 Next.js App Router with `output: "export"`, TypeScript strict, Tailwind + shadcn/ui, TanStack Query, Recharts,
-dnd-kit (drag and drop on the calendar and pool), cmdk (command palette), date-fns-tz. The API client is generated
+dnd-kit (moving duty along a row on the Rotation timeline, the pool order in People, template parts), cmdk
+(command palette), date-fns-tz. The API client is generated
 from FastAPI's OpenAPI schema with `openapi-typescript`, so types stay in sync. No auth logic in the frontend: an
 API call without a session returns 401 and the page redirects to `/auth/login`. Screens: `DASHBOARD.md`.
+
+Rotation settings that shape the dashboard (stored with the rotation, edited in Settings › Advanced):
+`timeline_max_people` (default 10): Rotation opens as Timeline up to this many people in the pool and as List
+above it; a person's own choice of view wins, and screens under 1024 px open List.
 
 ## Okta (phase 2)
 

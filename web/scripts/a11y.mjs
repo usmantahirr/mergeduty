@@ -1,5 +1,5 @@
 // `make a11y`: axe-core colour-contrast check of the running dashboard (design round 8 Dec, rule 7).
-// Pages: /templates, /, /mr and /people, in light and dark. Needs `make dev` running. Uses an installed Chrome
+// Pages: /templates, /, /mr, /people, /rotation and /mrs, in light and dark. Needs `make dev` running. Uses an installed Chrome
 // (CHROME_PATH, default the macOS location) through playwright-core, so no browser download is needed.
 // Fails with the list of failing elements; prints counts only otherwise.
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const BASE = process.env.A11Y_BASE ?? "http://localhost:3000";
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const PAGES = ["/templates", "/", "/mr?id=messaging-919", "/people"];
+const PAGES = ["/templates", "/", "/mr?id=messaging-919", "/people", "/rotation", "/mrs"];
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 let failures = 0;
