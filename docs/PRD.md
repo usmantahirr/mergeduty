@@ -274,7 +274,8 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   are "estimated" with the reason shown. Sample data stands for the job's output.
 - Author's team: GitLab group membership mapped to team names in Settings, with a manual list in People that
   overrides it; default "Unassigned"; the source is shown per author.
-- GitLab is self-managed with a project access token (Developer, api); no Premium features.
+- GitLab: ~~self-managed with a project access token~~ replaced 8 Dec: GitLab.com with SAML SSO, service account or
+  group access token, polling only (DEPLOYMENT.md).
 - RK-6 "why it matters" is the matched rule plus the review bot's own finding on the same file, nothing else.
 
 ## Decisions (8 Dec 2026)
@@ -282,4 +283,22 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 - Animate UI components stay in their own folder, `web/src/components/animate-ui/`, with their licence copied in
   (`LICENSE.md`, MIT + Commons Clause): they may be used and redistributed as part of MergeDuty, not sold on their
   own. Recorded in `THIRD_PARTY.md` and pointed to from the README's licence section.
+- GitLab is GitLab.com with SAML SSO (an enterprise group), not self-managed. Service account or group access
+  token, `read_api` while watching and `api` after take-over; polling only; Premium APIs used when present, never
+  required (DEPLOYMENT.md).
+- Existing bots: MergeDuty starts every repo in **watching** mode. It reads the older reviewer bot's picks from the
+  GitLab reviewers field and doesn't set reviewers or post per-MR messages. A manager's **Take over reviewer
+  picking** button per repo switches it to MergeDuty (A-1 to A-7, plus the per-MR post and thread); **Hand back**
+  reverses it. The goal is to retire the older bot repo by repo (docs/EXISTING-BOTS.md).
+- Read the change-management bot and the code-review bot as data: labels (`CM Score n/5`, `review-effort`), API
+  fields and hidden markers (`sha=` against the head SHA). Their prose is display only, never a gate.
+- New attention reasons: approval reset by a push; reviewer has committed to the MR (their approval may not count);
+  change-management check older than the latest push; code review for an older commit; two systems assigning
+  reviewers (taken-over repos).
+- Queue rows gain size (S–XL, +/−, files), approvals x/y, review effort and CM score.
+- Templates page redesigned (design canvas, Templates board): a plain "Sent … to … by …" sentence, readable field
+  names, conditions as labelled parts, example days in the preview, checks folded into one line, save bar only
+  after a change. New per-MR templates for taken-over repos (MESSAGE-TEMPLATES §7).
+- Tone: emoji and exclamation marks are a per-team setting (`tone.emoji`, default off), because teams' existing
+  posts use them.
 - OPEN: MergeDuty's own licence is not chosen yet; the README's licence section only covers third-party code until it is.

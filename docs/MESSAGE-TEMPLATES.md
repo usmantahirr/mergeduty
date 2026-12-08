@@ -120,8 +120,8 @@ nothing twice), an audit row, and a test. Templates can only list existing actio
 
 1. **Change words:** edit the YAML body only. Run `make check-templates`: it renders every template against the
    sample data and fails on an undefined field, a missing required field, a limit breach or broken escaping.
-2. **Keep the voice:** short, plain, one action per message, no exclamation marks, no emoji, a verb on every
-   button. Lead with what the reader must do.
+2. **Keep the voice:** short, plain, one action per message, a verb on every button. Emoji and exclamation marks
+   are off by default and a per-team setting (`tone.emoji`), because some teams' existing posts use them. Lead with what the reader must do.
 3. **Locked templates** (the critical destroy alert): words may change; `required_fields` may not.
 4. **Untrusted text** (MR titles, ticket titles, names) only ever goes in through fields, which the renderer
    escapes. Never paste raw text into a body.
@@ -146,3 +146,11 @@ nothing twice), an audit row, and a test. Templates can only list existing actio
 | `escalation_post` | escalate pressed | team channel, author, owners | Slack channel | no |
 | `monday_digest` | Monday 08:30 | manager | email, Slack DM | no |
 | `connection_alert` | a check fails past its window | admins | Slack DM | no |
+| `mr_post` | MR opened or marked ready, **taken-over repos only**; edited in place on every change | team channel | Slack channel | no |
+| `mr_thread_update` | reviewer changed, approval given, approval reset by a push, merged (with time to review); reply in the `mr_post` thread | team channel thread | Slack channel | no |
+| `takeover_notice` | a manager takes over or hands back a repo | team channel | Slack channel | no |
+
+`mr_post` shape, kept to 3 lines plus a status line that is rewritten in place:
+`Merge request by {author}: {mr.title} ({mr.link})` · `Reviewer: {reviewer}` ·
+`{size} · +{additions}/−{deletions} · {files} files | {ticket keys} | {pipeline} | effort {review_effort} | CM {cm_score} | {approvals} approvals | {state}`.
+Watching repos send none of these three; the older bot still posts there.

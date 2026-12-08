@@ -126,5 +126,21 @@ the MR's head SHA, the pipeline succeeded, `format_version` is supported, and it
 (`domain/plan_facts.plan_trust`). Otherwise destroys come from the diff and the review bot and are labelled
 "estimated", with the reason ("no mergeduty-plan job", "plan is from an older commit") on Connections and MR detail.
 
-GitLab is self-managed: use a project access token (Developer role, `api` scope). No Premium features are assumed:
-approvals through the basic approvals API, "request information" as a comment, CODEOWNERS read as a file.
+### GitLab: GitLab.com with SAML SSO (decided 8 Dec 2026, replaces "self-managed")
+
+The target is GitLab.com, with the company's own top-level group behind SAML SSO (an enterprise group, not GitLab
+Dedicated). What that means:
+
+- **Credential:** a service account or a group access token on the top-level group, never a person's token.
+  Personal tokens depend on that person's SSO session and break when they leave. Scopes: `read_api` to watch,
+  `api` once any repo is taken over (setting reviewers, posting the sticky comment). Role: Developer. Enter the
+  expiry date at setup; Connections warns 14 days before it.
+- **Polling only:** GitLab.com can't reach a private EC2 machine, so webhooks stay off unless the company exposes a
+  public endpoint. Polling every 2 minutes with `updated_after` is the source of truth anyway (O-1).
+- **Rate limits:** GitLab.com limits each user's authenticated API calls. One service account, incremental polling
+  (`updated_after`, per-MR detail calls only for MRs that changed) and an ETag/`If-None-Match` cache keep a 5-repo
+  team far below the limit. Back off on `429` using `Retry-After`.
+- **Premium features may exist** on an enterprise group (`approval_state`, multiple reviewers, approval rules). Use them
+  when the API answers and fall back to the basic `approvals` endpoint when it doesn't. Never require them.
+- "Request information" stays a comment and CODEOWNERS is read as a file.
+- Existing bots on the MRs: see `docs/EXISTING-BOTS.md` (watching by default, take over per repo).

@@ -3,7 +3,11 @@
 ## Secrets
 - Secrets live only in the machine's `.env` (or are injected as environment variables by the company's secret
   store). Never in the image, the repo or `config.yaml`.
-- Tokens least-privilege: Git host Developer role with `api` scope on listed projects only; chat bot scopes only
+- GitLab.com behind SSO: a service account or group access token, never a person's token; `read_api` while a repo
+  is watched, `api` only after take-over.
+- Bot notes (change-management, code review) are untrusted text: escaped when shown, fenced before any prompt,
+  only extracted fields stored.
+- Tokens least-privilege: Git host Developer role on listed projects only; chat bot scopes only
   for DM, post, read users, home tab; calendar read-only; ticket read-only.
 - Logs never contain tokens, MR bodies, ticket text, prompts or LLM output above debug level. A test scans logs
   for token patterns (O-4).
