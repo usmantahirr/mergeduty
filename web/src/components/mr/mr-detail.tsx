@@ -300,16 +300,46 @@ const PLAN_ACTION_TONE: Record<string, "green" | "blue" | "red" | "amber" | "gre
 /** MR drawer › Checks › Plan, expanded: one block per environment from the plan-summary note (EXISTING-BOTS §8). */
 function PlanBlocks({ ps, source, undeclared }: { ps: Schemas["PlanSummaryView"]; source: string; undeclared: number }) {
   const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   return (
     <div className="flex flex-col gap-3">
       <p className={cn(ps.covers_head === false ? "font-semibold text-warn" : "text-muted-ink")}>
         {ps.covers_head === false ? `${ps.source_label}. ${source}.` : `${source}.`}
         {undeclared ? <span className="font-semibold text-bad"> {undeclared} undeclared.</span> : null}
       </p>
-      {ps.envs.map((e) => (
+      {ps.envs.map((e) => {
+        // Research 8 Dec: an environment with nothing risky (readable, no destroy, replace or churn) is one line;
+        // its chips open on click. Risky and unreadable environments stay open.
+        const n = (a: string) => e.counts.find((c) => c.action === a)?.count ?? 0;
+        const calm = e.readable && !e.outside_churn && n("destroy") + n("replace") === 0;
+        const open = !calm || !!opened[e.label];
+        const brief = e.counts.filter((c) => c.count).map((c) => `${c.count} ${c.action}${c.count === 1 ? "" : "s"}`).join(", ") || "no changes";
+        if (!open) {
+          return (
+            <button
+              key={e.label}
+              type="button"
+              aria-expanded={false}
+              onClick={() => setOpened({ ...opened, [e.label]: true })}
+              className="flex min-h-9 items-center gap-2 rounded-md border border-line-soft px-3 text-left text-[13px] hover:bg-hover focus-visible:ring-2 focus-visible:ring-action focus-visible:outline-none"
+            >
+              <ChevronDown className="size-3.5 -rotate-90 text-muted-ink" aria-hidden />
+              <span className="font-bold tracking-[0.02em] text-ink">{e.label}</span>
+              <span className="text-muted-ink">· {brief}</span>
+            </button>
+          );
+        }
+        return (
         <section key={e.label} aria-label={`Plan for ${e.label}`} className="flex flex-col gap-2 rounded-md border border-line-soft px-3 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-bold tracking-[0.02em] text-ink">{e.label}</span>
+            {calm ? (
+              <button type="button" aria-expanded onClick={() => setOpened({ ...opened, [e.label]: false })} className="inline-flex items-center gap-2 rounded text-left focus-visible:ring-2 focus-visible:ring-action focus-visible:outline-none">
+                <ChevronDown className="size-3.5 text-muted-ink" aria-hidden />
+                <span className="text-[13px] font-bold tracking-[0.02em] text-ink">{e.label}</span>
+              </button>
+            ) : (
+              <span className="text-[13px] font-bold tracking-[0.02em] text-ink">{e.label}</span>
+            )}
             {e.job_url ? <a href={e.job_url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold">plan job</a> : null}
           </div>
           {!e.readable ? (
@@ -350,8 +380,10 @@ function PlanBlocks({ ps, source, undeclared }: { ps: Schemas["PlanSummaryView"]
               ) : null}
               {Object.keys(e.addresses).length ? (
                 <>
-                  <button type="button" aria-expanded={!!shown[e.label]} onClick={() => setShown({ ...shown, [e.label]: !shown[e.label] })} className="md-hit self-start text-[12px] font-semibold">
-                    {shown[e.label] ? "Hide addresses" : "Show addresses"}
+                  {/* A link-style toggle with a chevron, like Timeline's Show (Research 8 Dec). */}
+                  <button type="button" aria-expanded={!!shown[e.label]} onClick={() => setShown({ ...shown, [e.label]: !shown[e.label] })} className="inline-flex items-center gap-1 self-start rounded text-[12px] font-semibold text-action hover:underline focus-visible:ring-2 focus-visible:ring-action focus-visible:outline-none">
+                    <ChevronDown className={cn("size-3.5 transition-transform", shown[e.label] ? "rotate-180" : "")} aria-hidden />
+                    {shown[e.label] ? "Hide addresses" : ((k) => `Show ${k} address${k === 1 ? "" : "es"}`)(Object.values(e.addresses).reduce((a, l) => a + l.length, 0))}
                   </button>
                   {shown[e.label] ? (
                     <ul className="flex flex-col gap-0.5 font-mono text-[12px] break-all">
@@ -365,7 +397,8 @@ function PlanBlocks({ ps, source, undeclared }: { ps: Schemas["PlanSummaryView"]
             </>
           )}
         </section>
-      ))}
+        );
+      })}
       <a href={ps.note_url} target="_blank" rel="noreferrer" className="md-hit self-start font-semibold">Open the plan comment</a>
     </div>
   );
