@@ -197,3 +197,11 @@ def test_personal_token_is_pilot_only() -> None:
                    scope="read_api", taken_over=0)
     assert gl.status == "warn" and "pilot only" in gl.problems[0]
     assert "personal read-only token (read_api)" in gl.lines[1].text
+
+
+def test_arrival_first_wave_is_first_hour_at_60_percent_of_peak() -> None:
+    """Insights arrival chart (8 Dec): the title's hour and the full-blue hours are computed, not drawn by hand."""
+    from mergeduty.domain import metrics
+    assert metrics.first_wave([1, 5, 9, 10, 4, 6, 2]) == (2, [2, 3, 5])
+    assert metrics.first_wave([0, 0, 0]) == (None, [])
+    assert metrics.first_wave([5]) == (0, [0])

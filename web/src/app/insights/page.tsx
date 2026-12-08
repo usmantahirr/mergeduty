@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
-import { ArrivalHeatmap, FieldBars, StageBars, TargetGauge, WaitsCombo } from "@/components/charts/insight-charts";
+import { ArrivalChart, FieldBars, arrivalNote, StageBars, TargetGauge, WaitsCombo } from "@/components/charts/insight-charts";
 import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
@@ -158,8 +158,8 @@ export default function InsightsPage() {
             </ChartPanel>
           ) : null}
 
-          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
-            <ArrivalHeatmap heat={d.heatmap} />
+          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it} note={arrivalNote(d.heatmap)}>
+            <ArrivalChart heat={d.heatmap} />
           </ChartPanel>
 
           {can(me, "read.team_overview") ? (

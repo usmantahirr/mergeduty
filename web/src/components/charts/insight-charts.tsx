@@ -16,6 +16,7 @@ import {
 
 import type { Schemas } from "@/lib/api";
 import { drawIn } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { CHART, ChartTooltip, LegendDot, axisProps, useChartColors } from "./chart-panel";
 
 type Week = Schemas["WeekRow"];
@@ -116,38 +117,97 @@ export function TargetGauge({ share }: { share: number }) {
   );
 }
 
-/** 7. Arrival heatmap, weekday by hour (a CSS grid). */
-export function ArrivalHeatmap({ heat }: { heat: Schemas["Heatmap"] }) {
-  const max = Math.max(1, ...heat.grid.flat());
+/** Footnote for the arrival chart's "?" when the weekday rows are hidden. */
+export function arrivalNote(heat: Schemas["Heatmap"]): string | undefined {
+  return heat.weeks < 4 ? "Weekday rows appear after 4 weeks of data; smaller counts make them noisy." : undefined;
+}
+
+/**
+ * 7. When do MRs arrive (Creative Director spec, 8 Dec; replaces the heatmap). Ten bars for 08–17 summed over the
+ * period, no grid or y-axis, a number only on the tallest bar, labels under every second bar. The first wave is full
+ * blue, other hours the same blue muted. A thin marker sits at the notify time's true position with a "Notify 08:45"
+ * tag: the only accent on the card. Under it five weekday rows on one shared scale, muted except the week's busiest cell.
+ */
+export function ArrivalChart({ heat, rows = true }: { heat: Schemas["Heatmap"]; rows?: boolean }) {
+  const totals = heat.totals.length ? heat.totals : heat.hours.map((_, h) => heat.grid.reduce((a, r) => a + r[h], 0));
+  const max = Math.max(1, ...totals);
+  const top = totals.indexOf(max);
+  const first = heat.hours[0];
+  const span = heat.hours.length;
+  const [nh, nm] = heat.notify_at.split(":").map(Number);
+  const notifyPos = heat.notify_at && nh >= first && nh < first + span ? ((nh - first + nm / 60) / span) * 100 : null;
+  const label = "color-mix(in oklab, var(--md-arrival-label) 60%, transparent)";
+  const hh = (h: number) => String(h).padStart(2, "0");
+  const period = heat.period_label || "the selected period";
+  const cellMax = Math.max(1, ...heat.grid.flat());
+  const peak = heat.grid.flatMap((r, d) => r.map((v, h) => ({ v, d, h }))).reduce((a, b) => (b.v > a.v ? b : a), { v: -1, d: 0, h: 0 });
+  const showRows = rows && heat.weeks >= 4;
+  const bar = (on: boolean) => ({ background: "var(--md-arrival-bar)", opacity: on ? 1 : "var(--md-arrival-muted)" });
   return (
-    <div className="overflow-x-auto">
-      <div className="grid min-w-[520px] gap-1" style={{ gridTemplateColumns: `40px repeat(${heat.hours.length}, minmax(0, 1fr))` }}>
-        <span />
-        {heat.hours.map((h) => (
-          <span key={h} className="num text-center text-[11px] text-muted-ink">
-            {h}
-          </span>
-        ))}
-        {heat.days.map((d, di) => (
-          <div key={d} className="contents">
-            <span className="self-center text-[12px] font-medium text-muted-ink">{d}</span>
-            {heat.grid[di].map((v, hi) => {
-              const t = v / max;
-              return (
-                <span
-                  key={hi}
-                  title={`${d} ${heat.hours[hi]}:00, ${v} MRs`}
-                  // Text audit: colour only; the count is on hover and for screen readers.
-                  role="img"
-                  aria-label={`${d} ${heat.hours[hi]}:00, ${v} MRs`}
-                  className="h-8 rounded-sm"
-                  style={{ background: v ? `color-mix(in oklab, var(--md-blue) ${Math.round(12 + t * 88)}%, var(--md-panel))` : "var(--md-subtle)" }}
-                />
-              );
-            })}
+    <div className="flex flex-col gap-4">
+      <div className="relative ml-10 pt-7">
+        {notifyPos !== null ? (
+          <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${notifyPos}%` }} aria-hidden>
+            <span className="absolute top-0 -translate-x-1/2 rounded px-1.5 text-[11px] leading-5 font-semibold whitespace-nowrap" style={{ background: "var(--md-yellow)", color: "var(--md-arrival-tag-ink)" }}>
+              Notify {heat.notify_at}
+            </span>
+            <span className="absolute top-5 bottom-5 w-px -translate-x-1/2" style={{ background: "var(--md-arrival-marker)" }} />
           </div>
-        ))}
+        ) : null}
+        <div className="flex h-36 items-end" style={{ borderBottom: "1px solid color-mix(in oklab, var(--md-arrival-label) 25%, transparent)" }}>
+          {totals.map((v, i) => (
+            <div key={i} className="relative flex h-full flex-1 items-end justify-center">
+              <div
+                role="img"
+                aria-label={`${hh(heat.hours[i])}:00: ${v} MRs, ${period}`}
+                title={`${hh(heat.hours[i])}:00–${hh(heat.hours[i] + 1)}:00 · ${v} MRs · ${period}`}
+                className="w-[60%] rounded-t-[2px]"
+                style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0, ...bar(heat.wave_hours.includes(heat.hours[i])) }}
+              />
+              {i === top ? (
+                <span className="num absolute text-[12px] font-semibold text-ink" style={{ bottom: `calc(${(v / max) * 100}% + 4px)` }}>
+                  {v}
+                </span>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className="flex">
+          {heat.hours.map((h, i) => (
+            <span key={h} className="num flex-1 pt-1 text-center text-[11px] font-medium" style={{ color: label }}>
+              {i % 2 === 0 ? hh(h) : ""}
+            </span>
+          ))}
+        </div>
       </div>
+      {showRows ? (
+        <div className="flex flex-col gap-1.5">
+          {heat.days.map((d, di) => (
+            <div key={d} className="flex items-end">
+              <span className="w-10 shrink-0 text-[11px] font-medium" style={{ color: label }}>
+                {d}
+              </span>
+              <div className="flex h-5 flex-1 items-end">
+                {heat.grid[di].map((v, hi) => {
+                  const isPeak = di === peak.d && hi === peak.h;
+                  return (
+                    <div key={hi} className="relative flex h-full min-w-0 flex-1 items-end justify-center">
+                      <div
+                        role="img"
+                        aria-label={`${d} ${hh(heat.hours[hi])}:00: ${v} MRs, ${period}`}
+                        title={`${d} ${hh(heat.hours[hi])}:00 · ${v} MRs · ${period}`}
+                        className="w-[60%] rounded-t-[2px]"
+                        style={{ height: `${(v / cellMax) * 100}%`, minHeight: v ? 2 : 0, ...bar(isPeak) }}
+                      />
+                      {isPeak ? <span className="num absolute bottom-0 left-[calc(80%+3px)] text-[12px] leading-4 font-semibold text-ink">{v}</span> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

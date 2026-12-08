@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { ArrivalChart } from "@/components/charts/insight-charts";
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,9 @@ const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest", "tone_emoji
 
 function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced" }) {
   const [v, setV] = useState(rot);
+  const arrivals = useApiQuery(["insights", "12w", "all", "working"], () =>
+    unwrap(api.GET("/api/insights", { params: { query: { period: "12w", repo: "all", clock: "working" } } })),
+  );
   useEffect(() => setV(rot), [rot]);
   const save = useAction((changes: Partial<Rot>) => unwrap(api.PATCH("/api/settings", { body: changes as Record<string, unknown> })));
   const keys: readonly (keyof Rot)[] = part === "basic" ? BASIC : ADVANCED;
@@ -72,7 +76,16 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
           </Select>
         </Row>
         <Row label="Morning message time">
-          <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
+          <div className="flex flex-col gap-3">
+            <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
+            {/* Arrival chart (8 Dec): the marker follows the time being edited, so the first wave is in view. */}
+            {arrivals.data ? (
+              <div className="max-w-[560px]">
+                <p className="t-meta mb-1">{arrivals.data.answers.heatmap.answer}</p>
+                <ArrivalChart heat={{ ...arrivals.data.heatmap, notify_at: v.notify_at }} />
+              </div>
+            ) : null}
+          </div>
         </Row>
         <Row label="Working days">
           <div className="flex flex-wrap gap-2">

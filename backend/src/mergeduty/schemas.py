@@ -417,6 +417,12 @@ class Heatmap(BaseModel):
     hours: list[int]
     grid: list[list[int]]
     peak: str
+    totals: list[int]  # per hour, summed over the weekdays
+    wave_start: int | None  # hour (e.g. 9) where the first wave starts
+    wave_hours: list[int]
+    notify_at: str  # "08:45"
+    weeks: int  # weeks the period covers; weekday rows show from 4
+    period_label: str
 
 
 class LoadRow(BaseModel):

@@ -530,6 +530,8 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
     cells = [(v, d, h) for d, row in enumerate(grid) for h, v in enumerate(row)]
     peak_v, peak_d, peak_h = max(cells) if in_period else (0, 0, 0)
     dnames = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    totals = [sum(grid[d][h] for d in range(5)) for h in range(len(hours))]
+    wave_i, wave = metrics.first_wave(totals)
     morning = sum(grid[d][h] for d in range(5) for h, hh in enumerate(hours) if hh < 10)
     tgt = ctx.s.rotation.turnaround_target_minutes
     tw = [t for t in (metrics.ttfr(r, bm) for r in in_period[-200:] if r.ready_at.date() >= weeks[-1]) if t is not None]
@@ -573,9 +575,11 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
             + "The field that stays high shows which template section to rewrite."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
-            answer=(f"Busiest hour: {dnames[peak_d]} {hours[peak_h]}:00 ({peak_v} MRs). "
-                    f"{morning} MRs arrived before 10:00." if in_period else "No MRs in this period."),
-            use_it="Pick the notify time so the master starts before the first wave."),
+            answer=(f"The first wave starts at {hours[wave_i]:02d}:00" if wave_i is not None
+                    else "No MRs in this period"),
+            use_it=(f"Busiest hour: {dnames[peak_d]} {hours[peak_h]}:00 ({peak_v} MRs). "
+                    f"{morning} MRs arrived before 10:00. " if in_period else "")
+            + "Pick the notify time so the master starts before the first wave."),
         "target": S.ChartAnswer(
             question="Are we meeting the target?", answer=target.answer,
             use_it="Agree the turnaround target with the team, then watch this each week."),
@@ -591,7 +595,10 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         period_label=f"{_wlabel(start)} to {_wlabel(end)} · {'both repos' if repo == 'all' else repo_path(ctx, repo)}",
         launch=launch, kpis=kpis, weeks=week_rows, stages=stage_rows,
         heatmap=S.Heatmap(days=dnames, hours=hours, grid=grid,
-                          peak=f"{dnames[peak_d]} {hours[peak_h]}:00" if in_period else ""),
+                          peak=f"{dnames[peak_d]} {hours[peak_h]}:00" if in_period else "",
+                          totals=totals, wave_start=hours[wave_i] if wave_i is not None else None,
+                          wave_hours=[hours[i] for i in wave], notify_at=ctx.s.rotation.notify_at, weeks=len(weeks),
+                          period_label=f"{_wlabel(start)} to {_wlabel(end)}"),
         fields=fields, field_rates=rates,
         most_missed=[S.Kpi(key=f, label=field_label(f), value=str(n), numeric=n) for f, n in mm],
         target=target, load=lv, answers=answers,

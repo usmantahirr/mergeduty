@@ -154,6 +154,16 @@ def heatmap(records: Sequence[MRRecord], tz: ZoneInfo, hours: range = range(8, 1
     return grid
 
 
+def first_wave(totals: Sequence[int], share: float = 0.6) -> tuple[int | None, list[int]]:
+    """Arrival chart (Insights, 8 Dec): the first hour whose total is at least 60% of the peak, and every hour that
+    reaches that level (the wave, drawn in full blue). Indexes into `totals`; (None, []) when nothing arrived."""
+    peak = max(totals, default=0)
+    if peak <= 0:
+        return None, []
+    wave = [i for i, v in enumerate(totals) if v >= share * peak]
+    return wave[0], wave
+
+
 # ------------------------------------------------------------------ load per engineer (M-4)
 
 @dataclass(frozen=True)

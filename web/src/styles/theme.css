@@ -39,6 +39,12 @@
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
   --md-on-yellow: #1c1500;
+  /* Arrival chart (Insights, 8 Dec): blue is MRs, yellow is the notify time; nothing else on the card uses them. */
+  --md-arrival-bar: #006ce4;
+  --md-arrival-muted: 0.25;
+  --md-arrival-marker: #003580;
+  --md-arrival-tag-ink: #003580;
+  --md-arrival-label: #003580;
 
   --md-bad: #b42318;
   --md-bad-soft: #fef3f2;
@@ -82,6 +88,11 @@
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
   --md-on-yellow: #1c1500;
+  --md-arrival-bar: #4d9bff;
+  --md-arrival-muted: 0.35;
+  --md-arrival-marker: #febb02;
+  --md-arrival-tag-ink: #0d1b36;
+  --md-arrival-label: #ffffff;
 
   --md-bad: #f97066;
   --md-bad-soft: #3a1513;

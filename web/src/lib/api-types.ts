@@ -1771,6 +1771,18 @@ export interface components {
             grid: number[][];
             /** Peak */
             peak: string;
+            /** Totals */
+            totals: number[];
+            /** Wave Start */
+            wave_start: number | null;
+            /** Wave Hours */
+            wave_hours: number[];
+            /** Notify At */
+            notify_at: string;
+            /** Weeks */
+            weeks: number;
+            /** Period Label */
+            period_label: string;
         };
         /** HintView */
         HintView: {
