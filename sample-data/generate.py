@@ -306,6 +306,39 @@ def simulate_review(mr: MR, after_launch: bool, plan: dict[date, tuple[str, str]
     mr.events.append({"kind": "merged", "actor": mr.author, "at": merged_at.isoformat()})
 
 
+def add_realism(mrs: list[MR]) -> None:
+    """Insights review (8 Dec): real history is messier. Uses its own generator and only changes MRs that exist, so
+    every iid and every other random draw stays as it was.
+    - drive-by comments from someone who isn't reviewing (they don't count as a first review),
+    - a second round of questions on some MRs where information was requested,
+    - a few MRs that became ready in the evening or at the weekend,
+    - two MRs from early this week still open and unreviewed, a few days old."""
+    extra = random.Random(SEED + 1)
+    for mr in mrs:
+        reviewer = mr.decision["person"] if mr.decision else None
+        if mr.events and extra.random() < 0.15:
+            first = datetime.fromisoformat(mr.events[0]["at"])
+            at = mr.created + (first - mr.created) * extra.uniform(0.2, 0.8)
+            actor = extra.choice([p for p in POOL if p not in (reviewer, mr.author)])
+            mr.events.insert(0, {"kind": "comment", "actor": actor, "at": at.isoformat()})
+        if mr.decision and mr.decision["kind"] == "request_info" and extra.random() < 0.3:
+            fix = datetime.fromisoformat(mr.decision["final_at"])
+            new_fix = add_business_minutes(fix, int(extra.lognormvariate(4.6, 0.6)))
+            merged = add_business_minutes(new_fix, extra.randint(5, 120))
+            mr.events = [e for e in mr.events if e["kind"] not in ("approval", "merged")]
+            mr.events += [{"kind": "comment", "actor": reviewer, "at": fix.isoformat()},
+                          {"kind": "approval", "actor": reviewer, "at": new_fix.isoformat()},
+                          {"kind": "merged", "actor": mr.author, "at": merged.isoformat()}]
+            mr.decision["final_at"] = new_fix.isoformat()
+        if extra.random() < 0.05:
+            day = mr.created.date()
+            prev = day - timedelta(days=extra.choice([1, 2])) if day.weekday() == 0 else day - timedelta(days=1)
+            mr.created = datetime.combine(prev, time(extra.randint(18, 22), extra.randint(0, 59)), TZ)
+    stale = [m for m in mrs if date(2026, 12, 1) <= m.created.date() <= date(2026, 12, 3)]
+    for mr in extra.sample(stale, 2):
+        mr.state, mr.events, mr.decision = "opened", [], None
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "codeowners").mkdir(exist_ok=True)
@@ -333,6 +366,8 @@ def main() -> None:
             simulate_review(mr, after, plan, created)
             mrs.append(mr)
         week += timedelta(7)
+
+    add_realism(mrs)
 
     # A decided past MR the open "similar" scenario will match.
     past = make_mr(REPOS[1], datetime(2026, 11, 18, 10, 5, tzinfo=TZ), 0)

@@ -26,6 +26,11 @@
     "assignments": [],
     "events": [
       {
+        "kind": "comment",
+        "actor": "cy",
+        "at": "2026-09-14T11:51:05.094533+02:00"
+      },
+      {
         "kind": "approval",
         "actor": "ivy",
         "at": "2026-09-14T13:45:00+02:00"
@@ -108,6 +113,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-09-17T02:33:07.694406+02:00"
+      },
       {
         "kind": "comment",
         "actor": "gus",
@@ -257,14 +267,19 @@
         "at": "2026-09-15T11:30:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-09-15T13:40:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-09-15T14:45:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "lou",
-        "at": "2026-09-15T14:33:00+02:00"
+        "at": "2026-09-15T16:36:00+02:00"
       }
     ],
     "decision": {
@@ -273,7 +288,7 @@
       "at": "2026-09-15T11:30:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-15T13:40:00+02:00"
+      "final_at": "2026-09-15T14:45:00+02:00"
     }
   },
   {
@@ -337,8 +352,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-09-15T13:15:00+02:00",
-    "ready_at": "2026-09-15T13:15:00+02:00",
+    "created_at": "2026-09-14T18:11:00+02:00",
+    "ready_at": "2026-09-14T18:11:00+02:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/807",
     "description": "## Summary\nShorten support archive retention. Needed by the support team.\n\n## Ticket\nABC-107\n\n## Environments\nstaging, prod\n\n## Dependent MRs\nNone",
@@ -502,14 +517,19 @@
         "at": "2026-09-14T16:36:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-09-15T11:08:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-09-15T15:08:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-09-15T12:25:00+02:00"
+        "at": "2026-09-15T16:36:00+02:00"
       }
     ],
     "decision": {
@@ -518,7 +538,7 @@
       "at": "2026-09-14T16:36:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-15T11:08:00+02:00"
+      "final_at": "2026-09-15T15:08:00+02:00"
     }
   },
   {
@@ -548,6 +568,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "gus",
+        "at": "2026-09-16T15:19:10.256522+02:00"
+      },
       {
         "kind": "approval",
         "actor": "cy",
@@ -639,6 +664,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "fay",
+        "at": "2026-09-15T15:32:09.611546+02:00"
+      },
       {
         "kind": "approval",
         "actor": "bo",
@@ -743,14 +773,19 @@
         "at": "2026-09-16T10:32:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-09-16T15:38:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-09-16T17:15:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "pia",
-        "at": "2026-09-16T16:40:00+02:00"
+        "at": "2026-09-17T09:06:00+02:00"
       }
     ],
     "decision": {
@@ -759,7 +794,7 @@
       "at": "2026-09-16T10:32:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-16T15:38:00+02:00"
+      "final_at": "2026-09-16T17:15:00+02:00"
     }
   },
   {
@@ -787,6 +822,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "bo",
+        "at": "2026-09-16T09:09:41.366200+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -990,18 +1030,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "cy",
+        "at": "2026-09-24T20:35:02.591749+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-09-25T11:09:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-09-25T12:04:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "ada",
+        "at": "2026-09-25T12:46:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "ned",
-        "at": "2026-09-25T12:37:00+02:00"
+        "at": "2026-09-25T13:24:00+02:00"
       }
     ],
     "decision": {
@@ -1010,7 +1060,7 @@
       "at": "2026-09-25T11:09:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-25T12:04:00+02:00"
+      "final_at": "2026-09-25T12:46:00+02:00"
     }
   },
   {
@@ -1139,18 +1189,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "gus",
+        "at": "2026-09-22T12:04:37.236404+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-09-22T17:34:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-09-23T11:52:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-09-23T15:22:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-09-23T12:51:00+02:00"
+        "at": "2026-09-23T16:43:00+02:00"
       }
     ],
     "decision": {
@@ -1159,7 +1219,7 @@
       "at": "2026-09-22T17:34:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-23T11:52:00+02:00"
+      "final_at": "2026-09-23T15:22:00+02:00"
     }
   },
   {
@@ -1243,14 +1303,19 @@
         "at": "2026-09-25T16:25:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "bo",
         "at": "2026-09-28T12:25:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "bo",
+        "at": "2026-09-28T17:38:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-09-28T13:22:00+02:00"
+        "at": "2026-09-28T17:49:00+02:00"
       }
     ],
     "decision": {
@@ -1259,7 +1324,7 @@
       "at": "2026-09-25T16:25:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-28T12:25:00+02:00"
+      "final_at": "2026-09-28T17:38:00+02:00"
     }
   },
   {
@@ -1293,14 +1358,19 @@
         "at": "2026-09-22T10:57:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ivy",
         "at": "2026-09-22T14:45:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "ivy",
+        "at": "2026-09-22T15:51:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-09-22T16:36:00+02:00"
+        "at": "2026-09-22T16:45:00+02:00"
       }
     ],
     "decision": {
@@ -1309,7 +1379,7 @@
       "at": "2026-09-22T10:57:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-22T14:45:00+02:00"
+      "final_at": "2026-09-22T15:51:00+02:00"
     }
   },
   {
@@ -1390,14 +1460,19 @@
         "at": "2026-09-28T16:19:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-09-29T09:08:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-09-29T10:48:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "lou",
-        "at": "2026-09-29T09:32:00+02:00"
+        "at": "2026-09-29T11:07:00+02:00"
       }
     ],
     "decision": {
@@ -1406,7 +1481,7 @@
       "at": "2026-09-28T16:19:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-29T09:08:00+02:00"
+      "final_at": "2026-09-29T10:48:00+02:00"
     }
   },
   {
@@ -1441,14 +1516,19 @@
         "at": "2026-09-24T10:43:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-09-24T12:17:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "ada",
+        "at": "2026-09-24T14:34:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-09-24T13:46:00+02:00"
+        "at": "2026-09-24T14:39:00+02:00"
       }
     ],
     "decision": {
@@ -1457,7 +1537,7 @@
       "at": "2026-09-24T10:43:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-24T12:17:00+02:00"
+      "final_at": "2026-09-24T14:34:00+02:00"
     }
   },
   {
@@ -1542,14 +1622,19 @@
         "at": "2026-09-24T10:11:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "fay",
         "at": "2026-09-24T14:27:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "fay",
+        "at": "2026-09-24T15:36:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "pia",
-        "at": "2026-09-24T15:47:00+02:00"
+        "at": "2026-09-24T16:21:00+02:00"
       }
     ],
     "decision": {
@@ -1558,7 +1643,7 @@
       "at": "2026-09-24T10:11:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-24T14:27:00+02:00"
+      "final_at": "2026-09-24T15:36:00+02:00"
     }
   },
   {
@@ -1589,18 +1674,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "eli",
+        "at": "2026-09-25T01:24:34.070535+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-09-25T09:11:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-09-25T10:01:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-09-25T10:53:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "ora",
-        "at": "2026-09-25T10:45:00+02:00"
+        "at": "2026-09-25T12:27:00+02:00"
       }
     ],
     "decision": {
@@ -1609,7 +1704,7 @@
       "at": "2026-09-25T09:11:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-09-25T10:01:00+02:00"
+      "final_at": "2026-09-25T10:53:00+02:00"
     }
   },
   {
@@ -1671,8 +1766,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-09-23T09:21:00+02:00",
-    "ready_at": "2026-09-23T09:21:00+02:00",
+    "created_at": "2026-09-22T19:30:00+02:00",
+    "ready_at": "2026-09-22T19:30:00+02:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/519",
     "description": "## Summary\nRoute partners health checks to new target group. Needed by the partners team.\n\n## Ticket\nABC-131\n\n## Areas\npartners\n\n## Environments\nstaging\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -2365,6 +2460,11 @@
     "assignments": [],
     "events": [
       {
+        "kind": "comment",
+        "actor": "eli",
+        "at": "2026-10-04T09:40:32.500930+02:00"
+      },
+      {
         "kind": "approval",
         "actor": "gus",
         "at": "2026-10-06T12:31:00+02:00"
@@ -2409,6 +2509,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "gus",
+        "at": "2026-09-30T09:51:57.170822+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -2680,14 +2785,19 @@
         "at": "2026-10-08T16:24:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-10-08T17:47:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-10-09T11:12:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-10-09T10:06:00+02:00"
+        "at": "2026-10-09T11:39:00+02:00"
       }
     ],
     "decision": {
@@ -2696,7 +2806,7 @@
       "at": "2026-10-08T16:24:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-08T17:47:00+02:00"
+      "final_at": "2026-10-09T11:12:00+02:00"
     }
   },
   {
@@ -2887,18 +2997,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "gus",
+        "at": "2026-10-08T15:03:28.388669+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-10-08T16:47:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-10-08T17:36:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-10-09T11:19:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-09T09:57:00+02:00"
+        "at": "2026-10-09T13:00:00+02:00"
       }
     ],
     "decision": {
@@ -2907,7 +3027,7 @@
       "at": "2026-10-08T16:47:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-08T17:36:00+02:00"
+      "final_at": "2026-10-09T11:19:00+02:00"
     }
   },
   {
@@ -2940,18 +3060,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "hal",
+        "at": "2026-10-11T15:53:16.197004+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-13T10:02:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-13T11:29:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-13T13:31:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "pia",
-        "at": "2026-10-13T12:24:00+02:00"
+        "at": "2026-10-13T14:47:00+02:00"
       }
     ],
     "decision": {
@@ -2960,7 +3090,7 @@
       "at": "2026-10-13T10:02:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-13T11:29:00+02:00"
+      "final_at": "2026-10-13T13:31:00+02:00"
     }
   },
   {
@@ -3280,14 +3410,19 @@
         "at": "2026-10-09T10:29:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-09T15:50:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-09T16:31:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-10-09T16:36:00+02:00"
+        "at": "2026-10-09T17:02:00+02:00"
       }
     ],
     "decision": {
@@ -3296,7 +3431,7 @@
       "at": "2026-10-09T10:29:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-09T15:50:00+02:00"
+      "final_at": "2026-10-09T16:31:00+02:00"
     }
   },
   {
@@ -3326,6 +3461,11 @@
     ],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-10-07T14:46:50.134044+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -3408,8 +3548,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-10-05T10:48:00+02:00",
-    "ready_at": "2026-10-05T10:48:00+02:00",
+    "created_at": "2026-10-04T18:19:00+02:00",
+    "ready_at": "2026-10-04T18:19:00+02:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/543",
     "description": "## Summary\nAdd listener rule for partners API. Needed by the partners team.\n\n## Ticket\nABC-164\n\n## Areas\npartners\n\n## Environments\ndev, prod\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.",
@@ -3477,18 +3617,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "eli",
+        "at": "2026-10-06T02:52:15.770254+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-10-06T10:17:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-10-06T11:18:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "ada",
+        "at": "2026-10-06T12:45:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "mia",
-        "at": "2026-10-06T12:57:00+02:00"
+        "at": "2026-10-06T13:11:00+02:00"
       }
     ],
     "decision": {
@@ -3497,7 +3647,7 @@
       "at": "2026-10-06T10:17:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-06T11:18:00+02:00"
+      "final_at": "2026-10-06T12:45:00+02:00"
     }
   },
   {
@@ -3732,14 +3882,19 @@
         "at": "2026-10-12T17:59:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-13T12:12:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-13T14:37:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-10-13T12:44:00+02:00"
+        "at": "2026-10-13T14:46:00+02:00"
       }
     ],
     "decision": {
@@ -3748,7 +3903,7 @@
       "at": "2026-10-12T17:59:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-13T12:12:00+02:00"
+      "final_at": "2026-10-13T14:37:00+02:00"
     }
   },
   {
@@ -3818,6 +3973,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "cy",
+        "at": "2026-10-06T09:34:28.258295+02:00"
+      },
       {
         "kind": "comment",
         "actor": "ada",
@@ -3942,8 +4102,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-10-08T15:56:00+02:00",
-    "ready_at": "2026-10-08T15:56:00+02:00",
+    "created_at": "2026-10-07T20:23:00+02:00",
+    "ready_at": "2026-10-07T20:23:00+02:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/833",
     "description": "## Summary\nBump identity worker memory. Needed by the identity team.\n\n## Ticket\nABC-174\n\n## Expected destroys or replacements\nmodule.identity.aws_cloudwatch_log_group.renamed_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.",
@@ -4015,6 +4175,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-10-09T13:56:59.085862+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -4110,6 +4275,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "cy",
+        "at": "2026-10-05T16:12:16.161365+02:00"
+      },
       {
         "kind": "comment",
         "actor": "ada",
@@ -4284,8 +4454,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-10-13T16:40:00+02:00",
-    "ready_at": "2026-10-13T16:40:00+02:00",
+    "created_at": "2026-10-12T18:27:00+02:00",
+    "ready_at": "2026-10-12T18:27:00+02:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/839",
     "description": "## Summary\nBump identity worker memory. Needed by the identity team.\n\n## Ticket\nABC-180\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -4307,14 +4477,19 @@
         "at": "2026-10-14T13:46:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-10-14T15:12:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-10-14T17:20:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-14T16:09:00+02:00"
+        "at": "2026-10-15T09:43:00+02:00"
       }
     ],
     "decision": {
@@ -4323,7 +4498,7 @@
       "at": "2026-10-14T13:46:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-14T15:12:00+02:00"
+      "final_at": "2026-10-14T17:20:00+02:00"
     }
   },
   {
@@ -4409,18 +4584,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "bo",
+        "at": "2026-10-12T09:44:36.114020+02:00"
+      },
+      {
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-10-12T11:21:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-10-12T14:42:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "ada",
+        "at": "2026-10-12T16:45:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-12T16:14:00+02:00"
+        "at": "2026-10-12T17:24:00+02:00"
       }
     ],
     "decision": {
@@ -4429,7 +4614,7 @@
       "at": "2026-10-12T11:21:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-12T14:42:00+02:00"
+      "final_at": "2026-10-12T16:45:00+02:00"
     }
   },
   {
@@ -4461,6 +4646,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "eli",
+        "at": "2026-10-12T12:52:02.039850+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -4616,14 +4806,19 @@
         "at": "2026-10-20T17:46:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "gus",
         "at": "2026-10-21T11:03:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "gus",
+        "at": "2026-10-21T12:28:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "val",
-        "at": "2026-10-21T12:53:00+02:00"
+        "at": "2026-10-21T13:01:00+02:00"
       }
     ],
     "decision": {
@@ -4632,7 +4827,7 @@
       "at": "2026-10-20T17:46:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-21T11:03:00+02:00"
+      "final_at": "2026-10-21T12:28:00+02:00"
     }
   },
   {
@@ -4670,14 +4865,19 @@
         "at": "2026-10-13T14:10:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-13T15:16:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-13T17:10:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-13T15:26:00+02:00"
+        "at": "2026-10-13T17:55:00+02:00"
       }
     ],
     "decision": {
@@ -4686,7 +4886,7 @@
       "at": "2026-10-13T14:10:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-13T15:16:00+02:00"
+      "final_at": "2026-10-13T17:10:00+02:00"
     }
   },
   {
@@ -4713,6 +4913,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ivy",
+        "at": "2026-10-16T11:09:10.278657+02:00"
+      },
       {
         "kind": "approval",
         "actor": "fay",
@@ -4889,6 +5094,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-10-17T08:51:40.071321+02:00"
+      },
       {
         "kind": "comment",
         "actor": "cy",
@@ -5182,18 +5392,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "dee",
+        "at": "2026-10-26T02:38:32.239432+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-26T16:45:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-27T10:33:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-27T12:40:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ora",
-        "at": "2026-10-27T11:43:00+01:00"
+        "at": "2026-10-27T13:00:00+01:00"
       }
     ],
     "decision": {
@@ -5202,7 +5422,7 @@
       "at": "2026-10-26T16:45:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-27T10:33:00+01:00"
+      "final_at": "2026-10-27T12:40:00+01:00"
     }
   },
   {
@@ -5238,14 +5458,19 @@
         "at": "2026-10-21T17:48:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-22T09:23:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-22T11:20:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "ora",
-        "at": "2026-10-22T11:23:00+02:00"
+        "at": "2026-10-22T13:07:00+02:00"
       }
     ],
     "decision": {
@@ -5254,7 +5479,7 @@
       "at": "2026-10-21T17:48:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-22T09:23:00+02:00"
+      "final_at": "2026-10-22T11:20:00+02:00"
     }
   },
   {
@@ -5481,14 +5706,19 @@
         "at": "2026-10-20T15:55:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "gus",
         "at": "2026-10-21T14:11:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "gus",
+        "at": "2026-10-21T16:34:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "tia",
-        "at": "2026-10-21T14:16:00+02:00"
+        "at": "2026-10-22T09:24:00+02:00"
       }
     ],
     "decision": {
@@ -5497,7 +5727,7 @@
       "at": "2026-10-20T15:55:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-21T14:11:00+02:00"
+      "final_at": "2026-10-21T16:34:00+02:00"
     }
   },
   {
@@ -5616,14 +5846,19 @@
         "at": "2026-10-21T17:25:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-10-22T09:52:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-10-22T10:59:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-10-22T11:10:00+02:00"
+        "at": "2026-10-22T12:24:00+02:00"
       }
     ],
     "decision": {
@@ -5632,7 +5867,7 @@
       "at": "2026-10-21T17:25:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-22T09:52:00+02:00"
+      "final_at": "2026-10-22T10:59:00+02:00"
     }
   },
   {
@@ -5852,14 +6087,19 @@
         "at": "2026-10-22T14:33:00+02:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-22T16:38:00+02:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-22T17:50:00+02:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-10-22T16:48:00+02:00"
+        "at": "2026-10-23T10:17:00+02:00"
       }
     ],
     "decision": {
@@ -5868,7 +6108,7 @@
       "at": "2026-10-22T14:33:00+02:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-22T16:38:00+02:00"
+      "final_at": "2026-10-22T17:50:00+02:00"
     }
   },
   {
@@ -6007,14 +6247,19 @@
         "at": "2026-10-26T17:19:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-27T13:19:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-27T14:42:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "sam",
-        "at": "2026-10-27T14:18:00+01:00"
+        "at": "2026-10-27T15:35:00+01:00"
       }
     ],
     "decision": {
@@ -6023,7 +6268,7 @@
       "at": "2026-10-26T17:19:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-27T13:19:00+01:00"
+      "final_at": "2026-10-27T14:42:00+01:00"
     }
   },
   {
@@ -6056,14 +6301,19 @@
         "at": "2026-10-26T15:06:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-27T14:41:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-28T11:38:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-27T15:21:00+01:00"
+        "at": "2026-10-28T11:58:00+01:00"
       }
     ],
     "decision": {
@@ -6072,7 +6322,7 @@
       "at": "2026-10-26T15:06:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-27T14:41:00+01:00"
+      "final_at": "2026-10-28T11:38:00+01:00"
     }
   },
   {
@@ -6103,18 +6353,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "dee",
+        "at": "2026-11-01T23:59:46.069967+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-02T14:23:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-02T15:17:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-11-02T16:03:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "sam",
-        "at": "2026-11-02T16:15:00+01:00"
+        "at": "2026-11-02T17:42:00+01:00"
       }
     ],
     "decision": {
@@ -6123,7 +6383,7 @@
       "at": "2026-11-02T14:23:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-02T15:17:00+01:00"
+      "final_at": "2026-11-02T16:03:00+01:00"
     }
   },
   {
@@ -6160,14 +6420,19 @@
         "at": "2026-10-27T12:09:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-27T14:31:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-27T15:55:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "sam",
-        "at": "2026-10-27T15:01:00+01:00"
+        "at": "2026-10-27T16:30:00+01:00"
       }
     ],
     "decision": {
@@ -6176,7 +6441,7 @@
       "at": "2026-10-27T12:09:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-27T14:31:00+01:00"
+      "final_at": "2026-10-27T15:55:00+01:00"
     }
   },
   {
@@ -6315,14 +6580,19 @@
         "at": "2026-10-29T13:00:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-29T16:00:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-29T16:58:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-10-29T16:35:00+01:00"
+        "at": "2026-10-30T09:34:00+01:00"
       }
     ],
     "decision": {
@@ -6331,7 +6601,7 @@
       "at": "2026-10-29T13:00:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-29T16:00:00+01:00"
+      "final_at": "2026-10-29T16:58:00+01:00"
     }
   },
   {
@@ -6603,14 +6873,19 @@
         "at": "2026-10-26T16:13:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-10-27T14:53:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-10-28T09:58:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "val",
-        "at": "2026-10-27T16:26:00+01:00"
+        "at": "2026-10-28T10:09:00+01:00"
       }
     ],
     "decision": {
@@ -6619,7 +6894,7 @@
       "at": "2026-10-26T16:13:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-27T14:53:00+01:00"
+      "final_at": "2026-10-28T09:58:00+01:00"
     }
   },
   {
@@ -6653,14 +6928,19 @@
         "at": "2026-11-02T12:04:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-02T15:16:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-02T15:30:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-11-02T15:35:00+01:00"
+        "at": "2026-11-02T15:55:00+01:00"
       }
     ],
     "decision": {
@@ -6669,7 +6949,7 @@
       "at": "2026-11-02T12:04:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-02T15:16:00+01:00"
+      "final_at": "2026-11-02T15:30:00+01:00"
     }
   },
   {
@@ -6731,8 +7011,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-10-28T13:45:00+01:00",
-    "ready_at": "2026-10-28T13:45:00+01:00",
+    "created_at": "2026-10-27T19:41:00+01:00",
+    "ready_at": "2026-10-27T19:41:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/577",
     "description": "## Summary\nMove payments alias to new balancer. Needed by the payments team.\n\n## Ticket\nABC-217\n\n## Areas\npayments\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -6801,18 +7081,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "gus",
+        "at": "2026-10-27T05:11:34.022726+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-28T11:11:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-10-28T13:18:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-10-28T14:42:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-10-28T14:13:00+01:00"
+        "at": "2026-10-28T14:53:00+01:00"
       }
     ],
     "decision": {
@@ -6821,7 +7111,7 @@
       "at": "2026-10-28T11:11:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-10-28T13:18:00+01:00"
+      "final_at": "2026-10-28T14:42:00+01:00"
     }
   },
   {
@@ -7030,14 +7320,19 @@
         "at": "2026-11-06T15:54:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-06T16:59:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-09T11:04:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-11-09T09:43:00+01:00"
+        "at": "2026-11-09T12:19:00+01:00"
       }
     ],
     "decision": {
@@ -7046,7 +7341,7 @@
       "at": "2026-11-06T15:54:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-06T16:59:00+01:00"
+      "final_at": "2026-11-09T11:04:00+01:00"
     }
   },
   {
@@ -7133,14 +7428,19 @@
         "at": "2026-11-04T17:57:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-05T11:34:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-05T16:52:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-11-05T13:27:00+01:00"
+        "at": "2026-11-05T17:44:00+01:00"
       }
     ],
     "decision": {
@@ -7149,7 +7449,7 @@
       "at": "2026-11-04T17:57:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-05T11:34:00+01:00"
+      "final_at": "2026-11-05T16:52:00+01:00"
     }
   },
   {
@@ -7212,8 +7512,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-02T17:08:00+01:00",
-    "ready_at": "2026-11-02T17:08:00+01:00",
+    "created_at": "2026-10-31T18:43:00+01:00",
+    "ready_at": "2026-10-31T18:43:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/867",
     "description": "## Summary\nNarrow support role permissions. Needed by the support team.\n\n## Ticket\nABC-227\n\n## Areas\nsupport\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nNone\n\n## Rollback plan\nRevert this MR and re-apply.",
@@ -7229,6 +7529,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-11-03T04:50:15.336186+01:00"
+      },
       {
         "kind": "comment",
         "actor": "bo",
@@ -7284,14 +7589,19 @@
         "at": "2026-11-02T13:47:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-03T11:57:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-11-03T15:09:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "sam",
-        "at": "2026-11-03T12:12:00+01:00"
+        "at": "2026-11-03T16:18:00+01:00"
       }
     ],
     "decision": {
@@ -7300,7 +7610,7 @@
       "at": "2026-11-02T13:47:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-03T11:57:00+01:00"
+      "final_at": "2026-11-03T15:09:00+01:00"
     }
   },
   {
@@ -7382,6 +7692,11 @@
     "declared_destroys": [],
     "assignments": [],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "eli",
+        "at": "2026-11-06T12:00:43.003906+01:00"
+      },
       {
         "kind": "comment",
         "actor": "fay",
@@ -7467,8 +7782,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-04T13:26:00+01:00",
-    "ready_at": "2026-11-04T13:26:00+01:00",
+    "created_at": "2026-11-03T20:02:00+01:00",
+    "ready_at": "2026-11-03T20:02:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/586",
     "description": "## Summary\nTighten ingress rules for support. Needed by the support team.\n\n## Ticket\nABC-232\n\n## Environments\nprod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.",
@@ -7517,8 +7832,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-02T15:32:00+01:00",
-    "ready_at": "2026-11-02T15:32:00+01:00",
+    "created_at": "2026-10-31T18:44:00+01:00",
+    "ready_at": "2026-10-31T18:44:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/587",
     "description": "## Summary\nAdd endpoint for support exports. Needed by the support team.\n\n## Environments\ndev, staging, prod\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Dependent MRs\nNone",
@@ -7596,14 +7911,19 @@
         "at": "2026-11-09T11:36:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-10T11:01:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-10T12:01:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "lou",
-        "at": "2026-11-10T11:18:00+01:00"
+        "at": "2026-11-10T13:50:00+01:00"
       }
     ],
     "decision": {
@@ -7612,7 +7932,7 @@
       "at": "2026-11-09T11:36:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-10T11:01:00+01:00"
+      "final_at": "2026-11-10T12:01:00+01:00"
     }
   },
   {
@@ -7761,14 +8081,19 @@
         "at": "2026-11-16T09:12:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-16T14:02:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-11-16T15:02:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "uma",
-        "at": "2026-11-16T15:32:00+01:00"
+        "at": "2026-11-16T15:55:00+01:00"
       }
     ],
     "decision": {
@@ -7777,7 +8102,7 @@
       "at": "2026-11-16T09:12:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-16T14:02:00+01:00"
+      "final_at": "2026-11-16T15:02:00+01:00"
     }
   },
   {
@@ -7818,14 +8143,19 @@
         "at": "2026-11-13T17:52:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-16T14:04:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-11-16T15:13:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "tia",
-        "at": "2026-11-16T14:53:00+01:00"
+        "at": "2026-11-16T16:12:00+01:00"
       }
     ],
     "decision": {
@@ -7834,7 +8164,7 @@
       "at": "2026-11-13T17:52:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-16T14:04:00+01:00"
+      "final_at": "2026-11-16T15:13:00+01:00"
     }
   },
   {
@@ -7875,14 +8205,19 @@
         "at": "2026-11-10T14:52:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "bo",
         "at": "2026-11-11T09:33:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "bo",
+        "at": "2026-11-11T11:02:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-11-11T09:48:00+01:00"
+        "at": "2026-11-11T12:52:00+01:00"
       }
     ],
     "decision": {
@@ -7891,7 +8226,7 @@
       "at": "2026-11-10T14:52:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-11T09:33:00+01:00"
+      "final_at": "2026-11-11T11:02:00+01:00"
     }
   },
   {
@@ -7931,14 +8266,19 @@
         "at": "2026-11-13T16:13:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-16T09:10:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-11-16T11:38:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ned",
-        "at": "2026-11-16T09:57:00+01:00"
+        "at": "2026-11-16T12:57:00+01:00"
       }
     ],
     "decision": {
@@ -7947,7 +8287,7 @@
       "at": "2026-11-13T16:13:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-16T09:10:00+01:00"
+      "final_at": "2026-11-16T11:38:00+01:00"
     }
   },
   {
@@ -7987,14 +8327,19 @@
         "at": "2026-11-10T09:11:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ada",
         "at": "2026-11-11T09:58:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "ada",
+        "at": "2026-11-11T10:20:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "sam",
-        "at": "2026-11-11T10:06:00+01:00"
+        "at": "2026-11-11T10:39:00+01:00"
       }
     ],
     "decision": {
@@ -8003,7 +8348,7 @@
       "at": "2026-11-10T09:11:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-11T09:58:00+01:00"
+      "final_at": "2026-11-11T10:20:00+01:00"
     }
   },
   {
@@ -8256,6 +8601,11 @@
     ],
     "events": [
       {
+        "kind": "comment",
+        "actor": "gus",
+        "at": "2026-11-09T13:33:05.980503+01:00"
+      },
+      {
         "kind": "approval",
         "actor": "ada",
         "at": "2026-11-09T14:08:00+01:00"
@@ -8327,8 +8677,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-11T15:31:00+01:00",
-    "ready_at": "2026-11-11T15:31:00+01:00",
+    "created_at": "2026-11-10T19:37:00+01:00",
+    "ready_at": "2026-11-10T19:37:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/595",
     "description": "## Summary\nTighten ingress rules for billing. Needed by the billing team.\n\n## Areas\nbilling\n\n## Environments\ndev\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -8355,14 +8705,19 @@
         "at": "2026-11-11T16:32:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-12T12:08:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-12T13:00:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-11-12T13:43:00+01:00"
+        "at": "2026-11-12T13:19:00+01:00"
       }
     ],
     "decision": {
@@ -8371,7 +8726,7 @@
       "at": "2026-11-11T16:32:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-12T12:08:00+01:00"
+      "final_at": "2026-11-12T13:00:00+01:00"
     }
   },
   {
@@ -8411,14 +8766,19 @@
         "at": "2026-11-10T16:24:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "bo",
         "at": "2026-11-10T17:26:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "bo",
+        "at": "2026-11-11T09:55:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "lou",
-        "at": "2026-11-11T09:46:00+01:00"
+        "at": "2026-11-11T10:20:00+01:00"
       }
     ],
     "decision": {
@@ -8427,7 +8787,7 @@
       "at": "2026-11-10T16:24:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-10T17:26:00+01:00"
+      "final_at": "2026-11-11T09:55:00+01:00"
     }
   },
   {
@@ -8462,6 +8822,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "cy",
+        "at": "2026-11-09T10:13:05.248642+01:00"
+      },
       {
         "kind": "comment",
         "actor": "ada",
@@ -8581,14 +8946,19 @@
         "at": "2026-11-12T14:40:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-12T17:05:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-11-13T09:09:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "lou",
-        "at": "2026-11-13T10:00:00+01:00"
+        "at": "2026-11-13T10:15:00+01:00"
       }
     ],
     "decision": {
@@ -8597,7 +8967,7 @@
       "at": "2026-11-12T14:40:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-12T17:05:00+01:00"
+      "final_at": "2026-11-13T09:09:00+01:00"
     }
   },
   {
@@ -8634,18 +9004,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "hal",
+        "at": "2026-11-18T20:45:06.248960+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "ivy",
         "at": "2026-11-19T09:03:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ivy",
         "at": "2026-11-19T11:52:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "ivy",
+        "at": "2026-11-19T12:42:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ora",
-        "at": "2026-11-19T12:11:00+01:00"
+        "at": "2026-11-19T13:51:00+01:00"
       }
     ],
     "decision": {
@@ -8654,7 +9034,7 @@
       "at": "2026-11-19T09:03:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-19T11:52:00+01:00"
+      "final_at": "2026-11-19T12:42:00+01:00"
     }
   },
   {
@@ -8714,8 +9094,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-18T14:50:00+01:00",
-    "ready_at": "2026-11-18T14:50:00+01:00",
+    "created_at": "2026-11-17T21:53:00+01:00",
+    "ready_at": "2026-11-17T21:53:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/599",
     "description": "## Summary\nMove billing alias to new balancer. Needed by the billing team.\n\n## Ticket\nABC-252\n\n## Areas\nbilling\n\n## Environments\ndev, staging, prod\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.",
@@ -9008,14 +9388,19 @@
         "at": "2026-11-23T10:37:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "bo",
         "at": "2026-11-24T10:28:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "bo",
+        "at": "2026-11-24T10:55:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ned",
-        "at": "2026-11-24T11:00:00+01:00"
+        "at": "2026-11-24T12:27:00+01:00"
       }
     ],
     "decision": {
@@ -9024,7 +9409,7 @@
       "at": "2026-11-23T10:37:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-24T10:28:00+01:00"
+      "final_at": "2026-11-24T10:55:00+01:00"
     }
   },
   {
@@ -9057,6 +9442,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "cy",
+        "at": "2026-11-16T12:54:20.058902+01:00"
+      },
       {
         "kind": "comment",
         "actor": "fay",
@@ -9225,6 +9615,11 @@
     ],
     "events": [
       {
+        "kind": "comment",
+        "actor": "fay",
+        "at": "2026-11-18T15:37:41.915477+01:00"
+      },
+      {
         "kind": "approval",
         "actor": "ivy",
         "at": "2026-11-18T17:52:00+01:00"
@@ -9272,6 +9667,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "eli",
+        "at": "2026-11-17T11:32:11.497166+01:00"
+      },
       {
         "kind": "comment",
         "actor": "gus",
@@ -9616,6 +10016,11 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "bo",
+        "at": "2026-11-24T15:56:28.880430+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-24T16:06:00+01:00"
       },
@@ -9671,6 +10076,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-11-26T15:57:30.594226+01:00"
+      },
       {
         "kind": "comment",
         "actor": "fay",
@@ -9783,6 +10193,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "ada",
+        "at": "2026-11-27T00:41:13.967470+01:00"
+      },
       {
         "kind": "approval",
         "actor": "fay",
@@ -10029,14 +10444,19 @@
         "at": "2026-11-24T11:03:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-24T13:47:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-11-24T17:06:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-11-24T14:40:00+01:00"
+        "at": "2026-11-24T17:59:00+01:00"
       }
     ],
     "decision": {
@@ -10045,7 +10465,7 @@
       "at": "2026-11-24T11:03:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-24T13:47:00+01:00"
+      "final_at": "2026-11-24T17:06:00+01:00"
     }
   },
   {
@@ -10250,6 +10670,11 @@
     ],
     "events": [
       {
+        "kind": "comment",
+        "actor": "ivy",
+        "at": "2026-11-23T14:32:29.769467+01:00"
+      },
+      {
         "kind": "approval",
         "actor": "cy",
         "at": "2026-11-23T16:00:00+01:00"
@@ -10298,6 +10723,11 @@
     ],
     "events": [
       {
+        "kind": "comment",
+        "actor": "fay",
+        "at": "2026-11-27T09:27:52.616599+01:00"
+      },
+      {
         "kind": "approval",
         "actor": "gus",
         "at": "2026-11-27T09:57:00+01:00"
@@ -10323,8 +10753,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-26T16:39:00+01:00",
-    "ready_at": "2026-11-26T16:39:00+01:00",
+    "created_at": "2026-11-25T22:28:00+01:00",
+    "ready_at": "2026-11-25T22:28:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/896",
     "description": "## Summary\nAdd archive bucket for payments transcripts. Needed by the payments team.\n\n## Ticket\nABC-281\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -10462,14 +10892,19 @@
         "at": "2026-11-30T09:36:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "gus",
         "at": "2026-11-30T14:09:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "gus",
+        "at": "2026-11-30T15:33:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ned",
-        "at": "2026-11-30T16:05:00+01:00"
+        "at": "2026-11-30T16:50:00+01:00"
       }
     ],
     "decision": {
@@ -10478,7 +10913,7 @@
       "at": "2026-11-30T09:36:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-30T14:09:00+01:00"
+      "final_at": "2026-11-30T15:33:00+01:00"
     }
   },
   {
@@ -10621,18 +11056,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "cy",
+        "at": "2026-11-25T16:09:53.818635+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-25T17:33:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "eli",
         "at": "2026-11-26T10:29:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "eli",
+        "at": "2026-11-26T13:58:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "rex",
-        "at": "2026-11-26T10:34:00+01:00"
+        "at": "2026-11-26T15:06:00+01:00"
       }
     ],
     "decision": {
@@ -10641,7 +11086,7 @@
       "at": "2026-11-25T17:33:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-26T10:29:00+01:00"
+      "final_at": "2026-11-26T13:58:00+01:00"
     }
   },
   {
@@ -10676,18 +11121,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "eli",
+        "at": "2026-11-23T15:04:26.977045+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-23T15:50:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "cy",
         "at": "2026-11-23T17:46:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "cy",
+        "at": "2026-11-24T11:51:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "ora",
-        "at": "2026-11-23T17:59:00+01:00"
+        "at": "2026-11-24T12:16:00+01:00"
       }
     ],
     "decision": {
@@ -10696,7 +11151,7 @@
       "at": "2026-11-23T15:50:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-23T17:46:00+01:00"
+      "final_at": "2026-11-24T11:51:00+01:00"
     }
   },
   {
@@ -10802,8 +11257,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-24T11:34:00+01:00",
-    "ready_at": "2026-11-24T11:34:00+01:00",
+    "created_at": "2026-11-23T20:33:00+01:00",
+    "ready_at": "2026-11-23T20:33:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/network-terraform/-/merge_requests/617",
     "description": "## Summary\nTighten ingress rules for support. Needed by the support team.\n\n## Ticket\nABC-290\n\n## Areas\nsupport\n\n## Expected destroys or replacements\nmodule.support.aws_security_group.renamed_0\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -10834,14 +11289,19 @@
         "at": "2026-11-24T14:05:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-24T15:57:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-11-25T09:10:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "val",
-        "at": "2026-11-24T16:56:00+01:00"
+        "at": "2026-11-25T09:41:00+01:00"
       }
     ],
     "decision": {
@@ -10850,7 +11310,7 @@
       "at": "2026-11-24T14:05:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-24T15:57:00+01:00"
+      "final_at": "2026-11-25T09:10:00+01:00"
     }
   },
   {
@@ -10887,18 +11347,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "eli",
+        "at": "2026-11-29T08:12:40.472406+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "gus",
         "at": "2026-11-30T09:58:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "gus",
         "at": "2026-11-30T11:45:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "gus",
+        "at": "2026-11-30T14:29:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "kai",
-        "at": "2026-11-30T12:14:00+01:00"
+        "at": "2026-11-30T15:18:00+01:00"
       }
     ],
     "decision": {
@@ -10907,7 +11377,7 @@
       "at": "2026-11-30T09:58:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-30T11:45:00+01:00"
+      "final_at": "2026-11-30T14:29:00+01:00"
     }
   },
   {
@@ -10940,6 +11410,11 @@
     ],
     "events": [
       {
+        "kind": "comment",
+        "actor": "eli",
+        "at": "2026-11-26T13:17:26.944765+01:00"
+      },
+      {
         "kind": "approval",
         "actor": "fay",
         "at": "2026-11-26T13:46:00+01:00"
@@ -10965,8 +11440,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-11-24T14:10:00+01:00",
-    "ready_at": "2026-11-24T14:10:00+01:00",
+    "created_at": "2026-11-23T19:15:00+01:00",
+    "ready_at": "2026-11-23T19:15:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/902",
     "description": "## Summary\nBump partners worker memory. Needed by the partners team.\n\n## Ticket\nABC-293\n\n## Areas\npartners\n\n## Environments\nstaging, prod\n\n## Expected destroys or replacements\nmodule.partners.aws_iam_role_policy.legacy_0\n\n## Dependent MRs\nNone",
@@ -10993,18 +11468,28 @@
     "events": [
       {
         "kind": "comment",
+        "actor": "fay",
+        "at": "2026-11-24T14:38:45.398035+01:00"
+      },
+      {
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-24T15:00:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "dee",
         "at": "2026-11-25T09:55:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "dee",
+        "at": "2026-11-25T12:13:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "pia",
-        "at": "2026-11-25T10:07:00+01:00"
+        "at": "2026-11-25T12:57:00+01:00"
       }
     ],
     "decision": {
@@ -11013,7 +11498,7 @@
       "at": "2026-11-24T15:00:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-11-25T09:55:00+01:00"
+      "final_at": "2026-11-25T12:13:00+01:00"
     }
   },
   {
@@ -11172,7 +11657,7 @@
     "iid": 906,
     "title": "Subscribe partners worker to order events",
     "author": "pia",
-    "state": "merged",
+    "state": "opened",
     "draft": false,
     "scenario": "normal",
     "created_at": "2026-12-02T14:49:00+01:00",
@@ -11194,38 +11679,15 @@
         "at": "2026-12-02T14:49:00+01:00"
       }
     ],
-    "events": [
-      {
-        "kind": "comment",
-        "actor": "ada",
-        "at": "2026-12-03T09:31:00+01:00"
-      },
-      {
-        "kind": "approval",
-        "actor": "ada",
-        "at": "2026-12-03T10:18:00+01:00"
-      },
-      {
-        "kind": "merged",
-        "actor": "pia",
-        "at": "2026-12-03T12:11:00+01:00"
-      }
-    ],
-    "decision": {
-      "kind": "escalate",
-      "person": "ada",
-      "at": "2026-12-03T09:31:00+01:00",
-      "note": "Needs the owning team to confirm the permission change.",
-      "final": "approve",
-      "final_at": "2026-12-03T10:18:00+01:00"
-    }
+    "events": [],
+    "decision": null
   },
   {
     "repo": "messaging",
     "iid": 907,
     "title": "Subscribe identity worker to order events",
     "author": "tia",
-    "state": "merged",
+    "state": "opened",
     "draft": false,
     "scenario": "normal",
     "created_at": "2026-12-03T14:20:00+01:00",
@@ -11249,24 +11711,8 @@
         "at": "2026-12-03T14:20:00+01:00"
       }
     ],
-    "events": [
-      {
-        "kind": "approval",
-        "actor": "bo",
-        "at": "2026-12-03T15:32:00+01:00"
-      },
-      {
-        "kind": "merged",
-        "actor": "tia",
-        "at": "2026-12-03T16:19:00+01:00"
-      }
-    ],
-    "decision": {
-      "kind": "approve",
-      "person": "bo",
-      "at": "2026-12-03T15:32:00+01:00",
-      "note": "Plan matches the description."
-    }
+    "events": [],
+    "decision": null
   },
   {
     "repo": "network",
@@ -11352,14 +11798,19 @@
         "at": "2026-12-01T12:50:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "ivy",
         "at": "2026-12-02T13:02:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "ivy",
+        "at": "2026-12-02T14:30:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "tia",
-        "at": "2026-12-02T14:48:00+01:00"
+        "at": "2026-12-02T15:22:00+01:00"
       }
     ],
     "decision": {
@@ -11368,7 +11819,7 @@
       "at": "2026-12-01T12:50:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-12-02T13:02:00+01:00"
+      "final_at": "2026-12-02T14:30:00+01:00"
     }
   },
   {
@@ -11460,14 +11911,19 @@
         "at": "2026-11-30T13:21:00+01:00"
       },
       {
-        "kind": "approval",
+        "kind": "comment",
         "actor": "hal",
         "at": "2026-12-02T12:40:00+01:00"
       },
       {
+        "kind": "approval",
+        "actor": "hal",
+        "at": "2026-12-02T13:05:00+01:00"
+      },
+      {
         "kind": "merged",
         "actor": "tia",
-        "at": "2026-12-02T13:30:00+01:00"
+        "at": "2026-12-02T13:58:00+01:00"
       }
     ],
     "decision": {
@@ -11476,7 +11932,7 @@
       "at": "2026-11-30T13:21:00+01:00",
       "note": "Please add the missing details before I can approve.",
       "final": "approve",
-      "final_at": "2026-12-02T12:40:00+01:00"
+      "final_at": "2026-12-02T13:05:00+01:00"
     }
   },
   {
@@ -11675,8 +12131,8 @@
     "state": "merged",
     "draft": false,
     "scenario": "normal",
-    "created_at": "2026-12-04T17:02:00+01:00",
-    "ready_at": "2026-12-04T17:02:00+01:00",
+    "created_at": "2026-12-03T20:21:00+01:00",
+    "ready_at": "2026-12-03T20:21:00+01:00",
     "target_branch": "main",
     "web_url": "https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/910",
     "description": "## Summary\nAdd alert topic for identity. Needed by the identity team.\n\n## Ticket\nABC-307\n\n## Areas\nidentity\n\n## Environments\ndev\n\n## Expected destroys or replacements\nNone\n\n## Test evidence\nPlan reviewed in staging; smoke test passed.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nNone",
@@ -11897,6 +12353,11 @@
       }
     ],
     "events": [
+      {
+        "kind": "comment",
+        "actor": "dee",
+        "at": "2026-12-01T11:58:47.482337+01:00"
+      },
       {
         "kind": "comment",
         "actor": "ivy",

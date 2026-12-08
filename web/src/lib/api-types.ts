@@ -1905,6 +1905,15 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** ChecklistView */
+        ChecklistView: {
+            /** Before Share */
+            before_share: number | null;
+            /** Recent Share */
+            recent_share: number | null;
+            /** Rates */
+            rates: components["schemas"]["FieldRate"][];
+        };
         /** ClockBody */
         ClockBody: {
             /**
@@ -2236,6 +2245,29 @@ export interface components {
              */
             count?: number;
         };
+        /** InsightTile */
+        InsightTile: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Change */
+            change: string | null;
+            /** Sub */
+            sub: string;
+            /** Spark */
+            spark: (number | null)[];
+            /** N */
+            n: string;
+            /** Hover */
+            hover: string;
+            /** Tone */
+            tone: string;
+            /** Href */
+            href?: string | null;
+        };
         /** InsightsView */
         InsightsView: {
             /** Period */
@@ -2244,6 +2276,8 @@ export interface components {
             repo: string;
             /** Clock */
             clock: string;
+            /** Unit */
+            unit: string;
             /** Period Label */
             period_label: string;
             /**
@@ -2251,25 +2285,24 @@ export interface components {
              * Format: date
              */
             launch: string;
-            /** Kpis */
-            kpis: components["schemas"]["Kpi"][];
-            /** Weeks */
-            weeks: components["schemas"]["WeekRow"][];
-            /** Stages */
-            stages: components["schemas"]["StageRow"][];
+            /** Since Label */
+            since_label: string;
+            /** Tiles */
+            tiles: components["schemas"]["InsightTile"][];
+            /** Trend */
+            trend: components["schemas"]["TrendWeek"][];
+            /** Target Hours */
+            target_hours: number | null;
+            /** Split */
+            split: components["schemas"]["SplitBarView"][];
+            checklist: components["schemas"]["ChecklistView"];
+            quality: components["schemas"]["QualityView"];
             heatmap: components["schemas"]["Heatmap"];
-            /** Fields */
-            fields: components["schemas"]["CheckRow"][];
-            /** Field Rates */
-            field_rates: components["schemas"]["FieldRate"][];
-            /** Most Missed */
-            most_missed: components["schemas"]["Kpi"][];
-            target: components["schemas"]["TargetView"];
-            load: components["schemas"]["LoadView"] | null;
             /** Answers */
             answers: {
                 [key: string]: components["schemas"]["ChartAnswer"];
             };
+            load: components["schemas"]["LoadView"] | null;
             /** Repos */
             repos: {
                 [key: string]: string;
@@ -3003,6 +3036,28 @@ export interface components {
             /** Time Zone */
             time_zone: string;
         };
+        /** QualityView */
+        QualityView: {
+            /** Weeks */
+            weeks: components["schemas"]["QualityWeek"][];
+            /** Approved Missing Before */
+            approved_missing_before: number[];
+            /** Approved Missing After */
+            approved_missing_after: number[];
+            /** High Open Before */
+            high_open_before: number;
+            /** High Open After */
+            high_open_after: number;
+        };
+        /** QualityWeek */
+        QualityWeek: {
+            /** Label */
+            label: string;
+            /** Caught */
+            caught: number;
+            /** Approved Anyway */
+            approved_anyway: number;
+        };
         /** QueueItem */
         QueueItem: {
             /** Id */
@@ -3652,16 +3707,27 @@ export interface components {
             /** Emails */
             emails: components["schemas"]["SlackMessage"][];
         };
-        /** StageRow */
-        StageRow: {
+        /** SplitBarView */
+        SplitBarView: {
             /** Key */
             key: string;
             /** Label */
             label: string;
-            /** Median Hours */
-            median_hours: number | null;
-            /** Count */
-            count: number;
+            /** N */
+            n: number;
+            /** Segments */
+            segments: components["schemas"]["SplitSegmentView"][];
+            /** Total Hours */
+            total_hours: number | null;
+        };
+        /** SplitSegmentView */
+        SplitSegmentView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Hours */
+            hours: number | null;
         };
         /** SwapBody */
         SwapBody: {
@@ -3719,19 +3785,6 @@ export interface components {
         TargetBody: {
             /** Minutes */
             minutes: number | null;
-        };
-        /** TargetView */
-        TargetView: {
-            /** Target Minutes */
-            target_minutes: number | null;
-            /** Share */
-            share: number | null;
-            /** Within */
-            within: number;
-            /** Total */
-            total: number;
-            /** Answer */
-            answer: string;
         };
         /** TeamBody */
         TeamBody: {
@@ -4022,6 +4075,28 @@ export interface components {
             /** Uri */
             uri: string;
         };
+        /** TrendWeek */
+        TrendWeek: {
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /** Label */
+            label: string;
+            /** Median Hours */
+            median_hours: number | null;
+            /** P90 Hours */
+            p90_hours: number | null;
+            /** Count */
+            count: number;
+            /** Still Waiting */
+            still_waiting: number;
+            /** After Launch */
+            after_launch: boolean;
+            /** Mr Ids */
+            mr_ids: string[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -4096,42 +4171,6 @@ export interface components {
             outcome: string;
             /** Open */
             open: boolean;
-        };
-        /** WeekRow */
-        WeekRow: {
-            /**
-             * Week
-             * Format: date
-             */
-            week: string;
-            /** Label */
-            label: string;
-            /** Arrived */
-            arrived: number;
-            /** Median Hours */
-            median_hours: number | null;
-            /** Worst Hours */
-            worst_hours: number | null;
-            /** Resolved */
-            resolved: number;
-            /** Resolved By Secondary */
-            resolved_by_secondary: number;
-            /** Missing Per Mr */
-            missing_per_mr: number | null;
-            /** Past Target */
-            past_target: number | null;
-            /** Within Share */
-            within_share: number | null;
-            /** After Launch */
-            after_launch: boolean;
-            /** Spike */
-            spike: boolean;
-            /** Missing By Field */
-            missing_by_field: {
-                [key: string]: number;
-            };
-            /** Mr Ids */
-            mr_ids: string[];
         };
     };
     responses: never;

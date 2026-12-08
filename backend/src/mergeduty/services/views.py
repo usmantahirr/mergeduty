@@ -225,7 +225,9 @@ def records(ctx: Ctx, mrs: list[MRState]) -> list[metrics.MRRecord]:
             first_decision_at=first.at if first else None, first_decision_by=first.person if first else None,
             final_at=final.at if final else None, merged_at=m.merged_at, missing=tuple(f.check.missing),
             risk_levels=tuple(r.level for r in f.risks), undeclared=len(f.plan.undeclared),
-            escalated=m.escalation is not None, findings=dict(f.bot.counts)))
+            escalated=m.escalation is not None, findings=dict(f.bot.counts),
+            high_open_at_merge=sum(1 for x in f.bot.findings if x.severity == "high" and not x.resolved)
+            if m.merged_at else 0))
     return out
 
 
@@ -505,140 +507,163 @@ def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) ->
 
 
 def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) -> S.InsightsView:
+    """Insights rebuild (docs/INSIGHTS-REVIEW-2026-12-08.md): one tile = one question = one chart. Numbers come from
+    domain/insights.py; this only picks the windows and words. Before = the 8 weeks before launch; after = the
+    selected period's weeks since launch. "Since launch", never "because of launch"."""
+    from ..domain import insights as I
+
     weeks = _weeks(ctx, period)
     start, end = weeks[0], weeks[-1] + timedelta(days=6)
     launch = ctx.s.rotation.launched_on
+    tz, now = ctx.tz, ctx.now
     all_mrs = [m for m in ctx.s.mrs.values() if repo in ("all", m.repo)]
     recs = records(ctx, all_mrs)
-    bm = ctx.bm if clock == "working" else (lambda a, b: int((b - a).total_seconds() // 60))
-    in_period = [r for r in recs if start <= r.ready_at.astimezone(ctx.tz).date() <= end]
-    wk = metrics.weekly(in_period, weeks, bm, ctx.secondary_on, ctx.tz, ctx.s.rotation.turnaround_target_minutes,
-                        ctx.s.rotation.required_fields)
-    arrivals = [w.arrived for w in wk]
-    typical = sorted(arrivals)[len(arrivals) // 2] if arrivals else 0
-    week_rows = [S.WeekRow(week=w.week, label=_wlabel(w.week), arrived=w.arrived, median_hours=_h(w.median_ttfr),
-                           worst_hours=_h(w.worst_ttfr), resolved=w.resolved,
-                           resolved_by_secondary=w.resolved_by_secondary, missing_per_mr=w.missing_per_mr,
-                           past_target=w.past_target, within_share=w.within_target_share,
-                           after_launch=w.week >= launch, spike=bool(typical and w.arrived >= typical * 1.6),
-                           missing_by_field=w.missing_by_field, mr_ids=list(w.mr_ids)) for w in wk]
-    # Before/after launch over everything we have, for the comparisons.
-    pre = [r for r in recs if r.ready_at.date() < launch]
-    post = [r for r in recs if r.ready_at.date() >= launch and r.first_review_at]
-    pre_med = metrics.median(t for t in (metrics.ttfr(r, bm) for r in pre) if t is not None)
-    post_med = metrics.median(t for t in (metrics.ttfr(r, bm) for r in post) if t is not None)
-    period_med = metrics.median(t for t in (metrics.ttfr(r, bm) for r in in_period) if t is not None)
-    pre_miss = round(sum(len(r.missing) for r in pre) / len(pre), 2) if pre else None
-    last_miss = week_rows[-1].missing_per_mr if week_rows else None
-    unit = "clock hours" if clock == "wall" else "working hours"
-    st = metrics.stages([r for r in in_period if r.ready_at.date() >= launch] or in_period, bm)
-    stage_rows = [S.StageRow(key=s.key, label=s.label, median_hours=_h(s.median), count=s.count) for s in st]
-    biggest = max((s for s in stage_rows if s.median_hours is not None), key=lambda s: s.median_hours or 0,
-                  default=None)
-    author_wait = next((x for x in stage_rows if x.key == "waiting_on_author"), None)
-    review_wait = next((x for x in stage_rows if x.key == "assigned_to_review"), None)
-    # Audit 7 Dec: three figures; "MRs arrived" is cut (the chart shows it).
-    kpis = [
-        S.Kpi(key="ttfr",
-              label=f"Median first review{' since launch' if period == '12w' else ', this period'} ({unit})",
-              value=render.hours(post_med if period == "12w" else period_med), numeric=_h(post_med),
-              note=f"was {render.hours(pre_med)} before launch" + (
-                  f" (-{1 - (post_med or 0) / pre_med:.0%})" if pre_med and post_med else ""), tone="good"),
-        S.Kpi(key="author_wait", label="Waiting on authors, median",
-              value=f"{author_wait.median_hours} h" if author_wait and author_wait.median_hours is not None else "n/a",
-              numeric=author_wait.median_hours if author_wait else None,
-              note=f"after we ask for information · our first review takes {review_wait.median_hours} h"
-              if review_wait and review_wait.median_hours is not None else "after we ask for information",
-              tone="warn" if author_wait and review_wait and (author_wait.median_hours or 0) >
-              (review_wait.median_hours or 0) else "neutral"),
-        S.Kpi(key="missing", label="Missing fields per MR, last week",
-              value=f"{last_miss:.2f}" if last_miss is not None else "n/a", numeric=last_miss,
-              note=f"was {pre_miss:.1f} before launch" if pre_miss is not None else "", tone="good"),
+    working = clock != "wall"
+    bm = ctx.bm if working else (lambda a, b: int((b - a).total_seconds() // 60))
+    day = ctx.s.rotation.long_wait_minutes if working else 24 * 60
+    unit = "working hours" if working else "clock hours"
+
+    def local(r: metrics.MRRecord) -> date:
+        return r.ready_at.astimezone(tz).date()
+
+    in_period = [r for r in recs if start <= local(r) <= end]
+    before, _since = I.split_launch(recs, launch, tz)
+    after = [r for r in in_period if local(r) >= launch]
+    after_weeks = sorted({week_start(local(r)) for r in after})
+    since_label = f"{len(after_weeks)} week{'s' if len(after_weeks) != 1 else ''}, {len(after)} MRs since launch"
+    b, a = I.summary(before, bm, now, day), I.summary(after, bm, now, day)
+    wk = I.weekly(in_period, weeks, bm, now, tz, day)
+    # Sparklines, the trend and the quality weeks always show 12 weeks, so a short period never draws one bar.
+    w12 = _weeks(ctx, "12w")
+    wk12 = wk if len(weeks) == 12 else I.weekly(
+        [r for r in recs if w12[0] <= local(r) <= w12[-1] + timedelta(days=6)], w12, bm, now, tz, day)
+
+    def h(minutes: float | None) -> str:
+        return render.hours(minutes) if minutes is not None else "n/a"
+
+    def change(old: float | None, new: float | None) -> str | None:
+        if not old or new is None:
+            return None
+        d = round(100 * (new - old) / old)
+        return f"{'+' if d > 0 else '−'}{abs(d)}%" if d else "0%"
+
+    def pts(old: float | None, new: float | None) -> str | None:
+        if old is None or new is None:
+            return None
+        d = round(100 * (new - old))
+        return f"{'+' if d > 0 else '−'}{abs(d)} pts" if d else "0 pts"
+
+    def share(x: float | None) -> str:
+        return f"{round(100 * x)}%" if x is not None else "n/a"
+
+    tgt = ctx.s.rotation.turnaround_target_minutes
+    tiles = [
+        S.InsightTile(
+            key="first_review", label="First review", value=h(a.review_median),
+            change=change(b.review_median, a.review_median),
+            sub=f"over 1 working day: {share(b.over_day_share)} → {share(a.over_day_share)}"
+            if working else f"over a day: {share(b.over_day_share)} → {share(a.over_day_share)}",
+            spark=[_h(w.review_median) for w in wk12], n=f"{a.n} MRs",
+            hover=f"Median {h(b.review_median)} in the 8 weeks before launch, {h(a.review_median)} since launch "
+                  f"({unit}); p90 {h(a.review_p90)}" + (f"; plus {a.still_waiting} still waiting" if a.still_waiting
+                                                         else ""),
+            tone="bad" if tgt and a.review_median and a.review_median > tgt else "neutral"),
+        S.InsightTile(
+            key="ready_to_merged", label="Ready to merged", value=h(a.rtm_median),
+            change=change(b.rtm_median, a.rtm_median),
+            sub=f"p90 {h(a.rtm_p90)}, was {h(b.rtm_median)} · p90 {h(b.rtm_p90)}",
+            spark=[_h(w.rtm_median) for w in wk12], n=f"{a.merged_n} merged MRs",
+            hover=f"From ready to merged, {unit}: median and 90th percentile.", tone="neutral"),
+        S.InsightTile(
+            key="first_time", label="Approved first time", value=share(a.first_time_share),
+            change=pts(b.first_time_share, a.first_time_share), sub=f"was {share(b.first_time_share)}",
+            spark=[w.first_time_share for w in wk12], n=f"{a.decided_n} decided MRs",
+            hover="Share of MRs whose first decision was an approval (no information requested first).",
+            tone="neutral"),
+        S.InsightTile(
+            key="fair_load", label="Fair load", value=share(a.busiest_share),
+            change=pts(b.busiest_share, a.busiest_share), sub=f"busiest reviewer, was {share(b.busiest_share)}",
+            spark=[w.busiest_share for w in wk12], n=f"{sum(1 for r in after if r.first_reviewer)} first reviews",
+            hover="The share of first reviews done by the busiest reviewer. Lower is fairer.", tone="neutral",
+            href="/team"),
     ]
-    grid = metrics.heatmap(in_period, ctx.tz)
+    trend = [S.TrendWeek(week=w.week, label=_wlabel(w.week), median_hours=_h(w.review_median),
+                         p90_hours=_h(w.review_p90), count=w.n, still_waiting=w.still_waiting,
+                         after_launch=w.week >= launch, mr_ids=list(w.mr_ids)) for w in wk12]
+    split = [S.SplitBarView(key=x.key, label=x.label, n=x.n,
+                            segments=[S.SplitSegmentView(key=g.key, label=g.label, hours=_h(g.median))
+                                      for g in x.segments],
+                            total_hours=_h(sum(g.median or 0 for g in x.segments)) if x.n else None)
+             for x in I.time_split(after or in_period, bm)]
+    longest = max(((x.label, g.label, g.hours or 0) for x in split for g in x.segments), key=lambda t: t[2],
+                  default=None)
+    recent = [r for r in recs if weeks[-1] - timedelta(days=21) <= local(r) <= end]
+    rates = [S.FieldRate(field=f, label=field_label(f), before=bf, recent=rc)
+             for f, bf, rc in I.field_rates(before, recent, ctx.s.rotation.required_fields)]
+    cb, cr = I.summary(before, bm, now, day).complete_share, I.summary(recent, bm, now, day).complete_share
+    appr_b = [r for r in before if I.approved(r)]
+    appr_a = [r for r in after if I.approved(r)]
+    quality = S.QualityView(
+        weeks=[S.QualityWeek(label=_wlabel(w.week), caught=w.caught, approved_anyway=w.approved_anyway) for w in wk12],
+        approved_missing_before=[sum(1 for r in appr_b if I.approved_with_missing(r)), len(appr_b)],
+        approved_missing_after=[sum(1 for r in appr_a if I.approved_with_missing(r)), len(appr_a)],
+        high_open_before=b.high_open_at_merge, high_open_after=a.high_open_at_merge)
+    caught = sum(w.caught for w in wk)
+    anyway = sum(w.approved_anyway for w in wk)
+    # Arrivals: a typical week (median per cell over the period's weeks); the slots stay sums for "N% arrive after".
     hours = list(range(8, 18))
-    cells = [(v, d, h) for d, row in enumerate(grid) for h, v in enumerate(row)]
-    peak_v, peak_d, peak_h = max(cells) if in_period else (0, 0, 0)
+    grid = I.heatmap_median(in_period, tz, weeks)
+    sums = metrics.heatmap(in_period, tz)
+    cells = [(v, d, hh) for d, row in enumerate(sums) for hh, v in enumerate(row)]
+    _pv, peak_d, peak_h = max(cells) if in_period else (0, 0, 0)
     dnames = ["Mon", "Tue", "Wed", "Thu", "Fri"]
-    slots = metrics.arrival_slots(in_period, ctx.tz)
-    notify_share = metrics.share_after(slots, ctx.s.rotation.notify_at)
     full_days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     busiest = f"{full_days[peak_d]} {hours[peak_h]:02d}:00" if in_period else ""
-    morning = sum(grid[d][h] for d in range(5) for h, hh in enumerate(hours) if hh < 10)
-    tgt = ctx.s.rotation.turnaround_target_minutes
-    tw = [t for t in (metrics.ttfr(r, bm) for r in in_period[-200:] if r.ready_at.date() >= weeks[-1]) if t is not None]
-    within = sum(1 for t in tw if tgt is not None and t <= tgt)
-    target = S.TargetView(
-        target_minutes=tgt, share=round(within / len(tw), 3) if tgt and tw else None, within=within, total=len(tw),
-        answer=(f"{within} of {len(tw)} MRs last week were first-reviewed within {render.duration(tgt)}."
-                if tgt else "Set a turnaround target to track this."))
-    fields = [S.CheckRow(field=f, label=field_label(f), ok=True, where="") for f in ctx.s.rotation.required_fields]
-    last4 = [r for r in recs if r.ready_at.astimezone(ctx.tz).date() >= weeks[-1] - timedelta(days=21)
-             and r.ready_at.astimezone(ctx.tz).date() <= end]
-    rates = [S.FieldRate(field=f, label=field_label(f),
-                         before=round(sum(1 for r in pre if f in r.missing) / len(pre), 3) if pre else 0.0,
-                         recent=round(sum(1 for r in last4 if f in r.missing) / len(last4), 3) if last4 else 0.0)
-             for f in ctx.s.rotation.required_fields]
-    rates.sort(key=lambda x: -x.recent)
-    mm = metrics.most_missed(in_period, 4)
-    recent: Counter[str] = Counter()
-    for w in week_rows[-4:]:
-        recent.update(w.missing_by_field)
-    stuck = recent.most_common(1)[0][0] if recent and recent.most_common(1)[0][1] else None
+    slots = metrics.arrival_slots(in_period, tz)
+    notify_share = metrics.share_after(slots, ctx.s.rotation.notify_at)
+    period_name = {"12w": "last 12 weeks", "4w": "last 4 weeks", "1w": "last week"}.get(period, "this period")
     answers = {
-        "waits": S.ChartAnswer(
-            question="Are MRs waiting too long, and is it getting better?",
-            # Text audit rule 5: the answer is the chart's title, so one short finding; the rest goes to "?".
-            answer=(f"Median wait fell from {render.hours(pre_med)} to {render.hours(post_med)} after launch."
-                    if pre_med and post_med and period == "12w"
-                    else f"Median wait this period: {render.hours(period_med)} ({unit})."),
-            use_it="Spike weeks did not bring the long waits back. If a spike week pushes the line up, lower the "
-                   "overflow threshold so the secondary helps sooner."),
-        "stages": S.ChartAnswer(
-            question="Where does the time go?",
-            answer=(f"Longest stage: {biggest.label.lower()}, {biggest.median_hours} h median."
-                    if biggest else "Not enough decided MRs in this period."),
-            use_it="If waiting on authors dominates, coach the requesting teams, not our reviewers."),
-        "missing": S.ChartAnswer(
+        "trend": S.ChartAnswer(
+            question="How long do MRs wait for a first review?",
+            answer=(f"Median first review {h(b.review_median)} before launch, {h(a.review_median)} since"
+                    if b.review_median and a.review_median else f"Median first review {h(a.review_median)}"),
+            use_it=f"The line is the weekly median, the band the 90th percentile, the grey strip the MRs per week. "
+                   f"Open MRs without a review count at their current age. {unit.capitalize()}."),
+        "split": S.ChartAnswer(
+            question="Where does an MR's time go?",
+            answer=(f"Longest: {longest[1].lower()} when {longest[0].lower()}, {render.hours(longest[2] * 60)}"
+                    if longest and longest[2] else "Not enough merged MRs in this period"),
+            use_it="Each bar is a typical MR of its kind, from ready to merged; the longest part is in full blue."),
+        "checklist": S.ChartAnswer(
             question="Is the checklist teaching authors?",
-            answer=(f"Missing fields per MR fell from {pre_miss:.1f} to {last_miss:.2f}."
-                    if pre_miss is not None and last_miss is not None else "No MRs in this period."),
-            use_it=(f"Most often missing lately: {field_label(stuck).lower()}. " if stuck else "")
-            + "The field that stays high shows which template section to rewrite."),
+            answer=f"MRs with nothing missing: {share(cb)} → {share(cr)}",
+            use_it="8 weeks before launch against the last 4 weeks. Before launch nobody was asked for these fields, "
+                   "so 'before' shows what was naturally there."),
+        "quality": S.ChartAnswer(
+            question="Do risky MRs get stopped?",
+            answer=(f"{caught} undeclared destroy{'s' if caught != 1 else ''} caught before approval, "
+                    f"{anyway} approved anyway"),
+            use_it="Caught means information was requested or the MR was escalated before any approval."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
-            # Research 8 Dec (GitHub-style heatmap): the title is the busiest cell; one meta line for the notify time.
             answer=f"Busiest: {busiest}" if in_period else "No MRs in this period",
-            use_it=(f"The {ctx.s.rotation.notify_at} message goes out before {notify_share}% of MRs arrive. "
-                    if notify_share is not None else "")
-            + (f"{morning} MRs arrived before 10:00. " if in_period else "")
-            + "Pick the notify time so the master starts before most MRs arrive."),
-        "target": S.ChartAnswer(
-            question="Are we meeting the target?", answer=target.answer,
-            use_it="Agree the turnaround target with the team, then watch this each week."),
-        "load": S.ChartAnswer(question="Is the load fair?", answer="",
-                              use_it="Rebalance the pool order if someone sits outside the band for weeks."),
+            use_it=f"A typical week: each cell is the median per week over the {period_name}. "
+                   "Pick the notify time so the master starts before most MRs arrive."),
     }
     lv = None
     if people:
-        lv = load_view(ctx, [r for r in in_period if r.ready_at.date() >= launch] or in_period, max(start, launch), end)
-        answers["load"].answer = lv.answer
+        lv = load_view(ctx, after or in_period, max(start, launch), end)
     return S.InsightsView(
-        period=period, repo=repo, clock=clock,
+        period=period, repo=repo, clock=clock, unit=unit,
         period_label=f"{_wlabel(start)} to {_wlabel(end)} · {'both repos' if repo == 'all' else repo_path(ctx, repo)}",
-        launch=launch, kpis=kpis, weeks=week_rows, stages=stage_rows,
-        heatmap=S.Heatmap(days=dnames, hours=hours, grid=grid,
-                          peak=f"{dnames[peak_d]} {hours[peak_h]}:00" if in_period else "",
-                          slots=slots, notify_share=notify_share, busiest=busiest,
-                          notify_at=ctx.s.rotation.notify_at, weeks=len(weeks),
-                          period_label=f"{_wlabel(start)} to {_wlabel(end)}"),
-        fields=fields, field_rates=rates,
-        most_missed=[S.Kpi(key=f, label=field_label(f), value=str(n), numeric=n) for f, n in mm],
-        target=target, load=lv, answers=answers,
-        repos=[{"id": r.id, "path": r.project_path} for r in ctx.s.repos])
+        launch=launch, since_label=since_label, tiles=tiles, trend=trend,
+        target_hours=_h(tgt) if tgt else None, split=split,
+        checklist=S.ChecklistView(before_share=cb, recent_share=cr, rates=rates), quality=quality,
+        heatmap=S.Heatmap(days=dnames, hours=hours, grid=grid, peak=busiest, slots=slots, notify_share=notify_share,
+                          busiest=busiest, notify_at=ctx.s.rotation.notify_at, weeks=len(weeks),
+                          period_label=period_name),
+        answers=answers, load=lv, repos=[{"id": r.id, "path": r.project_path} for r in ctx.s.repos])
 
-
-# ------------------------------------------------------------------ team overview (MI-1, RK-7)
 
 def outcome(ctx: Ctx, mr: MRState) -> str:
     if mr.state == "opened":

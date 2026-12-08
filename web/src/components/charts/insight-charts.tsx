@@ -6,34 +6,68 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { Schemas } from "@/lib/api";
 import { CHART, LegendDot } from "./chart-panel";
 
-const WHO: Record<string, string> = {
-  opened_to_assigned: "MergeDuty",
-  assigned_to_review: "Our reviewers",
-  waiting_on_author: "Authors",
-  review_to_merge: "Authors (merge after approval)",
-};
-
-/** 2. Where does the time go: median working hours per stage. */
-export function StageBars({ stages }: { stages: Schemas["StageRow"][] }) {
-  const max = Math.max(0.1, ...stages.map((s) => s.median_hours ?? 0));
+/** A 12-week sparkline: grey before launch, blue since. Gaps where a week has no data. */
+export function Sparkline({ values, launchIndex, label }: { values: (number | null)[]; launchIndex: number; label: string }) {
+  const nums = values.filter((v): v is number => v != null);
+  if (nums.length < 2) return <div className="h-7" />;
+  const lo = Math.min(...nums);
+  const hi = Math.max(...nums);
+  const x = (i: number) => (values.length > 1 ? (i / (values.length - 1)) * 100 : 50);
+  const y = (v: number) => 26 - (hi === lo ? 12 : ((v - lo) / (hi - lo)) * 24);
+  const path = (from: number, to: number) => {
+    let d = "";
+    let pen = false;
+    for (let i = from; i <= to && i < values.length; i++) {
+      const v = values[i];
+      if (v == null) {
+        pen = false;
+        continue;
+      }
+      d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
+      pen = true;
+    }
+    return d;
+  };
+  const cut = launchIndex < 0 ? values.length - 1 : launchIndex;
   return (
-    <ul className="space-y-3.5">
-      {stages.map((s) => (
-        <li key={s.key}>
-          <div className="text-[13px] font-medium text-ink" title={`${WHO[s.key]} · ${s.count} MRs`}>{s.label}</div>
-          <div className="mt-1.5 flex items-center gap-2.5">
-            <div className="h-2.5 flex-1 rounded-full bg-subtle">
-              <div
-                className="h-2.5 rounded-full"
-                style={{
-                  width: `${Math.max(2, ((s.median_hours ?? 0) / max) * 100)}%`,
-                  background: s.key === "waiting_on_author" || s.key === "review_to_merge" ? CHART.action : CHART.after,
-                }}
-              />
-            </div>
-            <span className="num w-14 shrink-0 text-right text-[13px] font-semibold">
-              {s.median_hours === null ? "n/a" : `${s.median_hours} h`}
+    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-7 w-full" role="img" aria-label={label}>
+      {cut > 0 ? <path d={path(0, cut)} fill="none" stroke="var(--md-chart-before)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" /> : null}
+      {launchIndex >= 0 ? <path d={path(launchIndex, values.length - 1)} fill="none" stroke="var(--md-blue)" strokeWidth={2} vectorEffect="non-scaling-stroke" /> : null}
+    </svg>
+  );
+}
+
+/** Where the time goes: one stacked bar per kind of MR, same scale; the longest segment overall is full blue. */
+export function SplitBars({ bars }: { bars: Schemas["SplitBarView"][] }) {
+  const max = Math.max(0.1, ...bars.map((b) => b.total_hours ?? 0));
+  const longest = Math.max(0, ...bars.flatMap((b) => b.segments.map((g) => g.hours ?? 0)));
+  return (
+    <ul className="space-y-4">
+      {bars.map((b) => (
+        <li key={b.key}>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <span className="font-medium text-ink">
+              {b.label} <span className="num text-muted-ink">· {b.n} MRs</span>
             </span>
+            <span className="num font-semibold text-ink">{b.total_hours == null ? "n/a" : `${b.total_hours} h`}</span>
+          </div>
+          <div className="mt-1.5 flex gap-0.5" style={{ width: `${((b.total_hours ?? 0) / max) * 100}%`, minWidth: 8 }}>
+            {b.segments.map((g) => {
+              const full = (g.hours ?? 0) === longest && longest > 0;
+              return (
+                <div key={g.key} className="min-w-0" style={{ flex: `${Math.max(g.hours ?? 0, 0.05)} 1 0` }} title={`${g.label}: ${g.hours ?? "n/a"} h`}>
+                  <div className="h-3 rounded-sm" style={{ background: full ? CHART.action : CHART.after }} />
+                </div>
+              );
+            })}
+          </div>
+          <div className="num t-meta mt-1.5" data-words-skip>
+            {b.segments.map((g, i) => (
+              <span key={g.key}>
+                {i ? " · " : ""}
+                <span className={(g.hours ?? 0) === longest && longest > 0 ? "font-semibold text-ink" : undefined}>{g.label}</span> {g.hours ?? "n/a"} h
+              </span>
+            ))}
           </div>
         </li>
       ))}
@@ -41,25 +75,69 @@ export function StageBars({ stages }: { stages: Schemas["StageRow"][] }) {
   );
 }
 
-/** 8. Share of MRs first-reviewed within the target this week (only once a target exists). */
-export function TargetGauge({ share }: { share: number }) {
-  const r = 80;
-  const len = Math.PI * r;
+/** Checklist: share of MRs missing each field, before launch (thin grey) against the last 4 weeks (blue). */
+export function ChecklistBars({ rates }: { rates: Schemas["FieldRate"][] }) {
+  const rows = [...rates].filter((r) => r.before || r.recent).sort((a, b) => b.before - b.recent - (a.before - a.recent));
+  const max = Math.max(0.01, ...rows.flatMap((r) => [r.before, r.recent]));
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
   return (
-    <svg viewBox="0 0 200 112" className="mx-auto block w-[220px]" role="img" aria-label={`${Math.round(share * 100)} percent within target`}>
-      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--md-subtle)" strokeWidth="18" strokeLinecap="round" />
-      <path
-        d="M20 100 A80 80 0 0 1 180 100"
-        fill="none"
-        stroke={share >= 0.8 ? "var(--md-good)" : "var(--md-warn-strong)"}
-        strokeWidth="18"
-        strokeLinecap="round"
-        strokeDasharray={`${len * share} ${len}`}
-      />
-      <text x="100" y="92" textAnchor="middle" className="num" fill="var(--md-ink)" fontSize="26" fontWeight="700">
-        {Math.round(share * 100)}%
-      </text>
-    </svg>
+    <ul className="space-y-2.5">
+      {rows.map((r) => (
+        <li key={r.field} className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_84px] items-center gap-3 text-[13px]">
+          <span className="truncate text-ink">{r.label}</span>
+          <div className="space-y-1">
+            <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
+            <div className="h-2.5 rounded-full" style={{ width: `${(r.recent / max) * 100}%`, background: CHART.action, minWidth: 2 }} />
+          </div>
+          <span className="num text-right text-[12px] text-muted-ink" data-words-skip>
+            {pct(r.before)} → <strong className="text-ink">{pct(r.recent)}</strong>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Quality: undeclared destroys per week, caught (blue) and approved anyway (amber), plus two before/after facts. */
+export function QualityCard({ q }: { q: Schemas["QualityView"] }) {
+  const max = Math.max(1, ...q.weeks.map((w) => w.caught + w.approved_anyway));
+  const share = ([x, n]: number[]) => (n ? `${Math.round((100 * x) / n)}%` : "n/a");
+  return (
+    <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div>
+        <div className="flex h-[72px] items-end gap-1" role="img" aria-label="Undeclared destroys per week, caught and approved anyway">
+          {q.weeks.map((w) => (
+            <div key={w.label} className="flex flex-1 flex-col justify-end gap-px" style={{ height: "100%" }} title={`${w.label}: ${w.caught} caught, ${w.approved_anyway} approved anyway`}>
+              {w.approved_anyway ? <div className="rounded-t-sm" style={{ height: `${(w.approved_anyway / max) * 100}%`, background: CHART.attention }} /> : null}
+              {w.caught ? <div className={w.approved_anyway ? "" : "rounded-t-sm"} style={{ height: `${(w.caught / max) * 100}%`, background: CHART.action }} /> : null}
+              {!w.caught && !w.approved_anyway ? <div className="h-px bg-line" /> : null}
+            </div>
+          ))}
+        </div>
+        <div className="num t-meta mt-1 flex justify-between" data-words-skip>
+          <span>{q.weeks[0]?.label}</span>
+          <span>{q.weeks[q.weeks.length - 1]?.label}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
+          <LegendDot color={CHART.action}>Caught</LegendDot>
+          <LegendDot color={CHART.attention}>Approved anyway</LegendDot>
+        </div>
+      </div>
+      <dl className="space-y-3 text-[13px]">
+        <div>
+          <dt className="text-muted-ink">Approved with fields missing</dt>
+          <dd className="num font-semibold text-ink">
+            {share(q.approved_missing_before)} → {share(q.approved_missing_after)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-ink">High findings open at merge</dt>
+          <dd className="num font-semibold text-ink">
+            {q.high_open_before} → {q.high_open_after}
+          </dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 
@@ -69,7 +147,7 @@ export function TargetGauge({ share }: { share: number }) {
  * cell ("Fri 16:00 · 12 MRs · last 12 weeks"); the grid is one tab stop and the arrow keys move between cells. A small
  * tick above the grid marks the notify time at its true position.
  */
-const CELL = 18;
+const CELL = 14;
 const GAP = 3;
 
 function levels(values: number[]): (v: number) => number {
@@ -85,7 +163,8 @@ export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; per
   const [focus, setFocus] = useState<[number, number]>([0, 0]);
   const grid = useRef<HTMLDivElement>(null);
   const hh = (h: number) => String(h).padStart(2, "0");
-  const label = (d: number, h: number) => `${heat.days[d]} ${hh(heat.hours[h])}:00 · ${heat.grid[d][h]} MRs · ${period}`;
+  const fmt = (v: number) => (v === 1 ? "1 MR" : `${v} MRs`);
+  const label = (d: number, h: number) => `${heat.days[d]} ${hh(heat.hours[h])}:00 · ${fmt(heat.grid[d][h])} · median a week, ${period}`;
   const [nh, nm] = heat.notify_at.split(":").map(Number);
   const first = heat.hours[0];
   const notifyX = nh >= first && nh < first + heat.hours.length ? (nh - first + nm / 60) * (CELL + GAP) : null;
@@ -99,7 +178,7 @@ export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; per
   };
   const width = heat.hours.length * (CELL + GAP) - GAP;
   return (
-    <div className="flex w-fit flex-col gap-2">
+    <div className="flex w-fit flex-col gap-2" data-words-skip>
       <div className="flex">
         <span className="w-9 shrink-0" />
         <div className="relative" style={{ width, height: 30 }}>
@@ -124,7 +203,7 @@ export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; per
       <div className="flex">
         <div className="flex w-9 shrink-0 flex-col" style={{ gap: GAP }}>
           {heat.days.map((d, i) => (
-            <span key={d} className="t-meta leading-[18px]" style={{ height: CELL }}>
+            <span key={d} className="t-meta leading-[14px]" style={{ height: CELL }}>
               {i % 2 === 0 ? d : ""}
             </span>
           ))}
@@ -237,45 +316,6 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
         rows={load.rows.map((r) => ({ id: r.person.id, name: r.person.name, value: r.first_reviews, outDays: r.out_days, weeksOutside: r.weeks_outside }))}
       />
       <p className="t-meta mt-3">Visible to each person and managers only.</p>
-    </>
-  );
-}
-
-export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
-  const [all, setAll] = useState(false);
-  // Text audit: the 4 fields that moved most; the rest under "Show all".
-  const moved = [...rates].sort((a, b) => Math.abs(b.before - b.recent) - Math.abs(a.before - a.recent));
-  const shown = all ? rates : rates.filter((r) => moved.slice(0, 4).includes(r));
-  const max = Math.max(0.01, ...rates.flatMap((r) => [r.before, r.recent]));
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  return (
-    <>
-      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
-        <LegendDot color={CHART.before}>Before launch</LegendDot>
-        <LegendDot color={CHART.blue4}>Last 4 weeks</LegendDot>
-      </div>
-      <ul className="space-y-2.5">
-        {shown.map((r) => (
-          <li key={r.field} className="grid grid-cols-[150px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]">
-            <span className={r.field === "expected_destroys" ? "font-semibold text-ink" : "text-ink"}>{r.label}</span>
-            <div className="space-y-1">
-              <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
-              <div
-                className="h-2.5 rounded-full"
-                style={{ width: `${(r.recent / max) * 100}%`, background: r.field === "expected_destroys" ? CHART.action : CHART.blue4, minWidth: 2 }}
-              />
-            </div>
-            <span className="num text-right text-[12px] text-muted-ink">
-              {pct(r.before)} → <strong className="text-ink">{pct(r.recent)}</strong>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {rates.length > 4 ? (
-        <button type="button" onClick={() => setAll(!all)} className="md-hit mt-2 text-[13px] font-semibold text-action">
-          {all ? "Show 4" : `Show all ${rates.length}`}
-        </button>
-      ) : null}
     </>
   );
 }

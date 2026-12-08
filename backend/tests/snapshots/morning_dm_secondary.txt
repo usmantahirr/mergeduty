@@ -1,12 +1,12 @@
 You're today's secondary for Platform infra. You cover if the queue grows past 8 or Dee hands over.
-8 open MRs · oldest !624, waiting 1 d 7 h
+10 open MRs · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open
   !301 undeclared destroy (1 resource), request information
   !917 approval reset by a push, needs a new review
 --- email ---
 You're today's secondary for Platform infra. You cover if the queue grows past 8 or Dee hands over.
-8 open MRs · oldest !624, waiting 1 d 7 h
+10 open MRs · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open
   !301 undeclared destroy (1 resource), request information

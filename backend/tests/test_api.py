@@ -37,8 +37,9 @@ def test_demo_step1_today(client: TestClient) -> None:
     assert t["today"]["master"]["id"] == "dee" and t["today"]["secondary"]["id"] == "eli"
     assert [p["id"] for p in t["out_today"]] == ["gus"]
     q = client.get("/api/queue", headers=VIEW).json()["items"]
-    # 5 MRs on the two taken-over repos, plus one per watched repo (EXISTING-BOTS §2: the master sees them all).
-    assert len(q) == 8
+    # 5 demo MRs plus 2 unreviewed since Tuesday (Insights realism) on the two taken-over repos, plus one per watched
+    # repo (EXISTING-BOTS §2: the master sees them all).
+    assert len(q) == 10
     assert sum(1 for i in q if i["repo_mode"] == "watching") == 3
     assert {i["ref"] for i in q if i["flagged"]} >= {"!919", "!624", "!918"}
     assert all(i["assignee"]["id"] == "dee" for i in q if i["repo_mode"] == "taken_over")
@@ -70,7 +71,7 @@ def test_demo_step5_burst_overflow_goes_to_secondary(client: TestClient) -> None
     for i in q:
         if i["assignee"]:  # watched repos have no MergeDuty assignee
             by[i["assignee"]["id"]] = by.get(i["assignee"]["id"], 0) + 1
-    assert by["dee"] == 8 and by["eli"] == 6
+    assert by["dee"] == 8 and by["eli"] == 8
     eli_dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
     assert any(m["kind"] == "new_mr_batch" for m in eli_dms)  # one batched DM (N-5)
 
@@ -492,7 +493,7 @@ def test_queue_redesign_groups_tiles_and_next_steps(client: TestClient) -> None:
     assert by["!917"]["next_step"] == "Review again" and by["!920"]["next_step"] == "Pick another reviewer"
     assert by["!150"]["group"] == "merge" and by["!150"]["next_step"] == "Merge in GitLab"
     assert [t["key"] for t in q["tiles"]] == ["attention", "review", "merge", "oldest"]
-    assert q["tiles"][3]["value"] == by["!624"]["age_label"]
+    assert q["tiles"][3]["value"] == by["!906"]["age_label"]  # unreviewed since Wednesday
 
 
 def test_profile_for_an_engineer_and_a_manager(client: TestClient) -> None:
@@ -516,3 +517,20 @@ def test_profile_switches_are_respected_and_locked_ones_refused(client: TestClie
     dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
     tue = [m for m in emails if m["kind"].startswith("morning") and m["day_label"] != "Monday 7 December"]
     assert tue == [] and any(m["kind"].startswith("morning") for m in dms)
+
+
+def test_first_review_ignores_drive_by_comments(client: TestClient) -> None:
+    """Insights review (8 Dec): the first review is the first approval or request for information by someone who
+    isn't the author; a comment doesn't stop the clock."""
+    from mergeduty.api.routes import rt
+    from mergeduty.services.state import Event
+
+    def fn(ctx):  # noqa: ANN001, ANN202
+        mr = next(m for m in ctx.s.mrs.values() if m.state == "merged").model_copy(deep=True)
+        t = mr.ready_at
+        mr.decisions = []
+        mr.events = [Event(kind="comment", actor="bo", at=t.replace(minute=(t.minute + 5) % 60)),
+                     Event(kind="approval", actor="cy", at=t + (mr.merged_at - t) / 2)]
+        return ctx.first_review(mr)
+    fr = rt().read(fn)
+    assert fr.kind == "approval" and fr.actor == "cy"

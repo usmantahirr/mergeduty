@@ -5,9 +5,9 @@
  * next/dynamic, so recharts stays out of every other page's bundle (performance pass, 8 Dec).
  */
 import {
+  Area,
   Bar,
   CartesianGrid,
-  Cell,
   ComposedChart,
   Line,
   ReferenceLine,
@@ -23,46 +23,62 @@ import { drawIn } from "@/lib/motion";
 
 import { CHART, ChartTooltip, LegendDot, axisProps, useChartColors } from "./chart-panel";
 
-type Week = Schemas["WeekRow"];
+type Week = Schemas["TrendWeek"];
 
-export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: Week) => void; unit: string }) {
+/**
+ * Wait trend (Insights rebuild): weekly median line, p90 as a band, launch and target lines, MRs per week as a grey
+ * strip along the bottom (its own hidden scale, so no second axis). No legend; the "?" explains the marks.
+ */
+export function WaitTrend({ weeks, target, onWeek }: { weeks: Week[]; target?: number | null; onWeek: (w: Week) => void }) {
   const c = useChartColors();
   const ax = axisProps(c);
   const launch = weeks.find((w) => w.after_launch)?.label;
-  const data = weeks.map((w) => ({ ...w, "MRs arrived": w.arrived, "Median to first review": w.median_hours }));
+  const maxN = Math.max(1, ...weeks.map((w) => w.count));
+  const data = weeks.map((w) => ({
+    label: w.label,
+    Median: w.median_hours,
+    p90: w.median_hours != null && w.p90_hours != null ? [w.median_hours, w.p90_hours] : null,
+    MRs: w.count,
+  }));
   return (
-    <>
-      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
-        {/* Text audit: short legend; the long names are in the tooltip and the "?". */}
-        <LegendDot color={CHART.before}>Before launch</LegendDot>
-        <LegendDot color={CHART.after}>After</LegendDot>
-        <LegendDot color={CHART.spike}>Spike</LegendDot>
-        <span title={`Median ${unit} to first review, right axis`}><LegendDot color={CHART.action}>Median wait</LegendDot></span>
-      </div>
-      <div ref={drawIn("waits")} className="h-[260px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={c.grid} />
-            <XAxis dataKey="label" {...ax} interval={1} />
-            <YAxis yAxisId="n" {...ax} allowDecimals={false} />
-            <YAxis yAxisId="h" orientation="right" {...ax} unit=" h" />
-            <Tooltip cursor={{ fill: c.subtle }} content={<ChartTooltip unit={{ "Median to first review": "h" }} />} />
-            <Bar yAxisId="n" dataKey="MRs arrived" radius={[4, 4, 0, 0]} isAnimationActive={false} onClick={(_, i) => onBar(weeks[i])} className="cursor-pointer">
-              {weeks.map((w) => (
-                <Cell key={w.label} fill={w.spike ? c.spike : w.after_launch ? c.after : c.before} />
-              ))}
-            </Bar>
-            <Line yAxisId="h" dataKey="Median to first review" stroke={c.action} strokeWidth={2.5} dot={{ r: 3, fill: c.action }} isAnimationActive={false} connectNulls />
-            {launch ? (
-              <ReferenceLine yAxisId="n" x={launch} stroke={c.action} strokeDasharray="5 5" label={{ value: "Launch", position: "insideTopLeft", fill: c.ink, fontSize: 11 }} />
-            ) : null}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-    </>
+    <div ref={drawIn("trend")} className="h-[150px]" data-words-skip>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 14, right: 8, left: -16, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={c.grid} />
+          <XAxis dataKey="label" {...ax} interval="preserveStartEnd" />
+          <YAxis yAxisId="h" {...ax} unit=" h" width={52} />
+          <YAxis yAxisId="n" hide domain={[0, maxN * 4]} />
+          <Tooltip
+            cursor={{ fill: c.subtle }}
+            content={({ active, payload, label }) => {
+              if (!active || !payload?.length) return null;
+              const w = weeks.find((x) => x.label === label);
+              if (!w) return null;
+              return (
+                <div className="num rounded-md border border-line bg-panel px-3 py-2 text-[12px] text-ink shadow-sm">
+                  <div className="mb-1 font-semibold">Week of {w.label}</div>
+                  <div>Median {w.median_hours ?? "n/a"} h · p90 {w.p90_hours ?? "n/a"} h</div>
+                  <div className="text-muted-ink">
+                    {w.count} MRs{w.still_waiting ? `, ${w.still_waiting} still waiting` : ""}
+                  </div>
+                </div>
+              );
+            }}
+          />
+          <Bar yAxisId="n" dataKey="MRs" fill={c.before} radius={[2, 2, 0, 0]} isAnimationActive={false} onClick={(_, i) => onWeek(weeks[i])} className="cursor-pointer" />
+          <Area yAxisId="h" dataKey="p90" fill={c.action} fillOpacity={0.14} stroke="none" isAnimationActive={false} connectNulls />
+          <Line yAxisId="h" dataKey="Median" stroke={c.action} strokeWidth={2.5} dot={{ r: 2.5, fill: c.action }} isAnimationActive={false} connectNulls />
+          {launch ? (
+            <ReferenceLine yAxisId="h" x={launch} stroke={c.muted} strokeDasharray="4 4" label={{ value: "Launch", position: "insideTopLeft", fill: c.ink, fontSize: 11 }} />
+          ) : null}
+          {target ? (
+            <ReferenceLine yAxisId="h" y={target} stroke={c.attention} strokeDasharray="4 4" label={{ value: `Target ${target} h`, position: "insideTopRight", fill: c.ink, fontSize: 11 }} />
+          ) : null}
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
-
 
 export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
   const c = useChartColors();

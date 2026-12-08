@@ -1,12 +1,12 @@
 # CODEOWNERS (sample)
 * @cy @ada
-/lobs/billing/ @ada @gus
-/lobs/support/ @gus @cy
-/lobs/partners/ @gus @gus
-/lobs/payments/ @ivy @cy
-/lobs/identity/ @bo @hal
-/modules/queues/ @bo
-/modules/topics/ @fay
-/modules/workers/ @fay
-/modules/archives/ @dee
-/modules/access_profiles/ @fay
+/lobs/billing/ @bo @fay
+/lobs/support/ @fay @dee
+/lobs/partners/ @fay @gus
+/lobs/payments/ @ada @dee
+/lobs/identity/ @dee @bo
+/modules/queues/ @ada
+/modules/topics/ @dee
+/modules/workers/ @gus
+/modules/archives/ @ivy
+/modules/access_profiles/ @ada

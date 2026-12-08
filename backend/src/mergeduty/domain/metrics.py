@@ -41,6 +41,7 @@ class MRRecord:
     undeclared: int = 0
     escalated: bool = False
     findings: dict[str, int] = field(default_factory=dict)
+    high_open_at_merge: int = 0  # review-bot High findings still unresolved when it merged
 
 
 def median(values: Iterable[float]) -> float | None:

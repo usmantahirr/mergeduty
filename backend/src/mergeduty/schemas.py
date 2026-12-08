@@ -448,7 +448,7 @@ class StageRow(BaseModel):
 class Heatmap(BaseModel):
     days: list[str]
     hours: list[int]
-    grid: list[list[int]]
+    grid: list[list[float]]  # a typical week: the median count per weekday × hour over the period's weeks
     peak: str
     slots: list[int]  # weekday arrivals per 15-minute slot of the day (96), for "goes out before N%"
     notify_share: int | None  # percent of arrivals at or after the notify time
@@ -490,22 +490,81 @@ class ChartAnswer(BaseModel):
     use_it: str
 
 
+class InsightTile(BaseModel):
+    key: str  # first_review | ready_to_merged | first_time | fair_load
+    label: str  # about three words
+    value: str
+    change: str | None  # "−54%" against the 8 weeks before launch, for the selected period
+    sub: str  # one short line, e.g. "waited over 1 working day: 31% → 0%"
+    spark: list[float | None]  # one value per week of the period
+    n: str  # "84 MRs" (on hover)
+    hover: str  # the comparison sentence
+    tone: str  # neutral | bad (only when over a target)
+    href: str | None = None
+
+
+class TrendWeek(BaseModel):
+    week: date
+    label: str
+    median_hours: float | None
+    p90_hours: float | None
+    count: int
+    still_waiting: int
+    after_launch: bool
+    mr_ids: list[str]
+
+
+class SplitSegmentView(BaseModel):
+    key: str
+    label: str
+    hours: float | None
+
+
+class SplitBarView(BaseModel):
+    key: str
+    label: str
+    n: int
+    segments: list[SplitSegmentView]
+    total_hours: float | None
+
+
+class ChecklistView(BaseModel):
+    before_share: float | None  # MRs with nothing missing, 8 weeks before launch
+    recent_share: float | None  # the last 4 weeks
+    rates: list[FieldRate]
+
+
+class QualityWeek(BaseModel):
+    label: str
+    caught: int
+    approved_anyway: int
+
+
+class QualityView(BaseModel):
+    weeks: list[QualityWeek]
+    approved_missing_before: list[int]  # [with fields missing, approved]
+    approved_missing_after: list[int]
+    high_open_before: int  # High findings open at merge
+    high_open_after: int
+
+
 class InsightsView(BaseModel):
     period: str
     repo: str
     clock: str
+    unit: str  # "working hours" | "clock hours"
     period_label: str
     launch: date
-    kpis: list[Kpi]
-    weeks: list[WeekRow]
-    stages: list[StageRow]
+    since_label: str  # "4 weeks, 84 MRs since launch", next to every before/after claim
+    tiles: list[InsightTile]
+    trend: list[TrendWeek]
+    target_hours: float | None
+    split: list[SplitBarView]
+    checklist: ChecklistView
+    quality: QualityView
     heatmap: Heatmap
-    fields: list[CheckRow]
-    field_rates: list[FieldRate]
-    most_missed: list[Kpi]
-    target: TargetView
-    load: LoadView | None
     answers: dict[str, ChartAnswer]
+    load: LoadView | None
     repos: list[dict[str, str]]
 
 

@@ -13,7 +13,7 @@ from ..domain import calendar as cal
 from ..domain import checklist, hints, owners, paths, plan_facts, rotation
 from ..domain.render import SummaryInput
 from .sample import Sample, mr_key
-from .state import DayRecord, MRState, State
+from .state import DayRecord, Event, MRState, State
 
 
 @dataclass(frozen=True)
@@ -242,11 +242,14 @@ class Ctx:
             self.__dict__.pop(k, None)
 
     def first_review(self, mr: MRState):
+        """Insights review (8 Dec): the first approval or request for information by a human who isn't the author.
+        A drive-by comment doesn't count. Decisions made in MergeDuty count like the same action in GitLab."""
         bots = set(b for r in self.s.repos for b in r.bot_usernames)
-        for e in sorted(mr.events, key=lambda e: e.at):
-            if e.kind in ("comment", "approval", "changes_requested") and e.actor != mr.author and e.actor not in bots:
-                return e
-        return None
+        found = [e for e in mr.events if e.kind in ("approval", "changes_requested") and e.actor != mr.author
+                 and e.actor not in bots]
+        found += [Event(kind="approval" if d.kind == "approve" else "changes_requested", actor=d.person, at=d.at)
+                  for d in mr.decisions if d.kind in ("approve", "request_info") and d.person != mr.author]
+        return min(found, key=lambda e: e.at) if found else None
 
     def reviewed_by(self, mr: MRState, person: str) -> bool:
         return any(e.actor == person and e.kind in ("comment", "approval", "changes_requested") for e in mr.events)
