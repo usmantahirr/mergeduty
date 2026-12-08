@@ -89,7 +89,66 @@ FIELDS: list[FieldDef] = [
     FieldDef("connection.system", "Connection checks", True, "Google Calendar", group="Connections"),
     FieldDef("connection.problem", "Connection checks", True, "can't read Hal's calendar", group="Connections"),
     FieldDef("connection.fix", "Connection checks", True, "Ask Hal to share his calendar", group="Connections"),
+    # Per-MR post and thread (taken-over repos, MESSAGE-TEMPLATES §7; EXISTING-BOTS §3)
+    FieldDef("mr.reviewer", "GitLab reviewers field", True, "Dee", "Empty until 08:45 assigns it", "MR post"),
+    FieldDef("mr.size", "GitLab diff stats", False, "L", "S, M, L or XL from changed lines", "MR post"),
+    FieldDef("mr.additions", "GitLab diff stats", False, "475", group="MR post"),
+    FieldDef("mr.deletions", "GitLab diff stats", False, "177", group="MR post"),
+    FieldDef("mr.files", "GitLab diff stats", False, "48", group="MR post"),
+    FieldDef("mr.tickets", "MR title and description", True, "ABC-315", group="MR post"),
+    FieldDef("mr.pipeline", "GitLab pipeline", False, "Pipeline passed", group="MR post"),
+    FieldDef("mr.review_effort", "Code-review bot label", True, "medium", group="MR post"),
+    FieldDef("mr.cm_score", "Change-management bot label", True, "3/5", group="MR post"),
+    FieldDef("mr.approvals", "GitLab approvals", False, "0 / 1", group="MR post"),
+    FieldDef("mr.state", "GitLab and MergeDuty", False, "Ready to review", group="MR post"),
+    FieldDef("update.reviewer_changed", "MR event", False, "true", group="MR thread"),
+    FieldDef("update.reviewer", "GitLab reviewers field", True, "Dee", group="MR thread"),
+    FieldDef("update.last_approval", "GitLab approvals", False, "false", group="MR thread"),
+    FieldDef("update.approver", "GitLab approvals", True, "Dee", group="MR thread"),
+    FieldDef("update.reset", "Approvals before and after a push", False, "false", group="MR thread"),
+    FieldDef("update.merged", "GitLab MR state", False, "false", group="MR thread"),
+    FieldDef("update.time_to_review", "GitLab events, working hours", True, "3 h 10 min", group="MR thread"),
+    FieldDef("takeover.repo", "People and repos", False, "infra/storage-terraform", group="Repos"),
+    FieldDef("takeover.taken", "People and repos", False, "true", group="Repos"),
+    FieldDef("takeover.by", "Audit log", False, "Max", group="Repos"),
+    FieldDef("takeover.date", "Audit log", False, "Mon 7 Dec", group="Repos"),
 ]
+
+# Readable names for the plain editor (Templates redesign, 8 Dec). Dotted paths stay in "Edit as code".
+FIELD_LABELS: dict[str, str] = {
+    "rotation.name": "Team name", "rotation.overflow": "Overflow limit", "assignment.overflow": "Past the limit",
+    "master.name": "Merge master", "master.first_name": "Merge master's first name", "master.mention": "Merge master",
+    "secondary.name": "Secondary", "secondary.first_name": "Secondary's first name", "secondary.mention": "Secondary",
+    "tomorrow.master.first_name": "Tomorrow's merge master", "queue.count": "Open MR count",
+    "queue.oldest.ref": "Oldest MR", "queue.oldest.wait": "Oldest MR wait", "queue.oldest.link": "Oldest MR link",
+    "queue.attention": "MRs that need attention", "mr.ref": "MR", "mr.title": "MR title", "mr.link": "MR link",
+    "mr.author.name": "Author", "mr.author.mention": "Author", "mr.team": "Author's team", "mr.facts": "MR facts",
+    "change.address": "Resource", "change.action": "Action", "change.env": "Environment",
+    "change.declared": "Declared", "change.estimated": "Plan is estimated", "risk.level": "Risk level",
+    "risk.reason": "Why", "missing.list": "Missing items", "ticket.key": "Ticket", "ticket.title": "Ticket title",
+    "ticket.status": "Ticket status", "ticket.link": "Ticket link", "bot.high": "High findings",
+    "bot.medium": "Medium findings", "bot.low": "Low findings", "bot.open": "Open bot threads",
+    "summary.line1": "Summary", "template.link": "Template link", "handover.from": "Handed over by",
+    "handover.to": "New merge master", "handover.moved": "MRs moved", "swap.requester": "Asked by",
+    "swap.their_day": "Their day", "swap.your_day": "Your day", "escalation.owner": "Escalation owner",
+    "escalation.tagged": "People tagged", "escalation.note": "Reviewer note", "digest.median_wait": "Median wait",
+    "digest.breaches": "Past the target", "digest.destroys": "Destroys", "digest.undeclared": "Undeclared destroys",
+    "connection.system": "System", "connection.problem": "Problem", "connection.fix": "Fix",
+    "mr.reviewer": "Reviewer", "mr.size": "Size", "mr.additions": "Lines added", "mr.deletions": "Lines removed",
+    "mr.files": "Files", "mr.tickets": "Ticket keys", "mr.pipeline": "Pipeline", "mr.review_effort": "Review effort",
+    "mr.cm_score": "CM score", "mr.approvals": "Approvals", "mr.state": "State",
+    "update.reviewer_changed": "Reviewer changed", "update.reviewer": "New reviewer",
+    "update.last_approval": "Last approval given", "update.approver": "Approver", "update.reset": "Approval reset",
+    "update.merged": "Merged", "update.time_to_review": "Time to review", "takeover.repo": "Repo",
+    "takeover.taken": "Taken over", "takeover.by": "Changed by", "takeover.date": "Date",
+}
+
+# Fields of a list's items, shown inside "One line per MR" parts.
+LOOP_LABELS: dict[str, dict[str, str]] = {"queue.attention": {"ref": "MR", "reason": "Reason", "link": "MR link"}}
+
+
+def field_label(name: str) -> str:
+    return FIELD_LABELS.get(name) or name.split(".")[-1].replace("_", " ").capitalize()
 
 FIELD_NAMES = {f.name for f in FIELDS}
 

@@ -4,7 +4,7 @@ import { DemoControls } from "@/components/demo/demo-controls";
 import { PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 
 const SCRIPT = [
-  ["Today", "Dee is master, Eli secondary, Gus out (calendar). 5 open MRs, three flagged."],
+  ["Today", "Dee is master, Eli secondary, Gus out (calendar). 8 open MRs: 5 on taken-over repos, 3 where the older bot picked reviewers."],
   ["Chat as Dee", "The 08:45 DM with \"Needs attention first\"; the channel post; the same email."],
   ["Open !919", "The 5-line summary, \"Undeclared destroy: request information\", the checklist, the plan table."],
   ["Request info", "Press it in Dee's DM: the MR gets a comment, Pia gets the coaching DM."],

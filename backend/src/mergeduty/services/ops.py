@@ -18,6 +18,7 @@ from .state import (
     Activity,
     Assignment,
     AuditRow,
+    BotData,
     Button,
     DayRecord,
     Decision,
@@ -122,6 +123,100 @@ def mr_buttons(ctx: Ctx, mr: MRState) -> list[Button]:
             Button(label="Escalate", action="escalate", mr_id=mr.id, ref=ref(mr))]
 
 
+# ------------------------------------------------------------ per-MR post (taken-over repos, MESSAGE-TEMPLATES §7)
+
+def require_taken_over(ctx: Ctx, mr: MRState) -> None:
+    """EXISTING-BOTS §2: on a watched repo the older bot picks reviewers; MergeDuty never sets them."""
+    if not ctx.taken_over(mr):
+        raise ActionError(400, f"{ref(mr)} is in a repo MergeDuty only watches: the older bot picks its reviewers. "
+                               "Take over the repo in People and repos first.")
+
+
+def mr_post(ctx: Ctx, mr: MRState) -> None:
+    """One team-channel post per MR, edited in place as it changes. Taken-over repos only."""
+    if not ctx.taken_over(mr):
+        return
+    lines = tpl.render_message(ctx, "mr_post", mr=mr)
+    post = next((m for m in ctx.s.messages if m.id == mr.post_id), None) if mr.post_id else None
+    if post is not None:
+        if post.lines != lines:
+            post.lines = lines
+            post.edited_at = ctx.now
+        return
+    m = send(ctx, ctx.s.rotation.team_channel, "mr_post", lines, channel="channel", mr_ids=[mr.id],
+             buttons=tpl.buttons_for(ctx, tpl.effective(ctx, "mr_post"), mr))
+    if m is not None:
+        mr.post_id = m.id
+
+
+def thread_update(ctx: Ctx, mr: MRState, update: dict[str, object]) -> None:
+    """A reply in the MR post's thread (reviewer changed, last approval, reset by a push, merged)."""
+    if not ctx.taken_over(mr) or not mr.post_id:
+        return
+    fields = {"reviewer_changed": False, "reviewer": None, "last_approval": False, "approver": None,
+              "reset": False, "merged": False, "time_to_review": None, **update}
+    m = send(ctx, ctx.s.rotation.team_channel, "mr_thread_update",
+             tpl.render_message(ctx, "mr_thread_update", {"update": fields}, mr=mr), channel="channel",
+             mr_ids=[mr.id])
+    if m is not None:
+        m.thread_of = mr.post_id
+    mr_post(ctx, mr)
+
+
+# ------------------------------------------------------------------ repo modes (EXISTING-BOTS §2)
+
+def take_over_repo(ctx: Ctx, repo_id: str, actor: str, role: str) -> str:
+    repo = ctx.repo(repo_id)
+    if repo.mode == "taken_over":
+        raise ActionError(400, f"MergeDuty already picks reviewers on {repo.project_path}.")
+    repo.mode, repo.taken_over_at, repo.taken_over_by, repo.two_systems_at = "taken_over", ctx.now, actor, None
+    channel = ctx.s.rotation.team_channel
+    send(ctx, channel, "takeover_notice", tpl.render_message(ctx, "takeover_notice", {"takeover": {
+        "repo": repo.project_path, "taken": True, "by": ctx.s.name(actor), "date": fmt_day(ctx.today)}}),
+        channel="channel")
+    audit(ctx, actor, role, "repos.take_over", "repo", repo.id, f"Took over reviewer picking on {repo.project_path}",
+          {"mode": "watching"}, {"mode": "taken_over"})
+    activity(ctx, "override", f"{ctx.s.name(actor)} took over reviewer picking on {repo.project_path}.")
+    return (f"MergeDuty picks reviewers on {repo.project_path} from now on. "
+            "Ask for the older bot to be switched off there.")
+
+
+def hand_back_repo(ctx: Ctx, repo_id: str, actor: str, role: str) -> str:
+    repo = ctx.repo(repo_id)
+    if repo.mode != "taken_over":
+        raise ActionError(400, f"{repo.project_path} is already watched.")
+    since = repo.taken_over_at
+    repo.mode, repo.taken_over_at, repo.taken_over_by, repo.two_systems_at = "watching", None, None, None
+    channel = ctx.s.rotation.team_channel
+    send(ctx, channel, "takeover_notice", tpl.render_message(ctx, "takeover_notice", {"takeover": {
+        "repo": repo.project_path, "taken": False, "by": ctx.s.name(actor), "date": fmt_day(ctx.today)}}),
+        channel="channel")
+    audit(ctx, actor, role, "repos.hand_back", "repo", repo.id, f"Handed reviewer picking on {repo.project_path} back "
+          "to the older bot", {"mode": "taken_over", "since": since.isoformat() if since else None},
+          {"mode": "watching"})
+    activity(ctx, "override", f"{ctx.s.name(actor)} handed {repo.project_path} back to the older bot.")
+    return f"{repo.project_path} handed back. MergeDuty only watches it now."
+
+
+def reviewers_changed(ctx: Ctx, mr: MRState, by: str, reviewers: list[str]) -> str:
+    """GitLab reports a reviewer change. On a taken-over repo, a change by something other than a person right after
+    MergeDuty set the reviewer raises the "two systems" guard (EXISTING-BOTS §2). Fed by the demo control for now."""
+    from ..config import settings
+    from ..domain.bots import two_systems
+
+    repo = ctx.repo(mr.repo)
+    live = next((a for a in reversed(mr.assignments) if a.removed_at is None), None)
+    people = {p.id for p in ctx.s.people if p.role in ("engineer", "manager")}
+    if repo.mode == "taken_over" and two_systems(live.at if live else None, ctx.now, by, people,
+                                                  settings.two_systems_window_minutes):
+        repo.two_systems_at = ctx.now
+        activity(ctx, "warning", f"Two systems are assigning reviewers on {repo.project_path}: {by} changed "
+                 f"{ref(mr)} right after MergeDuty set it.", mr.id)
+        return f"Two systems are assigning reviewers on {repo.project_path}. See Connections."
+    mr.reviewers = reviewers
+    return "Reviewers updated."
+
+
 # ------------------------------------------------------------------ assignment (A-1..A-7)
 
 def open_count(ctx: Ctx, person: str) -> int:
@@ -203,6 +298,12 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
         return
     per_person: dict[str, list[tuple[MRState, str]]] = {}
     for mr in mrs:
+        if not ctx.taken_over(mr):
+            # Watching: the older bot picks reviewers and posts; MergeDuty reads, alerts destroys, and queues it.
+            activity(ctx, "watching", f"{ctx.s.name(mr.author)} opened {ref(mr)} in a watched repo; the older bot "
+                     "picks its reviewers.", mr.id)
+            destroy_alert(ctx, mr)
+            continue
         person, reason = route(ctx, mr)
         if assign(ctx, mr, person, reason) and person:
             per_person.setdefault(person, []).append((mr, reason))
@@ -212,6 +313,7 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
                      f"{ctx.s.name(person)} ({why}).", mr.id)
         coach(ctx, mr)
         destroy_alert(ctx, mr)
+        mr_post(ctx, mr)
     for person, items in per_person.items():
         overflow = any(r == "overflow" for _, r in items)
         lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m, _ in items], overflow)
@@ -239,6 +341,8 @@ def attention_items(ctx: Ctx) -> list[render.Attention]:
             out.append(render.Attention(ref(mr), "escalated, still open"))
         elif f.max_risk in ("Critical", "High"):
             out.append(render.Attention(ref(mr), f"{f.max_risk.lower()} destroy, check what depends on it"))
+        elif (reasons := ctx.bot_facts(mr).reasons):  # EXISTING-BOTS §6
+            out.append(render.Attention(ref(mr), reasons[0][0].lower() + reasons[0][1:]))
     return out
 
 
@@ -294,6 +398,8 @@ def daily_run(ctx: Ctx, d: date) -> None:
     master, secondary = rec.master, rec.secondary
     fresh: list[MRState] = []
     for mr in sorted(ctx.open_mrs(), key=lambda m: m.ready_at):
+        if not ctx.taken_over(mr):
+            continue  # watching: the older bot picked the reviewers (EXISTING-BOTS §2)
         cur = mr.assignee
         if cur is None:
             fresh.append(mr)
@@ -568,15 +674,18 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
     mr = get_mr(ctx, mr_id)
     if mr.state != "opened":
         raise ActionError(400, "This MR is closed.")
+    require_taken_over(ctx, mr)
     if not assign(ctx, mr, actor, "manual", by=actor):
         return f"{ref(mr)} is already yours."
     activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
+    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": ctx.s.name(actor)})
     return f"{ref(mr)} is yours. GitLab reviewer set."
 
 
 def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
     mr = get_mr(ctx, mr_id)
     require_person(ctx, to)
+    require_taken_over(ctx, mr)
     if role == "engineer" and mr.assignee != actor:
         raise ActionError(403, "You can only pass on MRs assigned to you.")
     prev = mr.assignee
@@ -587,6 +696,7 @@ def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
     audit(ctx, actor, role, "mr.reassign", "mr", mr.id, f"{ref(mr)} from {ctx.s.name(prev)} to {ctx.s.name(to)}",
           {"assignee": prev}, {"assignee": to})
     activity(ctx, "assigned", f"{ctx.s.name(actor)} passed {ref(mr)} to {ctx.s.name(to)}.", mr.id)
+    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": ctx.s.name(to)})
     return f"{ref(mr)} passed to {ctx.s.name(to)}."
 
 
@@ -595,7 +705,7 @@ def _decision(ctx: Ctx, mr: MRState, kind: str, actor: str, note: str, source: s
     mr.decisions.append(Decision(kind=kind, person=actor, at=ctx.now, note=note, source=source,
                                  checked_dependents=checked))
     mr.events.append(Event(kind="approval" if kind == "approve" else "comment", actor=actor, at=ctx.now, note=note))
-    if first_human and mr.assignee is None:
+    if first_human and mr.assignee is None and ctx.taken_over(mr):
         assign(ctx, mr, actor, "manual", by=actor)
     ctx.invalidate()
 
@@ -957,7 +1067,11 @@ def inject(ctx: Ctx, scenario: str, count: int) -> str:
                      author=raw["author"], state="opened", created_at=ctx.now, ready_at=ctx.now,
                      description=raw["description"], changed_paths=raw["changed_paths"], ticket=raw["ticket"],
                      scenario=raw["scenario"], web_url=raw["web_url"], injected=True,
-                     events=[Event(kind="opened", actor=raw["author"], at=ctx.now)])
+                     events=[Event(kind="opened", actor=raw["author"], at=ctx.now)],
+                     labels=["review-effort::medium"],
+                     bot=BotData(additions=40 * len(raw["changed_paths"]), deletions=8,
+                                 files=len(raw["changed_paths"]), head_sha=f"{raw['iid']:x}0f", pushes=[ctx.now],
+                                 committers=[raw["author"]], pipeline="running"))
         if scenario == "author-is-master":
             master = ctx.pair_today()[0]
             if master:

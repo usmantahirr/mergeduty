@@ -25,6 +25,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
     return unwrap(api.POST("/api/demo/mark-out", { body: { person, start: day, end: day, title: "", preview: false } }));
   });
   const reset = useAction(() => unwrap(api.POST("/api/demo/reset")));
+  const olderBot = useAction(() => unwrap(api.POST("/api/demo/older-bot")));
   const d = q.data;
   if (!d) return <p className="text-[13px] text-muted-ink">Loading the demo clock…</p>;
   const sc = d.scenarios.find((s) => s.key === scenario);
@@ -72,6 +73,17 @@ export function DemoControls({ compact }: { compact?: boolean }) {
         </div>
         <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the master holds 8, the rest go to the secondary in one batched DM.</p>
       </div>
+      {!compact ? (
+        <div className={section}>
+          <span className="text-[13px] font-semibold">Older bot still running on a taken-over repo</span>
+          <div>
+            <Button size="sm" variant="outline" disabled={olderBot.isPending} onClick={() => olderBot.mutate(undefined)}>
+              Open an MR, then let the older bot change its reviewer
+            </Button>
+          </div>
+          <p className="text-[12px] text-muted-ink">Shows the &quot;Two systems are assigning reviewers&quot; warning on Connections and the repo row.</p>
+        </div>
+      ) : null}
       <div className={section}>
         <span className="text-[13px] font-semibold">Mark someone out today</span>
         <div className="flex gap-1.5">

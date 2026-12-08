@@ -92,6 +92,43 @@ class QueueItem(BaseModel):
     decision: str | None
     last_action: str
     last_action_at: datetime
+    # EXISTING-BOTS: repo mode and the signals read from GitLab and the existing bots
+    repo_mode: str  # watching | taken_over
+    reviewers: list[PersonRef]  # GitLab reviewers field (the older bot's picks on watched repos)
+    size: str | None
+    size_text: str
+    approvals: str  # "0 / 1"
+    approvals_met: bool
+    effort: str | None
+    cm_score: int | None
+
+
+class BotsBlock(BaseModel):
+    """The MR page's "Bots" block (EXISTING-BOTS §3): data first, bot prose only as a quote."""
+    repo_mode: str
+    reviewers_label: str  # "Reviewers picked by the older bot: Bo, Fay" or "Reviewer set by MergeDuty: Dee"
+    size: str | None
+    size_text: str
+    approvals: str
+    approved_by: list[str]
+    approvals_met: bool
+    reset_by_push: list[str]
+    committed: list[str]
+    effort: str | None
+    cm_score: int | None
+    cm_checklist: list[CheckItemView] | None
+    cm_stale: bool
+    cm_link: str | None
+    review_covers: str | None
+    review_verdict: str | None
+    review_link: str | None
+    pipeline: str | None
+    reasons: list[str]
+
+
+class CheckItemView(BaseModel):
+    text: str
+    ticked: bool
 
 
 class EscalationItem(BaseModel):
@@ -268,6 +305,7 @@ class MRDetail(BaseModel):
     critical: bool
     suggest_request_info: bool
     description: str
+    bots: BotsBlock
 
 
 class MRSearchItem(BaseModel):
@@ -550,10 +588,15 @@ class RepoRow(BaseModel):
     status_label: str
     codeowners_rules: int
     open_mrs: int
+    mode: str  # watching | taken_over
+    mode_line: str  # "Reviewers: picked by the older bot" / "Reviewers: picked by MergeDuty since 9 Dec"
+    two_systems: bool
+    suggest_switch_off: bool  # taken over 2+ weeks with no "two systems" warnings (EXISTING-BOTS §7)
 
 
 class ReposView(BaseModel):
     repos: list[RepoRow]
+    taken_over: str  # "Repos taken over: 2 of 5"
 
 
 class RepoTest(BaseModel):
@@ -650,6 +693,8 @@ class SlackMessage(BaseModel):
     kind: str
     lines: list[str]
     buttons: list[SlackButton]
+    thread_of: str | None = None  # a reply in the thread of this message (per-MR post, MESSAGE-TEMPLATES §7)
+    edited: bool = False
 
 
 class SlackPerson(BaseModel):
@@ -831,6 +876,7 @@ class TemplateSummary(BaseModel):
     id: str
     title: str
     group: str
+    when: str
     channels: list[str]
     locked: bool
     edited: bool
@@ -838,9 +884,11 @@ class TemplateSummary(BaseModel):
 
 class FieldInfo(BaseModel):
     name: str
+    label: str  # readable name for the plain editor, e.g. "Oldest MR wait"
     source: str
     nullable: bool
     example: str
+    value: str | None = None  # today's value, from the demo data
     note: str
     group: str
 
@@ -888,6 +936,44 @@ class TemplateDetail(BaseModel):
     preview_slack: list[str]
     preview_email: list[str]
     preview_buttons: list[str]
+    # Templates redesign (8 Dec)
+    when: str
+    when_note: str
+    who: str
+    meta: str  # "Default text · never edited" or "Edited by Max on 2 Dec · version 3"
+    allowed_channels: list[str]
+    parts: list[TemplatePart]
+    loop_labels: dict[str, str]  # loop item fields shown inside "One line per MR" parts, e.g. item.ref -> MR
+    scenarios: list[TemplateScenario]
+    subject: str
+    lines_used: int
+    chars_used: int
+
+
+class TemplatePart(BaseModel):
+    id: str
+    kind: str  # always | if | fixed (line breaks only, not shown)
+    tag: str
+    head: str
+    text: str
+    mid: str
+    else_text: str | None
+    tail: str
+    repeat: bool
+    locked: bool
+
+
+class TemplateScenarioLine(BaseModel):
+    part: str | None
+    text: str
+
+
+class TemplateScenario(BaseModel):
+    label: str
+    slack: list[TemplateScenarioLine]
+    email: list[TemplateScenarioLine]
+    hidden: str | None
+    chars: int
 
 
 class TemplateEdit(BaseModel):
@@ -950,3 +1036,10 @@ class SetupView(BaseModel):
     steps: list[SetupStep]
     done: int
     total: int
+
+
+TemplateDetail.model_rebuild()
+
+QueueItem.model_rebuild()
+BotsBlock.model_rebuild()
+MRDetail.model_rebuild()

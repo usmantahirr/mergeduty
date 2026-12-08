@@ -322,11 +322,12 @@ function AuthorsTab({ canEdit }: { canEdit: boolean }) {
 function ReposTab({ canAdd }: { canAdd: boolean }) {
   const q = useApiQuery(["repos"], () => unwrap(api.GET("/api/repos")));
   const [add, setAdd] = useState(false);
+  const [mode, setMode] = useState<{ id: string; path: string; take: boolean } | null>(null);
   if (q.error) return <ErrorState error={q.error} />;
   if (!q.data) return <Loading />;
   return (
     <Panel className="overflow-hidden">
-      <PanelHeader help="people.repos" title="Watched repositories" meta={`· ${q.data.repos.length}`}>
+      <PanelHeader help="people.repos" title="Repositories" meta={q.data.taken_over}>
         {canAdd ? <Button onClick={() => setAdd(true)}>Add repository</Button> : null}
       </PanelHeader>
       <div className="overflow-x-auto">
@@ -336,7 +337,7 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
               <th className="px-5 py-2 font-semibold">Repository</th>
               <th className="px-2 py-2 font-semibold">Connection</th>
               <th className="px-2 py-2 font-semibold">Owners</th>
-              <th className="px-2 py-2 font-semibold">Review bot</th>
+              <th className="px-2 py-2 font-semibold">Reviewers</th>
               <th className="px-5 py-2 font-semibold">Open MRs</th>
             </tr>
           </thead>
@@ -351,7 +352,31 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
                   <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", r.status === "ok" ? "bg-good-soft text-good" : "bg-subtle text-ink")}>{r.status_label}</span>
                 </td>
                 <td className="num px-2 py-3 text-[12px]">{r.codeowners_rules} rules from CODEOWNERS</td>
-                <td className="px-2 py-3 font-mono text-[12px]">@{r.settings.bot_usernames?.[0]}</td>
+                <td className="px-2 py-3">
+                  {/* EXISTING-BOTS §2: the mode as a plain sentence, with the one action that changes it. */}
+                  <div className="flex flex-wrap items-center gap-x-1.5 text-[13px]">
+                    <span>{r.mode_line}</span>
+                    {canAdd ? (
+                      <>
+                        <span className="text-muted-ink">·</span>
+                        <button
+                          type="button"
+                          className="md-hit font-semibold text-action hover:underline"
+                          onClick={() => setMode({ id: r.settings.id, path: r.settings.project_path, take: r.mode !== "taken_over" })}
+                        >
+                          {r.mode === "taken_over" ? "Hand back" : "Take over"}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                  {r.two_systems ? (
+                    <div className="mt-1 text-[12px] font-semibold text-warn">
+                      Two systems are assigning reviewers here. Ask for the older bot to be switched off.
+                    </div>
+                  ) : r.suggest_switch_off ? (
+                    <div className="mt-1 text-[12px] text-muted-ink">Two weeks with no clashes: ask for the older bot to be switched off here.</div>
+                  ) : null}
+                </td>
                 <td className="num px-5 py-3">{r.open_mrs}</td>
               </tr>
             ))}
@@ -359,6 +384,27 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
         </table>
       </div>
       <AddRepo open={add} onOpenChange={setAdd} />
+      {mode ? (
+        <ConfirmAction
+          open
+          onOpenChange={(o) => !o && setMode(null)}
+          title={mode.take ? `Take over reviewer picking on ${mode.path}?` : `Hand ${mode.path} back to the older bot?`}
+          body={
+            mode.take
+              ? "MergeDuty sets the reviewer to today's merge master and posts one message per MR in the team channel, updated as the MR changes. The older bot must be switched off for this repo by whoever runs it: MergeDuty can't switch it off."
+              : "MergeDuty stops setting reviewers and stops the per-MR posts on this repo. It keeps watching: the queue, attention reasons and destroy watch stay."
+          }
+          confirmLabel={mode.take ? "Take over" : "Hand back"}
+          run={(preview) =>
+            unwrap(
+              api.POST(mode.take ? "/api/repos/{repo_id}/take-over" : "/api/repos/{repo_id}/hand-back", {
+                params: { path: { repo_id: mode.id } },
+                body: { preview },
+              }),
+            )
+          }
+        />
+      ) : null}
     </Panel>
   );
 }
@@ -392,7 +438,13 @@ export default function PeoplePage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="People and repositories" sub="Platform infra · who is in the rotation, who sends changes, and which repos are watched" />
       <ManagersStrip people={q.data} />
-      <Tabs defaultValue={typeof window !== "undefined" && window.location.hash === "#owners" ? "owners" : "people"}>
+      <Tabs
+        defaultValue={
+          typeof window !== "undefined" && ["#owners", "#repos"].includes(window.location.hash)
+            ? window.location.hash.slice(1)
+            : "people"
+        }
+      >
         <TabsList>
           <TabsTrigger value="people">People</TabsTrigger>
           <TabsTrigger value="authors">Authors and teams</TabsTrigger>

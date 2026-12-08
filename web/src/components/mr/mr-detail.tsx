@@ -188,6 +188,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
+          <BotsPanel b={mr.bots} />
           <Panel>
             <PanelHeader help="mr.checklist" title="Minimum information" meta={`· ${done} of ${mr.checklist.length} present`} />
             <div className="px-5 py-3">
@@ -303,6 +304,97 @@ function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
             </Button>
           </div>
         ) : null}
+      </div>
+    </Panel>
+  );
+}
+
+/** EXISTING-BOTS §3: data from GitLab and the existing bots. Their prose appears only as a quote, never a gate. */
+function BotsPanel({ b }: { b: Schemas["BotsBlock"] }) {
+  const row = "grid grid-cols-[112px_minmax(0,1fr)] gap-3 py-1.5";
+  return (
+    <Panel>
+      <PanelHeader help="mr.bots" title="Bots" meta={b.repo_mode === "watching" ? "watching" : "taken over"} />
+      <div className="px-5 py-3 text-[13px]">
+        {b.reasons.length ? (
+          <ul className="mb-2 space-y-1">
+            {b.reasons.map((r) => (
+              <li key={r} className="font-semibold text-warn">
+                {r}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="mb-1.5">{b.reviewers_label}</p>
+        <dl className="divide-y divide-line-soft">
+          <div className={row}>
+            <dt className="text-muted-ink">Size</dt>
+            <dd className="num">
+              {b.size ? <strong className="font-semibold">{b.size}</strong> : "unknown"} {b.size_text ? `· ${b.size_text}` : ""}
+            </dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-ink">Approvals</dt>
+            <dd className="num">
+              <span className={cn(b.approvals_met && "font-semibold text-good")}>{b.approvals}</span>
+              {b.approved_by.length ? ` · ${b.approved_by.join(", ")}` : ""}
+              {b.reset_by_push.length ? <span className="text-warn"> · {b.reset_by_push.join(", ")} reset by a push</span> : null}
+            </dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-ink">Review effort</dt>
+            <dd>{b.effort ?? "no label"}</dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-ink">Change mgmt</dt>
+            <dd>
+              <span className="num">{b.cm_score != null ? `CM ${b.cm_score}/5` : "no score label"}</span>
+              {b.cm_stale ? <span className="text-warn"> · checked before the latest push</span> : null}
+              {b.cm_checklist ? (
+                <ul className="mt-1 space-y-0.5 text-[12px]">
+                  {b.cm_checklist.map((c) => (
+                    <li key={c.text} className={cn(c.ticked ? "text-ink" : "text-muted-ink")}>
+                      <span aria-hidden className="mr-1.5 inline-block w-3 text-center">{c.ticked ? "✓" : "–"}</span>
+                      <span className="sr-only">{c.ticked ? "Ticked: " : "Not ticked: "}</span>
+                      {c.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <span className="block text-[12px] text-muted-ink">Couldn&apos;t read the checklist.</span>
+              )}
+              {b.cm_link ? (
+                <a href={b.cm_link} target="_blank" rel="noreferrer" className="md-hit text-[12px] font-semibold">
+                  Open the note
+                </a>
+              ) : null}
+            </dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-ink">Code review</dt>
+            <dd>
+              {b.review_covers === "latest" ? (
+                <span>Covers the latest commit</span>
+              ) : b.review_covers === "older" ? (
+                <span className="font-semibold text-warn">Is for an older commit</span>
+              ) : (
+                <span className="text-muted-ink">No review yet</span>
+              )}
+              {b.review_verdict ? (
+                <blockquote className="mt-1 border-l-2 border-line pl-2.5 text-[12px] text-muted-ink">{b.review_verdict}</blockquote>
+              ) : null}
+              {b.review_link ? (
+                <a href={b.review_link} target="_blank" rel="noreferrer" className="md-hit text-[12px] font-semibold">
+                  Open the review
+                </a>
+              ) : null}
+            </dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-ink">Pipeline</dt>
+            <dd>{b.pipeline ?? "none"}</dd>
+          </div>
+        </dl>
       </div>
     </Panel>
   );

@@ -72,12 +72,13 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           ) : null}
         </>
       ) : null}
-      {can(me, "mr.take") && mr.state === "opened" && !mine ? (
+      {/* EXISTING-BOTS §2: on a watched repo the older bot picks reviewers, so no Take or Pass on. */}
+      {can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching" ? (
         <Button variant="outline" onClick={() => take.mutate(undefined)} disabled={take.isPending}>
           Take
         </Button>
       ) : null}
-      {can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") ? (
+      {can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") && mr.bots.repo_mode !== "watching" ? (
         <Select
           value={passTo}
           onValueChange={(v) => {

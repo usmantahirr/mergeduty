@@ -1,6 +1,9 @@
 id: monday_digest
 title: Monday digest, to the manager
-group: Daily
+group: Every day
+when: on Mondays at 08:30
+when_short: Mondays, 08:30
+who: the manager
 trigger: monday_0830
 audience: manager
 channels: [email, slack_dm]

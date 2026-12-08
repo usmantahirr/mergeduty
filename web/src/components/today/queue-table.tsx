@@ -14,6 +14,45 @@ type Item = Schemas["QueueItem"];
 /** Rows slide to their new place when the queue re-sorts (motion layout); nothing moves on first load. */
 const rowMove = () => ({ layout: { duration: dur.panel(), ease: EASE_OUT } });
 
+/** Size, approvals, review effort and CM score in one quiet line (EXISTING-BOTS §3: data, not bot prose). */
+function Signals({ r }: { r: Item }) {
+  return (
+    <span className="num inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-ink">
+      {r.size ? (
+        <span title={r.size_text} className="rounded bg-subtle px-1.5 font-semibold text-ink">
+          {r.size}
+        </span>
+      ) : null}
+      <span className={cn(r.approvals_met && "font-semibold text-good")} title="Approvals given / required (GitLab)">
+        {r.approvals} approvals
+      </span>
+      {r.effort ? <span title="Review effort label from the code-review bot">effort {r.effort}</span> : null}
+      {r.cm_score != null ? <span title="Change-management score label">CM {r.cm_score}/5</span> : null}
+    </span>
+  );
+}
+
+/** Who reviews: MergeDuty's assignee on taken-over repos, the older bot's picks on watched ones. */
+function Who({ r, size = 22 }: { r: Item; size?: number }) {
+  if (r.repo_mode === "watching") {
+    return (
+      <span className="inline-flex items-center gap-1.5" title="Reviewers picked by the older bot (this repo is watched)">
+        <Avatar person={r.reviewers[0] ?? null} size={size} />
+        <span>
+          {r.reviewers.map((p) => p.name).join(", ") || "nobody yet"}
+          <span className="block text-[11px] text-muted-ink">older bot</span>
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-2">
+      <Avatar person={r.assignee} size={size} />
+      {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
+    </span>
+  );
+}
+
 /** Status pills cross-fade when a flag changes instead of popping. */
 function Flags({ flags }: { flags: Item["flags"] }) {
   return (
@@ -89,11 +128,11 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
               </span>
             </span>
             <span className="num font-mono text-[12px] text-muted-ink">{r.ref} · {r.repo}</span>
+            <Signals r={r} />
             <span className="flex flex-wrap items-center gap-1.5">
               <Flags flags={r.flags} />
-              <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-muted-ink">
-                <Avatar person={r.assignee} size={20} />
-                {r.assignee?.name ?? "waiting for 08:45"}
+              <span className="ml-auto text-[12px] text-muted-ink">
+                <Who r={r} size={20} />
               </span>
             </span>
           </button>
@@ -101,13 +140,13 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
       ))}
     </ul>
     <div className="hidden overflow-x-auto @[960px]:block">
-      <table className="w-full min-w-[720px] text-[13px]">
+      <table className="w-full min-w-[880px] text-[13px]">
         <thead>
           <tr className="text-left text-[12px] text-muted-ink">
             <th className="px-5 py-2 font-semibold">MR</th>
             <th className="px-2 py-2 font-semibold">Area · env</th>
             <th className="px-2 py-2 font-semibold">Waiting</th>
-            <th className="px-2 py-2 font-semibold">Assignee</th>
+            <th className="px-2 py-2 font-semibold">Reviewer</th>
             <th className="px-2 py-2 pr-5 font-semibold">Flag</th>
             {!compact ? <th className="hidden px-2 py-2 pr-5 font-semibold 2xl:table-cell">Last action</th> : null}
           </tr>
@@ -140,6 +179,9 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
                 <span className="num font-mono text-[12px] text-muted-ink">
                   {r.ref} · {r.repo} · by {r.author.name} ({r.author_team})
                 </span>
+                <span className="mt-1 block">
+                  <Signals r={r} />
+                </span>
               </td>
               <td className="px-2 py-3 whitespace-nowrap">
                 {r.areas.map((a) => (
@@ -161,10 +203,7 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
                 </span>
               </td>
               <td className="px-2 py-3 whitespace-nowrap">
-                <span className="inline-flex items-center gap-2">
-                  <Avatar person={r.assignee} size={22} />
-                  {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
-                </span>
+                <Who r={r} />
               </td>
               <td className="px-2 py-3 pr-5">
                 <div className="flex flex-wrap gap-1">

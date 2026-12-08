@@ -1,6 +1,9 @@
 id: connection_alert
 title: Connection problem, to admins
 group: Alerts
+when: when a connection check fails
+when_short: When a connection fails
+who: the admins
 trigger: check_failed
 audience: admins
 channels: [slack_dm]
@@ -9,4 +12,7 @@ locked: false
 limits: { max_lines: 3 }
 buttons: []
 body: |
-  {{ connection.system }}: {{ connection.problem }}.{% if connection.fix %} To fix: {{ connection.fix }}.{% endif %}
+  {{ connection.system }}: {{ connection.problem }}.
+  {% if connection.fix %}
+  To fix: {{ connection.fix }}.
+  {% endif %}

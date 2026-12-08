@@ -70,6 +70,40 @@ class MRComment(BaseModel):
     sticky: bool = False
 
 
+class ApprovalRecord(BaseModel):
+    person: str
+    at: datetime
+
+
+class ChecklistItem(BaseModel):
+    text: str
+    ticked: bool
+
+
+class BotData(BaseModel):
+    """What MergeDuty extracted from GitLab and the existing bots (EXISTING-BOTS §3). Only extracted fields, the
+    note ids and links are stored, never whole note bodies (§5)."""
+    additions: int = 0
+    deletions: int = 0
+    files: int = 0
+    head_sha: str = ""
+    pushes: list[datetime] = Field(default_factory=list)
+    approvals_required: int = 1
+    approvals: list[ApprovalRecord] = Field(default_factory=list)
+    committers: list[str] = Field(default_factory=list)
+    pipeline: str | None = None
+    cm_checklist: list[ChecklistItem] | None = None
+    cm_note_id: int | None = None
+    cm_updated_at: datetime | None = None
+    review_sha: str | None = None
+    review_verdict: str | None = None
+    review_note_id: int | None = None
+
+    @property
+    def last_push(self) -> datetime | None:
+        return max(self.pushes) if self.pushes else None
+
+
 class MRState(BaseModel):
     id: str
     repo: str
@@ -95,6 +129,9 @@ class MRState(BaseModel):
     coached: list[str] = Field(default_factory=list)  # missing-set keys already sent (N-6)
     alerted: bool = False  # destroy alert sent (RK-4)
     injected: bool = False
+    reviewers: list[str] = Field(default_factory=list)  # GitLab reviewers field, set by the older bot (watching)
+    bot: BotData | None = None
+    post_id: str | None = None  # the per-MR team-channel post (taken-over repos, MESSAGE-TEMPLATES §7)
 
     @property
     def assignee(self) -> str | None:
@@ -141,6 +178,8 @@ class Message(BaseModel):
     mr_ids: list[str] = Field(default_factory=list)
     done: list[str] = Field(default_factory=list)  # button actions already used
     dedupe_key: str | None = None
+    thread_of: str | None = None  # a reply in the thread of this message id
+    edited_at: datetime | None = None  # the per-MR post is edited in place
 
 
 class AuditRow(BaseModel):
@@ -208,6 +247,11 @@ class RepoSettings(BaseModel):
     shadow_mode: bool = False
     active: bool = True
     token_expires_on: date | None = None  # asked when the token is added; GitLab may not report it
+    # EXISTING-BOTS §2: watching (default) reads the older bot's picks; taken_over sets reviewers itself.
+    mode: Literal["watching", "taken_over"] = "watching"
+    taken_over_at: datetime | None = None
+    taken_over_by: str | None = None
+    two_systems_at: datetime | None = None  # guard: someone else changed reviewers right after MergeDuty did
 
 
 class RiskRulesModel(BaseModel):
@@ -249,6 +293,7 @@ class RotationSettings(BaseModel):
     risk: RiskRulesModel
     monday_digest: bool = True
     team_groups: list[TeamGroup] = Field(default_factory=list)
+    tone_emoji: bool = False  # MESSAGE-TEMPLATES rule 2: emoji and exclamation marks are a per-team choice
 
 
 class TemplateVersion(BaseModel):

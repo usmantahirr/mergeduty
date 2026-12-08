@@ -1,6 +1,9 @@
 id: critical_destroy_alert
 title: Destroy alert (Critical or High)
 group: Alerts
+when: as soon as a plan with a Critical or High destroy is read
+when_short: As soon as a plan is read
+who: the assignee, the secondary and the team channel
 trigger: destroy_found
 audience: assignee_secondary_channel
 channels: [slack_dm, slack_channel]
@@ -9,5 +12,13 @@ locked: true
 limits: { max_lines: 4 }
 buttons: [open_mr, request_info, escalate]
 body: |
-  {{ risk.level }} destroy in {{ mr.ref }} "{{ mr.title }}": `{{ change.address }}` in {{ change.env }}.{% if change.declared == "no" %} Not declared in the MR.{% endif %}{% if change.estimated %} Estimated from the diff: no trusted plan.{% endif %} Check what depends on it.
+  {{ risk.level }} destroy in {{ mr.ref }} "{{ mr.title }}": `{{ change.address }}` in {{ change.env }}.
+  {% if change.declared == "no" %}
+  Not declared in the MR. Check what depends on it.
+  {% else %}
+  Declared in the MR. Check what depends on it.
+  {% endif %}
+  {% if change.estimated %}
+  Estimated from the diff: no trusted plan for this commit.
+  {% endif %}
   Why: {{ risk.reason }}

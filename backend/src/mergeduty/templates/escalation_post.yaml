@@ -1,6 +1,9 @@
 id: escalation_post
 title: Escalation, team channel
 group: Alerts
+when: when someone escalates an MR
+when_short: When someone escalates
+who: the team channel
 trigger: escalate_pressed
 audience: team_channel
 channels: [slack_channel]
@@ -9,4 +12,10 @@ locked: false
 limits: { max_lines: 4 }
 buttons: [open_mr]
 body: |
-  Escalated {{ mr.ref }} "{{ mr.title }}". {{ escalation.tagged }} please confirm.{% if escalation.note %} Reviewer note: {{ escalation.note }}{% endif %}{% if escalation.owner %} Escalation owner: {{ escalation.owner }}.{% endif %}
+  Escalated {{ mr.ref }} "{{ mr.title }}". {{ escalation.tagged }} please confirm.
+  {% if escalation.note %}
+  Reviewer note: {{ escalation.note }}
+  {% endif %}
+  {% if escalation.owner %}
+  Escalation owner: {{ escalation.owner }}.
+  {% endif %}

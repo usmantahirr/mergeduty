@@ -1,6 +1,9 @@
 id: new_mr_dm
 title: New MR assigned
-group: MRs
+group: When an MR changes
+when: when an MR is assigned
+when_short: When an MR is assigned
+who: the assignee
 trigger: mr_assigned
 audience: assignee
 channels: [slack_dm]
@@ -9,4 +12,7 @@ locked: false
 limits: { max_lines: 4 }
 buttons: [open_mr, take_mr, request_info, escalate]
 body: |
-  {% if assignment.overflow %}Queue is past the limit, so this comes to you as secondary. {% endif %}New MR for you: {{ mr.ref }} "{{ mr.title }}" · {{ mr.facts }}
+  {% if assignment.overflow %}
+  The queue is past the limit, so this comes to you as secondary.
+  {% endif %}
+  New MR for you: {{ mr.ref }} "{{ mr.title }}" · {{ mr.facts }}

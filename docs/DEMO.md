@@ -32,7 +32,8 @@ LLM: off by default (template text, fully offline). Set `LLM=anthropic` with you
 
 ## The 7-minute demo script
 
-1. **Dashboard, Today:** Dee is master, Eli is secondary (Gus is out today, from the calendar), 5 open MRs, two flagged.
+1. **Dashboard, Today:** Dee is master, Eli is secondary (Gus is out today, from the calendar), 8 open MRs: 5 on
+   the two taken-over repos and 3 on watched repos, where the older bot picked the reviewers (EXISTING-BOTS).
 2. **Mock chat as Dee:** the 08:45 DM with "Needs attention first". Show the channel post. Open Mailpit: same
    email.
 3. **Open the flagged MR in mock GitLab:** the 5-line summary, the "Undeclared destroy: request information" line,

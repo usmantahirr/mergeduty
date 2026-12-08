@@ -26,6 +26,7 @@ class Sample:
     plans: dict[str, Any]
     review_bot_notes: dict[str, list[dict[str, Any]]]
     codeowners: dict[str, str]
+    bots: dict[str, Any]  # out/bots.json: repo modes, watching repos and MRs, per-MR bot data (EXISTING-BOTS)
 
     @property
     def demo_now(self) -> datetime:
@@ -63,6 +64,8 @@ def load_sample(directory: str) -> Sample:
         plans=_read(d, "plans.json"),
         review_bot_notes=_read(d, "review_bot_notes.json"),
         codeowners=codeowners,
+        bots=_read(d, "bots.json") if (d / "bots.json").exists() else {"modes": {}, "repos": [], "merge_requests": [],
+                                                                           "signals": {}},
     )
 
 

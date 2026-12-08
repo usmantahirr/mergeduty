@@ -42,7 +42,7 @@ function Row({ label, hint, id, children }: { label: string; hint?: string; id?:
 }
 
 const BASIC = ["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes"] as const;
-const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest"] as const;
+const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest", "tone_emoji"] as const;
 
 function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced" }) {
   const [v, setV] = useState(rot);
@@ -130,6 +130,9 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
         </Row>
         <Row id="digest" label="Monday digest" hint="Email and DM to the manager with last week's numbers">
           <Switch aria-labelledby="digest-label" aria-describedby="digest-hint" disabled={readOnly} checked={v.monday_digest ?? true} onCheckedChange={(c) => setV({ ...v, monday_digest: c })} />
+        </Row>
+        <Row id="tone" label="Emoji and exclamation marks" hint="Off by default. Turn on if your team's posts already use them; the template check follows this">
+          <Switch aria-labelledby="tone-label" aria-describedby="tone-hint" disabled={readOnly} checked={v.tone_emoji ?? false} onCheckedChange={(c) => setV({ ...v, tone_emoji: c })} />
         </Row>
         </>)}
       </fieldset>

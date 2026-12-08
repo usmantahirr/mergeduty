@@ -15,11 +15,20 @@ class Flag:
 
 # Red only for undeclared destroys and escalations; amber for missing information and long waits.
 _WEIGHT = {"escalated": 0, "undeclared_destroy": 1, "critical_destroy": 2, "destroy": 3, "missing": 4,
+           "approval_reset": 4, "reviewer_committed": 4, "cm_outdated": 4, "review_outdated": 4, "two_systems": 4,
            "long_wait": 5, "similar": 6, "ready": 9}
+
+# EXISTING-BOTS §6 reasons -> short amber flags on the queue row.
+BOT_FLAGS = (("Approval reset", "approval_reset", "Approval reset"),
+             ("has committed", "reviewer_committed", "Reviewer committed"),
+             ("Change-management", "cm_outdated", "CM check outdated"),
+             ("older commit", "review_outdated", "Review on older commit"),
+             ("Two systems", "two_systems", "Two systems assigning"))
 
 
 def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing_labels: Sequence[str],
-              hint_ref: str | None, wait_minutes: int, long_wait_minutes: int) -> list[Flag]:
+              hint_ref: str | None, wait_minutes: int, long_wait_minutes: int,
+              bot_reasons: Sequence[str] = ()) -> list[Flag]:
     out: list[Flag] = []
     if escalated:
         out.append(Flag("escalated", "Escalated", "red"))
@@ -33,6 +42,10 @@ def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing
         first = missing_labels[0].lower()
         more = f" +{len(missing_labels) - 1}" if len(missing_labels) > 1 else ""
         out.append(Flag("missing", f"Missing: {first}{more}", "amber"))
+    for reason in bot_reasons:
+        hit = next((b for b in BOT_FLAGS if b[0] in reason), None)
+        if hit:
+            out.append(Flag(hit[1], hit[2], "amber"))
     if wait_minutes >= long_wait_minutes and not escalated:
         out.append(Flag("long_wait", "Waiting long", "amber"))
     if hint_ref:

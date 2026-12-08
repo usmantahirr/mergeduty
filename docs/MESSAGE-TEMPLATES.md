@@ -41,6 +41,12 @@ body: |
   {% endfor %}{% endif %}
 ```
 
+Since 8 Dec each file also has `group` (when it is sent: Every day, When an MR changes, Alerts, Per MR
+(taken-over repos), Rotation), `when` and `when_short` (the sentence and the list subline; `{notify_at}` is filled
+from Settings), `who`, optionally `allowed_channels` and `status_line: true` (mr_post). Conditions sit on their own
+lines, so the dashboard's plain editor shows each one as a labelled part; managers change the words, not the
+conditions (Templates redesign).
+
 Syntax: Jinja2 in a `SandboxedEnvironment` with `StrictUndefined` (an unknown field is an error, not an empty
 string). Allowed: `{{ field }}`, `{% if %}`, `{% for %}`, and the filters `default`, `length`, `join`, `upper`,
 `lower`. Nothing else. No inline Slack mentions or links typed by hand: use the `.mention` and `.link` fields.
@@ -78,6 +84,9 @@ Every field is defined once in `domain/render/fields.py` with its type, whether 
 | `escalation.owner`, `.tagged`, `.note` | escalation record (E-3, E-4) | yes | `tagged` is built from mentions, never typed. |
 | `digest.median_wait`, `.breaches`, `.destroys`, `.undeclared` | metrics rollup, last week | yes | `breaches` is empty until a target is set. |
 | `connection.system`, `.problem`, `.fix` | connection checks | yes | `problem` says what we can't do ("can't read Hal's calendar"), never a guess at why. |
+| `mr.reviewer`, `.size`, `.additions`, `.deletions`, `.files`, `.tickets`, `.pipeline`, `.review_effort`, `.cm_score`, `.approvals`, `.state` | GitLab reviewers, diff stats, pipeline and approvals; the existing bots' labels (EXISTING-BOTS §3) | some | Per-MR post only. `size` is S–XL from changed lines; `state` is computed ("Ready to review", "Ready to merge", "Needs a new review"). |
+| `update.reviewer_changed`, `.reviewer`, `.last_approval`, `.approver`, `.reset`, `.merged`, `.time_to_review` | the MR event that caused a thread reply | yes | One of the four flags is true per reply. |
+| `takeover.repo`, `.taken`, `.by`, `.date` | the take-over or hand-back action (audit log) | no | `taken` is false for a hand-back. |
 
 Adding a field: define it in `fields.py` with source, type, nullable and an example; add a unit test; add a row
 here. Never compute a value inside a template.

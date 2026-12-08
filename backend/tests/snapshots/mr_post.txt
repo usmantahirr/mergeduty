@@ -1,0 +1,7 @@
+Merge request by <@UDEMOPIA000>: Add alert topic for partners (<https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/919|!919>)
+Reviewer: Dee
+L · +610/−242 · 23 files | ABC-315 | Pipeline running | effort high | CM 5/5 | 0 / 1 approvals | Ready to review
+--- email ---
+Merge request by Pia Example: Add alert topic for partners (https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/919)
+Reviewer: Dee
+L · +610/−242 · 23 files | ABC-315 | Pipeline running | effort high | CM 5/5 | 0 / 1 approvals | Ready to review

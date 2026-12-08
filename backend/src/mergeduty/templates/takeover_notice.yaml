@@ -1,0 +1,20 @@
+id: takeover_notice
+title: Take-over notice
+group: Per MR (taken-over repos)
+when: when a manager takes over a repo or hands it back
+when_short: When a repo is taken over
+who: the team channel
+trigger: repo_mode_changed
+audience: team_channel
+channels: [slack_channel]
+allowed_channels: [slack_channel]
+required_fields: [takeover.repo]
+locked: false
+limits: { max_lines: 2 }
+buttons: []
+body: |
+  {% if takeover.taken %}
+  From today MergeDuty picks reviewers on {{ takeover.repo }} and posts one message per MR here. {{ takeover.by }} switched it on.
+  {% else %}
+  MergeDuty no longer picks reviewers on {{ takeover.repo }}; the older bot does again. {{ takeover.by }} switched it back.
+  {% endif %}

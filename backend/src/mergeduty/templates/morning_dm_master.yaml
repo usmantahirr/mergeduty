@@ -1,6 +1,9 @@
 id: morning_dm_master
-title: Morning DM, merge master
-group: Daily
+title: Morning message to the merge master
+group: Every day
+when: every working day at {notify_at}
+when_short: Working days, {notify_at}
+who: today's merge master
 trigger: daily_run
 audience: merge_master
 channels: [slack_dm, email]

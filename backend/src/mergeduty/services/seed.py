@@ -5,14 +5,19 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from ..config import bots_config
+from ..domain import bots as dbots
 from ..domain.checklist import DEFAULT_HEADINGS
 from ..domain.plan_facts import DEFAULT_PROTECTED_TYPES, DEFAULT_STATEFUL_TYPES
 from . import ops
 from .facts import Ctx
 from .sample import Sample, mr_id
 from .state import (
+    ApprovalRecord,
     AreaRuleModel,
     Assignment,
+    BotData,
+    ChecklistItem,
     DayRecord,
     Decision,
     EnvRuleModel,
@@ -34,7 +39,27 @@ def _dt(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
 
-def _mr(raw: dict[str, Any]) -> MRState:
+def _bot_data(sig: dict[str, Any] | None) -> BotData | None:
+    """Extract what we keep from GitLab and the bots' notes (EXISTING-BOTS §3, §5: fields only, no note bodies)."""
+    if not sig:
+        return None
+    cfg = bots_config()
+    cm = sig.get("cm_note") or {}
+    rv = sig.get("review_note") or {}
+    checklist = dbots.parse_checklist(cm.get("body", "")) if cm else None
+    return BotData(
+        additions=sig["additions"], deletions=sig["deletions"], files=sig["files"], head_sha=sig["head_sha"],
+        pushes=[_dt(p) for p in sig["pushes"]], approvals_required=sig["approvals_required"],
+        approvals=[ApprovalRecord(person=a["person"], at=_dt(a["at"])) for a in sig["approvals"]],
+        committers=sig["committers"], pipeline=sig.get("pipeline"),
+        cm_checklist=[ChecklistItem(text=c.text, ticked=c.ticked) for c in checklist] if checklist else None,
+        cm_note_id=cm.get("id"), cm_updated_at=_dt(cm["updated_at"]) if cm.get("updated_at") else None,
+        review_sha=dbots.review_sha(rv.get("body", ""), cfg.sha_marker) if rv else None,
+        review_verdict=dbots.verdict_line(rv.get("body", ""), cfg.summary_marker) if rv else None,
+        review_note_id=rv.get("id"))
+
+
+def _mr(raw: dict[str, Any], sig: dict[str, Any] | None = None) -> MRState:
     decisions: list[Decision] = []
     d = raw.get("decision")
     if d:
@@ -53,7 +78,8 @@ def _mr(raw: dict[str, Any]) -> MRState:
         assignments=[Assignment(person=a["person"], reason=a["reason"], at=_dt(a["at"]),
                                 removed_at=merged) for a in raw.get("assignments", [])],
         events=events, decisions=decisions, coached=[",".join(sorted(raw.get("expected_missing", [])))]
-        if raw["state"] != "opened" else [])
+        if raw["state"] != "opened" else [], reviewers=raw.get("reviewers", []), bot=_bot_data(sig),
+        labels=list((sig or {}).get("labels", [])))
 
 
 def build_state(sample: Sample) -> State:
@@ -71,7 +97,14 @@ def build_state(sample: Sample) -> State:
         rotation=x["rotation"], bot_usernames=x["review_bot"]["usernames"],
         area_rules=[AreaRuleModel(**a) for a in x["area_rules"]], env_rules=[EnvRuleModel(**e) for e in x["env_rules"]],
         ticket_key_pattern=x["ticket_key_pattern"],
-        token_expires_on=date(2026, 12, 30) if x["id"] == "network" else date(2027, 9, 1)) for x in sample.repos]
+        token_expires_on=date(2026, 12, 18) if x["id"] == "network" else date(2027, 9, 1))
+        for x in [*sample.repos, *sample.bots["repos"]]]
+    for repo in repos:  # EXISTING-BOTS §2: watching unless the sample says the repo was taken over
+        m = sample.bots["modes"].get(repo.id, {})
+        if m.get("mode") == "taken_over":
+            repo.mode = "taken_over"
+            repo.taken_over_at = _dt(m["since"])
+            repo.taken_over_by = m.get("by")
     people = [Person(**{k: v for k, v in p.items() if k in Person.model_fields}) for p in sample.people]
     for p in people:  # BOOTSTRAP_ADMIN_EMAIL in the real app: the first admin is also a manager
         if p.role == "manager":
@@ -88,7 +121,9 @@ def build_state(sample: Sample) -> State:
     ooo = [OutOfOffice(id=f"cal-{i}", person=o["person"], start=date.fromisoformat(o["from"]),
                        end=date.fromisoformat(o["to"]), title=o["title"], source="calendar")
            for i, o in enumerate(sample.out_of_office, start=1)]
-    mrs = {m.id: m for m in (_mr(raw) for raw in sample.merge_requests)}
+    signals = sample.bots["signals"]
+    mrs = {m.id: m for m in (_mr(raw, signals.get(f"{raw['repo']}!{raw['iid']}"))
+                             for raw in [*sample.merge_requests, *sample.bots["merge_requests"]])}
     authors = [p for p in sample.people if p["role"] == "author"]
     teams = sorted({p["team"] for p in authors})
     rotation.team_groups = [TeamGroup(group=f"teams/{t}", team=t.capitalize()) for t in teams]

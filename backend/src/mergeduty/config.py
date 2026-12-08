@@ -20,5 +20,31 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     undo_seconds: int = 30
 
+    # GitLab.com with SAML SSO (DEPLOYMENT.md, GitLab): polling only, one service account or group access token.
+    gitlab_url: str = "https://gitlab.com"
+    gitlab_credential: str = "group_access_token"  # group_access_token | service_account (never a person's token)
+    gitlab_poll_seconds: int = 120
+
+    # Existing bots (EXISTING-BOTS.md §4). Usernames, label patterns and markers live here and in the company
+    # fork's config, never in code. The defaults match sample-data.
+    bots_reviewer_usernames: list[str] = ["reviewer-bot"]
+    bots_cm_usernames: list[str] = ["cm-bot"]
+    bots_code_review_usernames: list[str] = ["claude-review-bot"]
+    bots_cm_score_label: str = r"CM Score (\d)/5"
+    bots_effort_label_scope: str = "review-effort"
+    bots_summary_marker: str = r"<!-- [\w-]+:summary -->"
+    bots_sha_marker: str = r"<!-- [\w-]+:sha=([0-9a-f]+) -->"
+    size_limits: list[int] = [50, 250, 1000]  # changed lines: S below the first, M, L, XL above the last
+    two_systems_window_minutes: int = 2
+
 
 settings = Settings()
+
+
+def bots_config(s: Settings | None = None):  # noqa: ANN201 - domain type, imported lazily to keep config light
+    from .domain.bots import BotsConfig
+
+    s = s or settings
+    return BotsConfig(tuple(s.bots_reviewer_usernames), tuple(s.bots_cm_usernames),
+                      tuple(s.bots_code_review_usernames), s.bots_cm_score_label, s.bots_effort_label_scope,
+                      s.bots_summary_marker, s.bots_sha_marker, tuple(s.size_limits))  # type: ignore[arg-type]

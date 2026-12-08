@@ -7,6 +7,8 @@ from datetime import date, datetime, timedelta
 from functools import cached_property
 from zoneinfo import ZoneInfo
 
+from ..config import bots_config
+from ..domain import bots as dbots
 from ..domain import calendar as cal
 from ..domain import checklist, hints, owners, paths, plan_facts, rotation
 from ..domain.render import SummaryInput
@@ -243,6 +245,50 @@ class Ctx:
 
     def reviewed_by(self, mr: MRState, person: str) -> bool:
         return any(e.actor == person and e.kind in ("comment", "approval", "changes_requested") for e in mr.events)
+
+    # ------------------------------------------------------------ existing bots (EXISTING-BOTS.md)
+    @cached_property
+    def bots_cfg(self) -> dbots.BotsConfig:
+        return bots_config()
+
+    def taken_over(self, mr: MRState) -> bool:
+        return self.repo(mr.repo).mode == "taken_over"
+
+    def reviewers(self, mr: MRState) -> list[str]:
+        """The GitLab reviewers field: MergeDuty's assignee on taken-over repos, the older bot's picks otherwise."""
+        if self.taken_over(mr):
+            return [mr.assignee] if mr.assignee else []
+        return list(mr.reviewers)
+
+    def bot_facts(self, mr: MRState) -> dbots.BotFacts:
+        b = mr.bot
+        cfg = self.bots_cfg
+        effort = dbots.review_effort(mr.labels, cfg.effort_label_scope)
+        score = dbots.cm_score(mr.labels, cfg.cm_score_label)
+        if b is None:
+            return dbots.BotFacts(effort=effort, cm_score=score)
+        approvals = [dbots.Approval(a.person, a.at) for a in b.approvals]
+        last_push = b.last_push
+        approved = dbots.current_approvals(approvals, last_push)
+        reset = dbots.approval_reset_by_push(approvals, last_push) if mr.state == "opened" else []
+        committed = dbots.reviewers_who_committed([*self.reviewers(mr), *approved],
+                                                  [c for c in b.committers if c != mr.author])
+        stale = dbots.checked_before_push(b.cm_updated_at, last_push)
+        covers = dbots.review_covers(b.review_sha, b.head_sha)
+        repo = self.repo(mr.repo)
+        two = repo.mode == "taken_over" and repo.two_systems_at is not None
+        names = {p: self.s.name(p) for p in {*committed}}
+        return dbots.BotFacts(
+            size=dbots.size(b.additions, b.deletions, cfg.size_limits),
+            size_text=dbots.size_label(b.additions, b.deletions, b.files), approvals_given=len(approved),
+            approvals_required=b.approvals_required, approved_by=tuple(approved), reset_by_push=tuple(reset),
+            committed_reviewers=tuple(committed), effort=effort, cm_score=score,
+            cm_checklist=tuple(dbots.ChecklistLine(c.text, c.ticked) for c in b.cm_checklist)
+            if b.cm_checklist is not None else None,
+            cm_stale=stale, review_covers=covers, review_verdict=b.review_verdict, pipeline=b.pipeline,
+            reasons=tuple(dbots.reasons(reset_by_push=reset, committed=committed, cm_stale=stale,
+                                        review_covers=covers, two_systems=two, names=names)) if mr.state == "opened"
+            else ())
 
     def open_escalation(self, mr: MRState) -> bool:
         return mr.escalation is not None and mr.escalation.state == "open"

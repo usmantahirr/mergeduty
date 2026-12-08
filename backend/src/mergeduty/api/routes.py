@@ -289,6 +289,19 @@ def patch_repo(repo_id: str, body: S.RepoRulesBody, c: Caller = Depends(require(
                clears_facts=True)
 
 
+@router.post("/repos/{repo_id}/take-over", response_model=S.ActionResult, tags=["repos"])
+def take_over_repo(repo_id: str, body: S.PreviewBody, c: Caller = Depends(require("repos.edit"))) -> S.ActionResult:
+    """EXISTING-BOTS §2: MergeDuty starts picking reviewers on this repo. Previewed, audited, undoable."""
+    return run(lambda ctx: ops.take_over_repo(ctx, repo_id, c.actor, c.role.value), body.preview, undoable=True,
+               clears_facts=True)
+
+
+@router.post("/repos/{repo_id}/hand-back", response_model=S.ActionResult, tags=["repos"])
+def hand_back_repo(repo_id: str, body: S.PreviewBody, c: Caller = Depends(require("repos.edit"))) -> S.ActionResult:
+    return run(lambda ctx: ops.hand_back_repo(ctx, repo_id, c.actor, c.role.value), body.preview, undoable=True,
+               clears_facts=True)
+
+
 @router.post("/repos/test", response_model=S.RepoTest, tags=["repos"])
 def test_repo(body: S.RepoTestBody, _: Caller = Depends(require("repos.edit"))) -> S.RepoTest:
     ok, msg = ops.test_repo(body.project_path, body.token_ref)
@@ -403,11 +416,16 @@ def test_connection(key: str, c: Caller = Depends(require("read.connections"))) 
 @router.get("/templates", response_model=list[S.TemplateSummary], tags=["templates"])
 def list_templates(_: Caller = Depends(require("read.templates"))) -> list[S.TemplateSummary]:
     def fn(ctx: Ctx) -> list[S.TemplateSummary]:
-        order = ["Daily", "MRs", "Alerts", "Authors", "Rotation"]
-        out = [S.TemplateSummary(id=t.id, title=t.title, group=t.group, channels=t.channels, locked=t.locked,
-                                 edited=bool(ctx.s.template_versions.get(t.id)))
+        # Templates redesign: grouped by when each message is sent, in the defaults' order.
+        order = ["Every day", "When an MR changes", "Alerts", "Per MR (taken-over repos)", "Rotation"]
+        within = ["morning_dm_master", "morning_dm_secondary", "daily_channel_post", "monday_digest", "new_mr_dm",
+                  "missing_info_author", "critical_destroy_alert", "escalation_post", "connection_alert", "mr_post",
+                  "mr_thread_update", "takeover_notice", "handover_notice", "swap_request"]
+        out = [S.TemplateSummary(id=t.id, title=t.title, group=t.group, when=tpl.when_short(ctx, t),
+                                 channels=t.channels, locked=t.locked, edited=bool(ctx.s.template_versions.get(t.id)))
                for t in (tpl.effective(ctx, k) for k in tpl.defaults())]
-        return sorted(out, key=lambda t: (order.index(t.group) if t.group in order else 9, t.title))
+        return sorted(out, key=lambda t: (order.index(t.group) if t.group in order else 9,
+                                          within.index(t.id) if t.id in within else 99))
     return rt().read(fn)
 
 
@@ -521,6 +539,18 @@ def demo_clock(body: S.ClockBody, _: Caller = Depends(require("demo.control"))) 
 def demo_inject(body: S.InjectBody, _: Caller = Depends(require("demo.control"))) -> S.ActionResult:
     _demo()
     return run(lambda ctx: ops.inject(ctx, body.scenario, max(1, min(body.count, 15))))
+
+
+@router.post("/demo/older-bot", response_model=S.ActionResult, tags=["demo"])
+def demo_older_bot(_: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    """Demo of the "two systems" guard: a new MR on a taken-over repo, then the older bot changes its reviewers."""
+    _demo()
+
+    def fn(ctx: Ctx) -> str:
+        ops.inject(ctx, "complete", 1)
+        mr = max((m for m in ctx.open_mrs() if m.injected and ctx.taken_over(m)), key=lambda m: m.ready_at)
+        return ops.reviewers_changed(ctx, mr, "reviewer-bot", ["bo", "cy"])
+    return run(fn)
 
 
 @router.post("/demo/mark-out", response_model=S.ActionResult, tags=["demo"])

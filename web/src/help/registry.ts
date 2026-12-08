@@ -48,6 +48,12 @@ export const HELP = {
     source: "The bot's GitLab notes and discussions, with their resolved state.",
     use: "Open the thread in GitLab to read or resolve it.",
   },
+  "mr.bots": {
+    what: "What GitLab and the team's existing bots say about this MR: size, approvals, review effort, change-management score and checklist, and the code review.",
+    why: "A reset approval, an old review or an outdated check is easy to miss.",
+    source: "GitLab approvals, commits and diff stats; the bots' labels and hidden markers. Bot text is shown as a quote only.",
+    use: "Follow the reason lines first; open the bot's note in GitLab for the full text.",
+  },
   "mr.checklist": {
     what: "Required fields missing from the MR description or its ticket.",
     why: "The reviewer can't decide without them.",
@@ -187,10 +193,10 @@ export const HELP = {
     use: "Set a team for anyone Unassigned.",
   },
   "people.repos": {
-    what: "Repositories MergeDuty watches and their connection.",
-    why: "MRs in other repos are not assigned.",
-    source: "GitLab project access token per repo; CODEOWNERS read as a file.",
-    use: "Admins add a repo in shadow mode first.",
+    what: "Repositories MergeDuty reads, and who picks reviewers on each: the older bot (watching) or MergeDuty (taken over).",
+    why: "Repos move to MergeDuty one at a time, so the older bot can be retired safely.",
+    source: "GitLab.com through one group access token or service account; CODEOWNERS read as a file.",
+    use: "Take over a repo, then ask whoever runs the older bot to switch it off there. Hand back undoes it.",
   },
   "owners.rules": {
     what: "Who owns which paths, from CODEOWNERS and from rules set here.",
@@ -247,16 +253,16 @@ export const HELP = {
     use: "Pick one to edit; edited ones are marked.",
   },
   "templates.editor": {
-    what: "The message text, its fields, buttons and channels.",
-    why: "Words can change; facts come only from fields.",
-    source: "Field catalogue: each chip shows where its data comes from.",
-    use: "Save only when every check passes.",
+    what: "The message as parts: lines that always show, and fixed conditions with their Otherwise. Plus its buttons and channels.",
+    why: "Words can change; facts come only from fields, and the conditions stay as they are.",
+    source: "Field catalogue: hover a field to see where its data comes from.",
+    use: "Change the words, type { to add a field. The save bar appears after a change; it saves when every check passes.",
   },
   "templates.preview": {
-    what: "The message rendered with today's demo data.",
-    why: "See it as the recipient will.",
-    source: "Today's queue, people and a sample MR.",
-    use: "Switch to Email to check the plain version.",
+    what: "The message on example days that switch its conditions on and off.",
+    why: "See every version a recipient can get, and what is hidden when.",
+    source: "Today's queue, people and a sample MR, changed per example day.",
+    use: "Click a part on the left to highlight its lines here. Switch to Email to check the plain version.",
   },
   "myduty.assigned": {
     what: "Open MRs with you as reviewer.",

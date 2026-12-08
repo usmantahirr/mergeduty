@@ -1,0 +1,3 @@
+From today MergeDuty picks reviewers on infra/storage-terraform and posts one message per MR here. Max switched it on.
+--- email ---
+From today MergeDuty picks reviewers on infra/storage-terraform and posts one message per MR here. Max switched it on.

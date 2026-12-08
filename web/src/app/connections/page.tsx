@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
@@ -49,7 +50,13 @@ export default function ConnectionsPage() {
                     </button>
                     <span className="num text-[12px] text-muted-ink">{s.when}</span>
                     <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", CHIP[s.status][0])}>{CHIP[s.status][1]}</span>
-                    <Button size="sm" variant="outline" onClick={() => test.mutate(s.key)} disabled={test.isPending}>{s.action}</Button>
+                    {s.key === "reviewers" ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href="/people#repos" className="no-underline">{s.action}</Link>
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => test.mutate(s.key)} disabled={test.isPending}>{s.action}</Button>
+                    )}
                   </div>
                   {expanded ? (
                     <ul className="mt-2 ml-5 space-y-1 text-[13px]">

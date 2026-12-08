@@ -17,7 +17,7 @@ type View = "dm" | "channel" | "email";
 function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: string) => void }) {
   const act = useAction((action: string) => unwrap(api.POST("/api/slack/actions", { body: { message_id: m.id, action, person } })));
   return (
-    <div className="flex gap-3 px-5 py-3 hover:bg-subtle/50">
+    <div className={cn("flex gap-3 px-5 py-3 hover:bg-subtle/50", m.thread_of && "ml-12 border-l-2 border-line pl-4")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/mergeduty-icon.svg" alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0 rounded-md bg-white p-0.5 ring-1 ring-line" />
       <div className="min-w-0 flex-1">
@@ -25,6 +25,8 @@ function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: s
           <span className="text-[14px] font-bold">MergeDuty</span>
           <span className="rounded-sm bg-subtle px-1 text-[10px] font-semibold text-muted-ink uppercase">App</span>
           <span className="num text-[12px] text-muted-ink">{m.time_label}</span>
+          {m.thread_of ? <span className="text-[12px] text-muted-ink">reply in thread</span> : null}
+          {m.edited ? <span className="text-[12px] text-muted-ink">(edited)</span> : null}
         </div>
         <div className="mt-0.5 space-y-0.5 text-[14px] leading-relaxed whitespace-pre-wrap text-ink">
           {m.lines.map((l, i) => (

@@ -37,9 +37,13 @@ def test_demo_step1_today(client: TestClient) -> None:
     assert t["today"]["master"]["id"] == "dee" and t["today"]["secondary"]["id"] == "eli"
     assert [p["id"] for p in t["out_today"]] == ["gus"]
     q = client.get("/api/queue", headers=VIEW).json()["items"]
-    assert len(q) == 5
+    # 5 MRs on the two taken-over repos, plus one per watched repo (EXISTING-BOTS §2: the master sees them all).
+    assert len(q) == 8
+    assert sum(1 for i in q if i["repo_mode"] == "watching") == 3
     assert {i["ref"] for i in q if i["flagged"]} >= {"!919", "!624", "!918"}
-    assert all(i["assignee"]["id"] == "dee" for i in q)
+    assert all(i["assignee"]["id"] == "dee" for i in q if i["repo_mode"] == "taken_over")
+    watched = [i for i in q if i["repo_mode"] == "watching"]
+    assert all(i["assignee"] is None and len(i["reviewers"]) == 2 for i in watched)
 
 
 def test_demo_step2_morning_dm_channel_and_email(client: TestClient) -> None:
@@ -64,7 +68,8 @@ def test_demo_step5_burst_overflow_goes_to_secondary(client: TestClient) -> None
     q = client.get("/api/queue", headers=VIEW).json()["items"]
     by = {}
     for i in q:
-        by[i["assignee"]["id"]] = by.get(i["assignee"]["id"], 0) + 1
+        if i["assignee"]:  # watched repos have no MergeDuty assignee
+            by[i["assignee"]["id"]] = by.get(i["assignee"]["id"], 0) + 1
     assert by["dee"] == 8 and by["eli"] == 6
     eli_dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
     assert any(m["kind"] == "new_mr_batch" for m in eli_dms)  # one batched DM (N-5)
@@ -155,10 +160,10 @@ def test_rk5_critical_needs_the_tick(client: TestClient) -> None:
 
 
 def test_r1_bad_token_saves_nothing(client: TestClient) -> None:
-    body = {"id": "storage", "project_path": "infra/storage-terraform", "token_ref": "env:BAD_TOKEN"}
+    body = {"id": "billing", "project_path": "infra/billing-terraform", "token_ref": "env:BAD_TOKEN"}
     r = client.post("/api/repos", json=body, headers=MAX)
     assert r.status_code == 400 and "Cannot read project" in r.json()["detail"]
-    assert len(client.get("/api/repos", headers=MAX).json()["repos"]) == 2
+    assert len(client.get("/api/repos", headers=MAX).json()["repos"]) == 5
 
 
 def test_p1_git_username_required(client: TestClient) -> None:
@@ -321,7 +326,10 @@ def test_manager_who_is_also_admin_can_manage_managers(client: TestClient) -> No
 def test_cx1_connections_for_managers(client: TestClient) -> None:
     assert client.get("/api/connections", headers=DEE).status_code == 403
     d = client.get("/api/connections", headers=MAX).json()
-    assert len(d["systems"]) == 8 and d["banner"]
+    assert len(d["systems"]) == 9 and d["banner"]
+    gl = next(s for s in d["systems"] if s["key"] == "gitlab")
+    assert "group access token" in gl["lines"][1]["text"]
+    assert next(s for s in d["systems"] if s["key"] == "reviewers")["status"] == "ok"
     okta = next(s for s in d["systems"] if s["key"] == "okta")
     assert okta["lines"][0]["text"].startswith("Sign-in works. Access is granted by Okta access requests")
     assert client.post("/api/connections/slack/test", headers=MAX).status_code == 200
@@ -345,3 +353,98 @@ def test_take_offers_undo(client: TestClient) -> None:
     assert client.post(f"/api/undo/{r['undo_token']}", headers=ELI).status_code == 200
     after = client.get("/api/queue", headers=VIEW).json()["items"]
     assert next(i for i in after if i["id"] == mr["id"])["assignee"]["id"] == before
+
+
+# ------------------------------------------------------------------ existing bots (docs/EXISTING-BOTS.md)
+
+def test_bots_watching_repo_never_sets_reviewers(client: TestClient) -> None:
+    """§2: on a watched repo MergeDuty shows the older bot's picks and refuses to set reviewers."""
+    mr = client.get("/api/mrs/storage-301", headers=VIEW).json()
+    assert mr["bots"]["reviewers_label"] == "Reviewers picked by the older bot: Bo, Fay"
+    assert mr["assignee"] is None
+    r = client.post("/api/mrs/storage-301/take", json={}, headers=DEE)
+    assert r.status_code == 400 and "only watches" in r.json()["detail"]
+
+
+def test_bots_take_over_and_hand_back(client: TestClient) -> None:
+    """§2: Take over previews what changes and who is told; Hand back has Undo; both are audited."""
+    p = client.post("/api/repos/storage/take-over", json={"preview": True}, headers=MAX).json()
+    assert p["preview"] and "switched off" in p["message"]
+    assert client.post("/api/repos/storage/take-over", json={}, headers=DEE).status_code == 403
+    r = client.post("/api/repos/storage/take-over", json={}, headers=MAX).json()
+    rows = {x["settings"]["id"]: x for x in client.get("/api/repos", headers=MAX).json()["repos"]}
+    assert rows["storage"]["mode"] == "taken_over" and "picked by MergeDuty since" in rows["storage"]["mode_line"]
+    channel = client.get("/api/slack?person=max", headers=MAX).json()["channel"]
+    assert any(m["kind"] == "takeover_notice" for m in channel)
+    back = client.post("/api/repos/storage/hand-back", json={}, headers=MAX).json()
+    assert back["undo_token"]
+    assert client.post(f"/api/undo/{back['undo_token']}", headers=MAX).status_code == 200
+    rows = {x["settings"]["id"]: x for x in client.get("/api/repos", headers=MAX).json()["repos"]}
+    assert rows["storage"]["mode"] == "taken_over"
+    actions = [a["action"] for a in client.get("/api/audit", headers=MAX).json()["rows"]]
+    assert "repos.take_over" in actions and r["undo_token"]
+
+
+def test_bots_signals_on_queue_and_mr(client: TestClient) -> None:
+    """§3, §6: size, approvals, effort, CM score on the queue; reasons for reset, committer, stale CM, old review."""
+    q = {i["ref"]: i for i in client.get("/api/queue", headers=VIEW).json()["items"]}
+    assert all(i["size"] in ("S", "M", "L", "XL") and i["effort"] and i["cm_score"] for i in q.values())
+    assert q["!150"]["approvals"] == "1 / 1" and q["!150"]["approvals_met"]
+    kinds = {ref: {f["kind"] for f in i["flags"]} for ref, i in q.items()}
+    assert "approval_reset" in kinds["!917"]
+    assert "reviewer_committed" in kinds["!920"]
+    assert "review_outdated" in kinds["!918"]
+    assert "cm_outdated" in kinds["!624"]
+    b = client.get("/api/mrs/messaging-920", headers=VIEW).json()["bots"]
+    assert "Dee has committed to this MR, so Dee's approval may not count" in b["reasons"]
+    b = client.get("/api/mrs/messaging-918", headers=VIEW).json()["bots"]
+    assert b["review_covers"] == "older" and b["review_verdict"] and b["cm_checklist"]
+
+
+def test_taken_over_mr_gets_one_post_and_thread_updates(client: TestClient) -> None:
+    """MESSAGE-TEMPLATES §7: a new MR on a taken-over repo gets one channel post; a reviewer change replies in it."""
+    r = client.post("/api/demo/inject", json={"scenario": "complete", "count": 1}, headers=MAX)
+    assert r.status_code == 200, r.text
+    channel = client.get("/api/slack?person=max", headers=MAX).json()["channel"]
+    posts = [m for m in channel if m["kind"] == "mr_post"]
+    assert len(posts) == 1 and posts[0]["lines"][0].startswith("Merge request by")
+    ref = r.json()["message"].split(": ")[1].rstrip(".")
+    mr_id = next(i["id"] for i in client.get("/api/queue", headers=VIEW).json()["items"] if i["ref"] == ref)
+    assert client.post(f"/api/mrs/{mr_id}/take", json={}, headers=ELI).status_code == 200
+    channel = client.get("/api/slack?person=max", headers=MAX).json()["channel"]
+    reply = next(m for m in channel if m["kind"] == "mr_thread_update")
+    assert reply["thread_of"] == posts[0]["id"] and reply["lines"] == ["Reviewer is now Eli."]
+    assert len([m for m in channel if m["kind"] == "mr_post"]) == 1  # edited in place, not reposted
+
+
+def test_templates_redesign_parts_and_example_days(client: TestClient) -> None:
+    d = client.get("/api/templates/morning_dm_master", headers=MAX).json()
+    shown = [p for p in d["parts"] if p["kind"] != "fixed"]
+    assert [p["tag"] for p in shown] == ["Always", "If there are open MRs", "If something needs attention"]
+    joined = "".join(p["head"] + p["text"] + p["mid"] + (p["else_text"] or "") + p["tail"] for p in d["parts"])
+    assert joined == d["body"]
+    assert [s["label"] for s in d["scenarios"]] == ["Today", "Quiet day", "No secondary, busy"]
+    quiet = d["scenarios"][1]
+    assert quiet["hidden"] and "nothing needs attention" in quiet["hidden"]
+    assert d["meta"] == "Default text · never edited" and "08:45" in d["when"]
+    assert next(f for f in d["fields"] if f["name"] == "queue.oldest.wait")["label"] == "Oldest MR wait"
+    names = [t["group"] for t in client.get("/api/templates", headers=MAX).json()]
+    assert names[0] == "Every day" and "Per MR (taken-over repos)" in names
+
+
+def test_tone_emoji_setting_relaxes_the_voice_check(client: TestClient) -> None:
+    body = {"body": "Morning {{ rotation.name }} team! {{ queue.count }} open.", "buttons": [], "channels": ["email"]}
+    d = client.post("/api/templates/morning_dm_master/check", json=body, headers=MAX).json()
+    assert not next(c for c in d["checks"] if c["key"] == "voice")["ok"]
+    client.patch("/api/settings", json={"tone_emoji": True}, headers=MAX)
+    d = client.post("/api/templates/morning_dm_master/check", json=body, headers=MAX).json()
+    assert next(c for c in d["checks"] if c["key"] == "voice")["ok"]
+
+
+def test_two_systems_guard_shows_on_connections_and_repos(client: TestClient) -> None:
+    r = client.post("/api/demo/older-bot", headers=MAX)
+    assert r.status_code == 200 and "Two systems" in r.json()["message"]
+    d = client.get("/api/connections", headers=MAX).json()
+    guard = next(s for s in d["systems"] if s["key"] == "reviewers")
+    assert guard["status"] == "warn" and "Two systems are assigning reviewers" in guard["lines"][0]["text"]
+    assert any(x["two_systems"] for x in client.get("/api/repos", headers=MAX).json()["repos"])

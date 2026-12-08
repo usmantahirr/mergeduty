@@ -645,6 +645,43 @@ export interface paths {
         patch: operations["patch_repo_api_repos__repo_id__patch"];
         trace?: never;
     };
+    "/api/repos/{repo_id}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Over Repo
+         * @description EXISTING-BOTS §2: MergeDuty starts picking reviewers on this repo. Previewed, audited, undoable.
+         */
+        post: operations["take_over_repo_api_repos__repo_id__take_over_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repos/{repo_id}/hand-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand Back Repo */
+        post: operations["hand_back_repo_api_repos__repo_id__hand_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/repos/test": {
         parameters: {
             query?: never;
@@ -1029,6 +1066,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/older-bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Older Bot
+         * @description Demo of the "two systems" guard: a new MR on a taken-over repo, then the older bot changes its reviewers.
+         */
+        post: operations["demo_older_bot_api_demo_older_bot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/mark-out": {
         parameters: {
             query?: never;
@@ -1269,6 +1326,50 @@ export interface components {
                 [key: string]: string;
             }[];
         };
+        /**
+         * BotsBlock
+         * @description The MR page's "Bots" block (EXISTING-BOTS §3): data first, bot prose only as a quote.
+         */
+        BotsBlock: {
+            /** Repo Mode */
+            repo_mode: string;
+            /** Reviewers Label */
+            reviewers_label: string;
+            /** Size */
+            size: string | null;
+            /** Size Text */
+            size_text: string;
+            /** Approvals */
+            approvals: string;
+            /** Approved By */
+            approved_by: string[];
+            /** Approvals Met */
+            approvals_met: boolean;
+            /** Reset By Push */
+            reset_by_push: string[];
+            /** Committed */
+            committed: string[];
+            /** Effort */
+            effort: string | null;
+            /** Cm Score */
+            cm_score: number | null;
+            /** Cm Checklist */
+            cm_checklist: components["schemas"]["CheckItemView"][] | null;
+            /** Cm Stale */
+            cm_stale: boolean;
+            /** Cm Link */
+            cm_link: string | null;
+            /** Review Covers */
+            review_covers: string | null;
+            /** Review Verdict */
+            review_verdict: string | null;
+            /** Review Link */
+            review_link: string | null;
+            /** Pipeline */
+            pipeline: string | null;
+            /** Reasons */
+            reasons: string[];
+        };
         /** ChangeRow */
         ChangeRow: {
             /** Address */
@@ -1310,6 +1411,13 @@ export interface components {
             answer: string;
             /** Use It */
             use_it: string;
+        };
+        /** CheckItemView */
+        CheckItemView: {
+            /** Text */
+            text: string;
+            /** Ticked */
+            ticked: boolean;
         };
         /** CheckRow */
         CheckRow: {
@@ -1512,12 +1620,16 @@ export interface components {
         FieldInfo: {
             /** Name */
             name: string;
+            /** Label */
+            label: string;
             /** Source */
             source: string;
             /** Nullable */
             nullable: boolean;
             /** Example */
             example: string;
+            /** Value */
+            value?: string | null;
             /** Note */
             note: string;
             /** Group */
@@ -1816,6 +1928,7 @@ export interface components {
             suggest_request_info: boolean;
             /** Description */
             description: string;
+            bots: components["schemas"]["BotsBlock"];
         };
         /** MRSearchItem */
         MRSearchItem: {
@@ -2170,6 +2283,22 @@ export interface components {
              * Format: date-time
              */
             last_action_at: string;
+            /** Repo Mode */
+            repo_mode: string;
+            /** Reviewers */
+            reviewers: components["schemas"]["PersonRef"][];
+            /** Size */
+            size: string | null;
+            /** Size Text */
+            size_text: string;
+            /** Approvals */
+            approvals: string;
+            /** Approvals Met */
+            approvals_met: boolean;
+            /** Effort */
+            effort: string | null;
+            /** Cm Score */
+            cm_score: number | null;
         };
         /** QueueView */
         QueueView: {
@@ -2234,6 +2363,14 @@ export interface components {
             codeowners_rules: number;
             /** Open Mrs */
             open_mrs: number;
+            /** Mode */
+            mode: string;
+            /** Mode Line */
+            mode_line: string;
+            /** Two Systems */
+            two_systems: boolean;
+            /** Suggest Switch Off */
+            suggest_switch_off: boolean;
         };
         /** RepoRulesBody */
         RepoRulesBody: {
@@ -2293,6 +2430,18 @@ export interface components {
             active?: boolean;
             /** Token Expires On */
             token_expires_on?: string | null;
+            /**
+             * Mode
+             * @default watching
+             * @enum {string}
+             */
+            mode?: "watching" | "taken_over";
+            /** Taken Over At */
+            taken_over_at?: string | null;
+            /** Taken Over By */
+            taken_over_by?: string | null;
+            /** Two Systems At */
+            two_systems_at?: string | null;
         };
         /** RepoTest */
         RepoTest: {
@@ -2318,6 +2467,8 @@ export interface components {
         ReposView: {
             /** Repos */
             repos: components["schemas"]["RepoRow"][];
+            /** Taken Over */
+            taken_over: string;
         };
         /** RiskRulesModel */
         RiskRulesModel: {
@@ -2440,6 +2591,11 @@ export interface components {
             monday_digest?: boolean;
             /** Team Groups */
             team_groups?: components["schemas"]["TeamGroup"][];
+            /**
+             * Tone Emoji
+             * @default false
+             */
+            tone_emoji?: boolean;
         };
         /** RotationView */
         RotationView: {
@@ -2599,6 +2755,13 @@ export interface components {
             lines: string[];
             /** Buttons */
             buttons: components["schemas"]["SlackButton"][];
+            /** Thread Of */
+            thread_of?: string | null;
+            /**
+             * Edited
+             * @default false
+             */
+            edited?: boolean;
         };
         /** SlackPerson */
         SlackPerson: {
@@ -2816,6 +2979,30 @@ export interface components {
             preview_email: string[];
             /** Preview Buttons */
             preview_buttons: string[];
+            /** When */
+            when: string;
+            /** When Note */
+            when_note: string;
+            /** Who */
+            who: string;
+            /** Meta */
+            meta: string;
+            /** Allowed Channels */
+            allowed_channels: string[];
+            /** Parts */
+            parts: components["schemas"]["TemplatePart"][];
+            /** Loop Labels */
+            loop_labels: {
+                [key: string]: string;
+            };
+            /** Scenarios */
+            scenarios: components["schemas"]["TemplateScenario"][];
+            /** Subject */
+            subject: string;
+            /** Lines Used */
+            lines_used: number;
+            /** Chars Used */
+            chars_used: number;
         };
         /** TemplateEdit */
         TemplateEdit: {
@@ -2831,6 +3018,49 @@ export interface components {
              */
             note?: string;
         };
+        /** TemplatePart */
+        TemplatePart: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Tag */
+            tag: string;
+            /** Head */
+            head: string;
+            /** Text */
+            text: string;
+            /** Mid */
+            mid: string;
+            /** Else Text */
+            else_text: string | null;
+            /** Tail */
+            tail: string;
+            /** Repeat */
+            repeat: boolean;
+            /** Locked */
+            locked: boolean;
+        };
+        /** TemplateScenario */
+        TemplateScenario: {
+            /** Label */
+            label: string;
+            /** Slack */
+            slack: components["schemas"]["TemplateScenarioLine"][];
+            /** Email */
+            email: components["schemas"]["TemplateScenarioLine"][];
+            /** Hidden */
+            hidden: string | null;
+            /** Chars */
+            chars: number;
+        };
+        /** TemplateScenarioLine */
+        TemplateScenarioLine: {
+            /** Part */
+            part: string | null;
+            /** Text */
+            text: string;
+        };
         /** TemplateSummary */
         TemplateSummary: {
             /** Id */
@@ -2839,6 +3069,8 @@ export interface components {
             title: string;
             /** Group */
             group: string;
+            /** When */
+            when: string;
             /** Channels */
             channels: string[];
             /** Locked */
@@ -4401,6 +4633,82 @@ export interface operations {
             };
         };
     };
+    take_over_repo_api_repos__repo_id__take_over_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                repo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_back_repo_api_repos__repo_id__hand_back_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                repo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     test_repo_api_repos_test_post: {
         parameters: {
             query?: never;
@@ -5293,6 +5601,38 @@ export interface operations {
                 "application/json": components["schemas"]["InjectBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_older_bot_api_demo_older_bot_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

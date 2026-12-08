@@ -1,0 +1,19 @@
+id: mr_post
+title: MR post in the team channel
+group: Per MR (taken-over repos)
+when: when an MR is opened or marked ready, then updated in place
+when_short: When an MR is opened, then updated
+who: the team channel
+trigger: mr_opened
+audience: team_channel
+channels: [slack_channel]
+allowed_channels: [slack_channel]
+status_line: true
+required_fields: [mr.title, mr.link]
+locked: false
+limits: { max_lines: 5 }
+buttons: [open_mr, take_mr]
+body: |
+  Merge request by {{ mr.author.mention }}: {{ mr.title }} ({{ mr.link }})
+  Reviewer: {{ mr.reviewer | default("waiting for 08:45") }}
+  {{ mr.size }} · +{{ mr.additions }}/−{{ mr.deletions }} · {{ mr.files }} files | {{ mr.tickets | default("no ticket") }} | {{ mr.pipeline }} | effort {{ mr.review_effort | default("n/a") }} | CM {{ mr.cm_score | default("n/a") }} | {{ mr.approvals }} approvals | {{ mr.state }}

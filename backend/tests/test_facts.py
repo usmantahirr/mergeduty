@@ -173,7 +173,7 @@ def test_cx1_connection_wording_and_banner() -> None:
     cal = dc.calendar(7, 9, ["Hal", "Ivy"], "synced 08:30")
     assert cal.status == "warn" and "Can't read Hal's and Ivy's calendars" in cal.problems[0]
     assert "shared" not in " ".join(ln.text for ln in cal.lines)
-    gl = dc.gitlab(2, 2, 5, 5, date(2026, 12, 30), date(2026, 12, 7), "now")
-    assert gl.status == "warn" and "23 days" in gl.problems[0]
+    gl = dc.gitlab(2, 2, 5, 5, date(2026, 12, 18), date(2026, 12, 7), "now")
+    assert gl.status == "warn" and "11 days" in gl.problems[0] and "group access token" in gl.problems[0]
     assert dc.gitlab(2, 2, 5, 5, date(2027, 9, 1), date(2026, 12, 7), "now").status == "ok"
     assert [b.split(":")[0] for b in dc.banner([cal, gl, dc.okta("", "x")])] == ["Google Calendar", "GitLab"]

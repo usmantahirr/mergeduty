@@ -1,6 +1,9 @@
 id: daily_channel_post
 title: Team channel, daily post
-group: Daily
+group: Every day
+when: every working day at {notify_at}
+when_short: Working days, {notify_at}
+who: the team channel
 trigger: daily_run
 audience: team_channel
 channels: [slack_channel]
@@ -8,4 +11,9 @@ required_fields: [master.mention, queue.count]
 locked: false
 buttons: []
 body: |
-  Merge duty today: {{ master.mention }} (master) · {% if secondary %}{{ secondary.mention }} (secondary){% else %}nobody as secondary{% endif %}. {% if queue.oldest %}{{ queue.count }} open, oldest {{ queue.oldest.wait }}.{% else %}Queue is empty.{% endif %}
+  Merge duty today: {{ master.mention }} (master) · {{ secondary.mention | default("nobody") }} (secondary).
+  {% if queue.oldest %}
+  {{ queue.count }} open, oldest waiting {{ queue.oldest.wait }}.
+  {% else %}
+  The queue is empty.
+  {% endif %}

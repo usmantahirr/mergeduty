@@ -1,6 +1,9 @@
 id: morning_dm_secondary
-title: Morning DM, secondary
-group: Daily
+title: Morning message to the secondary
+group: Every day
+when: every working day at {notify_at}
+when_short: Working days, {notify_at}
+who: today's secondary
 trigger: daily_run
 audience: secondary
 channels: [slack_dm, email]

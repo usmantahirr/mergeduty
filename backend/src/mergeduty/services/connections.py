@@ -34,9 +34,18 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
     now = ctx.now
     poll = now.replace(minute=now.minute - now.minute % 2, second=0)
     open_ = ctx.open_mrs()
-    gl = dc.gitlab(len(ctx.s.repos), len(ctx.s.repos), len(open_), len(open_),
+    from ..config import settings
+    from ..domain.gitlab_poll import token_scope_needed
+
+    taken = [r for r in ctx.s.repos if r.mode == "taken_over"]
+    watched_open = sum(1 for m in open_ if not ctx.taken_over(m))
+    gl = dc.gitlab(len(ctx.s.repos), len(ctx.s.repos), len(open_) - watched_open, len(open_) - watched_open,
                    min((r.token_expires_on for r in ctx.s.repos if r.token_expires_on), default=None), ctx.today,
-                   f"checked {_hhmm(poll)} · 180 ms")
+                   f"checked {_hhmm(poll)} · 180 ms", credential=settings.gitlab_credential,
+                   scope=token_scope_needed(bool(taken)), host=settings.gitlab_url.split("//")[-1].replace(
+                       "gitlab.com", "GitLab.com"), taken_over=len(taken))
+    guard = dc.reviewer_picking(len(taken), len(ctx.s.repos) - len(taken),
+                                [r.project_path for r in taken if r.two_systems_at], f"checked {_hhmm(poll)}")
     # Review bot: the last 20 MRs, how many it reviewed, how fast, and whether its comments parsed.
     last = sorted(ctx.s.mrs.values(), key=lambda m: m.ready_at)[-20:]
     reviewed, parsed, waits, unknown = 0, 0, [], []
@@ -72,7 +81,7 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
     ok = dc.okta("", "last sign-in 08:31")
     stats = Stats(reviewed, len(last), statistics.median(waits) if waits else None, parsed, unknown, unreadable,
                   poll, sync)
-    return [gl, bot, sl, em, cal, ji, ll, ok], stats
+    return [gl, guard, bot, sl, em, cal, ji, ll, ok], stats
 
 
 def connections_view(ctx: Ctx) -> S.ConnectionsView:

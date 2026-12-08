@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-TOKEN_WARN_DAYS = 30
+TOKEN_WARN_DAYS = 14  # DEPLOYMENT.md: Connections warns 14 days before the credential expires
 
 
 @dataclass(frozen=True)
@@ -51,21 +51,43 @@ def possessive(people: Sequence[str]) -> str:
     return names([f"{p}'s" for p in people])
 
 
+CREDENTIALS = {"group_access_token": "group access token", "service_account": "service account"}
+
+
 def gitlab(repos_readable: int, repos: int, open_mrs: int, sticky_found: int, token_expiry: date | None,
-           today: date, when: str) -> Health:
-    lines = [Line(f"{repos_readable} of {repos} repos readable; reviewers can be set; summary comment found on "
-                  f"{sticky_found} of {open_mrs} open MRs", repos_readable == repos and sticky_found == open_mrs)]
+           today: date, when: str, *, credential: str = "group_access_token", scope: str = "api",
+           host: str = "GitLab.com", taken_over: int | None = None) -> Health:
+    """GitLab.com with SSO (DEPLOYMENT.md): names the credential type, its scope and expiry."""
+    kind = CREDENTIALS.get(credential, credential.replace("_", " "))
+    taken = repos if taken_over is None else taken_over
+    lines = [Line(f"{repos_readable} of {repos} repos readable; {taken} taken over, {repos - taken} watched; summary "
+                  f"comment found on {sticky_found} of {open_mrs} open MRs",
+                  repos_readable == repos and sticky_found == open_mrs)]
     if token_expiry is None:
-        lines.append(Line("Token expiry date not entered. Add it in People and repos so we can warn in time", False))
+        lines.append(Line(f"The {kind}'s expiry date isn't entered. Add it in People and repos so we can warn in "
+                          "time", False))
     else:
         left = (token_expiry - today).days
+        when_txt = f"{token_expiry.day} {token_expiry.strftime('%b')} {token_expiry.year}"
         if left <= TOKEN_WARN_DAYS:
-            lines.append(Line(f"Token expires {token_expiry.day} {token_expiry.strftime('%b')} ({left} days). "
-                              "Create a new project token and update its secret", False))
+            lines.append(Line(f"The {kind} ({scope}) expires {when_txt} ({left} days). Create a new one and "
+                              "update its secret", False))
         else:
-            lines.append(Line(f"Token valid until {token_expiry.isoformat()}", True))
-    return Health("gitlab", "GitLab", "Reads MRs, plans and review comments; sets reviewers; posts the summary",
-                  _status(lines), when, "Test now", tuple(lines))
+            lines.append(Line(f"Signs in with a {kind} ({scope}), valid until {when_txt}", True))
+    lines.append(Line(f"Polls {host} every 2 min for MRs updated since the last check; no webhooks", True))
+    return Health("gitlab", "GitLab", "Reads MRs, approvals, plans and the existing bots' labels and notes; sets "
+                  "reviewers and posts on taken-over repos", _status(lines), when, "Test now", tuple(lines))
+
+
+def reviewer_picking(taken_over: int, watched: int, two_systems: Sequence[str], when: str) -> Health:
+    """EXISTING-BOTS §2 guard: two systems assigning reviewers on the same repo."""
+    lines = [Line(f"Two systems are assigning reviewers on {r}. Ask for the older bot to be switched off there",
+                  False) for r in two_systems]
+    if not two_systems:
+        lines.append(Line(f"One system picks reviewers on each repo: MergeDuty on {taken_over}, the older bot on "
+                          f"{watched}", True))
+    return Health("reviewers", "Reviewer picking", "Who sets reviewers on each repo: MergeDuty or the older bot",
+                  _status(lines), when, "Open repos", tuple(lines))
 
 
 def review_bot(reviewed: int, last_n: int, median_minutes: float | None, parsed: int, unknown_refs: Sequence[str],

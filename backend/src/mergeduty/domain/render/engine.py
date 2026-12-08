@@ -42,6 +42,11 @@ class Template:
     locked: bool = False
     max_lines: int | None = None
     buttons: list[str] = field(default_factory=list)
+    when: str = ""  # "every working day at 08:45": the header sentence (Templates redesign, 8 Dec)
+    when_short: str = ""  # the template list's subline
+    who: str = ""
+    allowed_channels: list[str] = field(default_factory=lambda: list(CHANNELS))
+    status_line: bool = False  # the last line is a status line rewritten in place (mr_post)
 
 
 def template_from_dict(raw: Mapping[str, Any]) -> Template:
@@ -110,7 +115,7 @@ class Check:
 
 
 def validate(t: Template, fields_slack: Mapping[str, Any], fields_email: Mapping[str, Any],
-             default: Template | None = None) -> tuple[list[Check], list[str], list[str]]:
+             default: Template | None = None, allow_emoji: bool = False) -> tuple[list[Check], list[str], list[str]]:
     """The "check before saving" list. Returns (checks, slack lines, email lines)."""
     checks: list[Check] = []
     slack: list[str] = []
@@ -150,8 +155,12 @@ def validate(t: Template, fields_slack: Mapping[str, Any], fields_email: Mapping
                         f"Unknown: {', '.join(bad_buttons)}" if bad_buttons else ""))
     loud = re.search(r"@(here|channel|everyone)|<!(here|channel|everyone)>", t.body)
     checks.append(Check("no_broadcast", "No @here, @channel or @everyone", not loud))
+    # MESSAGE-TEMPLATES rule 2: emoji and exclamation marks follow the team's tone.emoji setting (default off).
     style = re.search(r"!\s*$|![^\w]|[\U0001F300-\U0001FAFF]", t.body.replace("{{", "").replace("}}", ""))
-    checks.append(Check("voice", "No exclamation marks or emoji", not style))
+    if allow_emoji:
+        checks.append(Check("voice", "Emoji allowed by the team's tone setting", True))
+    else:
+        checks.append(Check("voice", "No exclamation marks or emoji", not style))
     bad_channels = [c for c in t.channels if c not in CHANNELS]
     checks.append(Check("channels", "Sent somewhere", bool(t.channels) and not bad_channels))
     return checks, slack, email

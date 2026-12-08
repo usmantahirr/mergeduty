@@ -1,0 +1,27 @@
+id: mr_thread_update
+title: Thread updates on the MR post
+group: Per MR (taken-over repos)
+when: when the reviewer changes, the last approval is given, a push resets an approval, or the MR is merged
+when_short: Reviewer, approval, reset, merged
+who: the MR post's thread in the team channel
+trigger: mr_changed
+audience: team_channel
+channels: [slack_channel]
+allowed_channels: [slack_channel]
+required_fields: []
+locked: false
+limits: { max_lines: 2 }
+buttons: []
+body: |
+  {% if update.reviewer_changed %}
+  Reviewer is now {{ update.reviewer }}.
+  {% endif %}
+  {% if update.last_approval %}
+  {{ update.approver }} gave the last required approval, ready to merge.
+  {% endif %}
+  {% if update.reset %}
+  A push reset the approval. Needs a new review.
+  {% endif %}
+  {% if update.merged %}
+  Merged after {{ update.time_to_review }} in review.
+  {% endif %}

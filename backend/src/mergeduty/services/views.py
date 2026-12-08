@@ -68,9 +68,15 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     wait = ctx.wait_minutes(mr)
     h = ctx.hint(mr)
     decided = mr.decisions[-1].kind if mr.decisions else None
+    bf = ctx.bot_facts(mr)
     flags = queue.flags_for(escalated=ctx.open_escalation(mr), undeclared=len(f.plan.undeclared),
                             max_risk=f.max_risk, missing_labels=[field_label(m) for m in f.check.missing],
-                            hint_ref=h.ref if h else None, wait_minutes=wait, long_wait_minutes=target_minutes(ctx))
+                            hint_ref=h.ref if h else None, wait_minutes=wait, long_wait_minutes=target_minutes(ctx),
+                            bot_reasons=bf.reasons)
+    if (bf.approvals_required and bf.approvals_given >= bf.approvals_required and not ctx.open_escalation(mr)
+            and all(x.kind in ("ready", "long_wait", "similar") for x in flags)):
+        # GitLab approvals are met (EXISTING-BOTS §3): nothing left to review.
+        flags = [queue.Flag("approved", "Approvals met, merge in GitLab", "green")]
     if decided == "approve" and not ctx.open_escalation(mr):
         flags = [S.Flag(kind="approved", label="Approved, merge in GitLab", tone="green")]  # type: ignore[list-item]
     elif decided == "request_info" and not ctx.open_escalation(mr):
@@ -94,7 +100,35 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         flags=[S.Flag(kind=x.kind, label=x.label, tone=x.tone) for x in flags],
         flagged=queue.is_flagged(flags) and decided != "approve", escalated=ctx.open_escalation(mr),  # type: ignore[arg-type]
         max_risk=f.max_risk, missing_count=len(f.check.missing), decision=decided, last_action=last,
-        last_action_at=last_at)
+        last_action_at=last_at, repo_mode=ctx.repo(mr.repo).mode,
+        reviewers=[pref_req(ctx, p) for p in ctx.reviewers(mr)], size=bf.size, size_text=bf.size_text,
+        approvals=f"{bf.approvals_given} / {bf.approvals_required or 1}",
+        approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
+        effort=bf.effort, cm_score=bf.cm_score)
+
+
+def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
+    bf = ctx.bot_facts(mr)
+    names = [ctx.s.name(p) for p in ctx.reviewers(mr)]
+    if ctx.taken_over(mr):
+        who = f"Reviewer set by MergeDuty: {names[0]}" if names else "Reviewer set by MergeDuty at the next run"
+    else:
+        who = f"Reviewers picked by the older bot: {', '.join(names)}" if names else "The older bot hasn't picked yet"
+    note = f"{mr.web_url}#note_"
+    b = mr.bot
+    return S.BotsBlock(
+        repo_mode=ctx.repo(mr.repo).mode, reviewers_label=who, size=bf.size, size_text=bf.size_text,
+        approvals=f"{bf.approvals_given} / {bf.approvals_required or 1}",
+        approved_by=[ctx.s.name(p) for p in bf.approved_by],
+        approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
+        reset_by_push=[ctx.s.name(p) for p in bf.reset_by_push],
+        committed=[ctx.s.name(p) for p in bf.committed_reviewers],
+        effort=bf.effort, cm_score=bf.cm_score,
+        cm_checklist=[S.CheckItemView(text=c.text, ticked=c.ticked) for c in bf.cm_checklist]
+        if bf.cm_checklist is not None else None, cm_stale=bf.cm_stale,
+        cm_link=f"{note}{b.cm_note_id}" if b and b.cm_note_id else None, review_covers=bf.review_covers,
+        review_verdict=bf.review_verdict, review_link=f"{note}{b.review_note_id}" if b and b.review_note_id else None,
+        pipeline=bf.pipeline, reasons=list(bf.reasons))
 
 
 def queue_view(ctx: Ctx) -> S.QueueView:
@@ -281,7 +315,8 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
                                     note=mr.escalation.note) if mr.escalation else None,
         comments=[S.CommentView(at=c.at, author=c.author, body=c.body) for c in mr.comments],
         ticket=S.TicketView(key=t["key"], title=t["title"], status=t["status"], url=t["url"]) if t else None,
-        critical=f.critical, suggest_request_info=bool(f.plan.undeclared), description=mr.description)
+        critical=f.critical, suggest_request_info=bool(f.plan.undeclared), description=mr.description,
+        bots=bots_block(ctx, mr))
 
 
 # ------------------------------------------------------------------ rotation
@@ -689,9 +724,18 @@ def repos_view(ctx: Ctx) -> S.ReposView:
     for r in ctx.s.repos:
         n = len(parse_codeowners(ctx.sample.codeowners.get(r.id, "")))
         st, lab = ("shadow", "Shadow mode: computing, not posting") if r.shadow_mode else ("ok", "Connected")
+        if r.mode == "taken_over" and r.taken_over_at:
+            d = r.taken_over_at.astimezone(ctx.tz)
+            line = f"Reviewers: picked by MergeDuty since {d.day} {d.strftime('%b')}"
+        else:
+            line = "Reviewers: picked by the older bot"
+        long_enough = r.taken_over_at is not None and (ctx.now - r.taken_over_at).days >= 14
         rows.append(S.RepoRow(settings=r, status=st, status_label=lab, codeowners_rules=n,
-                              open_mrs=sum(1 for m in ctx.open_mrs() if m.repo == r.id)))
-    return S.ReposView(repos=rows)
+                              open_mrs=sum(1 for m in ctx.open_mrs() if m.repo == r.id), mode=r.mode, mode_line=line,
+                              two_systems=r.two_systems_at is not None,
+                              suggest_switch_off=r.mode == "taken_over" and long_enough and r.two_systems_at is None))
+    taken = sum(1 for r in ctx.s.repos if r.mode == "taken_over")
+    return S.ReposView(repos=rows, taken_over=f"Repos taken over: {taken} of {len(ctx.s.repos)}")
 
 
 def owner_row(ctx: Ctx, r, overridden: bool = False) -> S.OwnerRuleRow:  # noqa: ANN001
@@ -760,7 +804,8 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
 def _mentions(ctx: Ctx, lines: list[str]) -> list[str]:
     """The fake chat shows Slack mentions the way Slack does: <@U123> becomes @Name."""
     ids = {p.chat_user_id: p.display_name.split()[0] for p in ctx.s.people if p.chat_user_id}
-    return [re.sub(r"<@(\w+)>", lambda m: f"@{ids.get(m.group(1), m.group(1))}", ln) for ln in lines]
+    out = [re.sub(r"<@(\w+)>", lambda m: f"@{ids.get(m.group(1), m.group(1))}", ln) for ln in lines]
+    return [re.sub(r"<(https?://[^|>]+)\|([^>]+)>", r"\2", ln) for ln in out]  # Slack links show their text
 
 
 def slack_message(ctx: Ctx, m) -> S.SlackMessage:  # noqa: ANN001
@@ -768,7 +813,8 @@ def slack_message(ctx: Ctx, m) -> S.SlackMessage:  # noqa: ANN001
     return S.SlackMessage(
         id=m.id, at=m.at, time_label=at.strftime("%H:%M"),
         day_label="Today" if at.date() == ctx.today else f"{at.strftime('%A')} {at.day} {at.strftime('%B')}",
-        channel=m.channel, to=m.to, kind=m.kind, lines=_mentions(ctx, m.lines),
+        channel=m.channel, to=m.to, kind=m.kind, lines=_mentions(ctx, m.lines), thread_of=m.thread_of,
+        edited=m.edited_at is not None,
         buttons=[S.SlackButton(label=b.label, action=b.action, style=b.style, mr_id=b.mr_id,
                                done=f"{b.action}:{b.mr_id}" in m.done or b.action in m.done) for b in m.buttons])
 
