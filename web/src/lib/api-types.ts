@@ -2005,6 +2005,28 @@ export interface components {
             /** Description */
             description: string;
             bots: components["schemas"]["BotsBlock"];
+            /** Answer */
+            answer: string;
+            /** Answer Tone */
+            answer_tone: string;
+            /** Primary Action */
+            primary_action: string;
+            /** Primary Label */
+            primary_label: string;
+            /** Group */
+            group: string;
+            /** Reviewers */
+            reviewers: components["schemas"]["PersonRef"][];
+            /** Areas */
+            areas: string[];
+            /** Envs */
+            envs: string[];
+            /** What */
+            what: string | null;
+            /** Approvals Given */
+            approvals_given: number;
+            /** Approvals Required */
+            approvals_required: number;
         };
         /** MRSearchItem */
         MRSearchItem: {

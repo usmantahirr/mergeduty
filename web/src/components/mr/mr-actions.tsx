@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
+import { ExternalLink, MoreHorizontal } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -37,6 +41,10 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const escalated = mr.escalation?.state === "open";
   const pool = me?.personas?.engineer ?? [];
 
+  const canTake = can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching";
+  // EXISTING-BOTS §2: on a watched repo the older bot picks reviewers, so no Take or Pass on.
+  const canPass = can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") && mr.bots.repo_mode !== "watching";
+
   const start = (k: Kind) => {
     setNote("");
     setChecked(false);
@@ -49,36 +57,39 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
     approve: ["Record dependents check", "This MR destroys a Critical resource. Record that you checked what depends on it; approve in GitLab as usual. MergeDuty never approves."],
   } as const;
 
+  const primary =
+    mr.primary_action === "resolve" && canDecide ? (
+      <Button onClick={() => resolve.mutate(undefined)} disabled={resolve.isPending}>
+        {mr.primary_label}
+      </Button>
+    ) : mr.primary_action === "request" && canDecide ? (
+      <Button onClick={() => start("request")}>{mr.primary_label}</Button>
+    ) : mr.primary_action === "dependents" && canDecide ? (
+      <Button onClick={() => start("approve")}>{mr.primary_label}</Button>
+    ) : mr.primary_action === "pass" && canPass ? null : (
+      <Button asChild>
+        <a href={mr.web_url} target="_blank" rel="noreferrer">
+          {mr.primary_action === "gitlab" ? mr.primary_label : "Review in GitLab"}
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </Button>
+    );
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {canDecide ? (
-        <>
-          <Button variant={mr.suggest_request_info ? "default" : "outline"} onClick={() => start("request")}>
-            Request information
-          </Button>
-          {escalated ? (
-            <Button variant="outline" onClick={() => resolve.mutate(undefined)}>
-              Resolve escalation
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={() => start("escalate")}>
-              Escalate
-            </Button>
-          )}
-          {mr.critical ? (
-            <Button variant="outline" onClick={() => start("approve")}>
-              Record dependents check
-            </Button>
-          ) : null}
-        </>
+      {/* Readability pass (8 Dec): one primary button, the next step from domain/queue.py; the rest secondary. */}
+      {primary}
+      {canDecide && mr.primary_action !== "request" ? (
+        <Button variant="outline" onClick={() => start("request")}>
+          Request information
+        </Button>
       ) : null}
-      {/* EXISTING-BOTS §2: on a watched repo the older bot picks reviewers, so no Take or Pass on. */}
-      {can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching" ? (
+      {canTake ? (
         <Button variant="outline" onClick={() => take.mutate(undefined)} disabled={take.isPending}>
           Take
         </Button>
       ) : null}
-      {can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") && mr.bots.repo_mode !== "watching" ? (
+      {canPass ? (
         <Select
           value={passTo}
           onValueChange={(v) => {
@@ -100,11 +111,37 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           </SelectContent>
         </Select>
       ) : null}
-      <Button variant="outline" asChild>
-        <a href={mr.web_url} target="_blank" rel="noreferrer">
-          Open in GitLab
-        </a>
-      </Button>
+      {canDecide && (!escalated || mr.primary_action !== "resolve") && (mr.critical || !escalated) ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-9 px-0" aria-label="More actions">
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {escalated ? (
+              <MenuItem label="Resolve escalation" onSelect={() => resolve.mutate(undefined)} />
+            ) : (
+              <MenuItem label="Escalate" reason="Posts in the team channel and tags the area owners" onSelect={() => start("escalate")} />
+            )}
+            {mr.critical && mr.primary_action !== "dependents" ? (
+              <MenuItem label="Record dependents check" onSelect={() => start("approve")} />
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      {mr.primary_action !== "gitlab" ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" className="w-9 px-0" asChild>
+              <a href={mr.web_url} target="_blank" rel="noreferrer" aria-label="Open in GitLab">
+                <ExternalLink className="size-4" aria-hidden />
+              </a>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Open in GitLab</TooltipContent>
+        </Tooltip>
+      ) : null}
 
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         {open ? (

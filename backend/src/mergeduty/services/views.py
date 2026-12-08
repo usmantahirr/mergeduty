@@ -390,7 +390,21 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         comments=[S.CommentView(at=c.at, author=c.author, body=c.body) for c in mr.comments],
         ticket=S.TicketView(key=t["key"], title=t["title"], status=t["status"], url=t["url"]) if t else None,
         critical=f.critical, suggest_request_info=bool(f.plan.undeclared), description=mr.description,
-        bots=bots_block(ctx, mr))
+        bots=bots_block(ctx, mr), **_drawer(ctx, mr, qi, si))
+
+
+def _drawer(ctx: Ctx, mr: MRState, qi: S.QueueItem, si: render.SummaryInput) -> dict:
+    """MR drawer readability pass: answer line, primary action, chips (decided in domain/queue.py)."""
+    top = qi.status.kind if qi.group == "attention" else None
+    age = (render.duration(ctx.bm(mr.escalation.opened_at, ctx.now)) if top == "escalated" and mr.escalation
+           else qi.age_label)
+    answer, tone = queue.drawer_answer(top, qi.group, age, qi.status.tone)
+    action, label = queue.primary_action(top, qi.group)
+    line1 = render.summary_lines(si)[0].rstrip(".")
+    return {"answer": answer, "answer_tone": tone, "primary_action": action, "primary_label": label,
+            "group": qi.group, "reviewers": qi.reviewers, "areas": list(si.areas), "envs": list(si.envs),
+            "what": None if line1.strip().lower() == mr.title.strip().rstrip(".").lower() else line1 + ".",
+            "approvals_given": qi.approvals_given, "approvals_required": qi.approvals_required}
 
 
 # ------------------------------------------------------------------ rotation

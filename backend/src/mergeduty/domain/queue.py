@@ -101,3 +101,51 @@ def next_step(flags: Sequence[Flag], group: str, past_target: bool) -> tuple[str
     if group == "attention":
         return _NEXT.get(top, "Review now"), top in ("critical_destroy", "escalated") or past_target
     return ("Review now", True) if past_target else ("Review", False)
+
+
+# ------------------------------------------------------------------ MR drawer (readability pass, 8 Dec)
+
+# One answer per top flag: what is going on, then what to do. {age} is the wait (or the escalation's age).
+_ANSWER = {
+    "critical_destroy": "Destroys a Critical resource · check what depends on it",
+    "escalated": "Escalated {age} ago · resolve it or pass it on",
+    "undeclared_destroy": "Destroys something it doesn't declare · request information",
+    "approval_reset": "A push reset the approval · review again",
+    "reviewer_committed": "The reviewer committed to it · pass it to someone else",
+    "destroy": "Destroys or replaces infrastructure · check the destroy",
+    "missing": "Information is missing · request it from the author",
+    "info_requested": "Waiting on the author · remind them if it stalls",
+    "cm_outdated": "The CM score is from before the last push · review now",
+    "review_outdated": "The code review is older than the last push · review now",
+    "two_systems": "Two systems picked reviewers · pass it to one reviewer",
+}
+
+# The drawer's one primary button: an action id the dashboard knows, and its label.
+_PRIMARY = {
+    "critical_destroy": ("dependents", "Record dependents check"),
+    "escalated": ("resolve", "Resolve escalation"),
+    "undeclared_destroy": ("request", "Request information"),
+    "missing": ("request", "Request information"),
+    "info_requested": ("request", "Remind the author"),
+    "reviewer_committed": ("pass", "Pass on"),
+    "two_systems": ("pass", "Pass on"),
+}
+
+
+def drawer_answer(top: str | None, group: str, age_label: str, tone: str = "blue") -> tuple[str, str]:
+    """The line under the MR title: the top flag's meaning and the next step, with its tone (red, amber, blue, green).
+    Same flag priority as the queue, so the drawer and the queue row never disagree."""
+    if group == "merge":
+        return "Approved · the author merges in GitLab", "green"
+    if group == "attention" and top in _ANSWER:
+        return _ANSWER[top].format(age=age_label), tone
+    return (f"Waiting {age_label} for a first review" if age_label != "New" else "New · review it"), "blue"
+
+
+def primary_action(top: str | None, group: str) -> tuple[str, str]:
+    """The drawer's primary button. Anything without a specific action is reviewed in GitLab."""
+    if group == "merge":
+        return "gitlab", "Open in GitLab"
+    if group == "attention" and top in _PRIMARY:
+        return _PRIMARY[top]
+    return "gitlab", "Review in GitLab"

@@ -331,6 +331,18 @@ class MRDetail(BaseModel):
     suggest_request_info: bool
     description: str
     bots: BotsBlock
+    # MR drawer readability pass (8 Dec): one answer, one primary action, chips instead of summary lines.
+    answer: str
+    answer_tone: str  # red | amber | blue | green
+    primary_action: str  # resolve | request | dependents | pass | gitlab
+    primary_label: str
+    group: str
+    reviewers: list[PersonRef]
+    areas: list[str]
+    envs: list[str]
+    what: str | None  # summary line 1 when it says more than the title
+    approvals_given: int
+    approvals_required: int
 
 
 class MRSearchItem(BaseModel):

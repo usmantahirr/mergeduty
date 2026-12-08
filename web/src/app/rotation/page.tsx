@@ -399,7 +399,8 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
     <Panel>
       <PanelHeader help="rotation.day" title={label(day.date)} />
       <div className="flex flex-col gap-4 p-5">
-      <div className="text-[12px] text-muted-ink">{source}</div>
+      {/* Text audit rule 2: only say how the day was set when it isn't the normal automatic case. */}
+      {source !== "Automatic from the rotation" ? <div className="text-[12px] text-muted-ink">{source}</div> : null}
       {day.is_workday ? (
         <>
           <div className="space-y-1.5">
