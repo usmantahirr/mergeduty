@@ -65,13 +65,13 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
       </PanelHeader>
       <fieldset disabled={readOnly}>
         {part === "basic" ? (<>
-        <Row label="Time zone" hint="All times, the 08:45 run and working hours use it">
+        <Row label="Time zone">
           <Select value={v.time_zone} onValueChange={(z) => setV({ ...v, time_zone: z })} disabled={readOnly}>
             <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
             <SelectContent>{ZONES.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
           </Select>
         </Row>
-        <Row label="Morning message time" hint="Master and secondary get a DM, the channel a post">
+        <Row label="Morning message time">
           <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
         </Row>
         <Row label="Working days">
@@ -91,7 +91,7 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
         <Row label="Overflow threshold" hint="Past this many open MRs, new ones go to the secondary">
           <Input type="number" min={1} className="w-[100px]" value={v.overflow_max_open ?? 8} onChange={(e) => setV({ ...v, overflow_max_open: Number(e.target.value) })} />
         </Row>
-        <Row label="Turnaround target" hint="Working hours to first review. Empty until the team agrees one">
+        <Row label="Turnaround target" hint="Working hours to first review">
           <div className="flex items-center gap-2">
             <Input
               type="number"
@@ -310,15 +310,14 @@ export default function SettingsPage() {
   if (!q.data) return <Loading rows={4} />;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" sub={readOnly ? "Read only: managers change these. Every change is in the audit log." : "Every change is in the audit log and can be undone for 30 seconds."}>
+      <PageHeader title="Settings" sub={readOnly ? "Read only: managers change these." : undefined}>
         <Button variant="outline" asChild><a href="/setup" className="no-underline">Setup checklist</a></Button>
       </PageHeader>
       <RotationSection rot={q.data.rotation} readOnly={readOnly} part="basic" />
       <details className="group flex flex-col gap-5">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
           <span className="inline-block transition-transform group-open:rotate-90" aria-hidden>›</span>
-          Advanced
-          <span className="text-[13px] font-normal text-muted-ink">channels, summary writer, shadow mode, digest, fields, path and risk rules, teams</span>
+          <span title="Channels, summary writer, shadow mode, digest, fields, path and risk rules, teams">Advanced</span>
         </summary>
         <div className="mt-5 flex flex-col gap-5">
           <RotationSection rot={q.data.rotation} readOnly={readOnly} part="advanced" />

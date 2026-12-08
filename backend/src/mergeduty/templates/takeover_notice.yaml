@@ -2,7 +2,7 @@ id: takeover_notice
 title: Take-over notice
 group: Per MR (taken-over repos)
 when: when a manager takes over a repo or hands it back
-when_short: When a repo is taken over
+when_short: Repo taken over
 who: the team channel
 trigger: repo_mode_changed
 audience: team_channel

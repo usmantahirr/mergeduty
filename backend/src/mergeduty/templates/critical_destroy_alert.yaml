@@ -2,7 +2,7 @@ id: critical_destroy_alert
 title: Destroy alert (Critical or High)
 group: Alerts
 when: as soon as a plan with a Critical or High destroy is read
-when_short: As soon as a plan is read
+when_short: Plan read
 who: the assignee, the secondary and the team channel
 trigger: destroy_found
 audience: assignee_secondary_channel

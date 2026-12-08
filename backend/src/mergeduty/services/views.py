@@ -275,8 +275,22 @@ def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
         "today" if nxt_run.date() == ctx.today else ("tomorrow" if (nxt_run.date() - ctx.today).days == 1
                                                      else fmt_day(nxt_run.date())))
     out = [p for p in ctx.ooo_on(ctx.today) if p in ctx.s.pool]
+    # Text audit rule 1: answer first. Computed from the queue's own groups and order.
+    att = sorted((i for i in q if i.group == "attention"), key=lambda i: -i.age_minutes)
+    rev = [i for i in q if i.group == "review"]
+    if att:
+        top = att[0]
+        answer = (f"{len(att)} MR{'s' if len(att) != 1 else ''} need{'' if len(att) != 1 else 's'} attention. "
+                  f"Start with {top.ref}: {top.status.label.lower()}, waiting {top.age_label}.")
+    elif rev:
+        old = max(rev, key=lambda i: i.age_minutes)
+        answer = (f"{len(rev)} MR{'s' if len(rev) != 1 else ''} to review. "
+                  f"The oldest, {old.ref}, has waited {old.age_label}.")
+    else:
+        answer = "Nothing waits for a review. The queue is clear."
     return S.TodayView(
-        version=ctx.s.version, now=now, date_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
+        answer=answer, version=ctx.s.version, now=now,
+        date_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
         time_label=f"{now.strftime('%H:%M')} {ctx.s.rotation.time_zone.split('/')[-1]}", next_run_label=run_label,
         rotation_name=ctx.s.rotation.name, time_zone=ctx.s.rotation.time_zone,
         today=duty_pair(ctx, ctx.today) if ctx.is_workday(ctx.today) else None,
@@ -536,21 +550,23 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
     answers = {
         "waits": S.ChartAnswer(
             question="Are MRs waiting too long, and is it getting better?",
-            answer=(f"Median wait fell from {render.hours(pre_med)} to {render.hours(post_med)} after launch; "
-                    "spike weeks did not bring the long waits back." if pre_med and post_med and period == "12w"
+            # Text audit rule 5: the answer is the chart's title, so one short finding; the rest goes to "?".
+            answer=(f"Median wait fell from {render.hours(pre_med)} to {render.hours(post_med)} after launch."
+                    if pre_med and post_med and period == "12w"
                     else f"Median wait this period: {render.hours(period_med)} ({unit})."),
-            use_it="If a spike week pushes the line up, lower the overflow threshold so the secondary helps sooner."),
+            use_it="Spike weeks did not bring the long waits back. If a spike week pushes the line up, lower the "
+                   "overflow threshold so the secondary helps sooner."),
         "stages": S.ChartAnswer(
             question="Where does the time go?",
-            answer=(f"The longest stage is \"{biggest.label.lower()}\" at {biggest.median_hours} h (median)."
+            answer=(f"Longest stage: {biggest.label.lower()}, {biggest.median_hours} h median."
                     if biggest else "Not enough decided MRs in this period."),
             use_it="If waiting on authors dominates, coach the requesting teams, not our reviewers."),
         "missing": S.ChartAnswer(
             question="Is the checklist teaching authors?",
-            answer=(f"Missing fields per MR went from {pre_miss:.1f} before launch to {last_miss:.2f} last week."
-                    if pre_miss is not None and last_miss is not None else "No MRs in this period.")
-            + (f" Most often missing lately: {field_label(stuck).lower()}." if stuck else ""),
-            use_it="The field that stays high shows which template section to rewrite."),
+            answer=(f"Missing fields per MR fell from {pre_miss:.1f} to {last_miss:.2f}."
+                    if pre_miss is not None and last_miss is not None else "No MRs in this period."),
+            use_it=(f"Most often missing lately: {field_label(stuck).lower()}. " if stuck else "")
+            + "The field that stays high shows which template section to rewrite."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
             answer=(f"Busiest hour: {dnames[peak_d]} {hours[peak_h]}:00 ({peak_v} MRs). "

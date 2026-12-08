@@ -77,19 +77,21 @@ export function Avatar({ person, size = 28, variant = "default" }: { person: Per
       </span>
     );
   }
+  // An avatar is a picture: the initials are drawn (CSS content), the name is its accessible label and tooltip.
   return (
     <span
+      role="img"
+      aria-label={person.full_name}
       title={person.full_name}
+      data-initials={person.initials}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
+        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold before:content-[attr(data-initials)]",
         variant === "master" && "bg-navy text-navy-ink dark:bg-action dark:text-on-action",
         variant === "default" && "bg-tint-2 text-pill-ink",
         variant === "muted" && "bg-subtle text-muted-ink",
       )}
       style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) }}
-    >
-      {person.initials}
-    </span>
+    />
   );
 }
 

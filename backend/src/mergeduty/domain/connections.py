@@ -71,8 +71,10 @@ def gitlab(repos_readable: int, repos: int, open_mrs: int, sticky_found: int, to
         left = (token_expiry - today).days
         when_txt = f"{token_expiry.day} {token_expiry.strftime('%b')} {token_expiry.year}"
         if left <= TOKEN_WARN_DAYS:
-            lines.append(Line(f"The {kind} ({scope}) expires {when_txt} ({left} days). Create a new one and "
-                              "update its secret", False))
+            # Text audit: the first amber line is one short sentence with the fix; the detail follows.
+            lines.append(Line(f"Token expires in {left} days. Renew it", False))
+            lines.append(Line(f"The {kind} ({scope}) expires {when_txt}. Create a new one and update its secret",
+                              False))
         else:
             lines.append(Line(f"Signs in with a {kind} ({scope}), valid until {when_txt}", True))
     if credential == "personal_token":
@@ -100,7 +102,7 @@ def review_bot(reviewed: int, last_n: int, median_minutes: float | None, parsed:
                when: str) -> Health:
     missing = last_n - reviewed
     med = f", median {round(median_minutes)} min after opening" if median_minutes is not None else ""
-    lines = [Line(f"{missing} of the last {last_n} MRs had no review. Check the bot runs on every MR in these repos"
+    lines = [Line(f"{missing} of {last_n} MRs unreviewed. Check the bot runs on every MR"
                   if missing else f"Reviewed all of the last {last_n} MRs{med}", missing == 0)]
     if missing:
         lines.append(Line(f"Reviewed {reviewed} of the last {last_n} MRs{med}", True))
@@ -133,7 +135,7 @@ def calendar(readable: int, total: int, unreadable: Sequence[str], when: str) ->
     lines = [Line(f"{readable} of {total} calendars readable", True)]
     if unreadable:
         lines.append(Line(f"Can't read {possessive(unreadable)} calendar{'s' if len(unreadable) > 1 else ''}. "
-                          "Mark their time off by hand until it's fixed", False))
+                          "Mark their time off by hand", False))
     return Health("calendar", "Google Calendar", "Out-of-office for the rotation", _status(lines), when,
                   "Show calendars", tuple(lines))
 
@@ -173,6 +175,8 @@ def change_management(last_seen: str | None, scored: int, from_note: int, last_n
              Line(f"Score read on {scored} of the last {last_n} MRs"
                   + (f" ({from_note} from the note because the label was missing)" if from_note else ""),
                   scored == last_n or scored + 1 >= last_n),
+             *([Line(f"{unreadable} {'note' if unreadable == 1 else 'notes'} unreadable. Check the bot's format",
+                     False)] if unreadable else []),
              Line(f"{unreadable} of {week_total} notes unreadable this week"
                   + (". Shown as \"couldn't read\" on the MR; check the bot's format, then run make reparse-bots"
                      if unreadable else ""), unreadable == 0),

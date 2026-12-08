@@ -2,7 +2,7 @@ id: connection_alert
 title: Connection problem, to admins
 group: Alerts
 when: when a connection check fails
-when_short: When a connection fails
+when_short: Connection fails
 who: the admins
 trigger: check_failed
 audience: admins

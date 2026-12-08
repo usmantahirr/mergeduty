@@ -2,7 +2,7 @@ id: mr_post
 title: MR post in the team channel
 group: Per MR (taken-over repos)
 when: when an MR is opened or marked ready, then updated in place
-when_short: When an MR is opened, then updated
+when_short: MR opened, then updated
 who: the team channel
 trigger: mr_opened
 audience: team_channel

@@ -12,7 +12,9 @@ import { can, useMe } from "@/components/shell/providers";
 import { QueueTable } from "@/components/today/queue-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { HelpButton } from "@/components/md/help";
+import { cn, compactDuration } from "@/lib/utils";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
 
@@ -37,72 +39,69 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   }
   // Audit 7 Dec: Hand over only for today's master; Reassign only for managers.
   const mayHandOver = can(me, "rotation.handover") && me?.person?.id === d.master?.id;
+  // Text audit (Today): one strip. Counts and coverage are tooltips; the badge still travels on handover.
+  const who = (p: Schemas["PersonRef"] | null | undefined, role: "master" | "secondary", tip: string) => (
+    <motion.div
+      key={`${role}-${p?.id ?? "none"}`}
+      layout="position"
+      layoutId={`duty-${p?.id ?? `none-${role}`}`}
+      transition={{ duration: dur.panel(), ease: EASE_OUT }}
+      className="flex items-center gap-2.5"
+    >
+      <Avatar person={p ?? null} size={36} variant={role === "master" ? "master" : "default"} />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} className="flex flex-col gap-0.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
+            {role === "master" ? (
+              <motion.span
+                layoutId="merge-master-badge"
+                transition={{ duration: dur.panel(), ease: EASE_OUT }}
+                className="w-fit rounded-sm bg-duty px-1.5 text-[11px] leading-4 font-bold tracking-[0.05em] text-on-duty uppercase"
+              >
+                Merge master
+              </motion.span>
+            ) : (
+              <span className="t-group leading-4">Secondary</span>
+            )}
+            <span className="text-[15px] leading-5 font-semibold text-ink">{p?.full_name ?? (role === "master" ? "Nobody" : "Nobody (understaffed)")}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{tip}</TooltipContent>
+      </Tooltip>
+    </motion.div>
+  );
   return (
     <Panel>
       <SpotlightCard className="rounded-[inherit]">
-      <PanelHeader help="today.duty" title="On duty today" />
-      <div className="flex flex-col gap-4 p-5">
-      {/* On handover the badge travels to the new master and the blocks swap places (shared layout). */}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
       <LayoutGroup id="duty">
-      <div className="flex flex-wrap gap-x-10 gap-y-4">
-        <motion.div
-          key={`m-${d.master?.id ?? "none"}`}
-          layout="position"
-          layoutId={`duty-${d.master?.id ?? "none"}`}
-          transition={{ duration: dur.panel(), ease: EASE_OUT }}
-          className="flex items-center gap-3"
-        >
-          <Avatar person={d.master} size={52} variant="master" />
-          <div>
-            <motion.span
-              layoutId="merge-master-badge"
-              transition={{ duration: dur.panel(), ease: EASE_OUT }}
-              className="inline-flex rounded-sm bg-duty px-1.5 py-px text-[11px] font-bold tracking-[0.05em] text-on-duty uppercase"
-            >
-              Merge master
-            </motion.span>
-            <div className="text-[18px] font-semibold text-ink">{d.master?.full_name ?? "Nobody"}</div>
-            <div className="num text-[12px] text-muted-ink">
-              {d.master_open} assigned · {d.master_reviewed} reviewed
-              {d.source !== "auto" ? ` · ${d.reason}` : ""}
-            </div>
-          </div>
-        </motion.div>
-        <motion.div
-          key={`s-${d.secondary?.id ?? "none"}`}
-          layout="position"
-          layoutId={`duty-${d.secondary?.id ?? "none-s"}`}
-          transition={{ duration: dur.panel(), ease: EASE_OUT }}
-          className="flex items-center gap-3"
-        >
-          <Avatar person={d.secondary} size={52} />
-          <div>
-            <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-ink uppercase">Secondary</span>
-            <div className="text-[18px] font-semibold text-ink">{d.secondary?.full_name ?? "Nobody (understaffed)"}</div>
-            <div className="num text-[12px] text-muted-ink">covers above {t.overflow_max_open} open MRs</div>
-          </div>
-        </motion.div>
-      </div>
+        {who(d.master, "master", `${d.master_open} assigned · ${d.master_reviewed} reviewed${d.source !== "auto" ? ` · ${d.reason}` : ""}`)}
+        {who(d.secondary, "secondary", `Covers above ${t.overflow_max_open} open MRs and takes over on a handover`)}
       </LayoutGroup>
       {t.out_today.length ? (
-        <p className="text-[12px] text-muted-ink">
-          {t.out_today.map((p) => p.name).join(", ")} out today (calendar), skipped
-        </p>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={0} className="t-helper inline-flex items-center gap-1.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
+              <span aria-hidden className="size-1.5 rounded-full bg-warn-strong" />
+              {t.out_today.map((p) => p.name).join(", ")} out
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>Out today (calendar), skipped in the rotation</TooltipContent>
+        </Tooltip>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
-        {mayHandOver && d.secondary ? (
-          <Button onClick={() => setHandover(true)}>Hand over to {d.secondary.name}</Button>
-        ) : null}
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <span className="num t-helper mr-1">
+          Next: {t.tomorrow?.master?.name ?? "nobody"}, {t.tomorrow?.secondary?.name ?? "nobody"}
+        </span>
+        {mayHandOver && d.secondary ? <Button onClick={() => setHandover(true)}>Hand over to {d.secondary.name}</Button> : null}
         {can(me, "rotation.reassign") ? (
           <Button variant="outline" asChild>
             <Link href={`/rotation?date=${d.date}`} className="no-underline">
-              Reassign today
+              Reassign
             </Link>
           </Button>
         ) : null}
-        <span className="num ml-auto text-[13px] text-muted-ink">
-          Next: {t.tomorrow?.master?.name ?? "nobody"}, then {t.tomorrow?.secondary?.name ?? "nobody"}
-        </span>
+        <HelpButton id="today.duty" />
       </div>
       <ConfirmAction
         open={handover}
@@ -145,16 +144,63 @@ function Tiles({ tiles, filter, setFilter }: { tiles: Schemas["QueueTile"][]; fi
                 tone[t.tone] ?? "text-ink",
               )}
             >
-              {t.value}
+              {compactDuration(t.value)}
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[14px] font-semibold text-ink">{t.label}</span>
-              <span className="truncate text-[12px] text-muted-ink">{t.sub}</span>
+              {t.key === "oldest" ? <span className="t-meta truncate">{t.sub.split(",")[0]}</span> : null}
             </span>
           </button>
         );
       })}
     </div>
+  );
+}
+
+/** Text audit: Latest is one line ("3 changes since 08:45 · Show") until opened. */
+function Latest({ t }: { t: Schemas["TodayView"] }) {
+  const [open, setOpen] = useState(false);
+  const day = t.now.slice(0, 10);
+  const today = t.activity.filter((a) => a.at.slice(0, 10) === day);
+  const since = today.length ? today[today.length - 1].time_label : null;
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+        <span className="t-card">Latest</span>
+        {t.activity.length ? (
+          <Button variant="ghost" size="sm" className="num" aria-expanded={open} title={since ? `Since ${since}` : undefined} onClick={() => setOpen(!open)}>
+            {today.length ? `${today.length} change${today.length === 1 ? "" : "s"} today` : "Earlier changes"}
+          </Button>
+        ) : (
+          <span className="t-helper">No changes yet</span>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <HelpButton id="today.latest" />
+        </div>
+      </div>
+      {open ? (
+        <AnimatedList
+          className="space-y-1.5 border-t border-line-soft px-5 py-3"
+          itemClassName="flex gap-3 text-[13px] leading-snug"
+          items={t.activity.slice(0, 5)}
+          getKey={(a) => a.id}
+          render={(a) => (
+            <>
+              <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
+              <span className="min-w-0">
+                {a.mr_id ? (
+                  <MrLink id={a.mr_id} className="md-hit text-ink no-underline hover:underline">
+                    {a.text}
+                  </MrLink>
+                ) : (
+                  a.text
+                )}
+              </span>
+            </>
+          )}
+        />
+      ) : null}
+    </Panel>
   );
 }
 
@@ -181,14 +227,14 @@ function TodayInner() {
   const total = queue.data?.items.length ?? 0;
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Today" sub={`${t.date_label} · ${t.time_label} · ${t.next_run_label}`} />
+      <PageHeader title="Today" sub={compactDuration(t.answer)} />
 
       <DutyPanel t={t} />
 
       {queue.data ? <Tiles tiles={queue.data.tiles} filter={filter} setFilter={setFilter} /> : null}
 
       <Panel className="overflow-hidden" id="queue">
-        <PanelHeader help="today.queue" title="Open queue" meta={`${total} MRs · most urgent first`}>
+        <PanelHeader help="today.queue" title="Open queue" meta={String(total)}>
           <Input
             type="search"
             aria-label="Filter the queue"
@@ -212,35 +258,7 @@ function TodayInner() {
         )}
       </Panel>
 
-      <Panel>
-        <PanelHeader help="today.latest" title="Latest">
-          {can(me, "read.audit") ? (
-            <Link href="/audit" className="md-hit text-[13px] font-semibold">
-              All changes
-            </Link>
-          ) : null}
-        </PanelHeader>
-        <AnimatedList
-          className="space-y-1.5 px-5 py-3"
-          itemClassName="flex gap-3 text-[13px] leading-snug"
-          items={t.activity.slice(0, 3)}
-          getKey={(a) => a.id}
-          render={(a) => (
-            <>
-              <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
-              <span className="min-w-0">
-                {a.mr_id ? (
-                  <MrLink id={a.mr_id} className="md-hit text-ink no-underline hover:underline">
-                    {a.text}
-                  </MrLink>
-                ) : (
-                  a.text
-                )}
-              </span>
-            </>
-          )}
-        />
-      </Panel>
+      <Latest t={t} />
     </div>
   );
 }

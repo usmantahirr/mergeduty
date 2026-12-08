@@ -57,10 +57,10 @@ export const HELP = {
   },
   "today.queue": {
     short: "Every open MR, most urgent first.",
-    what: "Every open MR, most urgent first: escalations, undeclared destroys, missing information, then the longest wait.",
+    what: "Every open MR in three groups. Needs attention: something is blocking or risky. To review: nothing flagged, waiting for a first review. Ready to merge: approved; the author merges in GitLab. Oldest first in each group.",
     why: "The order the master should work in.",
     source: "GitLab MRs and plan artifacts, Claude's review notes, the checklist. Checked every 2 minutes.",
-    use: "Open the first row; amber or red waits are past half or all of the target.",
+    use: "Press the row's next step. Hover a status for the other flags, dots for approvals, avatars for reviewers; a bot icon means the older bot picked them.",
   },
   "today.latest": {
     short: "The three latest things MergeDuty did: assignments, messages, decisions.",
@@ -130,28 +130,28 @@ export const HELP = {
     what: "Who is merge master and secondary each working day, 90 days back and 30 ahead.",
     why: "Plans cover and keeps duty fair.",
     source: "Rotation plan from the pool order; out-of-office from Google Calendar or set here.",
-    use: "Managers drag a person onto a day to reassign, or a day onto a day to swap.",
+    use: "Big avatar: merge master. Small avatar: secondary. Hover for names. An amber dot band: out of office (calendar or set here). Grey days: holiday or past. Pinned days were set by hand and are never recomputed. Managers drag a person onto a day to reassign, or a day onto a day to swap.",
   },
   "rotation.day": {
     short: "The selected day's pair and how it was set.",
     what: "The selected day's pair and how it was set.",
     why: "Changes here pin the day: recomputing never moves it.",
     source: "Rotation plan and manager overrides.",
-    use: "Pick people and save; the people affected get a DM.",
+    use: "Pick people and save. On save the day is pinned, the old and new holders get a Slack DM, today's open MRs move with the master, and the audit log records the change. Undo for 30 seconds.",
   },
   "rotation.fairness": {
     short: "Days as merge master per person over the next 30 days.",
     what: "Days as merge master per person over the next 30 days.",
     why: "Duty should be shared evenly.",
     source: "Rotation plan; out-of-office days in brackets.",
-    use: "If someone is far above the fair share, change the pool order or a day.",
+    use: "The number is days as merge master; hover a row for days out. If someone is far above the fair share (about 2 to 3), change the pool order or a day.",
   },
   "rotation.pool": {
     short: "The people in the rotation, ready to drag onto a day.",
     what: "The people in the rotation, ready to drag onto a day.",
     why: "Reassigning by drag is faster than editing each day.",
     source: "People and pool.",
-    use: "Drop on the master or secondary line of a future day.",
+    use: "Drag a person onto the master or secondary slot of a future day.",
   },
   "insights.figures": {
     short: "Median first-review wait, time waiting on authors, missing fields per MR.",
@@ -207,7 +207,7 @@ export const HELP = {
     what: "Every delete or replace, open ones first, with risk, reason and outcome.",
     why: "Nothing that destroys shared infrastructure should pass unnoticed.",
     source: "Plan artifacts; reason is the matched rule plus the bot's finding on the same file.",
-    use: "Check open rows today; tighten rules if the same kind keeps coming.",
+    use: "Check open rows today; tighten rules if the same kind keeps coming. Hover a Why tag for the reason and an outcome for the full story. Prod is marked; other environments are not.",
   },
   "team.risk": {
     short: "MRs with a destroy each week, by highest risk, with undeclared ones marked.",
@@ -228,7 +228,7 @@ export const HELP = {
     what: "MRs, destroys, undeclared destroys, missing fields and waits per requesting team.",
     why: "For coaching other teams, not blame.",
     source: "GitLab MRs; team from GitLab group or set in People.",
-    use: "Click a row to see its MRs.",
+    use: "Click a row to see its MRs. Team comes from the author's GitLab group, or is set by hand in People, Authors and teams.",
   },
   "team.load": {
     short: "First reviews per engineer, against a fair-share band.",
@@ -240,9 +240,9 @@ export const HELP = {
   "people.pool": {
     short: "Everyone in the rotation, in duty order, with problems and status.",
     what: "Everyone in the rotation, in duty order, with problems and status.",
-    why: "Order decides who is paired: each day's secondary leads the next day.",
-    source: "People table; problems from Slack and Google Calendar checks.",
-    use: "Drag to reorder; put a new joiner after an experienced person.",
+    why: "Order is the order people take duty in. Each day's secondary is the next day's merge master, so people next to each other are paired.",
+    source: "People table; problems (the amber icon) from Slack and Google Calendar checks. People get access through the company's Okta access request and start as engineers, outside the rotation until a manager adds them here.",
+    use: "Click a row to edit the person or move their MRs. Drag to reorder: future days move; past, pinned and the next 3 days stay. Put a new joiner after an experienced person so their first days are paired with them.",
   },
   "people.self": {
     short: "Changes you can make for yourself.",
@@ -281,10 +281,10 @@ export const HELP = {
   },
   "settings.rotation": {
     short: "Time zone, morning message time, working days, thresholds, channels.",
-    what: "Time zone, morning message time, working days, thresholds, channels.",
+    what: "Time zone, morning message time, working days, thresholds, channels. All times, the 08:45 run and working hours use the time zone. At the morning message time the master and secondary get a DM and the channel a post.",
     why: "Decides when and how everyone is told.",
     source: "MergeDuty settings.",
-    use: "Admins change them; every change is audited and can be undone for 30 seconds.",
+    use: "Admins change them. Every change is in the audit log and can be undone for 30 seconds. The turnaround target stays empty until the team agrees one. Advanced holds channels, summary writer, shadow mode, digest, fields, path and risk rules and teams.",
   },
   "settings.fields": {
     short: "The fields every MR description must have.",
@@ -326,14 +326,14 @@ export const HELP = {
     what: "Every message MergeDuty sends, grouped by when it goes out.",
     why: "The bot should speak rarely, briefly and with a next action.",
     source: "Templates in the repo, plus saved versions here.",
-    use: "Pick one to edit; edited ones are marked.",
+    use: "Pick one to edit; edited ones are marked. Hover a template to see when it goes out. You change the words; MergeDuty fills in the names and numbers.",
   },
   "templates.editor": {
     short: "Click a part to see it in the preview. Drag parts by their handle and fields into the text; required parts stay put.",
     what: "The message as parts: lines that always show, and fixed conditions with their Otherwise. Plus its buttons and channels.",
     why: "Words can change; facts come only from fields, and the conditions stay as they are.",
     source: "Field catalogue: hover a field to see where its data comes from.",
-    use: "Change the words, type { to add a field. The save bar appears after a change; it saves when every check passes.",
+    use: "Change the words, type { to add a field. Buttons come from a fixed list, so each one does exactly what it says. The save bar appears after a change; it saves when every check passes.",
   },
   "templates.preview": {
     short: "The message on example days that switch its conditions on and off.",
@@ -368,7 +368,7 @@ export const HELP = {
     what: "Each system MergeDuty depends on, its last check and what's wrong.",
     why: "If GitLab, Slack or the calendar stops working, assignments and messages stop.",
     source: "Scheduled checks: GitLab every 2 minutes, calendar every 30, the rest on use.",
-    use: "Fix the line in amber; it says what to do.",
+    use: "Every system MergeDuty depends on, checked on a schedule. Systems that need attention sort first with the fix in amber; click any row for its details. Healthy ones stay one line; hover for what each does.",
   },
   "connections.bot": {
     short: "How the Claude review bot did on the last 20 MRs.",
@@ -382,7 +382,7 @@ export const HELP = {
     what: "Scheduled runs and when each last ran.",
     why: "The 08:45 run sends the morning messages; a missed run means nobody is told.",
     source: "MergeDuty's run log.",
-    use: "If a run is missing, check the system it depends on.",
+    use: "Hover a run for what it did. If a run is missing, check the system it depends on.",
   },
   "connections.errors": {
     short: "Errors in the last 24 hours, grouped with counts.",

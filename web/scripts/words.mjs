@@ -1,0 +1,45 @@
+// `make words`: counts the words in <main> per screen against the text-audit targets (docs/TEXT-AUDIT-2026-12-08.md),
+// so the counts can't creep back. Needs `make dev` running; uses the installed Chrome through playwright-core.
+// Measured like the audit: 1440×900, signed in as Max (manager), light theme, nothing expanded.
+import { chromium } from "playwright-core";
+
+const BASE = process.env.WORDS_BASE ?? "http://localhost:3000";
+const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+export const TARGETS = {
+  "/": 150,
+  "/insights": 200,
+  "/team": 250,
+  "/connections": 180,
+  "/templates": 220,
+  "/rotation": 180,
+  "/mr?id=messaging-919": 160,
+  "/people": 140,
+  "/settings": 70,
+};
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+await ctx.addInitScript(() => {
+  localStorage.setItem("theme", "light");
+  localStorage.setItem("mergeduty.session", JSON.stringify({ role: "manager", person: "max" }));
+});
+const page = await ctx.newPage();
+let over = 0;
+for (const [path, target] of Object.entries(TARGETS)) {
+  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  const words = await page.evaluate(() => {
+    // Example output (a message preview drawn like Slack or an email) is the product, not page copy: skipped.
+    const main = document.querySelector("main")?.cloneNode(true);
+    main?.querySelectorAll("[data-words-skip]").forEach((n) => n.remove());
+    if (main) document.body.appendChild(main).setAttribute("style", "position:absolute;left:-99999px;width:1440px");
+    const text = main ? main.innerText : "";
+    main?.remove();
+    return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  });
+  const ok = words <= target;
+  if (!ok) over++;
+  console.log(`${path.padEnd(24)} ${String(words).padStart(4)} words (target ${target}) ${ok ? "ok" : "OVER"}`);
+}
+await browser.close();
+process.exit(over ? 1 : 0);

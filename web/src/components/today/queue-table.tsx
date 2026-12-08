@@ -6,15 +6,17 @@
  * the status flag, the order of the rest and the next step come from the API (domain/queue.py); this only lays out.
  * Under 960 px the rows become cards (audit M2).
  */
+import { Bot } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Empty, FlagChip } from "@/components/md/bits";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Schemas } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, compactDuration } from "@/lib/utils";
 
 type Item = Schemas["QueueItem"];
 
@@ -25,7 +27,7 @@ export const GROUPS = [
 ] as const;
 
 const COLS =
-  "grid grid-cols-[minmax(150px,200px)_minmax(180px,1fr)_64px_76px_80px_40px_96px_minmax(104px,140px)_156px] items-center gap-x-3";
+  "grid grid-cols-[minmax(150px,200px)_minmax(220px,1fr)_56px_76px_64px_40px_64px_88px_156px] items-center gap-x-3";
 
 /** Rows slide to their new place when the queue re-sorts (motion layout); nothing moves on first load. */
 const rowMove = () => ({ layout: { duration: dur.panel(), ease: EASE_OUT } });
@@ -71,46 +73,65 @@ function Env({ env }: { env: string }) {
   return <span className="text-[13px] text-muted-ink">{env || "none"}</span>;
 }
 
+/** Text audit: approvals are dots; "0 / 1" is the tooltip and the accessible name. */
 function Approvals({ r }: { r: Item }) {
   return (
-    <span className="inline-flex items-center gap-1.5" title="Approvals given / required (GitLab)">
-      <span className="inline-flex gap-0.5" aria-hidden>
-        {Array.from({ length: r.approvals_required }, (_, i) => (
-          <span key={i} className={cn("size-2.5 rounded-full", i < r.approvals_given ? "bg-good" : "border-[1.5px] border-muted-ink/60")} />
-        ))}
-      </span>
-      <span className={cn("num text-[13px]", r.approvals_met && "font-semibold text-good")}>
-        {r.approvals_given} / {r.approvals_required}
-      </span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} role="img" aria-label={`${r.approvals_given} of ${r.approvals_required} approvals`} className="inline-flex gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
+          {Array.from({ length: r.approvals_required }, (_, i) => (
+            <span key={i} className={cn("size-2.5 rounded-full", i < r.approvals_given ? "bg-good" : "border-[1.5px] border-muted-ink/60")} />
+          ))}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>
+        {r.approvals_given} / {r.approvals_required} approvals (GitLab)
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
+/** Text audit: "CM 2/5" only; review effort is in the tooltip. CM is advisory: 3 or lower is amber, never a gate. */
 function Bots({ r }: { r: Item }) {
   return (
-    <span className="flex flex-col leading-tight">
-      {r.cm_score != null ? (
-        // Advisory only, never a gate: 3 or lower is amber so a low score isn't missed next to a green flag.
-        <span className={cn("num text-[13px]", r.cm_score <= 3 ? "font-semibold text-warn" : "text-ink")}>CM {r.cm_score}/5</span>
-      ) : (
-        <span className="text-[13px] text-muted-ink">CM unknown</span>
-      )}
-      <span className="text-[12px] text-muted-ink">effort {r.effort ?? "n/a"}</span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className={cn("num rounded text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-action", r.cm_score == null ? "text-faint-ink" : r.cm_score <= 3 ? "font-semibold text-warn" : "text-ink")}>
+          {r.cm_score != null ? `${r.cm_score}/5` : "?"}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>
+        Change management {r.cm_score != null ? `${r.cm_score}/5` : "unknown"} · review effort {r.effort ?? "unknown"}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
-/** Who reviews: MergeDuty's owner and second reviewer, or the older bot's picks on watched repos. */
+/** Text audit: reviewers as avatars, names on hover; a small bot icon marks the older bot's picks. */
 function Who({ r }: { r: Item }) {
-  const names = r.repo_mode === "watching" ? r.reviewers.map((p) => p.name) : [r.assignee?.name, ...r.reviewers.filter((p) => p.id !== r.assignee?.id).map((p) => p.name)].filter(Boolean);
+  const people = r.repo_mode === "watching" ? r.reviewers : [r.assignee, ...r.reviewers.filter((p) => p.id !== r.assignee?.id)].filter((p): p is NonNullable<typeof p> => !!p);
+  const names = people.map((p, i) => (i === 0 && r.repo_mode !== "watching" && people.length > 1 ? `${p.name} (owner)` : p.name)).join(", ");
+  const tip = people.length ? `${names}${r.repo_mode === "watching" ? " · picked by the older bot" : ""}` : "Assigned at the next 08:45 run";
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Avatar person={(r.repo_mode === "watching" ? r.reviewers[0] : r.assignee) ?? null} size={22} />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-[13px]">{names.join(", ") || <span className="text-muted-ink">waiting for 08:45</span>}</span>
-        {r.repo_mode === "watching" ? <span className="truncate text-[11px] text-muted-ink">picked by the older bot</span> : null}
-      </span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} aria-label={tip} className="inline-flex items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
+          {people.length ? (
+            <span className="flex -space-x-1.5">
+              {people.map((p) => (
+                <span key={p.id} className="rounded-full ring-2 ring-panel">
+                  <Avatar person={p} size={24} />
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="t-meta">at 08:45</span>
+          )}
+          {r.repo_mode === "watching" ? <Bot className="ml-1.5 size-3.5 text-faint-ink" aria-hidden /> : null}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{tip}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -132,8 +153,11 @@ function NextStep({ r, onOpen }: { r: Item; onOpen: () => void }) {
   );
 }
 
+const LIMIT = 5;
+
 export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: string }) {
   const router = useRouter();
+  const [all, setAll] = useState(false);
   const [cursor, setCursor] = useState(-1);
   const changed = useChanged(items);
   const open = (id: string) => router.push(`?mr=${encodeURIComponent(id)}`, { scroll: false });
@@ -153,12 +177,14 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
   }, [items, cursor]);
 
   if (!items.length) return <Empty>{emptyText}</Empty>;
-  const groups = GROUPS.map((g) => ({ ...g, rows: items.filter((i) => i.group === g.key) })).filter((g) => g.rows.length);
+  // Text audit rule 7: five rows, then "Show all". The rows hidden are the least urgent (the list is in order).
+  const shown = all ? items : items.slice(0, LIMIT);
+  const groups = GROUPS.map((g) => ({ ...g, rows: shown.filter((i) => i.group === g.key) })).filter((g) => g.rows.length);
   return (
     <div className="@container">
       {/* Phone and narrow panels (audit M2): each MR is a card. */}
       <ul className="divide-y divide-line-soft @[960px]:hidden">
-        {items.map((r) => (
+        {shown.map((r) => (
           <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
             <div
               role="button"
@@ -169,7 +195,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
             >
               <span className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
-                <span className={cn("num shrink-0 text-[13px] font-semibold", r.past_target ? "text-bad" : "text-ink")}>{r.age_label}</span>
+                <span className={cn("num shrink-0 text-[13px] font-semibold", r.past_target ? "text-bad" : "text-ink")}>{compactDuration(r.age_label)}</span>
               </span>
               <span className="num text-[12px] text-muted-ink">
                 <span className="font-mono">{r.ref}</span> · {r.area} · {r.author.name}
@@ -189,9 +215,20 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
       <div className="hidden overflow-x-auto @[960px]:block" role="table" aria-label="Open merge requests">
         <div role="rowgroup">
           <div role="row" className={cn(COLS, "min-h-9 border-b border-line px-[18px] text-[12px] font-semibold text-muted-ink")}>
-            {["Status", "Merge request", "Env", "Waiting", "Approvals", "Size", "Bots", "Reviewers", "Next step"].map((h, i) => (
-              <span key={h} role="columnheader" className={cn(i === 3 && "text-right")}>
-                {h}
+            {/* Status, MR and Next speak for themselves: their headers are labels for screen readers only. */}
+            {[
+              ["Status", false],
+              ["Merge request", false],
+              ["Env", true],
+              ["Waiting", true],
+              ["Approvals", true],
+              ["Size", true],
+              ["CM", true],
+              ["Reviewers", true],
+              ["Next step", false],
+            ].map(([h, visible], i) => (
+              <span key={String(h)} role="columnheader" aria-label={String(h)} className={cn(i === 3 && "text-right")}>
+                {visible ? String(h) : null}
               </span>
             ))}
           </div>
@@ -202,7 +239,6 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
               <span aria-hidden className={cn("size-2 self-center rounded-full", g.dot)} />
               <span className="text-[13px] font-bold text-ink">{g.name}</span>
               <span className="num text-[13px] font-semibold text-muted-ink">{g.rows.length}</span>
-              <span className="text-[12px] text-muted-ink">· {g.sub}</span>
             </div>
             {g.rows.map((r) => {
               const i = items.indexOf(r);
@@ -241,7 +277,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
                     className={cn("num text-right text-[13px] font-semibold", r.past_target ? "text-bad" : r.age_label === "New" ? "text-muted-ink" : "text-ink")}
                     title={r.past_target ? "Past the target" : undefined}
                   >
-                    {r.age_label}
+                    {compactDuration(r.age_label)}
                   </span>
                   <span role="cell">
                     <Approvals r={r} />
@@ -268,6 +304,13 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
           </div>
         ))}
       </div>
+      {items.length > LIMIT ? (
+        <div className="border-t border-line-soft px-[18px] py-2">
+          <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Show 5" : `All ${items.length}`}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

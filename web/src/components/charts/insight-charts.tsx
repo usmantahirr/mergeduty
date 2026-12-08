@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -28,16 +29,17 @@ export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: W
   return (
     <>
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
-        <LegendDot color={CHART.before}>MRs arrived before launch</LegendDot>
-        <LegendDot color={CHART.after}>MRs arrived after launch</LegendDot>
-        <LegendDot color={CHART.spike}>Spike week</LegendDot>
-        <LegendDot color={CHART.action}>Median {unit} to first review (right axis)</LegendDot>
+        {/* Text audit: short legend; the long names are in the tooltip and the "?". */}
+        <LegendDot color={CHART.before}>Before launch</LegendDot>
+        <LegendDot color={CHART.after}>After</LegendDot>
+        <LegendDot color={CHART.spike}>Spike</LegendDot>
+        <span title={`Median ${unit} to first review, right axis`}><LegendDot color={CHART.action}>Median wait</LegendDot></span>
       </div>
       <div ref={drawIn("waits")} className="h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={c.grid} />
-            <XAxis dataKey="label" {...ax} />
+            <XAxis dataKey="label" {...ax} interval={1} />
             <YAxis yAxisId="n" {...ax} allowDecimals={false} />
             <YAxis yAxisId="h" orientation="right" {...ax} unit=" h" />
             <Tooltip cursor={{ fill: c.subtle }} content={<ChartTooltip unit={{ "Median to first review": "h" }} />} />
@@ -48,7 +50,7 @@ export function WaitsCombo({ weeks, onBar, unit }: { weeks: Week[]; onBar: (w: W
             </Bar>
             <Line yAxisId="h" dataKey="Median to first review" stroke={c.action} strokeWidth={2.5} dot={{ r: 3, fill: c.action }} isAnimationActive={false} connectNulls />
             {launch ? (
-              <ReferenceLine yAxisId="n" x={launch} stroke={c.action} strokeDasharray="5 5" label={{ value: "MergeDuty launched", position: "insideTopLeft", fill: c.ink, fontSize: 11 }} />
+              <ReferenceLine yAxisId="n" x={launch} stroke={c.action} strokeDasharray="5 5" label={{ value: "Launch", position: "insideTopLeft", fill: c.ink, fontSize: 11 }} />
             ) : null}
           </ComposedChart>
         </ResponsiveContainer>
@@ -71,12 +73,7 @@ export function StageBars({ stages }: { stages: Schemas["StageRow"][] }) {
     <ul className="space-y-3.5">
       {stages.map((s) => (
         <li key={s.key}>
-          <div className="flex items-baseline justify-between gap-2 text-[13px]">
-            <span className="font-medium text-ink">{s.label}</span>
-            <span className="num text-[12px] text-muted-ink">
-              {WHO[s.key]} · {s.count} MRs
-            </span>
-          </div>
+          <div className="text-[13px] font-medium text-ink" title={`${WHO[s.key]} · ${s.count} MRs`}>{s.label}</div>
           <div className="mt-1.5 flex items-center gap-2.5">
             <div className="h-2.5 flex-1 rounded-full bg-subtle">
               <div
@@ -140,14 +137,12 @@ export function ArrivalHeatmap({ heat }: { heat: Schemas["Heatmap"] }) {
                 <span
                   key={hi}
                   title={`${d} ${heat.hours[hi]}:00, ${v} MRs`}
-                  className="num flex h-8 items-center justify-center rounded-sm text-[11px] font-semibold"
-                  style={{
-                    background: v ? `color-mix(in oklab, var(--md-blue) ${Math.round(12 + t * 88)}%, var(--md-panel))` : "var(--md-subtle)",
-                    color: t > 0.5 ? "var(--md-on-blue)" : "var(--md-ink)",
-                  }}
-                >
-                  {v || ""}
-                </span>
+                  // Text audit: colour only; the count is on hover and for screen readers.
+                  role="img"
+                  aria-label={`${d} ${heat.hours[hi]}:00, ${v} MRs`}
+                  className="h-8 rounded-sm"
+                  style={{ background: v ? `color-mix(in oklab, var(--md-blue) ${Math.round(12 + t * 88)}%, var(--md-panel))` : "var(--md-subtle)" }}
+                />
               );
             })}
           </div>
@@ -158,6 +153,11 @@ export function ArrivalHeatmap({ heat }: { heat: Schemas["Heatmap"] }) {
 }
 
 /** 6. First reviews per engineer with the fair-share band (pool average plus or minus one). */
+/** The load chart's legend, moved into its "?" (text audit). */
+export function loadNote(load: Schemas["LoadView"]): string {
+  return `Outlined band: fair share ${load.band_low} to ${load.band_high} (within 25% of the average ${load.average}). Orange: outside it for 2 or more weeks. First reviews in the period; visible to each person and managers only.`;
+}
+
 export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
   const max = Math.max(load.band_high, ...load.rows.map((r) => r.first_reviews), 1);
   const pct = (v: number) => `${(v / max) * 100}%`;
@@ -183,9 +183,6 @@ export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
           </li>
         );
       })}
-      <li className="num pt-1 text-[11px] text-muted-ink">
-        Outlined band: fair share {load.band_low} to {load.band_high} (within 25% of the average {load.average}). Orange: outside it for 2 or more weeks.
-      </li>
     </ul>
   );
 }
@@ -222,6 +219,10 @@ export function RiskWeeks({ weeks }: { weeks: Schemas["RiskWeek"][] }) {
 
 /** 5. Missing fields: share of MRs missing each field before launch vs the last 4 weeks, sorted (audit 7 Dec). */
 export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
+  const [all, setAll] = useState(false);
+  // Text audit: the 4 fields that moved most; the rest under "Show all".
+  const moved = [...rates].sort((a, b) => Math.abs(b.before - b.recent) - Math.abs(a.before - a.recent));
+  const shown = all ? rates : rates.filter((r) => moved.slice(0, 4).includes(r));
   const max = Math.max(0.01, ...rates.flatMap((r) => [r.before, r.recent]));
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return (
@@ -229,10 +230,9 @@ export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
         <LegendDot color={CHART.before}>Before launch</LegendDot>
         <LegendDot color={CHART.blue4}>Last 4 weeks</LegendDot>
-        <LegendDot color={CHART.action}>Expected destroys (matters most)</LegendDot>
       </div>
       <ul className="space-y-2.5">
-        {rates.map((r) => (
+        {shown.map((r) => (
           <li key={r.field} className="grid grid-cols-[150px_minmax(0,1fr)_88px] items-center gap-3 text-[13px]">
             <span className={r.field === "expected_destroys" ? "font-semibold text-ink" : "text-ink"}>{r.label}</span>
             <div className="space-y-1">
@@ -248,7 +248,11 @@ export function FieldBars({ rates }: { rates: Schemas["FieldRate"][] }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-muted-ink">Share of MRs missing each field.</p>
+      {rates.length > 4 ? (
+        <button type="button" onClick={() => setAll(!all)} className="md-hit mt-2 text-[13px] font-semibold text-action">
+          {all ? "Show 4" : `Show all ${rates.length}`}
+        </button>
+      ) : null}
     </>
   );
 }

@@ -2,7 +2,7 @@ id: swap_request
 title: Swap request
 group: Rotation
 when: when someone asks to swap a day
-when_short: When someone asks to swap
+when_short: Swap asked
 who: the person asked
 trigger: swap_requested
 audience: other_engineer

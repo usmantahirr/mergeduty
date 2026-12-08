@@ -8,7 +8,7 @@ import { InlineMd } from "@/components/md/inline-md";
 import { Button } from "@/components/ui/button";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn, compactDuration, whyTag } from "@/lib/utils";
 import { MrActions } from "./mr-actions";
 
 const ACTION_TONE: Record<string, "green" | "blue" | "red" | "amber"> = {
@@ -44,18 +44,25 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="num font-mono text-[13px] text-muted-ink">
-            {mr.ref} · {mr.repo_path}
-          </span>
-          <Tag>Waiting {mr.age_label} (working hours)</Tag>
-        </div>
-        <h1 className={cn("font-bold tracking-[-0.01em] text-ink", inDrawer ? "text-[20px]" : "text-[24px]")}>{mr.title}</h1>
-        <p className="num text-[13px] text-muted-ink">
-          Opened by {mr.author.full_name} ({mr.author_team} team)
-          {mr.assignee ? ` · assigned to ${mr.assignee.name} ${mr.assignment_reason ? `(${mr.assignments.at(-1)?.reason_label})` : ""}` : " · not assigned yet"}
-          {mr.ticket ? ` · ticket ${mr.ticket.key} ${mr.ticket.status}` : " · no ticket linked"}
+        <span className="num t-meta font-mono" title={mr.repo_path}>
+          {mr.ref} · {mr.repo}
+        </span>
+        <h1 className={cn("t-page", inDrawer && "text-[20px] leading-7")}>{mr.title}</h1>
+        {/* Text audit: one line of facts; the reasons and the repo path are on hover. */}
+        <p className="num t-helper">
+          <span title={`${mr.author.full_name}, ${mr.author_team} team`}>{mr.author.name} ({mr.author_team})</span>
+          {" · "}
+          <span title={mr.bots.reviewers_label}>{mr.bots.reviewers_label.split(": ")[1] ?? "not assigned yet"}</span>
+          {" · "}
+          <span title="Working hours since it was ready">waiting {compactDuration(mr.age_label)}</span>
+          {mr.ticket ? <span title={`${mr.ticket.title}, ${mr.ticket.status}`}> · {mr.ticket.key}</span> : null}
         </p>
+        {mr.top_line ? (
+          // Text audit (MR detail): the red headline is the one answer, shown once, at the top.
+          <div className="rounded-md bg-bad-soft px-3.5 py-2.5 text-[14px] leading-relaxed text-bad">
+            <InlineMd text={mr.top_line} />
+          </div>
+        ) : null}
         <MrActions mr={mr} />
         {inDrawer ? (
           <Link href={`/mr?id=${mr.id}`} className="text-[13px] font-semibold">
@@ -79,11 +86,6 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                 </pre>
               ) : (
                 <>
-                  {mr.top_line ? (
-                    <div className="mb-3 rounded-md bg-bad-soft px-3.5 py-2.5 text-[14px] leading-relaxed text-bad">
-                      <InlineMd text={mr.top_line} />
-                    </div>
-                  ) : null}
                   <ol className="num list-decimal space-y-1.5 pl-5 text-[14px] leading-relaxed text-ink marker:text-muted-ink">
                     {mr.summary_lines.map((l, i) => (
                       <li key={i}>
@@ -99,7 +101,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           <Panel>
             <PanelHeader help="mr.plan"
               title={allChanges ? "Plan changes" : "Destroys and replacements"}
-              meta={`${shown.length} of ${mr.changes.length} · ${mr.plan_exact ? "from the plan" : "estimated"}`}
+              meta={`${shown.length} of ${mr.changes.length}${mr.plan_exact ? "" : " · estimated"}`}
             >
               {mr.changes.length > destroys.length ? (
                 <Button variant="ghost" size="sm" onClick={() => setAllChanges((v) => !v)}>
@@ -115,7 +117,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                       <th className="px-5 py-2 font-semibold">Resource</th>
                       <th className="px-2 py-2 font-semibold">Action</th>
                       <th className="px-2 py-2 font-semibold">Risk</th>
-                      <th className="px-5 py-2 pl-2 font-semibold">Declared in MR</th>
+                      <th className="px-5 py-2 pl-2 font-semibold">Declared</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -123,7 +125,12 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                       <tr key={c.address} className="border-t border-line-soft align-top">
                         <td className="px-5 py-2.5 font-mono text-[12px] break-all">
                           {c.address}
-                          {c.why ? <div className="mt-1 font-sans text-[12px] text-muted-ink">{c.why}</div> : null}
+                          {c.why ? (
+                            // Text audit rule 7: a short tag, the sentence on hover.
+                            <span title={c.why} className="ml-2 inline-block rounded bg-subtle px-1.5 font-sans text-[11px] font-semibold text-muted-ink">
+                              {whyTag(c.why)}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-2 py-2.5">
                           <Tag tone={ACTION_TONE[c.action] ?? "grey"}>{c.action === "delete" ? "destroy" : c.action}</Tag>
@@ -135,7 +142,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                           ) : c.declared ? (
                             <span className="text-good">Yes</span>
                           ) : (
-                            <span className="font-semibold text-bad">Not declared</span>
+                            <span className="font-semibold text-bad">No</span>
                           )}
                         </td>
                       </tr>
@@ -150,52 +157,6 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             )}
           </Panel>
 
-          {openFindings.length || mr.bots.review_covers || mr.bots.review_verdict ? (
-          <Panel>
-            <PanelHeader help="mr.bot" title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
-            <div className="px-5 py-3 text-[13px]">
-              {/* Interaction QA: one card for the code-review bot, freshness first (EXISTING-BOTS §3). */}
-              <p className="mb-1.5">
-                {mr.bots.review_covers === "latest" ? (
-                  "Covers the latest commit."
-                ) : mr.bots.review_covers === "older" ? (
-                  <strong className="font-semibold text-warn">Is for an older commit: it hasn&apos;t reviewed the latest push.</strong>
-                ) : (
-                  <span className="text-muted-ink">No review of this MR yet.</span>
-                )}
-                {mr.bots.review_link ? (
-                  <>
-                    {" "}
-                    <a href={mr.bots.review_link} target="_blank" rel="noreferrer" className="md-hit font-semibold">
-                      Open the review
-                    </a>
-                  </>
-                ) : null}
-              </p>
-              {mr.bots.review_verdict ? (
-                <blockquote className="mb-2 border-l-2 border-line pl-2.5 text-[13px] text-muted-ink">{mr.bots.review_verdict}</blockquote>
-              ) : null}
-              <p className="num text-muted-ink">
-                {mr.bot_parsed
-                  ? `${mr.bot_counts.high ?? 0} high, ${mr.bot_counts.medium ?? 0} medium, ${mr.bot_counts.low ?? 0} low. Full review in GitLab.`
-                  : `${mr.findings.length} comments, severity unknown. Full review in GitLab.`}
-              </p>
-              {openFindings.length > 0 && (
-                <ul className="mt-2 space-y-1.5">
-                  {openFindings.map((f, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <Tag tone={SEV_TONE[f.severity]}>{f.severity === "high" ? "High" : "Medium"}</Tag>
-                      <a href={f.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-ink">
-                        {f.title} <span className="num font-mono text-[12px] text-muted-ink">{f.path}{f.line ? `:${f.line}` : ""}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Panel>
-          ) : null}
-
           {mr.comments.length ? (
             <Panel>
               <PanelHeader help="mr.comments" title="Comments MergeDuty posted" />
@@ -209,38 +170,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
-          <BotsPanel b={mr.bots} />
-          <Panel>
-            <PanelHeader help="mr.checklist" title="Minimum information" meta={`· ${done} of ${mr.checklist.length} present`} />
-            <div className="px-5 py-3">
-              {missing.length ? (
-                <>
-                  <ul className="space-y-1.5">
-                    {missing.map((c) => (
-                      <li key={c.field} className="flex items-center gap-2.5 text-[13px]">
-                        <span aria-hidden className="inline-flex size-5 items-center justify-center rounded-md bg-warn-soft text-[12px] font-bold text-warn">!</span>
-                        <span>
-                          <span className="font-semibold">{c.detail ? c.label : `Missing: ${c.label.toLowerCase()}`}</span>
-                          {c.detail ? <span className="text-warn">: {c.detail}</span> : null}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-[12px] text-muted-ink">Warns only, never blocks the merge.{" "}
-                    {mr.bots.repo_mode === "watching"
-                      ? "MergeDuty doesn't message authors on repos it only watches."
-                      : `${mr.author.name} got a DM listing what's missing.`}</p>
-                </>
-              ) : (
-                <p className="text-[13px] text-good">Everything the template asks for is there.</p>
-              )}
-              {mr.checklist.some((c) => c.where === "ticket") ? (
-                <p className="mt-1 text-[12px] text-muted-ink">
-                  Found in the ticket: {mr.checklist.filter((c) => c.where === "ticket").map((c) => c.label.toLowerCase()).join(", ")}.
-                </p>
-              ) : null}
-            </div>
-          </Panel>
+          <ChecksPanel mr={mr} />
 
           <HintPanel mr={mr} />
 
@@ -333,83 +263,126 @@ function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
   );
 }
 
-/** EXISTING-BOTS §3: data from GitLab and the existing bots. Their prose appears only as a quote, never a gate. */
-function BotsPanel({ b }: { b: Schemas["BotsBlock"] }) {
-  const row = "grid grid-cols-[112px_minmax(0,1fr)] gap-3 py-1.5";
+type CheckLine = { key: string; label: string; value: string; tone: "good" | "warn" | "bad" | "off"; detail?: React.ReactNode };
+
+const CHECK_DOT: Record<CheckLine["tone"], string> = { good: "bg-good", warn: "bg-warn-strong", bad: "bg-bad", off: "bg-muted-ink/50" };
+
+/**
+ * Text audit (MR detail): one "Checks" card instead of Claude review, Bots and Minimum information. One line per
+ * check with a dot; each line opens for its detail. Bot text stays a quote; nothing here blocks a merge.
+ */
+function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const b = mr.bots;
+  const destroys = mr.changes.filter((c) => c.action === "delete" || c.action === "replace");
+  const undeclared = destroys.filter((c) => c.declared === false);
+  const missing = mr.checklist.filter((c) => !c.ok);
+  const findings = mr.findings.filter((f) => !f.resolved && (f.severity === "high" || f.severity === "medium"));
+  const ticked = b.cm_checklist?.filter((c) => c.ticked).length ?? 0;
+  const lines: CheckLine[] = [
+    {
+      key: "plan",
+      label: "Plan",
+      value: destroys.length
+        ? `${destroys.length} destroy${destroys.length === 1 ? "" : "s"}${undeclared.length ? ", undeclared" : ""}${mr.plan_exact ? "" : " (estimated)"}`
+        : mr.changes.length ? "no destroys" : "not found",
+      tone: undeclared.length ? "bad" : destroys.length ? "warn" : mr.changes.length ? "good" : "off",
+      detail: <span>{mr.plan_note}.</span>,
+    },
+    {
+      key: "review",
+      label: "Code review",
+      value: b.review_covers ? `${b.review_verdict?.replace(/^Verdict:\s*/, "").split(/[.:]/)[0] ?? "Reviewed"}${b.review_covers === "older" ? ", older commit" : ""}` : "not yet",
+      tone: b.review_covers === "older" || findings.some((f) => f.severity === "high") ? "warn" : b.review_covers ? "good" : "off",
+      detail: (
+        <>
+          {b.review_covers === "older" ? <p className="font-semibold text-warn">It hasn&apos;t reviewed the latest push.</p> : b.review_covers ? <p>Covers the latest commit.</p> : null}
+          {b.review_verdict ? <blockquote className="border-l-2 border-line pl-2.5 text-muted-ink">{b.review_verdict}</blockquote> : null}
+          <p className="num">
+            {mr.bot_counts.high ?? 0} high, {mr.bot_counts.medium ?? 0} medium, {mr.bot_counts.low ?? 0} low · {mr.bot_open} open, {mr.bot_resolved} resolved
+          </p>
+          {findings.map((f, i) => (
+            <a key={i} href={f.url} target="_blank" rel="noreferrer" className="block text-ink">
+              <Tag tone={SEV_TONE[f.severity]}>{f.severity === "high" ? "High" : "Medium"}</Tag> {f.title}
+            </a>
+          ))}
+          {b.review_link ? <a href={b.review_link} target="_blank" rel="noreferrer" className="md-hit font-semibold">Open the review</a> : null}
+        </>
+      ),
+    },
+    {
+      key: "cm",
+      label: "Change management",
+      value: b.cm_score != null ? `CM ${b.cm_score}/5${b.cm_stale ? ", before the last push" : ""}` : b.cm_readable ? "no score" : "couldn't read",
+      tone: !b.cm_readable || b.cm_stale || (b.cm_score ?? 5) <= 3 ? "warn" : b.cm_score != null ? "good" : "off",
+      detail: (
+        <>
+          {b.cm_checklist ? <p>{ticked} of {b.cm_checklist.length} ticked{b.cm_score_from === "note" ? " · score from the note (no label)" : ""}</p> : <p>Couldn&apos;t read the checklist.</p>}
+          {b.cm_readable ? <p className="text-muted-ink">Tickets {b.cm_tickets.join(", ") || "unknown"} · risk {b.cm_risk}</p> : null}
+          {b.cm_link ? <a href={b.cm_link} target="_blank" rel="noreferrer" className="md-hit font-semibold">Open the note</a> : null}
+        </>
+      ),
+    },
+    {
+      key: "info",
+      label: "Information",
+      value: `${mr.checklist.length - missing.length} of ${mr.checklist.length}`,
+      tone: missing.length ? "warn" : "good",
+      detail: missing.length ? (
+        <ul className="space-y-1">
+          {missing.map((c) => (
+            <li key={c.field}>
+              <span className="font-semibold">{c.label}</span>
+              {c.detail ? <span className="text-warn">: {c.detail}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Everything the template asks for is there.</p>
+      ),
+    },
+    {
+      key: "approvals",
+      label: "Approvals",
+      value: `${b.approvals}${b.reset_by_push.length ? ", reset by a push" : ""}`,
+      tone: b.reset_by_push.length || b.committed.length ? "warn" : b.approvals_met ? "good" : "off",
+      detail: (
+        <>
+          <p>{b.approved_by.length ? `Approved by ${b.approved_by.join(", ")}.` : "No approvals yet."}</p>
+          {b.reasons.filter((r) => !r.startsWith("Code review") && !r.startsWith("Change-management")).map((r) => (
+            <p key={r} className="font-semibold text-warn">{r}</p>
+          ))}
+        </>
+      ),
+    },
+    {
+      key: "pipeline",
+      label: "Pipeline",
+      value: b.pipeline ?? "none",
+      tone: b.pipeline === "passed" ? "good" : b.pipeline === "failed" ? "bad" : b.pipeline ? "warn" : "off",
+      detail: <p className="num">{b.size ? `Size ${b.size}: ${b.size_text}` : "No diff stats."} Effort {b.effort ?? "unknown"}.</p>,
+    },
+  ];
   return (
     <Panel>
-      <PanelHeader help="mr.bots" title="Bots" meta={b.repo_mode === "watching" ? "watching" : "taken over"} />
-      <div className="px-5 py-3 text-[13px]">
-        {b.reasons.length ? (
-          <ul className="mb-2 space-y-1">
-            {b.reasons.map((r) => (
-              <li key={r} className="font-semibold text-warn">
-                {r}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="mb-1.5">{b.reviewers_label}</p>
-        <dl className="divide-y divide-line-soft">
-          <div className={row}>
-            <dt className="text-muted-ink">Size</dt>
-            <dd className="num">
-              {b.size ? <strong className="font-semibold">{b.size}</strong> : "unknown"} {b.size_text ? `· ${b.size_text}` : ""}
-            </dd>
-          </div>
-          <div className={row}>
-            <dt className="text-muted-ink">Approvals</dt>
-            <dd className="num">
-              <span className={cn(b.approvals_met && "font-semibold text-good")}>{b.approvals}</span>
-              {b.approved_by.length ? ` · ${b.approved_by.join(", ")}` : ""}
-              {b.reset_by_push.length ? <span className="text-warn"> · {b.reset_by_push.join(", ")} reset by a push</span> : null}
-            </dd>
-          </div>
-          <div className={row}>
-            <dt className="text-muted-ink">Review effort</dt>
-            <dd>{b.effort ?? "no label"}</dd>
-          </div>
-          <div className={row}>
-            <dt className="text-muted-ink">Change mgmt</dt>
-            <dd>
-              <span className="num">
-                {b.cm_score != null ? `CM ${b.cm_score}/5` : "no score"}
-                {b.cm_score_from === "note" ? <span className="text-muted-ink"> (from the note; the label is missing)</span> : null}
-              </span>
-              {b.cm_stale ? <span className="text-warn"> · checked before the latest push</span> : null}
-              {b.cm_readable ? (
-                <span className="block text-[12px] text-muted-ink">
-                  Tickets {b.cm_tickets.length ? b.cm_tickets.join(", ") : "unknown"} · risk {b.cm_risk}
-                </span>
-              ) : (
-                <span className="block text-[12px] font-semibold text-warn">Couldn&apos;t read the change-management note.</span>
-              )}
-              {b.cm_checklist ? (
-                <ul className="mt-1 space-y-0.5 text-[12px]">
-                  {b.cm_checklist.map((c) => (
-                    <li key={c.text} className={cn(c.ticked ? "text-ink" : "text-muted-ink")}>
-                      <span aria-hidden className="mr-1.5 inline-block w-3 text-center">{c.ticked ? "✓" : "–"}</span>
-                      <span className="sr-only">{c.ticked ? "Ticked: " : "Not ticked: "}</span>
-                      {c.text}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <span className="block text-[12px] text-muted-ink">Couldn&apos;t read the checklist.</span>
-              )}
-              {b.cm_link ? (
-                <a href={b.cm_link} target="_blank" rel="noreferrer" className="md-hit text-[12px] font-semibold">
-                  Open the note
-                </a>
-              ) : null}
-            </dd>
-          </div>
-          <div className={row}>
-            <dt className="text-muted-ink">Pipeline</dt>
-            <dd>{b.pipeline ?? "none"}</dd>
-          </div>
-        </dl>
-      </div>
+      <PanelHeader help="mr.checklist" title="Checks" />
+      <ul className="py-1.5">
+        {lines.map((l) => (
+          <li key={l.key}>
+            <button
+              type="button"
+              aria-expanded={open === l.key}
+              onClick={() => setOpen(open === l.key ? null : l.key)}
+              className="flex min-h-10 w-full items-center gap-3 px-5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+            >
+              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", CHECK_DOT[l.tone])} />
+              <span className="text-[14px] font-semibold text-ink">{l.label}</span>
+              <span className={cn("num ml-auto truncate text-[13px]", l.tone === "bad" ? "text-bad" : l.tone === "warn" ? "text-warn" : "text-muted-ink")}>{l.value}</span>
+            </button>
+            {open === l.key && l.detail ? <div className="space-y-1.5 px-5 pt-1 pb-3 pl-10 text-[13px] text-ink">{l.detail}</div> : null}
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }

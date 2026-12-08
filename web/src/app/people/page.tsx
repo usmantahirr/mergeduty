@@ -3,7 +3,7 @@
 import { DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { CircleAlert, GripVertical } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
@@ -33,20 +33,27 @@ const STATUS: Record<string, string> = {
   paused: "bg-subtle text-muted-ink",
 };
 
+/** "Out Thu 24 Dec to Thu 31 Dec" → "Out 24 Dec – 31 Dec": the weekday adds words, not meaning. */
+function shortStatus(label: string): string {
+  return label.replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d+ \w{3})/g, "$1").replace(" to ", " – ");
+}
+
 function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onEdit: (r: Row) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.person.id, disabled: !manager });
   const me = useMe();
   const self = me?.person?.id === row.person.id;
   return (
+    // Text audit (People): the row opens Edit; no "Edit" button text. Name is the keyboard target.
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("border-t border-line-soft bg-panel", isDragging && "relative z-10 shadow-sm", self && "bg-tint/40")}
+      onClick={manager ? () => onEdit(row) : undefined}
+      className={cn("border-t border-line-soft bg-panel", manager && "cursor-pointer hover:bg-hover", isDragging && "relative z-10 shadow-sm", self && "bg-tint/40")}
     >
       <td className="w-16 px-3 py-2.5 text-muted-ink">
         <span className="flex items-center gap-1">
           {manager ? (
-            <button type="button" className="md-hit cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
+            <button type="button" onClick={(e) => e.stopPropagation()} className="md-hit cursor-grab rounded p-0.5 hover:bg-subtle" aria-label={`Move ${row.person.display_name}`} {...attributes} {...listeners}>
               <GripVertical className="size-4" />
             </button>
           ) : null}
@@ -56,27 +63,30 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
       <td className="px-2 py-2.5">
         <div className="flex items-center gap-2.5">
           <Avatar person={{ id: row.person.id, name: row.person.display_name, full_name: row.person.display_name, initials: row.person.initials }} size={28} />
-          <div>
-            <div className="font-semibold">{row.person.display_name}{self ? " (you)" : ""}</div>
-            <div className="text-[12px] text-muted-ink">{row.person.email}</div>
-          </div>
+          {manager ? (
+            <button type="button" title={row.person.email} onClick={(e) => { e.stopPropagation(); onEdit(row); }} className="font-semibold text-ink hover:underline">
+              {row.person.display_name}{self ? " (you)" : ""}
+            </button>
+          ) : (
+            <span title={row.person.email} className="font-semibold">{row.person.display_name}{self ? " (you)" : ""}</span>
+          )}
+          {row.person.role !== "engineer" ? (
+            <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold capitalize">{row.person.role.replace("_", " ")}</span>
+          ) : null}
         </div>
       </td>
-      <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold capitalize">{row.person.role.replace("_", " ")}</span></td>
-      <td className={cn("px-2 py-2.5 text-[12px]", row.problems.length ? "font-semibold text-warn" : "text-muted-ink")}>
-        {row.problems.join(", ")}
-      </td>
       <td className="px-2 py-2.5">
-        <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{row.status_label}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{shortStatus(row.status_label)}</span>
+          {row.problems.length ? (
+            // Text audit: problems fold into the status as an icon; the words are on hover.
+            <span role="img" aria-label={row.problems.join(", ")} title={row.problems.join(", ")} className="text-warn">
+              <CircleAlert className="size-4" aria-hidden />
+            </span>
+          ) : null}
+        </span>
       </td>
-      <td className="num px-2 py-2.5">{row.open_mrs ? `${row.open_mrs} assigned` : ""}</td>
-      <td className="px-4 py-2.5 text-right">
-        {manager ? (
-          <Button variant="outline" size="sm" onClick={() => onEdit(row)}>
-            {row.open_mrs ? "Edit · move MRs" : "Edit"}
-          </Button>
-        ) : null}
-      </td>
+      <td className="num px-4 py-2.5 text-right" title={row.open_mrs ? `${row.open_mrs} open MRs assigned` : undefined}>{row.open_mrs || ""}</td>
     </tr>
   );
 }
@@ -242,7 +252,7 @@ function ManagersStrip({ people }: { people: Schemas["PeopleView"] }) {
     <Panel className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
       <span className="text-[13px] font-semibold">Managers</span>
       {people.managers.map((m) => (
-        <span key={m.id} className="inline-flex items-center gap-2 text-[13px]">
+        <span key={m.id} title={m.full_name} className="inline-flex items-center gap-2 text-[13px]">
           <Avatar person={m} size={22} variant="master" />
           {m.full_name}
           {people.admins.some((a) => a.id === m.id) ? <span className="text-muted-ink">(also admin)</span> : null}
@@ -253,9 +263,6 @@ function ManagersStrip({ people }: { people: Schemas["PeopleView"] }) {
           <a href="/managers" className="no-underline">Add or remove managers</a>
         </Button>
       ) : null}
-      <span className="basis-full text-[12px] text-muted-ink">
-        People get access through the company&apos;s Okta access request and start as engineers, outside the rotation until a manager adds them here.
-      </span>
     </Panel>
   );
 }
@@ -442,7 +449,7 @@ export default function PeoplePage() {
   const today = me?.now?.slice(0, 10) ?? "";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="People and repositories" sub="Platform infra · who is in the rotation, who sends changes, and which repos are watched" />
+      <PageHeader title="People and repositories" />
       <ManagersStrip people={q.data} />
       <Tabs
         defaultValue={
@@ -465,16 +472,13 @@ export default function PeoplePage() {
               </PanelHeader>
               <div className="overflow-x-auto">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                  <table className="w-full min-w-[820px] text-[13px]">
+                  <table className="w-full min-w-[560px] text-[13px]">
                     <thead>
                       <tr className="text-left text-[12px] text-muted-ink">
                         <th className="px-3 py-2 font-semibold">Order</th>
                         <th className="px-2 py-2 font-semibold">Person</th>
-                        <th className="px-2 py-2 font-semibold">Role</th>
-                        <th className="px-2 py-2 font-semibold">Problems</th>
                         <th className="px-2 py-2 font-semibold">Status</th>
-                        <th className="px-2 py-2 font-semibold">Open MRs</th>
-                        <th className="px-4 py-2" aria-label="Actions" />
+                        <th className="px-4 py-2 text-right font-semibold">Open MRs</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -484,22 +488,16 @@ export default function PeoplePage() {
                       {q.data.waiting.map((w) => (
                         <tr key={w.person.id} className="border-t border-line-soft">
                           <td className="px-3 py-2.5 text-muted-ink">–</td>
-                          <td className="px-2 py-2.5"><div className="font-semibold">{w.person.display_name}</div><div className="text-[12px] text-muted-ink">{w.person.email}</div></td>
-                          <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold">Engineer</span></td>
-                          <td className="px-2 py-2.5" />
-                          <td className="px-2 py-2.5"><span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">{w.status_label}</span></td>
-                          <td className="px-2 py-2.5" />
+                          <td className="px-2 py-2.5"><span title={w.person.email} className="font-semibold">{w.person.display_name}</span></td>
+                          <td className="px-2 py-2.5"><span title={w.status_label} className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">Not in the rotation</span></td>
                           <td className="px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
                         </tr>
                       ))}
                       {q.data.others.filter((o) => o.role === "manager").map((o) => (
                         <tr key={o.id} className="border-t border-line-soft text-muted-ink">
                           <td className="px-3 py-2.5">–</td>
-                          <td className="px-2 py-2.5"><div className="font-semibold text-ink">{o.display_name}</div><div className="text-[12px]">{o.email}</div></td>
-                          <td className="px-2 py-2.5"><span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
-                          <td className="px-2 py-2.5" />
+                          <td className="px-2 py-2.5"><span title={o.email} className="font-semibold text-ink">{o.display_name}</span> <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
                           <td className="px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
-                          <td className="px-2 py-2.5" />
                           <td />
                         </tr>
                       ))}
@@ -507,6 +505,7 @@ export default function PeoplePage() {
                   </table>
                 </DndContext>
               </div>
+              {pendingOrder || !manager ? (
               <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-[12px] text-muted-ink">
                 {pendingOrder ? (
                   <>
@@ -514,12 +513,11 @@ export default function PeoplePage() {
                     <Button size="sm" onClick={() => setPendingOrderConfirm(true)}>Save order</Button>
                     <Button size="sm" variant="ghost" onClick={() => setPendingOrder(null)}>Discard</Button>
                   </>
-                ) : manager ? (
-                  "Order is the order people take duty in. Each day's secondary is the next day's merge master, so people next to each other are paired. Put a new joiner after an experienced person so their first days are paired with them. Drag to change it: future days move; past, pinned and the next 3 days stay."
                 ) : (
                   "You can edit your own availability here. The manager changes roles, the pool order and other people."
                 )}
               </div>
+              ) : null}
             </Panel>
             {!manager ? <SelfService today={today} /> : null}
           </div>

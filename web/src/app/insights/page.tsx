@@ -54,6 +54,17 @@ function TargetDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   );
 }
 
+/** "was 5.6 h before launch (-79%)" → "−79%"; "was 1.9 before launch" with 0.50 now → "−74%". */
+function delta(k: Schemas["Kpi"]): string | null {
+  const note = k.note ?? "";
+  const pct = note.match(/\((-?\d+%)\)/)?.[1];
+  if (pct) return pct.replace("-", "−");
+  const was = Number(note.match(/^was ([\d.]+)/)?.[1]);
+  if (!was || k.numeric == null) return null;
+  const d = Math.round(((k.numeric - was) / was) * 100);
+  return `${d < 0 ? "−" : "+"}${Math.abs(d)}%`;
+}
+
 export default function InsightsPage() {
   const me = useMe();
   const [period, setPeriod] = useState<Period>("12w");
@@ -69,7 +80,7 @@ export default function InsightsPage() {
   const unit = clock === "working" ? "working hours" : "clock hours";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Insights" sub={d ? `${d.period_label} · MergeDuty launched ${Number(d.launch.slice(8))} Nov · click a bar to see its MRs` : " "}>
+      <PageHeader title="Insights" sub={undefined}>
         <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
           <SelectTrigger className="h-9 w-[124px] bg-panel" aria-label="Period"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -92,6 +103,10 @@ export default function InsightsPage() {
             <SelectItem value="wall">Clock hours</SelectItem>
           </SelectContent>
         </Select>
+        {d && !d.target.target_minutes && can(me, "settings.turnaround") ? (
+          // Text audit: the "Are we meeting the target?" panel becomes one button.
+          <Button variant="outline" onClick={() => setTargetOpen(true)}>Set a target</Button>
+        ) : null}
         <Button variant="outline" disabled={!d} onClick={() => d && exportCsv(d)}>Export CSV</Button>
       </PageHeader>
 
@@ -106,10 +121,13 @@ export default function InsightsPage() {
           </div>
           <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0 [&>*:last-child]:pr-12">
             {d.kpis.map((k) => (
-              <div key={k.key} className="px-5 py-4">
+              // Text audit: number plus a delta; the comparison sentence is the tooltip.
+              <div key={k.key} title={k.note} className="px-5 py-4">
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
-                <div className={cn("num mt-1 text-[28px] leading-tight font-bold tracking-[-0.02em]", k.tone === "warn" ? "text-warn" : "text-ink")}>{k.value}</div>
-                <div className={cn("num mt-0.5 text-[12px]", k.tone === "good" ? "font-semibold text-good" : "text-muted-ink")}>{k.note}</div>
+                <div className="flex items-baseline gap-2">
+                  <span className={cn("num mt-1 text-[28px] leading-tight font-bold tracking-[-0.02em]", k.tone === "warn" ? "text-warn" : "text-ink")}>{k.value}</span>
+                  {delta(k) ? <span className={cn("num text-[13px] font-semibold", k.tone === "good" ? "text-good" : "text-muted-ink")}>{delta(k)}</span> : null}
+                </div>
               </div>
             ))}
           </div>
@@ -120,13 +138,16 @@ export default function InsightsPage() {
           </ChartPanel>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <ChartPanel help="insights.stages" question={d.answers.stages.question} answer={d.answers.stages.answer} useIt={d.answers.stages.use_it}>
+            <ChartPanel
+              help="insights.stages"
+              question={d.answers.stages.question}
+              answer={d.answers.stages.answer}
+              useIt={d.answers.stages.use_it}
+              note={`Median ${unit} since launch. "Author fixed" is the approval that followed a request for information. Hover a stage for who owns it and how many MRs it covers.`}
+            >
               <StageBars stages={d.stages} />
-              <p className="mt-3 text-[11px] text-muted-ink">
-                Median {unit} since launch. &quot;Author fixed&quot; is the approval that followed a request for information.
-              </p>
             </ChartPanel>
-            <ChartPanel help="insights.missing" question={d.answers.missing.question} answer={d.answers.missing.answer} useIt={d.answers.missing.use_it}>
+            <ChartPanel help="insights.missing" question={d.answers.missing.question} answer={d.answers.missing.answer} useIt={d.answers.missing.use_it} note="Share of MRs missing each field. Expected destroys matters most and is drawn in the darker blue.">
               <FieldBars rates={d.field_rates} />
             </ChartPanel>
           </div>
@@ -135,27 +156,14 @@ export default function InsightsPage() {
             <ChartPanel help="insights.target" question={d.answers.target.question} answer={d.answers.target.answer} useIt={d.answers.target.use_it}>
               {d.target.share !== null && d.target.share !== undefined ? <TargetGauge share={d.target.share} /> : <p className="text-[13px] text-muted-ink">No first reviews last week.</p>}
             </ChartPanel>
-          ) : (
-            <Panel className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-              <p className="mr-auto text-[13px] text-ink">
-                <strong className="font-semibold">Are we meeting the target?</strong>{" "}
-                <span className="text-muted-ink">No turnaround target yet, so there is nothing honest to measure against.</span>
-              </p>
-              {can(me, "settings.turnaround") ? (
-                <Button variant="outline" size="sm" onClick={() => setTargetOpen(true)}>Set a turnaround target</Button>
-              ) : null}
-            </Panel>
-          )}
+          ) : null}
 
           <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
             <ArrivalHeatmap heat={d.heatmap} />
           </ChartPanel>
 
           {can(me, "read.team_overview") ? (
-            <p className="text-[13px] text-muted-ink">
-              Which teams send changes that need more work, how risky the incoming stream is, and whether review load is fair are on{" "}
-              <a href="/team">Team overview</a>.
-            </p>
+            <a href="/team" title="Teams, incoming risk and review load" className="self-start text-[13px] font-semibold">Team overview →</a>
           ) : null}
         </>
       )}

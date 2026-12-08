@@ -2,7 +2,7 @@ id: missing_info_author
 title: Missing information, to the author
 group: When an MR changes
 when: once, when an MR is missing required details
-when_short: When required details are missing
+when_short: Details missing
 who: the MR's author
 trigger: checklist_failed
 audience: mr_author

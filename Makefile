@@ -1,5 +1,5 @@
 # MergeDuty Phase 0: demo API over sample data + the dashboard.
-.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots a11y
+.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots a11y words
 
 install:
 	cd backend && uv sync
@@ -39,6 +39,10 @@ reparse-bots:
 ## Colour contrast of the running dashboard with axe-core (light and dark). Needs `make dev` running.
 a11y:
 	cd web && node scripts/a11y.mjs
+
+## Words in <main> per screen against the text-audit targets. Needs `make dev` running.
+words:
+	cd web && node scripts/words.mjs
 
 check: api lint typecheck test check-templates
 

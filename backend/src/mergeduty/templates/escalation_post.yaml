@@ -2,7 +2,7 @@ id: escalation_post
 title: Escalation, team channel
 group: Alerts
 when: when someone escalates an MR
-when_short: When someone escalates
+when_short: On escalation
 who: the team channel
 trigger: escalate_pressed
 audience: team_channel

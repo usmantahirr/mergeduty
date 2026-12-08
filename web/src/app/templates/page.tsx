@@ -363,7 +363,7 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
             <DropdownMenuTrigger asChild>
               <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dashed border-muted-ink/40 px-3 text-[13px] font-semibold text-ink hover:bg-subtle">
                 <Plus className="size-3.5" aria-hidden />
-                Add a button
+                Add button
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -375,7 +375,6 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
         ) : null}
         {!buttons.length && readOnly ? <span className="text-[13px] text-muted-ink">No buttons.</span> : null}
       </div>
-      <span className="text-[12px] text-muted-ink">Buttons come from a fixed list, so each one does exactly what it says.</span>
     </div>
   );
 }
@@ -445,7 +444,7 @@ function SlackPreview({
 }) {
   const time = d.when.match(/\d\d:\d\d/)?.[0] ?? "9:12";
   return (
-    <div className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-[#35373B] dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
+    <div data-words-skip className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-[#35373B] dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
       <div className="flex min-h-12 items-center gap-2 border-b border-[#E8E8E8] px-4 dark:border-white/10">
         {channel ? (
           <>
@@ -507,7 +506,8 @@ function SlackPreview({
         </div>
       </div>
       <div aria-hidden className="mx-4 mt-1.5 mb-4 rounded-lg border border-[#BBBBBB] px-3 py-2.5 text-[15px] text-[#696969] dark:border-white/20 dark:text-[#ABABAD]">
-        {channel ? `Message ${d.channel_name}` : "Message MergeDuty"}
+        {/* Decorative composer: the placeholder is drawn from data so it adds no words to the page. */}
+        <span data-ph={channel ? `Message ${d.channel_name}` : "Message MergeDuty"} className="before:content-[attr(data-ph)]" />
       </div>
     </div>
   );
@@ -515,7 +515,7 @@ function SlackPreview({
 
 function EmailPreview({ d, lines, active, buttons }: { d: Detail; lines: Schemas["TemplateScenarioLine"][]; active: string | null; buttons: string[] }) {
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line bg-panel">
+    <div data-words-skip className="overflow-hidden rounded-[10px] border border-line bg-panel">
       <div className="flex flex-col gap-1 border-b border-line px-[18px] py-3.5 text-[13px] text-muted-ink">
         <span className="text-[17px] font-bold text-ink">{d.subject}</span>
         <span>
@@ -649,11 +649,12 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           <div className="flex flex-wrap items-start gap-3">
             <div className="mr-auto flex min-w-0 flex-col gap-1">
               <h2 className="text-[19px] font-bold text-ink">{d.title}</h2>
-              <span className="text-[12px] text-muted-ink">{d.meta}</span>
+              {/* Text audit rule 2: show the exception only; a never-edited default says nothing. */}
+              {d.edited ? <span className="text-[12px] text-muted-ink">{d.meta}</span> : null}
             </div>
             {!readOnly ? (
               <Button variant="outline" size="lg" onClick={() => test.mutate(undefined)} disabled={test.isPending || !live.ok}>
-                Send me a test
+                Send a test
               </Button>
             ) : null}
             <DropdownMenu>
@@ -801,7 +802,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
               else setResync(true);
             }}
           >
-            {code == null ? "Edit as code (advanced)" : resync ? "Reading the code…" : "Back to the plain view"}
+            {code == null ? "Edit as code" : resync ? "Reading the code…" : "Back to the plain view"}
           </button>
         </div>
 
@@ -843,11 +844,11 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
               </button>
             ))}
           </div>
-          <span className="ml-auto text-[12px] text-muted-ink">as {view === "slack_channel" ? d.channel_name : d.recipient} sees it</span>
-          <HelpButton id="templates.preview" />
+          <span className="ml-auto" title={`As ${view === "slack_channel" ? d.channel_name : d.recipient} sees it`}>
+            <HelpButton id="templates.preview" />
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-[12px] font-semibold text-muted-ink">Example day</span>
+        <div role="group" aria-label="Example day" className="flex flex-wrap items-center gap-1.5">
           {live.scenarios.map((s, i) => (
             <button
               key={s.label}
@@ -881,12 +882,12 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
             <span className="mr-auto text-[13px] font-semibold">
               {failed.length ? `Not ready: ${failed[0].detail || failed[0].label.toLowerCase()}` : "Ready to send"}
             </span>
-            <span className="num text-[12px]">
-              {sc ? sc.slack.filter((l) => l.text).length : live.lines_used} of {limit} lines · {(sc ? sc.chars : live.chars_used).toLocaleString("en-GB")} characters
+            <span className="num text-[12px]" title={`${(sc ? sc.chars : live.chars_used).toLocaleString("en-GB")} characters`}>
+              {sc ? sc.slack.filter((l) => l.text).length : live.lines_used}/{limit} lines
             </span>
           </div>
           <button type="button" aria-expanded={checksOpen} onClick={() => setChecksOpen(!checksOpen)} className="md-hit self-start text-[12px] font-semibold">
-            {checksOpen ? "Hide the checks" : failed.length ? `${failed.length} of ${live.checks.length} checks fail · show them` : `All ${live.checks.length} checks pass · show them`}
+            {checksOpen ? "Hide checks" : failed.length ? `${failed.length} of ${live.checks.length} checks fail` : `${live.checks.length} checks pass`}
           </button>
           {checksOpen ? (
             <ul className="flex flex-col gap-0.5 text-[12px] leading-normal">
@@ -960,12 +961,12 @@ export default function TemplatesPage() {
   const groups = Array.from(new Set(items.map((t) => t.group)));
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Message templates" sub="What MergeDuty sends, when, and to whom. You change the words; MergeDuty fills in the names and numbers." />
+      <PageHeader title="Message templates" />
       <div ref={editorTop} className="flex scroll-mt-20 flex-wrap items-start gap-4">
         <Panel className="min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]">
           <nav aria-label="Templates" className="flex flex-col">
             {groups.map((g) => (
-              <ListGroup key={g} label={g}>
+              <ListGroup key={g} label={<span title={g}>{g.replace(/ \(.*\)$/, "")}</span>}>
                 {items
                   .filter((t) => t.group === g)
                   .map((t) => (

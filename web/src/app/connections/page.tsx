@@ -23,33 +23,34 @@ export default function ConnectionsPage() {
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
   if (!d) return <Loading rows={4} />;
+  // Text audit (Connections): systems that need attention first; healthy rows are one line, details on click.
+  const systems = [...d.systems].sort((a, b) => Number(b.status === "warn") - Number(a.status === "warn"));
+  const highOpen = d.bot.find((k) => k.key === "open_high");
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Connections" sub="Every system MergeDuty depends on, checked on a schedule. Healthy ones stay one line." />
+      <PageHeader title="Connections" />
       {d.banner.length ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warn-strong/40 bg-warn-soft px-5 py-3 text-[13px]" role="status">
-          <span className="font-semibold text-warn">{d.banner.length} need attention:</span>
-          {d.systems.filter((s) => s.status === "warn").map((s) => (
-            <a key={s.key} href={`#${s.key}`} className="md-hit font-semibold">{s.name}</a>
-          ))}
+        <div className="rounded-lg border border-warn-strong/40 bg-warn-soft px-5 py-3 text-[13px] font-semibold text-warn" role="status">
+          {d.banner.length} need attention
         </div>
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel className="overflow-hidden">
           <PanelHeader help="connections.systems" title="Systems" meta={`· ${d.systems.filter((s) => s.status === "ok").length} of ${d.systems.length} healthy`} />
           <ul className="divide-y divide-line-soft">
-            {d.systems.map((s) => {
-              const expanded = s.status === "warn" || open === s.key;
+            {systems.map((s) => {
+              const expanded = open === s.key;
+              const fix = s.status === "warn" ? s.lines.find((l) => !l.ok) : undefined;
+              const extra = s.key === "review_bot" && highOpen ? [{ text: `${highOpen.label}: ${highOpen.value}`, ok: highOpen.tone !== "warn" }] : [];
               return (
                 <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-2.5">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className={cn("size-2 shrink-0 rounded-full", DOT[s.status])} aria-hidden />
-                    <button type="button" className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-action" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
-                      <span className="text-[14px] leading-5 font-semibold text-ink">{s.name}</span>
-                      <span className="t-meta">{s.role}</span>
+                    <span role="img" aria-label={CHIP[s.status][1]} title={CHIP[s.status][1]} className={cn("size-2 shrink-0 rounded-full", DOT[s.status])} />
+                    <button type="button" title={s.role} className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-action" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
+                      <span className="text-[14px] leading-5 font-semibold text-ink">{s.name}{s.status === "off" ? <span className="t-meta"> · off</span> : null}</span>
+                      {fix && !expanded ? <span className="text-[13px] font-semibold text-warn">{fix.text}</span> : null}
                     </button>
                     <span className="num t-meta">{s.when}</span>
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", CHIP[s.status][0])}>{CHIP[s.status][1]}</span>
                     {s.key === "reviewers" ? (
                       <Button size="sm" variant="outline" asChild>
                         <Link href="/people#repos" className="no-underline">{s.action}</Link>
@@ -60,7 +61,8 @@ export default function ConnectionsPage() {
                   </div>
                   {expanded ? (
                     <ul className="mt-2 ml-5 space-y-1 text-[13px]">
-                      {s.lines.map((l) => (
+                      <li className="text-muted-ink">{s.role}</li>
+                      {[...s.lines, ...extra].map((l) => (
                         <li key={l.text} className={l.ok ? "text-ink" : "font-semibold text-warn"}>{l.text}</li>
                       ))}
                     </ul>
@@ -72,26 +74,12 @@ export default function ConnectionsPage() {
         </Panel>
         <aside className="flex flex-col gap-5">
           <Panel>
-            <PanelHeader help="connections.bot" title="Claude reviewer, last 20 MRs" />
-            <dl className="divide-y divide-line-soft">
-              {d.bot.map((k) => (
-                <div key={k.key} className="flex items-baseline justify-between gap-3 px-5 py-2.5 text-[13px]">
-                  <dt className="text-muted-ink">{k.label}</dt>
-                  <dd className={cn("num font-semibold", k.tone === "warn" ? "text-warn" : k.tone === "good" ? "text-good" : "text-ink")}>{k.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <Panel>
             <PanelHeader help="connections.jobs" title="Scheduled runs" />
             <ul className="divide-y divide-line-soft">
               {d.jobs.map((j) => (
-                <li key={j.name} className="px-5 py-2.5 text-[13px]">
-                  <div className="flex justify-between gap-2">
-                    <span className="font-semibold">{j.name}</span>
-                    <span className={cn("num font-semibold", j.ok ? "text-good" : "text-warn")}>{j.last}</span>
-                  </div>
-                  <div className="text-[12px] text-muted-ink">{j.note}</div>
+                <li key={j.name} title={j.note} className="flex justify-between gap-2 px-5 py-2.5 text-[13px]">
+                  <span className="font-semibold">{j.name}</span>
+                  <span className={cn("num font-semibold", j.ok ? "text-good" : "text-warn")}>{j.last.replace(/^ran /, "")}</span>
                 </li>
               ))}
             </ul>

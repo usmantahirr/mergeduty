@@ -10,7 +10,8 @@ import { HELP, type HelpId } from "@/help/registry";
  * The "?" on every widget (PRD H-1). Hover for 0.4 s or focus it: a one-line tooltip (role=tooltip, not
  * interactive). Click or Enter: the full popover with what, why, source and what to do. Esc closes. No tour.
  */
-export function HelpButton({ id }: { id: HelpId }) {
+/** `extra`: screen-specific lines (a chart's "Use it", its footnotes) that the text audit moved out of the card. */
+export function HelpButton({ id, extra }: { id: HelpId; extra?: React.ReactNode }) {
   const h = HELP[id];
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState(false);
@@ -51,6 +52,7 @@ export function HelpButton({ id }: { id: HelpId }) {
         <p>
           <strong className="font-semibold">What to do with it.</strong> {h.use}
         </p>
+        {extra ? <div className="space-y-2 border-t border-line-soft pt-2">{extra}</div> : null}
       </PopoverContent>
     </Popover>
   );

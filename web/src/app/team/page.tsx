@@ -4,13 +4,14 @@ import { useState } from "react";
 import { ResponsiveContainer, Sankey, Tooltip } from "recharts";
 
 import { ChartPanel, useChartColors, useDrill } from "@/components/charts/chart-panel";
-import { LoadBars, RiskWeeks } from "@/components/charts/insight-charts";
+import { LoadBars, RiskWeeks, loadNote } from "@/components/charts/insight-charts";
 import { ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader, RiskChip } from "@/components/md/bits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { drawIn } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, shortOutcome, whyTag } from "@/lib/utils";
 
 type Period = "launch" | "month" | "week";
 
@@ -62,7 +63,7 @@ export default function TeamPage() {
   const d = q.data;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Team overview" sub={d ? `Platform infra owns these repos · ${d.teams.length} teams send changes · ${d.period_label}` : " "}>
+      <PageHeader title="Team overview" sub={undefined}>
         <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
           <SelectTrigger className="h-9 w-[150px] bg-panel" aria-label="Period"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -81,15 +82,21 @@ export default function TeamPage() {
       {!d ? (
         <Loading rows={4} />
       ) : (
-        <>
+        // Text audit (Team overview): tabs, one section at a time; the page was 2,560 px tall.
+        <Tabs defaultValue="destroys">
+          <TabsList>
+            <TabsTrigger value="destroys">Destroys</TabsTrigger>
+            <TabsTrigger value="teams">Teams</TabsTrigger>
+            <TabsTrigger value="load">Load</TabsTrigger>
+          </TabsList>
+          <TabsContent value="destroys" className="mt-4 flex flex-col gap-5">
           <Panel>
           <PanelHeader help="team.tiles" title="Destroys" />
           <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {d.tiles.map((k) => (
-              <div key={k.key} className={cn("px-5 py-4", k.tone === "bad" && k.key !== "undeclared" && "bg-bad-soft")}>
+              <div key={k.key} title={k.note} className={cn("px-5 py-4", k.tone === "bad" && k.key !== "undeclared" && "bg-bad-soft")}>
                 <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
                 <div className={cn("num mt-1 text-[28px] leading-tight font-bold", k.tone === "bad" ? "text-bad" : "text-ink")}>{k.value}</div>
-                <div className="num mt-0.5 text-[12px] text-muted-ink">{k.note}</div>
               </div>
             ))}
           </div>
@@ -99,40 +106,42 @@ export default function TeamPage() {
             <PanelHeader help="team.watch" title="Destroy watch" meta={`${d.watch.length}`} />
             {d.watch.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[980px] text-[13px]">
+                <table className="w-full min-w-[820px] text-[13px]">
                   <thead>
                     <tr className="text-left text-[12px] text-muted-ink">
                       <th className="px-5 py-2 font-semibold">MR · team</th>
                       <th className="px-2 py-2 font-semibold">Resource</th>
                       <th className="px-2 py-2 font-semibold">Risk</th>
-                      <th className="px-2 py-2 font-semibold">Why it matters</th>
+                      <th className="px-2 py-2 font-semibold">Why</th>
                       <th className="px-2 py-2 font-semibold">Declared</th>
                       <th className="px-2 py-2 pr-5 font-semibold">Outcome</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(allWatch ? d.watch : d.watch.slice(0, 10)).map((w, i) => (
+                    {(allWatch ? d.watch : d.watch.slice(0, 5)).map((w, i) => (
                       <tr key={`${w.mr_id}-${w.address}-${i}`} className={cn("border-t border-line-soft align-top", w.open && "bg-subtle/50")}>
                         <td className="px-5 py-3">
                           <MrLink id={w.mr_id} className="font-semibold">{w.ref}</MrLink>
-                          <div className="text-[12px] text-muted-ink">{w.team} · {w.open ? "open" : w.state}</div>
+                          <div className="text-[12px] text-muted-ink">{w.team}</div>
                         </td>
                         <td className="max-w-[300px] px-2 py-3 font-mono text-[12px]">
                           <span className="block truncate" title={w.address}>{w.address}</span>
-                          <div className="font-sans text-[12px] text-muted-ink">{w.action} · {w.env}</div>
+                          <div className="font-sans text-[12px] text-muted-ink">{w.action}{w.env === "prod" ? " · prod" : ""}</div>
                         </td>
                         <td className="px-2 py-3"><RiskChip level={w.risk} /></td>
-                        <td className="max-w-[320px] px-2 py-3 leading-snug">{w.why}</td>
+                        <td className="px-2 py-3">
+                          <span title={w.why} className="rounded bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-muted-ink">{whyTag(w.why)}</span>
+                        </td>
                         <td className={cn("px-2 py-3 font-semibold", w.declared ? "text-good" : "text-bad")}>{w.declared ? "Yes" : "No"}</td>
-                        <td className="px-2 py-3 pr-5 leading-snug">{w.outcome}</td>
+                        <td className="px-2 py-3 pr-5 leading-snug" title={w.outcome}>{shortOutcome(w.outcome)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {d.watch.length > 10 ? (
+                {d.watch.length > 5 ? (
                   <div className="border-t border-line-soft px-5 py-2.5">
                     <button type="button" className="text-[13px] font-semibold text-action" onClick={() => setAllWatch((v) => !v)}>
-                      {allWatch ? "Show the first 10" : `Show all ${d.watch.length}`}
+                      {allWatch ? "Show 5" : `Show all ${d.watch.length}`}
                     </button>
                   </div>
                 ) : null}
@@ -147,14 +156,15 @@ export default function TeamPage() {
             )}
           </Panel>
 
-          <div className="grid gap-5 xl:grid-cols-2">
-            <ChartPanel help="team.risk" question={d.answers.risk.question} answer={d.answers.risk.answer} useIt={d.answers.risk.use_it}>
-              <RiskWeeks weeks={d.risk_weeks} />
-            </ChartPanel>
-            <ChartPanel help="team.outcomes" question={d.answers.teams.question} answer={d.answers.teams.answer} useIt={d.answers.teams.use_it}>
-              <TeamSankey nodes={d.sankey_nodes} links={d.sankey_links} />
-            </ChartPanel>
-          </div>
+          <ChartPanel help="team.risk" question={d.answers.risk.question} answer={d.answers.risk.answer} useIt={d.answers.risk.use_it}>
+            <RiskWeeks weeks={d.risk_weeks} />
+          </ChartPanel>
+          </TabsContent>
+
+          <TabsContent value="teams" className="mt-4 flex flex-col gap-5">
+          <ChartPanel help="team.outcomes" question={d.answers.teams.question} answer={d.answers.teams.answer} useIt={d.answers.teams.use_it}>
+            <TeamSankey nodes={d.sankey_nodes} links={d.sankey_links} />
+          </ChartPanel>
 
           <Panel className="overflow-hidden">
             <PanelHeader help="team.teams" title="Changes from other teams" />
@@ -184,16 +194,15 @@ export default function TeamPage() {
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-line-soft px-5 py-2.5 text-[12px] text-muted-ink">
-              Team comes from the author&apos;s GitLab group, or is set by hand in People, Authors and teams.
-            </p>
           </Panel>
+          </TabsContent>
 
-          <ChartPanel help="team.load" question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it}>
+          <TabsContent value="load" className="mt-4">
+          <ChartPanel help="team.load" question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it} note={loadNote(d.load)}>
             <LoadBars load={d.load} />
-            <p className="mt-2 text-[11px] text-muted-ink">First reviews in the period. Visible to each person and managers only.</p>
           </ChartPanel>
-        </>
+          </TabsContent>
+        </Tabs>
       )}
       {drill.node}
     </div>

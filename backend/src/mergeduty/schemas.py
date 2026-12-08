@@ -190,6 +190,7 @@ class TodayView(BaseModel):
     counts: dict[str, int]
     overflow_max_open: int
     turnaround_target_minutes: int | None
+    answer: str  # text audit rule 1: one computed sentence that says what matters now
 
 
 class QueueView(BaseModel):

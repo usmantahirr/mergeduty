@@ -3336,6 +3336,8 @@ export interface components {
             overflow_max_open: number;
             /** Turnaround Target Minutes */
             turnaround_target_minutes: number | null;
+            /** Answer */
+            answer: string;
         };
         /** ValidationError */
         ValidationError: {

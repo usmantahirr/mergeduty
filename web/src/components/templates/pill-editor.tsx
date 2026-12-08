@@ -22,8 +22,9 @@ function describeToken(token: string, describe: FieldDescriber): { text: string;
   const v = raw.match(/^\{\{\s*([\w.]+)\s*(?:\|\s*default\(\s*["']?([^"')]*)["']?\s*\))?[^}]*\}\}$/);
   if (v) {
     const d = describe(v[1]);
-    const fallback = v[2] !== undefined ? `, or “${v[2]}”` : "";
-    return { text: d.label + fallback, kind: "field", title: `From ${d.source}` };
+    // Text audit: the pill shows the field; its fallback is on hover with the source.
+    const fallback = v[2] !== undefined ? `. If empty: “${v[2]}”` : "";
+    return { text: d.label, kind: "field", title: `From ${d.source}${fallback}` };
   }
   const b = raw.match(/^\{%-?\s*(\w+)\s*(.*?)\s*-?%\}$/);
   const tag = b?.[1] ?? "";

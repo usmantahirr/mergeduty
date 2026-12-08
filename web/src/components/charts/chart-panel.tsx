@@ -19,7 +19,13 @@ export function ChartPanel({
   className,
   legend,
   help,
+  note,
+  action,
 }: {
+  /** Footnotes; shown in the "?" popover, not on the card (text audit rule 4). */
+  note?: React.ReactNode;
+  /** A small control in the header, e.g. "Set a target". */
+  action?: React.ReactNode;
   help: import("@/help/registry").HelpId;
   question: string;
   answer: string;
@@ -32,19 +38,26 @@ export function ChartPanel({
     <Panel className={className}>
       <div className="flex flex-col gap-3 px-5 pt-4 pb-4">
         <div className="flex items-start gap-3">
+          {/* Text audit rule 5: the finding is the title; the question shrinks to a label above it. */}
           <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold text-ink">{question}</h2>
-          <p className="num mt-1 text-[13px] leading-relaxed text-ink">{answer}</p>
+            <p className="t-meta">{question}</p>
+            <h2 className="num t-card mt-0.5">{answer}</h2>
           </div>
-          <HelpButton id={help} />
+          {action}
+          <HelpButton
+            id={help}
+            extra={
+              useIt || note ? (
+                <>
+                  {useIt ? <p><strong className="font-semibold">Use it.</strong> {useIt}</p> : null}
+                  {note ? <p className="text-muted-ink">{note}</p> : null}
+                </>
+              ) : undefined
+            }
+          />
         </div>
         {legend ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">{legend}</div> : null}
         <div className="min-w-0">{children}</div>
-        {useIt ? (
-          <p className="border-t border-line-soft pt-3 text-[12px] leading-relaxed text-muted-ink">
-            <strong className="font-semibold text-ink">Use it:</strong> {useIt}
-          </p>
-        ) : null}
       </div>
     </Panel>
   );

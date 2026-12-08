@@ -40,7 +40,10 @@ export function ListItem({
   selected,
   onClick,
   href,
+  hint,
 }: {
+  /** Shown on hover only (text audit rule 4: helper lines go into tooltips). */
+  hint?: string;
   icon?: React.ReactNode;
   title: React.ReactNode;
   sub?: React.ReactNode;
@@ -62,13 +65,13 @@ export function ListItem({
   );
   if (href) {
     return (
-      <Link href={href} aria-current={selected ? "page" : undefined} className={cls}>
+      <Link href={href} title={hint} aria-current={selected ? "page" : undefined} className={cls}>
         {body}
       </Link>
     );
   }
   return (
-    <button type="button" aria-current={selected ? "page" : undefined} onClick={onClick} className={cls}>
+    <button type="button" title={hint} aria-current={selected ? "page" : undefined} onClick={onClick} className={cls}>
       {body}
     </button>
   );

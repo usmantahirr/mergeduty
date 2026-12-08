@@ -126,12 +126,19 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
               className={cn("flex items-center gap-2", editable && "cursor-grab", drag.isDragging && "opacity-40")}
             >
               {/* QA 8 Dec #7: a click (under the 6 px drag threshold) bubbles up and selects the day. */}
+              {/* Text audit (Rotation): master avatar and name; the secondary is a small avatar, name on hover. */}
               <Avatar person={day.master} size={24} variant={day.is_today ? "master" : "default"} />
               <span className="text-[13px] font-semibold text-ink">{day.master.name}</span>
             </span>
           </Slot>
           <Slot day={day} role="secondary" person={day.secondary} editable={editable}>
-            <span className="text-[12px] text-muted-ink">2nd {day.secondary?.name ?? "nobody"}</span>
+            {day.secondary ? (
+              <span title={`Secondary: ${day.secondary.full_name}`} className="inline-flex opacity-80">
+                <Avatar person={day.secondary} size={20} />
+              </span>
+            ) : (
+              <span className="text-[12px] text-bad" title="No secondary">–</span>
+            )}
           </Slot>
         </>
       ) : day.is_workday ? (
@@ -139,6 +146,12 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
       ) : null}
     </div>
   );
+}
+
+/** True when a count falls outside the fair share ("2 to 3" or "2"). */
+function outsideFair(n: number, fair: string): boolean {
+  const [lo, hi = lo] = fair.split(" to ").map(Number);
+  return n < lo || n > hi;
 }
 
 /** One striped band per person across the days they are out in this week (not a chip on every day). */
@@ -157,7 +170,7 @@ function OutBands({ row }: { row: (Day | undefined)[] }) {
       {spans.map((s) => (
         <span
           key={`${s.person.id}-${s.from}`}
-          className="mx-1 truncate rounded-sm px-2 py-0.5 text-[11px] font-semibold text-warn"
+          className="mx-1 flex h-4 items-center rounded-sm px-1"
           style={{
             gridColumn: `${s.from + 1} / ${s.to + 2}`,
             backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-soft) 0 6px, transparent 6px 10px)",
@@ -165,7 +178,8 @@ function OutBands({ row }: { row: (Day | undefined)[] }) {
           }}
           title={`${s.person.full_name} out of office`}
         >
-          {s.person.name} out
+          <span role="img" aria-label={`${s.person.full_name} out`} className="size-2 rounded-full bg-warn-strong" />
+          <span aria-hidden data-initials={s.person.initials} className="ml-1 text-[10px] font-bold text-warn before:content-[attr(data-initials)]" />
         </span>
       ))}
     </div>
@@ -247,7 +261,7 @@ function RotationInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Rotation · ${title}`} sub={`${data.rotation_name} · morning message ${data.notify_at}`}>
+      <PageHeader title={`Rotation · ${title}`} sub={undefined}>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => step(-1)} aria-label="Previous">
             ←
@@ -271,7 +285,7 @@ function RotationInner() {
           <div className="flex min-w-0 flex-col gap-3">
             {editable ? (
               <Panel>
-                <PanelHeader help="rotation.pool" title="Pool" meta="drag onto a day" />
+                <PanelHeader help="rotation.pool" title="Pool" />
                 <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                 {data.pool.map((p) => (
                   <DraggablePerson key={p.id} p={p} from="pool" />
@@ -302,15 +316,6 @@ function RotationInner() {
                   ))}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-3 text-[12px] text-muted-ink">
-                <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-action" />Today</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-sm" style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--md-warn-strong) 0 2px, transparent 2px 4px)" }} />
-                  Out of office (calendar or set here)
-                </span>
-                <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-subtle" />Holiday or past</span>
-                <span><strong className="text-pill-ink">Pinned</strong> set by hand, never recomputed</span>
-              </div>
             </Panel>
           </div>
 
@@ -320,17 +325,14 @@ function RotationInner() {
             <Panel>
               <PanelHeader help="rotation.fairness" title="Next 30 days per person" />
               <div className="space-y-2 px-5 py-3">
-                <p className="text-[12px] text-muted-ink">Days as merge master. Fair share is {data.fair_share}.</p>
                 {fair.map((f) => (
-                  <div key={f.person.id} className="flex items-center gap-2.5 text-[13px]">
+                  <div key={f.person.id} className="flex items-center gap-2.5 text-[13px]" title={`${f.person.full_name}: ${f.master} ${f.master === 1 ? "day" : "days"} as merge master${f.out_days ? `, ${f.out_days} days out` : ""}`}>
                     <span className="w-9 shrink-0 font-semibold">{f.person.name}</span>
                     <div className="h-2 flex-1 rounded-full bg-subtle">
                       <div className="h-2 rounded-full bg-action" style={{ width: `${(f.master / maxDays) * 100}%` }} />
                     </div>
-                    <span className="num w-[86px] shrink-0 text-right text-muted-ink">
-                      {f.master} {f.master === 1 ? "day" : "days"}
-                      {f.out_days ? ` · ${f.out_days} out` : ""}
-                    </span>
+                    {/* Text audit: a number only for people outside the fair share. */}
+                    <span className="num w-5 shrink-0 text-right font-semibold text-warn">{outsideFair(f.master, data.fair_share) ? f.master : ""}</span>
                   </div>
                 ))}
               </div>
@@ -405,7 +407,7 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
           : "Automatic from the rotation";
   return (
     <Panel>
-      <PanelHeader help="rotation.day" title={label(day.date)} meta="selected day" />
+      <PanelHeader help="rotation.day" title={label(day.date)} />
       <div className="flex flex-col gap-4 p-5">
       <div className="text-[12px] text-muted-ink">{source}</div>
       {day.is_workday ? (
@@ -427,10 +429,6 @@ function DayEditor({ day, pool, editable, days }: { day: Day | undefined; pool: 
           {day.out.length ? <p className="text-[12px] text-warn">Out: {day.out.map((p) => p.name).join(", ")}</p> : null}
           {canEdit ? (
             <>
-              <div className="rounded-md bg-subtle p-3 text-[12px] leading-relaxed text-ink">
-                <strong>On save:</strong> the day is pinned, the old and new holders get a Slack DM, today&apos;s open MRs move
-                with the master, and the audit log records the change. Undo for 30 seconds.
-              </div>
               <div className="flex flex-wrap gap-2">
                 <Button disabled={!changed || !master} onClick={() => setConfirm("save")}>Save and notify</Button>
                 <Why>{!master ? "Pick a merge master first" : !changed ? "Change the master or secondary to save" : null}</Why>
