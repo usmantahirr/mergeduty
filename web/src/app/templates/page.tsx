@@ -53,12 +53,18 @@ import { HelpButton } from "@/components/md/help";
 import { can, useMe } from "@/components/shell/providers";
 import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle, type PillTarget } from "@/components/templates/pill-editor";
 import { SwapField } from "@/components/templates/swap-field";
+import dynamic from "next/dynamic";
+
+// CodeMirror loads only when "Edit as code" opens, so it stays out of the page chunk.
+const CodeEditor = dynamic(() => import("@/components/templates/code-editor"), {
+  ssr: false,
+  loading: () => <div className="min-h-[220px] rounded-lg border border-line bg-inset" />,
+});
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { reducedMotion } from "@/lib/motion";
@@ -562,6 +568,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   const [swap, setSwap] = useState<PillTarget | null>(null);
   const [said, setSaid] = useState("");
   const [resync, setResync] = useState(false);
+  const [codeWhy, setCodeWhy] = useState("");
   const [announce, setAnnounce] = useState("");
   const editors = useRef<Record<string, PillEditorHandle | null>>({});
   const sensors = useReorderSensors();
@@ -580,6 +587,13 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   // Back from "Edit as code": take the API's split of the new body once it has answered for it.
   useEffect(() => {
     if (resync && checked.data && checked.data.body === body) {
+      // Can't be shown as parts while a check fails: say why and stay in code.
+      if (!checked.data.ok) {
+        setResync(false);
+        setCodeWhy(`Fix this first: ${checked.data.checks.find((c) => !c.ok)?.detail || "a check fails"}.`);
+        return;
+      }
+      setCodeWhy("");
       setParts(checked.data.parts);
       setCode(null);
       setResync(false);
@@ -756,7 +770,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
           </div>
 
           {code != null ? (
-            <Textarea aria-label="Template code" rows={10} className="font-mono text-[12.5px] leading-relaxed" value={code} disabled={readOnly} onChange={(e) => setCode(e.target.value)} />
+            <CodeEditor label="Template code" value={code} onChange={setCode} fields={d.fields} failed={live.checks.filter((c) => !c.ok)} readOnly={readOnly} />
           ) : (
             <div className="flex flex-col gap-2">
               <DndContext
@@ -823,6 +837,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
           >
             {code == null ? "Edit as code" : resync ? "Reading the code…" : "Back to the plain view"}
           </button>
+          {code != null && codeWhy ? <Why>{codeWhy}</Why> : null}
         </div>
 
         </ScrollColumn>
