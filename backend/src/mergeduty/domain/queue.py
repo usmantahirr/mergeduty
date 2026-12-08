@@ -62,3 +62,42 @@ def attention_key(flags: Sequence[Flag], wait_minutes: int) -> tuple[int, int]:
 
 def is_flagged(flags: Sequence[Flag]) -> bool:
     return any(f.tone in ("red", "amber") for f in flags)
+
+
+# ------------------------------------------------------------------ queue redesign (design round 8 Dec)
+
+# Flag priority, most important first. The first one is the row's status; the rest sit behind "+N".
+PRIORITY = ("critical_destroy", "escalated", "undeclared_destroy", "approval_reset", "reviewer_committed", "destroy",
+            "missing", "info_requested", "cm_outdated", "review_outdated", "two_systems", "long_wait", "similar")
+_ATTENTION = set(PRIORITY) - {"long_wait", "similar"}
+
+
+def ordered(flags: Sequence[Flag]) -> list[Flag]:
+    rank = {k: i for i, k in enumerate(PRIORITY)}
+    return sorted(flags, key=lambda f: rank.get(f.kind, len(PRIORITY)))
+
+
+def group_of(flags: Sequence[Flag], approved: bool) -> str:
+    """attention (something blocks or is risky), merge (approved; the author merges in GitLab) or review."""
+    if any(f.kind in _ATTENTION for f in flags):
+        return "attention"
+    if approved:
+        return "merge"
+    return "review"
+
+
+_NEXT = {"critical_destroy": "Check the destroy", "escalated": "Review now", "undeclared_destroy": "Ask the author",
+         "approval_reset": "Review again", "reviewer_committed": "Pick another reviewer",
+         "destroy": "Check the destroy",
+         "missing": "Ask the author", "info_requested": "Remind the author", "cm_outdated": "Review now",
+         "review_outdated": "Review now", "two_systems": "Pick another reviewer"}
+
+
+def next_step(flags: Sequence[Flag], group: str, past_target: bool) -> tuple[str, bool]:
+    """The one verb for the row's button, and whether it is urgent (shown as the primary button)."""
+    if group == "merge":
+        return "Merge in GitLab", False
+    top = ordered(flags)[0].kind if flags else "ready"
+    if group == "attention":
+        return _NEXT.get(top, "Review now"), top in ("critical_destroy", "escalated") or past_target
+    return ("Review now", True) if past_target else ("Review", False)

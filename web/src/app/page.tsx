@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LayoutGroup, motion } from "motion/react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
-import { Avatar, ErrorState, FigureList, LiveNumber, Loading, MrLink, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { AnimatedList, SpotlightCard } from "@/components/md/motion-bits";
 import { can, useMe } from "@/components/shell/providers";
 import { QueueTable } from "@/components/today/queue-table";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
 
@@ -120,65 +121,82 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
   );
 }
 
+function Tiles({ tiles, filter, setFilter }: { tiles: Schemas["QueueTile"][]; filter: string | null; setFilter: (f: string | null) => void }) {
+  const tone: Record<string, string> = { red: "text-bad", blue: "text-navy dark:text-blue-4", green: "text-good" };
+  return (
+    <div className="flex flex-wrap gap-3">
+      {tiles.map((t) => {
+        const on = filter === t.key;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            aria-pressed={t.key === "oldest" ? undefined : on}
+            onClick={() => setFilter(t.key === "oldest" || on ? null : t.key)}
+            className={cn(
+              "flex min-h-[72px] min-w-[220px] flex-[1_1_220px] items-center gap-3 rounded-xl border bg-panel px-4 py-2.5 text-left",
+              on ? "border-action shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_14%,transparent)]" : "border-line hover:border-muted-ink/40",
+            )}
+          >
+            <span
+              className={cn(
+                "num leading-none font-bold tracking-[-0.02em] whitespace-nowrap",
+                t.value.length > 3 ? "text-[22px]" : "text-[28px]",
+                tone[t.tone] ?? "text-ink",
+              )}
+            >
+              {t.value}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[14px] font-semibold text-ink">{t.label}</span>
+              <span className="truncate text-[12px] text-muted-ink">{t.sub}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function TodayInner() {
   const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
   const queue = useApiQuery(["queue"], () => unwrap(api.GET("/api/queue")));
   const me = useMe();
-  const params = useSearchParams();
-  const [tab, setTab] = useState<"all" | "flagged" | "mine">(params.get("tab") === "mine" ? "mine" : "all");
-  const [sort, setSort] = useState<"attention" | "age">("attention");
+  const [filter, setFilter] = useState<string | null>(null);
+  const [q, setQ] = useState("");
   const t = today.data;
-  const myId = me?.person?.id;
 
   const items = useMemo(() => {
-    const all = queue.data?.items ?? [];
-    const filtered = all.filter(
-      (i) => tab === "all" || (tab === "flagged" && i.flagged) || (tab === "mine" && i.assignee?.id === myId),
+    const needle = q.trim().toLowerCase().replace(/^!/, "");
+    return (queue.data?.items ?? []).filter(
+      (i) =>
+        (!filter || i.group === filter) &&
+        (!needle || `${i.title} ${i.ref.slice(1)} ${i.author.name} ${i.author.full_name}`.toLowerCase().includes(needle)),
     );
-    return sort === "age" ? [...filtered].sort((a, b) => b.age_minutes - a.age_minutes) : filtered;
-  }, [queue.data, tab, sort, myId]);
-  const mineCount = (queue.data?.items ?? []).filter((i) => myId && i.assignee?.id === myId).length;
+  }, [queue.data, filter, q]);
 
   if (today.error) return <ErrorState error={today.error} />;
   if (!t) return <Loading rows={4} />;
   const next = t.tomorrow?.master?.name;
+  const total = queue.data?.items.length ?? 0;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Today" sub={`${t.date_label} · ${t.time_label} · ${t.next_run_label}`} />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <DutyPanel t={t} />
-        <Panel>
-          <PanelHeader help="today.figures" title="Queue" />
-          <FigureList
-            items={t.kpis}
-            onSelect={{
-              mine: () => {
-                setTab("mine");
-                document.getElementById("queue")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              },
-            }}
-          />
-        </Panel>
-      </div>
+      <DutyPanel t={t} />
+
+      {queue.data ? <Tiles tiles={queue.data.tiles} filter={filter} setFilter={setFilter} /> : null}
 
       <Panel className="overflow-hidden" id="queue">
-        <PanelHeader help="today.queue" title="Open queue">
-          <ToggleGroup
-            type="single"
-            value={tab}
-            onValueChange={(v) => v && setTab(v as typeof tab)}
-            variant="outline"
-            size="sm"
+        <PanelHeader help="today.queue" title="Open queue" meta={`${total} MRs · most urgent first`}>
+          <Input
+            type="search"
             aria-label="Filter the queue"
-          >
-            <ToggleGroupItem value="all" className="num">All <LiveNumber value={t.counts.all} /></ToggleGroupItem>
-            {t.counts.flagged ? <ToggleGroupItem value="flagged" className="num">Flagged <LiveNumber value={t.counts.flagged} /></ToggleGroupItem> : null}
-            {mineCount ? <ToggleGroupItem value="mine" className="num">Mine <LiveNumber value={mineCount} /></ToggleGroupItem> : null}
-          </ToggleGroup>
-          <Button variant="ghost" size="sm" onClick={() => setSort(sort === "attention" ? "age" : "attention")}>
-            {sort === "attention" ? "Sort oldest first" : "Sort by attention"}
-          </Button>
+            placeholder="Filter by title, !number or author"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="w-[260px]"
+          />
         </PanelHeader>
         {queue.error ? (
           <ErrorState error={queue.error} />
@@ -186,9 +204,9 @@ function TodayInner() {
           <QueueTable
             items={items}
             emptyText={
-              tab === "all"
-                ? `Queue clear. Next duty: ${next ?? "nobody"} ${t.next_run_label.includes("tomorrow") ? "tomorrow" : "next"}.`
-                : "Nothing here. Switch to All to see every open MR."
+              filter || q
+                ? "Nothing matches. Clear the filter to see every open MR."
+                : `Queue clear. Next duty: ${next ?? "nobody"} ${t.next_run_label.includes("tomorrow") ? "tomorrow" : "next"}.`
             }
           />
         )}

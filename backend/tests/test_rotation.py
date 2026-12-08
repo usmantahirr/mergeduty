@@ -131,3 +131,20 @@ def test_a2_author_is_the_secondary() -> None:
 def test_a5_overflow_moves_ownership_both_stay_reviewers() -> None:
     from mergeduty.domain.rotation import review_pair
     assert review_pair("dee", "eli", "pia", True, _next(["fay"])) == ("eli", "dee", "overflow")
+
+
+# ------------------------------------------------------------------ queue redesign (design round 8 Dec)
+
+def test_queue_flag_priority_group_and_next_step() -> None:
+    from mergeduty.domain.queue import Flag, group_of, next_step, ordered
+
+    flags = [Flag("missing", "Missing: x", "amber"), Flag("escalated", "Escalated", "red"),
+             Flag("critical_destroy", "Critical destroy", "red"), Flag("similar", "Similar to !1", "blue")]
+    assert [f.kind for f in ordered(flags)] == ["critical_destroy", "escalated", "missing", "similar"]
+    assert group_of(flags, approved=False) == "attention"
+    assert next_step(flags, "attention", False) == ("Check the destroy", True)
+    assert group_of([Flag("similar", "Similar", "blue")], approved=True) == "merge"
+    assert next_step([], "merge", True) == ("Merge in GitLab", False)
+    assert group_of([Flag("long_wait", "Waiting long", "amber")], approved=False) == "review"
+    assert next_step([Flag("long_wait", "", "amber")], "review", True) == ("Review now", True)
+    assert next_step([Flag("approval_reset", "", "amber")], "attention", False) == ("Review again", False)

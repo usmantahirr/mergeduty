@@ -169,6 +169,7 @@
 @keyframes md-undo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .md-undo-bar { animation-name: md-undo; animation-timing-function: linear; animation-fill-mode: forwards; }
 [data-sonner-toaster]:hover .md-undo-bar,
+[data-sonner-toaster]:focus-within .md-undo-bar,
 [data-sonner-toast][data-expanded="true"] .md-undo-bar { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .md-undo-bar { display: none; }

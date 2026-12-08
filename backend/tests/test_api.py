@@ -481,3 +481,15 @@ def test_one_review_record_for_summary_card_and_counts(client: TestClient) -> No
     assert mr["bots"]["review_verdict"] and "One issue to fix before merging" in line4
     assert "1 medium" in line4 and mr["bot_counts"].get("medium") == 1 and mr["bot_parsed"]
     assert mr["ticket"]["title"] == "Keep billing exports for 13 months"
+
+
+def test_queue_redesign_groups_tiles_and_next_steps(client: TestClient) -> None:
+    q = client.get("/api/queue", headers=VIEW).json()
+    by = {i["ref"]: i for i in q["items"]}
+    assert [i["group"] for i in q["items"]] == sorted((i["group"] for i in q["items"]),
+                                                       key=["attention", "review", "merge"].index)
+    assert by["!624"]["status"]["label"] == "Escalated" and by["!624"]["next_step"] == "Review now"
+    assert by["!917"]["next_step"] == "Review again" and by["!920"]["next_step"] == "Pick another reviewer"
+    assert by["!150"]["group"] == "merge" and by["!150"]["next_step"] == "Merge in GitLab"
+    assert [t["key"] for t in q["tiles"]] == ["attention", "review", "merge", "oldest"]
+    assert q["tiles"][3]["value"] == by["!624"]["age_label"]

@@ -20,7 +20,7 @@ export function ThemeToggle() {
 export function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
   const live = useLive();
   return (
-    <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-ground/95 px-4 py-2.5 sm:px-6 lg:px-8">
+    <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-ground/95 px-4 py-2.5 sm:px-7">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu />
       </Button>

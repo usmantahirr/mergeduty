@@ -1,88 +1,34 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+/**
+ * The Today queue (design round 8 Dec, board "Queue"): grouped rows (Needs attention, To review, Ready to merge),
+ * oldest first inside each group, one 56 px grid row per MR, and one verb button for the next step. The group,
+ * the status flag, the order of the rest and the next step come from the API (domain/queue.py); this only lays out.
+ * Under 960 px the rows become cards (audit M2).
+ */
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Empty, FlagChip } from "@/components/md/bits";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Schemas } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Item = Schemas["QueueItem"];
 
+export const GROUPS = [
+  { key: "attention", name: "Needs attention", dot: "bg-bad", sub: "something is blocking or risky" },
+  { key: "review", name: "To review", dot: "bg-action", sub: "nothing flagged, waiting for a first review" },
+  { key: "merge", name: "Ready to merge", dot: "bg-good", sub: "approved; the author merges in GitLab" },
+] as const;
+
+const COLS =
+  "grid grid-cols-[minmax(150px,200px)_minmax(180px,1fr)_64px_76px_80px_40px_96px_minmax(104px,140px)_156px] items-center gap-x-3";
+
 /** Rows slide to their new place when the queue re-sorts (motion layout); nothing moves on first load. */
 const rowMove = () => ({ layout: { duration: dur.panel(), ease: EASE_OUT } });
-
-/** Size, approvals, review effort and CM score in one quiet line (EXISTING-BOTS §3: data, not bot prose). */
-function Signals({ r }: { r: Item }) {
-  return (
-    <span className="num inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-ink">
-      {r.size ? (
-        <span title={r.size_text} className="rounded bg-subtle px-1.5 font-semibold text-ink">
-          {r.size}
-        </span>
-      ) : null}
-      <span className={cn(r.approvals_met && "font-semibold text-good")} title="Approvals given / required (GitLab)">
-        {r.approvals} approvals
-      </span>
-      {r.effort ? <span title="Review effort label from the code-review bot">effort {r.effort}</span> : null}
-      {r.cm_score != null ? (
-        // Advisory only (never a gate): 3 or lower is amber so a low score isn't missed next to a green flag.
-        <span title="Change-management score" className={cn(r.cm_score <= 3 && "font-semibold text-warn")}>
-          CM {r.cm_score}/5
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-/** Who reviews: MergeDuty's assignee on taken-over repos, the older bot's picks on watched ones. */
-function Who({ r, size = 22 }: { r: Item; size?: number }) {
-  if (r.repo_mode === "watching") {
-    return (
-      <span className="inline-flex items-center gap-1.5" title="Reviewers picked by the older bot (this repo is watched)">
-        <Avatar person={r.reviewers[0] ?? null} size={size} />
-        <span>
-          {r.reviewers.map((p) => p.name).join(", ") || "nobody yet"}
-          <span className="block text-[11px] text-muted-ink">older bot</span>
-        </span>
-      </span>
-    );
-  }
-  // A-2: the owner first; the second reviewer underneath.
-  const second = r.reviewers.find((p) => p.id !== r.assignee?.id);
-  return (
-    <span className="inline-flex items-center gap-2" title={second ? `Owner ${r.assignee?.name}, second reviewer ${second.name}` : undefined}>
-      <Avatar person={r.assignee} size={size} />
-      <span>
-        {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
-        {second ? <span className="block text-[11px] text-muted-ink">with {second.name}</span> : null}
-      </span>
-    </span>
-  );
-}
-
-/** Status pills cross-fade when a flag changes instead of popping. */
-function Flags({ flags }: { flags: Item["flags"] }) {
-  return (
-    <AnimatePresence initial={false} mode="popLayout">
-      {flags.slice(0, 2).map((f) => (
-        <motion.span
-          key={f.kind}
-          layout="position"
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: dur.base(), ease: EASE_OUT }}
-          className="inline-flex"
-        >
-          <FlagChip flag={f} />
-        </motion.span>
-      ))}
-    </AnimatePresence>
-  );
-}
 
 /** Remember each row's last action so a row that changed while you watch glows once (motion only on cause). */
 function useChanged(items: Item[]) {
@@ -102,7 +48,91 @@ function useChanged(items: Item[]) {
   return changed;
 }
 
-export function QueueTable({ items, emptyText, compact }: { items: Item[]; emptyText: string; compact?: boolean }) {
+function Status({ r }: { r: Item }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <FlagChip flag={r.status} />
+      {r.more.length ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={0} className="num rounded-full bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-muted-ink">
+              +{r.more.length}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{r.more.join(" · ")}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </span>
+  );
+}
+
+function Env({ env }: { env: string }) {
+  if (env === "prod") return <span className="rounded border border-bad-line px-1.5 text-[12px] font-bold text-bad">prod</span>;
+  return <span className="text-[13px] text-muted-ink">{env || "none"}</span>;
+}
+
+function Approvals({ r }: { r: Item }) {
+  return (
+    <span className="inline-flex items-center gap-1.5" title="Approvals given / required (GitLab)">
+      <span className="inline-flex gap-0.5" aria-hidden>
+        {Array.from({ length: r.approvals_required }, (_, i) => (
+          <span key={i} className={cn("size-2.5 rounded-full", i < r.approvals_given ? "bg-good" : "border-[1.5px] border-muted-ink/60")} />
+        ))}
+      </span>
+      <span className={cn("num text-[13px]", r.approvals_met && "font-semibold text-good")}>
+        {r.approvals_given} / {r.approvals_required}
+      </span>
+    </span>
+  );
+}
+
+function Bots({ r }: { r: Item }) {
+  return (
+    <span className="flex flex-col leading-tight">
+      {r.cm_score != null ? (
+        // Advisory only, never a gate: 3 or lower is amber so a low score isn't missed next to a green flag.
+        <span className={cn("num text-[13px]", r.cm_score <= 3 ? "font-semibold text-warn" : "text-ink")}>CM {r.cm_score}/5</span>
+      ) : (
+        <span className="text-[13px] text-muted-ink">CM unknown</span>
+      )}
+      <span className="text-[12px] text-muted-ink">effort {r.effort ?? "n/a"}</span>
+    </span>
+  );
+}
+
+/** Who reviews: MergeDuty's owner and second reviewer, or the older bot's picks on watched repos. */
+function Who({ r }: { r: Item }) {
+  const names = r.repo_mode === "watching" ? r.reviewers.map((p) => p.name) : [r.assignee?.name, ...r.reviewers.filter((p) => p.id !== r.assignee?.id).map((p) => p.name)].filter(Boolean);
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <Avatar person={(r.repo_mode === "watching" ? r.reviewers[0] : r.assignee) ?? null} size={22} />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-[13px]">{names.join(", ") || <span className="text-muted-ink">waiting for 08:45</span>}</span>
+        {r.repo_mode === "watching" ? <span className="truncate text-[11px] text-muted-ink">picked by the older bot</span> : null}
+      </span>
+    </span>
+  );
+}
+
+function NextStep({ r, onOpen }: { r: Item; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      className={cn(
+        "inline-flex min-h-[30px] items-center rounded-md px-2.5 text-[12px] font-semibold whitespace-nowrap",
+        r.next_urgent ? "bg-action text-on-blue hover:bg-action/90" : "border border-line bg-panel text-ink hover:bg-subtle",
+      )}
+    >
+      {r.next_step}
+    </button>
+  );
+}
+
+export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: string }) {
   const router = useRouter();
   const [cursor, setCursor] = useState(-1);
   const changed = useChanged(items);
@@ -123,111 +153,121 @@ export function QueueTable({ items, emptyText, compact }: { items: Item[]; empty
   }, [items, cursor]);
 
   if (!items.length) return <Empty>{emptyText}</Empty>;
+  const groups = GROUPS.map((g) => ({ ...g, rows: items.filter((i) => i.group === g.key) })).filter((g) => g.rows.length);
   return (
-    // QA 8 Dec #10: cards whenever the panel is narrower than 960 px (container query), not only on phones.
     <div className="@container">
-    {/* Phone (audit M2): each MR is a card with what matters: title, waiting, flag, assignee. */}
-    <ul className="divide-y divide-line-soft @[960px]:hidden">
-      {items.map((r) => (
-        <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
-          <button type="button" onClick={() => open(r.id)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors duration-[var(--md-dur-fast)] hover:bg-tint hover:shadow-[inset_2px_0_0_var(--md-blue)] focus-visible:bg-tint focus-visible:shadow-[inset_2px_0_0_var(--md-blue)] focus-visible:outline-none">
-            <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
-              <span className={cn("num shrink-0 text-[13px] font-semibold", r.age_pct >= 100 ? "text-bad" : r.age_pct >= 50 ? "text-warn" : "text-ink")}>
-                {r.age_label}
-              </span>
-            </span>
-            <span className="num font-mono text-[12px] text-muted-ink">{r.ref} · {r.repo}</span>
-            <Signals r={r} />
-            <span className="flex flex-wrap items-center gap-1.5">
-              <Flags flags={r.flags} />
-              <span className="ml-auto text-[12px] text-muted-ink">
-                <Who r={r} size={20} />
-              </span>
-            </span>
-          </button>
-        </motion.li>
-      ))}
-    </ul>
-    <div className="hidden overflow-x-auto @[960px]:block">
-      <table className="w-full min-w-[880px] text-[13px]">
-        <thead>
-          <tr className="text-left text-[12px] text-muted-ink">
-            <th className="px-5 py-2 font-semibold">MR</th>
-            <th className="px-2 py-2 font-semibold">Area · env</th>
-            <th className="px-2 py-2 font-semibold">Waiting</th>
-            <th className="px-2 py-2 font-semibold">Reviewer</th>
-            <th className="px-2 py-2 pr-5 font-semibold">Flag</th>
-            {!compact ? <th className="hidden px-2 py-2 pr-5 font-semibold 2xl:table-cell">Last action</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((r, i) => (
-            <motion.tr
-              layout="position"
-              transition={rowMove()}
-              key={r.id}
+      {/* Phone and narrow panels (audit M2): each MR is a card. */}
+      <ul className="divide-y divide-line-soft @[960px]:hidden">
+        {items.map((r) => (
+          <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
+            <div
+              role="button"
+              tabIndex={0}
               onClick={() => open(r.id)}
-              className={cn(
-                // QA 8 Dec #9: a clear hover/focus: tint plus a 2 px left accent on the first cell.
-                "group cursor-pointer border-t border-line-soft align-top transition-colors duration-[var(--md-dur-fast)] hover:bg-tint focus-within:bg-tint",
-                i === cursor && "bg-tint [&>td:first-child]:shadow-[inset_2px_0_0_var(--md-blue)]",
-                changed.has(r.id) && "md-changed",
-              )}
+              onKeyDown={(e) => e.key === "Enter" && open(r.id)}
+              className="flex w-full cursor-pointer flex-col gap-1.5 px-4 py-3 text-left hover:bg-tint hover:shadow-[inset_2px_0_0_var(--md-blue)]"
             >
-              <td className="px-5 py-3 group-hover:shadow-[inset_2px_0_0_var(--md-blue)] group-focus-within:shadow-[inset_2px_0_0_var(--md-blue)]">
-                <a
-                  href={`?mr=${r.id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    open(r.id);
-                  }}
-                  className="block font-semibold text-ink no-underline hover:underline"
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 font-semibold text-ink">{r.title}</span>
+                <span className={cn("num shrink-0 text-[13px] font-semibold", r.past_target ? "text-bad" : "text-ink")}>{r.age_label}</span>
+              </span>
+              <span className="num text-[12px] text-muted-ink">
+                <span className="font-mono">{r.ref}</span> · {r.area} · {r.author.name}
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <Status r={r} />
+                <Env env={r.env} />
+                <span className="ml-auto">
+                  <NextStep r={r} onOpen={() => open(r.id)} />
+                </span>
+              </span>
+            </div>
+          </motion.li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto @[960px]:block" role="table" aria-label="Open merge requests">
+        <div role="rowgroup">
+          <div role="row" className={cn(COLS, "min-h-9 border-b border-line px-[18px] text-[12px] font-semibold text-muted-ink")}>
+            {["Status", "Merge request", "Env", "Waiting", "Approvals", "Size", "Bots", "Reviewers", "Next step"].map((h, i) => (
+              <span key={h} role="columnheader" className={cn(i === 3 && "text-right")}>
+                {h}
+              </span>
+            ))}
+          </div>
+        </div>
+        {groups.map((g) => (
+          <div key={g.key} role="rowgroup" aria-label={g.name}>
+            <div className="flex items-baseline gap-2 border-b border-line-soft bg-subtle/60 px-[18px] py-2">
+              <span aria-hidden className={cn("size-2 self-center rounded-full", g.dot)} />
+              <span className="text-[13px] font-bold text-ink">{g.name}</span>
+              <span className="num text-[13px] font-semibold text-muted-ink">{g.rows.length}</span>
+              <span className="text-[12px] text-muted-ink">· {g.sub}</span>
+            </div>
+            {g.rows.map((r) => {
+              const i = items.indexOf(r);
+              return (
+                <motion.div
+                  layout="position"
+                  transition={rowMove()}
+                  key={r.id}
+                  role="row"
+                  tabIndex={0}
+                  onClick={() => open(r.id)}
+                  onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && open(r.id)}
+                  className={cn(
+                    COLS,
+                    "min-h-14 cursor-pointer border-b border-line-soft px-[18px] py-1.5 transition-colors duration-[var(--md-dur-fast)] outline-none hover:bg-tint hover:shadow-[inset_2px_0_0_var(--md-blue)] focus-visible:bg-tint focus-visible:shadow-[inset_2px_0_0_var(--md-blue)]",
+                    i === cursor && "bg-tint shadow-[inset_2px_0_0_var(--md-blue)]",
+                    changed.has(r.id) && "md-changed",
+                  )}
                 >
-                  {r.title}
-                </a>
-                <span className="num font-mono text-[12px] text-muted-ink">
-                  {r.ref} · {r.repo} · by {r.author.name} ({r.author_team})
-                </span>
-                <span className="mt-1 block">
-                  <Signals r={r} />
-                </span>
-              </td>
-              <td className="px-2 py-3 whitespace-nowrap">
-                {r.areas.map((a) => (
-                  <span key={a} className="mr-1 rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold">
-                    {a}
+                  <span role="cell" className="min-w-0">
+                    <Status r={r} />
                   </span>
-                ))}
-                <span className={cn("text-[12px]", r.envs.includes("prod") ? "font-semibold text-ink" : "text-muted-ink")}>
-                  {r.envs.join(", ")}
-                </span>
-              </td>
-              <td className="px-2 py-3 whitespace-nowrap">
-                {/* Audit 7 Dec: text only; amber past half the target, red past it. */}
-                <span
-                  className={cn("num font-semibold", r.age_pct >= 100 ? "text-bad" : r.age_pct >= 50 ? "text-warn" : "text-ink")}
-                  title={r.age_pct >= 100 ? "Past the target" : r.age_pct >= 50 ? "Past half the target" : undefined}
-                >
-                  {r.age_label}
-                </span>
-              </td>
-              <td className="px-2 py-3 whitespace-nowrap">
-                <Who r={r} />
-              </td>
-              <td className="px-2 py-3 pr-5">
-                <div className="flex flex-wrap gap-1">
-                  <Flags flags={r.flags} />
-                </div>
-              </td>
-              {!compact ? (
-                <td className="hidden max-w-[240px] px-2 py-3 pr-5 text-[12px] text-muted-ink 2xl:table-cell">{r.last_action}</td>
-              ) : null}
-            </motion.tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                  <span role="cell" className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate text-[14px] font-semibold text-ink" title={r.title}>
+                      {r.title}
+                    </span>
+                    <span className="num truncate text-[12px] text-muted-ink">
+                      <span className="font-mono">{r.ref}</span> · {r.area} · {r.author.name}
+                    </span>
+                  </span>
+                  <span role="cell">
+                    <Env env={r.env} />
+                  </span>
+                  <span
+                    role="cell"
+                    className={cn("num text-right text-[13px] font-semibold", r.past_target ? "text-bad" : r.age_label === "New" ? "text-muted-ink" : "text-ink")}
+                    title={r.past_target ? "Past the target" : undefined}
+                  >
+                    {r.age_label}
+                  </span>
+                  <span role="cell">
+                    <Approvals r={r} />
+                  </span>
+                  <span role="cell">
+                    {r.size ? (
+                      <span title={r.size_text} className="rounded bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">
+                        {r.size}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span role="cell">
+                    <Bots r={r} />
+                  </span>
+                  <span role="cell" className="min-w-0">
+                    <Who r={r} />
+                  </span>
+                  <span role="cell">
+                    <NextStep r={r} onOpen={() => open(r.id)} />
+                  </span>
+                </motion.div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

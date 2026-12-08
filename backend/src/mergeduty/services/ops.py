@@ -689,7 +689,7 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
         return f"{ref(mr)} is already yours."
     activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
     thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": reviewers_text(ctx, mr)})
-    return f"{ref(mr)} is yours. GitLab reviewer set."
+    return f"{ref(mr)} is yours. Reviewer set in GitLab."
 
 
 def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:

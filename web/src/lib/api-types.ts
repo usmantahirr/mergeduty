@@ -2307,6 +2307,38 @@ export interface components {
             effort: string | null;
             /** Cm Score */
             cm_score: number | null;
+            /** Group */
+            group: string;
+            status: components["schemas"]["Flag"];
+            /** More */
+            more: string[];
+            /** Next Step */
+            next_step: string;
+            /** Next Urgent */
+            next_urgent: boolean;
+            /** Past Target */
+            past_target: boolean;
+            /** Approvals Given */
+            approvals_given: number;
+            /** Approvals Required */
+            approvals_required: number;
+            /** Area */
+            area: string;
+            /** Env */
+            env: string;
+        };
+        /** QueueTile */
+        QueueTile: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Sub */
+            sub: string;
+            /** Tone */
+            tone: string;
         };
         /** QueueView */
         QueueView: {
@@ -2316,6 +2348,8 @@ export interface components {
             items: components["schemas"]["QueueItem"][];
             /** Target Minutes */
             target_minutes: number;
+            /** Tiles */
+            tiles: components["schemas"]["QueueTile"][];
         };
         /** ReassignBody */
         ReassignBody: {

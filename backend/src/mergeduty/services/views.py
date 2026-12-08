@@ -101,10 +101,67 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         flagged=queue.is_flagged(flags) and decided != "approve", escalated=ctx.open_escalation(mr),  # type: ignore[arg-type]
         max_risk=f.max_risk, missing_count=len(f.check.missing), decision=decided, last_action=last,
         last_action_at=last_at, repo_mode=ctx.repo(mr.repo).mode,
+        **_row(ctx, mr, flags, bf, decided, wait, f.areas, f.envs),
         reviewers=[pref_req(ctx, p) for p in ctx.reviewers(mr)], size=bf.size, size_text=bf.size_text,
         approvals=f"{bf.approvals_given} / {bf.approvals_required or 1}",
         approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
         effort=bf.effort, cm_score=bf.cm_score)
+
+
+def _row(ctx: Ctx, mr: MRState, flags: list, bf, decided: str | None, wait: int,  # noqa: ANN001
+         areas: list[str], envs: list[str]) -> dict:
+    """Queue redesign: group, status, the rest behind "+N", and the next step (decided in domain/queue.py)."""
+    fl = [queue.Flag(x.kind, x.label, x.tone) for x in flags]
+    approved = decided == "approve" or (bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required)
+    group = queue.group_of(fl, approved)
+    past = wait >= target_minutes(ctx)
+    step, urgent = queue.next_step(fl, group, past)
+    real = [x for x in queue.ordered(fl) if x.kind not in ("ready", "approved")]
+    if group == "merge":
+        status = S.Flag(kind="approved", label="Approved" if decided == "approve" else "Approvals met", tone="green")
+        more = [x.label for x in real if x.kind != "long_wait"]
+    elif group == "review":
+        status = S.Flag(kind="new" if wait < 5 else "to_review", label="New" if wait < 5 else "To review", tone="blue")
+        more = [x.label for x in real]
+    else:
+        status = S.Flag(kind=real[0].kind, label=real[0].label, tone=real[0].tone)  # type: ignore[arg-type]
+        more = [x.label for x in real[1:]]
+    return {"group": group, "status": status, "more": more, "next_step": step, "next_urgent": urgent,
+            "past_target": past, "approvals_given": bf.approvals_given,
+            "approvals_required": bf.approvals_required or 1,
+            "area": areas[0] if areas else mr.repo, "env": "prod" if "prod" in envs else (envs[0] if envs else "")}
+
+
+def _oldest_sub(rows: list[S.QueueItem]) -> str:
+    if not rows:
+        return "none waiting"
+    label = max(rows, key=lambda i: i.age_minutes).age_label
+    return "all just arrived" if label == "New" else f"oldest waiting {label}"
+
+
+def queue_tiles(ctx: Ctx, items: list[S.QueueItem]) -> list[S.QueueTile]:
+    att = [i for i in items if i.group == "attention"]
+    rev = [i for i in items if i.group == "review"]
+    mrg = [i for i in items if i.group == "merge"]
+    prod = sum(1 for i in att if i.env == "prod")
+    esc = sum(1 for i in att if i.escalated)
+    att_sub = " · ".join(x for x in (f"{prod} in prod" if prod else "", f"{esc} escalated" if esc else "") if x)
+    oldest = max(items, key=lambda i: i.age_minutes, default=None)
+    tgt = target_minutes(ctx)
+    tgt_label = "1-day" if tgt == 540 else f"{round(tgt / 60)} h"
+    return [
+        S.QueueTile(key="attention", label="Needs attention", value=str(len(att)), sub=att_sub or "nothing risky",
+                    tone="red" if att else "green"),
+        S.QueueTile(key="review", label="To review", value=str(len(rev)),
+                    sub=_oldest_sub(rev), 
+                    tone="blue"),
+        S.QueueTile(key="merge", label="Ready to merge", value=str(len(mrg)),
+                    sub=(", ".join(i.ref for i in mrg[:3]) + ", approved") if mrg else "none yet", tone="green"),
+        S.QueueTile(key="oldest", label="Oldest waiting", value=oldest.age_label if oldest else "none",
+                    sub=(f"{oldest.ref}, past the {tgt_label} target" if oldest.past_target else
+                         f"{oldest.ref}, within the {tgt_label} target") if oldest else "the queue is empty",
+                    tone="red" if oldest and oldest.past_target else "blue"),
+    ]
 
 
 def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
@@ -135,10 +192,11 @@ def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
 
 def queue_view(ctx: Ctx) -> S.QueueView:
     items = [queue_item(ctx, m) for m in ctx.open_mrs()]
-    items.sort(key=lambda i: (i.decision == "approve",
-                              queue.attention_key([queue.Flag(f.kind, f.label, f.tone) for f in i.flags],
-                                                  i.age_minutes)))
-    return S.QueueView(version=ctx.s.version, items=items, target_minutes=target_minutes(ctx))
+    # Queue redesign: by group (attention, review, merge), oldest first inside each group.
+    order = {"attention": 0, "review": 1, "merge": 2}
+    items.sort(key=lambda i: (order[i.group], -i.age_minutes))
+    return S.QueueView(version=ctx.s.version, items=items, target_minutes=target_minutes(ctx),
+                       tiles=queue_tiles(ctx, items))
 
 
 # ------------------------------------------------------------------ today

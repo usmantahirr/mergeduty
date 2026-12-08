@@ -101,6 +101,25 @@ class QueueItem(BaseModel):
     approvals_met: bool
     effort: str | None
     cm_score: int | None
+    # Queue redesign (design round 8 Dec): the decisions are made in domain/queue.py
+    group: str  # attention | review | merge
+    status: Flag  # the single most important flag
+    more: list[str]  # the other flags, for the "+N" tooltip
+    next_step: str  # the verb on the row's button
+    next_urgent: bool
+    past_target: bool
+    approvals_given: int
+    approvals_required: int
+    area: str
+    env: str
+
+
+class QueueTile(BaseModel):
+    key: str  # attention | review | merge | oldest
+    label: str
+    value: str
+    sub: str
+    tone: str  # red | blue | green
 
 
 class BotsBlock(BaseModel):
@@ -177,6 +196,7 @@ class QueueView(BaseModel):
     version: int
     items: list[QueueItem]
     target_minutes: int
+    tiles: list[QueueTile]
 
 
 # ------------------------------------------------------------------ MR detail

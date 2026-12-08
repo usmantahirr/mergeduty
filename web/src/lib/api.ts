@@ -3,10 +3,7 @@
 /** Typed API client generated from FastAPI's OpenAPI (src/lib/api-types.ts) plus TanStack Query hooks. */
 import createClient from "openapi-fetch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createElement } from "react";
-import { toast } from "sonner";
-
-import { UNDO_MS, UndoToast } from "@/components/md/undo-toast";
+import { notify, splitMessage } from "./notify";
 
 import type { components, paths } from "./api-types";
 import { sessionHeaders, useSession } from "./session";
@@ -57,36 +54,42 @@ export function useApiQuery<T>(key: unknown[], fn: () => Promise<T>, opts: { ena
   return useQuery({ queryKey: k, queryFn: fn, enabled: opts.enabled ?? true, retry: false });
 }
 
-/** Run an action, show the toast (with Undo when the server offers it) and refresh everything. */
+/** Run an action, show the toast (with Undo when the server offers it) and refresh everything. Errors stay until
+ * closed and offer to try again; nothing was changed when an action fails. */
 export function useAction<V>(fn: (v: V) => Promise<ActionResult>, opts: { quiet?: boolean } = {}) {
   const qc = useQueryClient();
-  return useMutation({
+  const m = useMutation({
     mutationFn: fn,
     onSuccess(res) {
       qc.invalidateQueries();
       if (opts.quiet || res.preview) return;
-      const notify = res.notify?.length ? ` Notified: ${res.notify.join(", ")}.` : "";
+      const [title, rest] = splitMessage(res.message);
+      const told = res.notify?.length ? `Told ${res.notify.join(", ")}.` : "";
+      const sub = [rest, told].filter(Boolean).join(" ") || undefined;
       const token = res.undo_token;
       if (!token) {
-        toast.success(res.message, { description: notify || undefined, duration: 5000 });
+        notify("success", title, { sub });
         return;
       }
-      const undo = async () => {
-        try {
-          await unwrap(api.POST("/api/undo/{token}", { params: { path: { token } } }));
-          qc.invalidateQueries();
-          toast("Undone.");
-        } catch (e) {
-          toast.error((e as Error).message);
-        }
-      };
-      toast.custom(
-        (id) => createElement(UndoToast, { id, message: res.message, description: notify.trim() || undefined, onUndo: undo }),
-        { duration: UNDO_MS },
-      );
+      notify("success", title, {
+        sub,
+        undo: async () => {
+          try {
+            await unwrap(api.POST("/api/undo/{token}", { params: { path: { token } } }));
+            qc.invalidateQueries();
+            notify("info", "Undone", { sub: "Everything is back as it was." });
+          } catch (e) {
+            notify("error", "Couldn't undo", { sub: `${(e as Error).message} The 8 seconds may have passed.` });
+          }
+        },
+      });
     },
-    onError(e) {
-      toast.error((e as Error).message);
+    onError(e, vars) {
+      notify("error", (e as Error).message.replace(/\.$/, ""), {
+        sub: "Nothing was changed.",
+        action: { label: "Try again", onClick: () => m.mutate(vars) },
+      });
     },
   });
+  return m;
 }
