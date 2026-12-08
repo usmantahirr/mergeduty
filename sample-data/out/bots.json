@@ -9,6 +9,9 @@
   "code_review": [
    "claude-review-bot"
   ],
+  "plan_summary": [
+   "plan-bot"
+  ],
   "marker_prefix": "review-bot"
  },
  "modes": {
@@ -405,7 +408,9 @@
     "cy",
     "dee"
    ],
-   "approved_by": []
+   "approved_by": [
+    "cy"
+   ]
   },
   {
    "repo": "edge",
@@ -419,7 +424,7 @@
    "ready_at": "2026-12-03T14:00:00+01:00",
    "target_branch": "main",
    "web_url": "https://gitlab.example.com/infra/edge-terraform/-/merge_requests/150",
-   "description": "## Summary\nTighten identity WAF rule.\n\n## Ticket\nABC-703\n\n## Areas\nidentity\n\n## Environments\nprod\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
+   "description": "## Summary\nTighten identity WAF rule.\n\n## Ticket\nABC-703\n\n## Areas\nidentity\n\n## Environments\nprod\n\n## Expected destroys or replacements\nmodule.waf.aws_wafv2_ip_set.legacy_allow\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
    "changed_paths": [
     "lobs/identity/prod/main.tf",
     "modules/shared/main.tf"
@@ -10919,8 +10924,17 @@
      "system": false,
      "created_at": "2026-12-02T14:57:00+01:00",
      "updated_at": "2026-12-02T14:57:00+01:00"
+    },
+    {
+     "id": 7659516,
+     "author": "plan-bot",
+     "body": "### Terraform plan summary\nPipeline [#7906](https://gitlab.example.com/infra/messaging-terraform/-/pipelines/7906) \u00b7 commit `302cb2b` \u00b7 replaced on every pipeline\n\n#### DEV \u2014 [plan job](https://gitlab.example.com/infra/messaging-terraform/-/jobs/79060)\nadd 2 \u00b7 update 0 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| add | 2 | `module.partners.aws_sns_topic_subscription` |\n\n#### STAGING \u2014 [plan job](https://gitlab.example.com/infra/messaging-terraform/-/jobs/79061)\nadd 2 \u00b7 update 0 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| add | 2 | `module.partners.aws_sns_topic_subscription` |\n\n#### PROD \u2014 [plan job](https://gitlab.example.com/infra/messaging-terraform/-/jobs/79062)\nPlan output was too long to summarise. See the job log.\n",
+     "system": false,
+     "created_at": "2026-12-02T15:01:00+01:00",
+     "updated_at": "2026-12-02T15:01:00+01:00"
     }
-   ]
+   ],
+   "plan_job_failed": true
   },
   "messaging!907": {
    "additions": 12,
@@ -11955,6 +11969,14 @@
      "system": false,
      "created_at": "2026-12-04T10:08:00+01:00",
      "updated_at": "2026-12-04T10:08:00+01:00"
+    },
+    {
+     "id": 7962865,
+     "author": "plan-bot",
+     "body": "### Terraform plan summary\nPipeline [#7301](https://gitlab.example.com/infra/storage-terraform/-/pipelines/7301) \u00b7 commit `8ea185c` \u00b7 replaced on every pipeline\n\n#### PROD \u2014 [plan job](https://gitlab.example.com/infra/storage-terraform/-/jobs/73010)\nadd 0 \u00b7 update 1 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| update | 1 | `module.billing.aws_s3_bucket` |\n",
+     "system": false,
+     "created_at": "2026-12-04T10:12:00+01:00",
+     "updated_at": "2026-12-04T10:12:00+01:00"
     }
    ],
    "estimated_changes": [
@@ -11971,7 +11993,12 @@
    "files": 3,
    "head_sha": "688abed20d97",
    "approvals_required": 1,
-   "approvals": [],
+   "approvals": [
+    {
+     "person": "cy",
+     "at": "2026-12-07T10:55:00+01:00"
+    }
+   ],
    "committers": [
     "mia"
    ],
@@ -12011,6 +12038,14 @@
      "system": false,
      "created_at": "2026-12-07T08:03:00+01:00",
      "updated_at": "2026-12-07T08:03:00+01:00"
+    },
+    {
+     "id": 7946860,
+     "author": "plan-bot",
+     "body": "### Terraform plan summary\nPipeline [#7412](https://gitlab.example.com/infra/observability-terraform/-/pipelines/7412) \u00b7 commit `688abed` \u00b7 replaced on every pipeline\n\n#### DEV \u2014 [plan job](https://gitlab.example.com/infra/observability-terraform/-/jobs/74120)\nadd 1 \u00b7 update 0 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| add | 1 | `module.alarms.aws_cloudwatch_metric_alarm` |\n\n#### STAGING \u2014 [plan job](https://gitlab.example.com/infra/observability-terraform/-/jobs/74121)\nadd 1 \u00b7 update 0 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| add | 1 | `module.alarms.aws_cloudwatch_metric_alarm` |\n",
+     "system": false,
+     "created_at": "2026-12-07T08:07:00+01:00",
+     "updated_at": "2026-12-07T08:07:00+01:00"
     }
    ]
   },
@@ -12066,6 +12101,14 @@
      "system": false,
      "created_at": "2026-12-03T14:08:00+01:00",
      "updated_at": "2026-12-03T14:08:00+01:00"
+    },
+    {
+     "id": 6219804,
+     "author": "plan-bot",
+     "body": "### Terraform plan summary\nPipeline [#7150](https://gitlab.example.com/infra/edge-terraform/-/pipelines/7150) \u00b7 commit `d775215` \u00b7 replaced on every pipeline\n\n#### DEV \u2014 [plan job](https://gitlab.example.com/infra/edge-terraform/-/jobs/71500)\nadd 0 \u00b7 update 1 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| update | 1 | `module.waf.aws_wafv2_rule_group` |\n\n#### STAGING \u2014 [plan job](https://gitlab.example.com/infra/edge-terraform/-/jobs/71501)\nadd 0 \u00b7 update 1 \u00b7 replace 0 \u00b7 destroy 0 \u00b7 import 0 \u00b7 forget 0\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| update | 1 | `module.waf.aws_wafv2_rule_group` |\n\n#### PROD \u2014 [plan job](https://gitlab.example.com/infra/edge-terraform/-/jobs/71502)\nadd 0 \u00b7 update 1 \u00b7 replace 0 \u00b7 destroy 1 \u00b7 import 0 \u00b7 forget 0\n> \u26a0\ufe0f 1 destroy/replace outside expected churn \u2014 review these first.\n\n| Action | Count | Resource (module.type) |\n|---|---|---|\n| update | 1 | `module.waf.aws_wafv2_rule_group` |\n| destroy | 1 | `module.waf.aws_wafv2_ip_set` |\n\n<details><summary>destroy: 1 addresses</summary>\n\n- `module.waf.aws_wafv2_ip_set.legacy_allow`\n\n</details>\n\n<details><summary>update: 1 addresses</summary>\n\n- `module.waf.aws_wafv2_rule_group.identity`\n\n</details>\n",
+     "system": false,
+     "created_at": "2026-12-03T14:12:00+01:00",
+     "updated_at": "2026-12-03T14:12:00+01:00"
     }
    ]
   }

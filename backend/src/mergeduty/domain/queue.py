@@ -15,7 +15,8 @@ class Flag:
 
 # Red only for undeclared destroys and escalations; amber for missing information and long waits.
 _WEIGHT = {"escalated": 0, "undeclared_destroy": 1, "critical_destroy": 2, "destroy": 3, "missing": 4,
-           "approval_reset": 4, "reviewer_committed": 4, "cm_outdated": 4, "review_outdated": 4, "two_systems": 4,
+           "churn_destroy": 2, "plan_outdated": 4, "approval_reset": 4,
+           "reviewer_committed": 4, "cm_outdated": 4, "review_outdated": 4, "two_systems": 4,
            "long_wait": 5, "similar": 6, "ready": 9}
 
 # EXISTING-BOTS §6 reasons -> short amber flags on the queue row.
@@ -23,12 +24,13 @@ BOT_FLAGS = (("Approval reset", "approval_reset", "Approval reset"),
              ("has committed", "reviewer_committed", "Reviewer committed"),
              ("Change-management", "cm_outdated", "CM check outdated"),
              ("older commit", "review_outdated", "Review on older commit"),
-             ("Two systems", "two_systems", "Two systems assigning"))
+             ("Two systems", "two_systems", "Two systems assigning"),
+             ("older push", "plan_outdated", "Plan from an older push"))
 
 
 def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing_labels: Sequence[str],
               hint_ref: str | None, wait_minutes: int, long_wait_minutes: int,
-              bot_reasons: Sequence[str] = ()) -> list[Flag]:
+              bot_reasons: Sequence[str] = (), prod_like: Sequence[str] = ("prod",)) -> list[Flag]:
     out: list[Flag] = []
     if escalated:
         out.append(Flag("escalated", "Escalated", "red"))
@@ -42,6 +44,11 @@ def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing
     for label in missing_labels:
         out.append(Flag("missing", f"Missing: {label.lower()}", "amber"))
     for reason in bot_reasons:
+        if reason.startswith("Destroy outside expected churn in "):  # EXISTING-BOTS §6 reason 6
+            env = reason.rsplit(" in ", 1)[1]
+            # The row's status pill is short; the full reason is in the drawer and the morning message.
+            out.append(Flag("churn_destroy", f"Outside churn · {env}", "red" if env.lower() in prod_like else "amber"))
+            continue
         hit = next((b for b in BOT_FLAGS if b[0] in reason), None)
         if hit:
             out.append(Flag(hit[1], hit[2], "amber"))
@@ -66,8 +73,9 @@ def is_flagged(flags: Sequence[Flag]) -> bool:
 # ------------------------------------------------------------------ queue redesign (design round 8 Dec)
 
 # Flag priority, most important first. The first one is the row's status; the rest sit behind "+N".
-PRIORITY = ("critical_destroy", "escalated", "undeclared_destroy", "approval_reset", "reviewer_committed", "destroy",
-            "missing", "info_requested", "cm_outdated", "review_outdated", "two_systems", "long_wait", "similar")
+PRIORITY = ("critical_destroy", "escalated", "undeclared_destroy", "churn_destroy", "approval_reset",
+            "reviewer_committed", "destroy", "missing", "info_requested", "cm_outdated", "review_outdated",
+            "plan_outdated", "two_systems", "long_wait", "similar")
 _ATTENTION = set(PRIORITY) - {"long_wait", "similar"}
 
 
@@ -97,7 +105,8 @@ _NEXT = {"critical_destroy": "Check the destroy", "escalated": "Review now", "un
          "approval_reset": "Review again", "reviewer_committed": "Pick another reviewer",
          "destroy": "Check the destroy",
          "missing": "Ask the author", "info_requested": "Remind the author", "cm_outdated": "Review now",
-         "review_outdated": "Review now", "two_systems": "Pick another reviewer"}
+         "review_outdated": "Review now", "two_systems": "Pick another reviewer",
+         "churn_destroy": "Check the destroy", "plan_outdated": "Review now"}
 
 
 def next_step(flags: Sequence[Flag], group: str, past_target: bool) -> tuple[str, bool]:
@@ -125,6 +134,8 @@ _ANSWER = {
     "cm_outdated": "The CM score is from before the last push · review now",
     "review_outdated": "The code review is older than the last push · review now",
     "two_systems": "Two systems picked reviewers · pass it to one reviewer",
+    "churn_destroy": "The plan destroys more than the usual churn · check the plan first",
+    "plan_outdated": "The plan is from an older push · wait for the pipeline or read the diff",
 }
 
 # The drawer's one primary button: an action id the dashboard knows, and its label.

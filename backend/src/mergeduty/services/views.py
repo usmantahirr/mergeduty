@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 
 from .. import schemas as S
 from ..domain import delivery, metrics, queue, render, rotation
+from ..domain import plan_summary as dplan
 from ..domain.calendar import week_start
 from ..domain.checklist import label as field_label
 from ..domain.owners import owners_for, parse_codeowners
@@ -73,7 +74,7 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     flags = queue.flags_for(escalated=ctx.open_escalation(mr), undeclared=len(f.plan.undeclared),
                             max_risk=f.max_risk, missing_labels=[field_label(m) for m in f.check.missing],
                             hint_ref=h.ref if h else None, wait_minutes=wait, long_wait_minutes=target_minutes(ctx),
-                            bot_reasons=bf.reasons)
+                            bot_reasons=bf.reasons, prod_like=prod_labels(ctx))
     if (bf.approvals_required and bf.approvals_given >= bf.approvals_required and not ctx.open_escalation(mr)
             and all(x.kind in ("ready", "long_wait", "similar") for x in flags)):
         # GitLab approvals are met (EXISTING-BOTS §3): nothing left to review.
@@ -106,7 +107,65 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         reviewers=[pref_req(ctx, p) for p in ctx.reviewers(mr)], size=bf.size, size_text=bf.size_text,
         approvals=f"{bf.approvals_given} / {bf.approvals_required or 1}",
         approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
-        effort=bf.effort, cm_score=bf.cm_score)
+        effort=bf.effort, cm_score=bf.cm_score, plan_label=plan_label(ctx, mr))
+
+
+def prod_labels(ctx: Ctx) -> tuple[str, ...]:
+    """Prod-like environments as Settings and the plan-summary note name them, lower case."""
+    c = ctx.plan_cfg
+    return tuple({*c.prod_like, *(k.lower() for k, v in c.environments.items() if v in c.prod_like)})
+
+
+def plan_label(ctx: Ctx, mr: MRState) -> str:
+    """The queue's plan column: the worst environment of the plan-summary note on the head commit."""
+    ps = ctx.plan_summary(mr)
+    if ps is None:
+        return ""
+    w = dplan.worst(ps[0].envs, ctx.plan_cfg.prod_like)
+    if w is None:
+        return ""
+    return dplan.queue_label(w) if ps[1] is not False else f"{w.label} · older push"
+
+
+_ACTION_ORDER = {"destroy": 0, "replace": 1, "update": 2, "add": 3, "create": 3, "import": 4, "forget": 5}
+
+
+def plan_summary_view(ctx: Ctx, mr: MRState) -> S.PlanSummaryView | None:
+    """MR drawer › Checks › Plan, expanded (EXISTING-BOTS §8)."""
+    ps = ctx.plan_summary(mr)
+    if ps is None or mr.bot is None or mr.bot.plan_summary is None:
+        return None
+    summary, covers = ps
+    w = dplan.worst(summary.envs, ctx.plan_cfg.prod_like)
+    label = dplan.row_label(w) if w else "no environments in the note"
+    tone = "bad" if w and w.outside_churn else "warn" if w and (not w.readable or w.destroys) else "good"
+    short = summary.commit[:7]
+    if covers is False:
+        label, tone = f"from an older push ({short}); {label}", "warn"
+        src = f"The plan-summary bot's note is for commit {short}, not the latest push"
+    else:
+        src = f"From the plan-summary bot, commit {short}" if short else "From the plan-summary bot"
+    envs = [S.PlanEnvView(
+        env=e.env, label=e.label, readable=e.readable, job_url=e.job_url,
+        counts=[S.PlanCount(action=k, count=e.counts.get(k, 0)) for k in dplan.COUNTS] if e.readable else [],
+        churn_warning=e.churn_warning, outside_churn=e.outside_churn,
+        rows=[S.PlanRowView(action=r.action, count=r.count, resource=r.resource)
+              for r in sorted(e.rows, key=lambda r: _ACTION_ORDER.get(r.action, 9))],
+        addresses={k: list(v) for k, v in sorted(e.addresses.items(), key=lambda kv: _ACTION_ORDER.get(kv[0], 9))})
+        for e in dplan.ordered(summary.envs, ctx.env_order(mr))]
+    return S.PlanSummaryView(row_label=label, tone=tone, covers_head=covers, commit=short, source_label=src,
+                             note_url=f"{mr.web_url}#note_{mr.bot.plan_summary.note_id}", envs=envs)
+
+
+def plan_source_label(ctx: Ctx, mr: MRState, f) -> str:  # noqa: ANN001 - MRFacts
+    """Names where the plan facts came from (EXISTING-BOTS §8: artifact, then plan-summary note, then the diff)."""
+    if f.plan.source == "plan artifact":
+        return "From the mergeduty-plan job on the latest commit"
+    if f.plan.source == "plan-summary bot":
+        return f"From the plan-summary bot, commit {f.plan.commit[:7]}"
+    if f.plan.source == "estimated":
+        return f"Estimated from the diff: {f.plan.reason}" if f.plan.reason else "Estimated from the diff"
+    return "No plan found for the latest commit"
 
 
 def _row(ctx: Ctx, mr: MRState, flags: list, bf, decided: str | None, wait: int,  # noqa: ANN001
@@ -371,8 +430,10 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         ready_at=mr.ready_at, age_label=qi.age_label, assignee=qi.assignee, assignment_reason=qi.assignment_reason,
         flags=qi.flags, labels=mr.labels, top_line=render.top_line(si), summary_lines=render.summary_lines(si),
         sticky_comment=sticky, plan_source=f.plan.source, plan_exact=f.plan.found,
-        plan_note="from the mergeduty-plan job on the MR's latest commit" if f.plan.found
+        plan_note=("from the mergeduty-plan job on the MR's latest commit" if f.plan.source == "plan artifact" else
+                   f"from the plan-summary bot's note for commit {f.plan.commit[:7]}") if f.plan.found
         else f"estimated: {f.plan.reason or 'no mergeduty-plan job on this MR'}, read from the diff and the review bot",
+        plan_source_label=plan_source_label(ctx, mr, f), plan_summary=plan_summary_view(ctx, mr),
         counts=dict(f.plan.counts), changes=changes,
         checklist=[S.CheckRow(field=i.field, label=i.label, ok=i.ok, where=i.where, detail=i.detail)
                    for i in f.check.items],

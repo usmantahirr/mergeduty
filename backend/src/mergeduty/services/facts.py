@@ -7,10 +7,11 @@ from datetime import date, datetime, timedelta
 from functools import cached_property
 from zoneinfo import ZoneInfo
 
-from ..config import bots_config
+from ..config import bots_config, plan_summary_config
 from ..domain import bots as dbots
 from ..domain import calendar as cal
 from ..domain import checklist, hints, owners, paths, plan_facts, rotation
+from ..domain import plan_summary as dplan
 from ..domain.render import SummaryInput
 from .sample import Sample, mr_key
 from .state import DayRecord, Event, MRState, State
@@ -170,7 +171,13 @@ class Ctx:
         envs = paths.envs_for(mr.changed_paths, [paths.EnvRule(r.glob, r.env) for r in repo.env_rules])
         key = mr_key(mr.repo, mr.iid)
         declared = plan_facts.parse_declared(mr.description)
-        pf = plan_facts.plan_facts(self.sample.plans.get(key), declared)
+        # Source order (EXISTING-BOTS §8): the mergeduty-plan artifact, then the plan-summary note for the head
+        # commit, then the diff ("estimated"). The sample marks pipelines whose plan job didn't produce an artifact.
+        sig = self.sample.bots["signals"].get(key, {})
+        pf = plan_facts.plan_facts(None if sig.get("plan_job_failed") else self.sample.plans.get(key), declared)
+        ps = self.plan_summary(mr)
+        if not pf.found and ps is not None and ps[1]:
+            pf = plan_facts.summary_facts(dplan.changes(ps[0]), declared, ps[0].commit)
         if not pf.found and not repo.plan_job:
             est = self.sample.bots["signals"].get(key, {}).get("estimated_changes", [])
             pf = plan_facts.estimated_facts([(c["address"], c["type"], c["action"]) for c in est], declared,
@@ -259,6 +266,23 @@ class Ctx:
     def bots_cfg(self) -> dbots.BotsConfig:
         return bots_config()
 
+    @cached_property
+    def plan_cfg(self) -> dplan.PlanSummaryConfig:
+        return plan_summary_config()
+
+    def plan_summary(self, mr: MRState) -> tuple[dplan.PlanSummary, bool | None] | None:
+        """The plan-summary bot's latest note and whether it planned the MR's head commit."""
+        b = mr.bot
+        if b is None or b.plan_summary is None:
+            return None
+        ps = b.plan_summary.to_domain()
+        return ps, dplan.covers(ps.commit, b.head_sha)
+
+    def env_order(self, mr: MRState) -> list[str]:
+        """Settings › Areas and environments, in the order the rules list them."""
+        return list(dict.fromkeys(r.env for r in self.repo(mr.repo).env_rules)) or list(
+            dict.fromkeys(self.plan_cfg.environments.values()))
+
     def taken_over(self, mr: MRState) -> bool:
         return self.repo(mr.repo).mode == "taken_over"
 
@@ -291,6 +315,9 @@ class Ctx:
         repo = self.repo(mr.repo)
         two = repo.mode == "taken_over" and repo.two_systems_at is not None
         names = {p: self.s.name(p) for p in {*committed}}
+        ps = self.plan_summary(mr)
+        churn = dplan.churn_reason(ps[0].envs, self.plan_cfg.prod_like) if ps and ps[1] else None
+        older = ps is not None and ps[1] is False
         return dbots.BotFacts(
             size=dbots.size(b.additions, b.deletions, cfg.size_limits),
             size_text=dbots.size_label(b.additions, b.deletions, b.files), approvals_given=len(approved),
@@ -301,7 +328,8 @@ class Ctx:
             if b.cm_checklist is not None else None,
             cm_stale=stale, review_covers=covers, review_verdict=b.review_verdict, pipeline=b.pipeline,
             reasons=tuple(dbots.reasons(reset_by_push=reset, committed=committed, cm_stale=stale,
-                                        review_covers=covers, two_systems=two, names=names)) if mr.state == "opened"
+                                        review_covers=covers, two_systems=two, names=names, plan_churn=churn,
+                                        plan_older=older)) if mr.state == "opened"
             else ())
 
     def open_escalation(self, mr: MRState) -> bool:

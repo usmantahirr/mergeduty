@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     bots_effort_label_scope: str = "review-effort"
     bots_summary_marker: str = r"<!-- [\w-]+:summary -->"
     bots_sha_marker: str = r"<!-- [\w-]+:sha=([0-9a-f]+) -->"
+    # Plan-summary bot (EXISTING-BOTS §4, §8): who posts it, its heading, the optional JSON marker, how its
+    # environment names map to Settings › Areas and environments, and which of those are prod-like.
+    plan_summary_usernames: list[str] = ["plan-bot"]
+    plan_summary_heading: str = "Terraform plan summary"
+    plan_summary_json_marker: str = r"<!-- [\w-]+:json (.+?) -->"
+    plan_summary_environments: dict[str, str] = {"DEV": "dev", "STAGING": "staging", "PROD": "prod"}
+    plan_summary_prod_like: list[str] = ["prod"]
     size_limits: list[int] = [50, 250, 1000]  # changed lines: S below the first, M, L, XL above the last
     two_systems_window_minutes: int = 2
 
@@ -58,3 +65,11 @@ def bots_config(s: Settings | None = None):  # noqa: ANN201 - domain type, impor
     return BotsConfig(tuple(s.bots_reviewer_usernames), tuple(s.bots_cm_usernames),
                       tuple(s.bots_code_review_usernames), s.bots_cm_score_label, s.bots_effort_label_scope,
                       s.bots_summary_marker, s.bots_sha_marker, tuple(s.size_limits))  # type: ignore[arg-type]
+
+
+def plan_summary_config(s: Settings | None = None):  # noqa: ANN201 - domain type, imported lazily
+    from .domain.plan_summary import PlanSummaryConfig
+
+    s = s or settings
+    return PlanSummaryConfig(tuple(s.plan_summary_usernames), s.plan_summary_heading, s.plan_summary_json_marker,
+                             dict(s.plan_summary_environments), tuple(s.plan_summary_prod_like))

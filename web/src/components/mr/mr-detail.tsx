@@ -134,7 +134,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           <Panel>
             <PanelHeader help="mr.plan"
               title={allChanges ? "Plan changes" : "Destroys and replacements"}
-              meta={`${shown.length} of ${mr.changes.length}${mr.plan_exact ? "" : " · estimated"}`}
+              meta={`${shown.length} of ${mr.changes.length}${mr.plan_source === "plan-summary bot" ? " · from the plan-summary bot" : mr.plan_exact ? "" : " · estimated"}`}
             >
               {mr.changes.length > destroys.length ? (
                 <Button variant="ghost" size="sm" onClick={() => setAllChanges((v) => !v)}>
@@ -293,6 +293,84 @@ function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
   );
 }
 
+const PLAN_ACTION_TONE: Record<string, "green" | "blue" | "red" | "amber" | "grey"> = {
+  add: "green", create: "green", update: "blue", replace: "amber", destroy: "red", delete: "red", import: "grey", forget: "grey",
+};
+
+/** MR drawer › Checks › Plan, expanded: one block per environment from the plan-summary note (EXISTING-BOTS §8). */
+function PlanBlocks({ ps, source, undeclared }: { ps: Schemas["PlanSummaryView"]; source: string; undeclared: number }) {
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  return (
+    <div className="flex flex-col gap-3">
+      <p className={cn(ps.covers_head === false ? "font-semibold text-warn" : "text-muted-ink")}>
+        {ps.covers_head === false ? `${ps.source_label}. ${source}.` : `${source}.`}
+        {undeclared ? <span className="font-semibold text-bad"> {undeclared} undeclared.</span> : null}
+      </p>
+      {ps.envs.map((e) => (
+        <section key={e.label} aria-label={`Plan for ${e.label}`} className="flex flex-col gap-2 rounded-md border border-line-soft px-3 py-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-bold tracking-[0.02em] text-ink">{e.label}</span>
+            {e.job_url ? <a href={e.job_url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold">plan job</a> : null}
+          </div>
+          {!e.readable ? (
+            <p className="font-semibold text-warn">Couldn&apos;t read the plan for {e.label}. Open the plan comment to see it.</p>
+          ) : (
+            <>
+              {e.churn_warning ? (
+                <p role="note" className="rounded-md bg-bad-soft px-2.5 py-1.5 text-[13px] font-semibold text-bad">{e.churn_warning}</p>
+              ) : null}
+              <ul aria-label="Counts" className="flex flex-wrap gap-1.5">
+                {e.counts.map((c) => (
+                  <li
+                    key={c.action}
+                    className={cn(
+                      "num rounded-md px-1.5 py-0.5 text-[12px]",
+                      c.count === 0 ? "bg-subtle text-faint-ink" : c.action === "destroy" || c.action === "replace" ? "bg-bad-soft font-semibold text-bad" : "bg-tint font-semibold text-pill-ink",
+                    )}
+                  >
+                    {c.action} {c.count}
+                  </li>
+                ))}
+              </ul>
+              {e.rows.length ? (
+                <table className="w-full text-[12px]">
+                  <thead className="sr-only">
+                    <tr><th>Action</th><th>Count</th><th>Resource</th></tr>
+                  </thead>
+                  <tbody>
+                    {e.rows.map((r) => (
+                      <tr key={`${r.action}-${r.resource}`} className="border-t border-line-soft first:border-0 align-top">
+                        <td className="w-[1%] py-1 pr-2 whitespace-nowrap"><Tag tone={PLAN_ACTION_TONE[r.action] ?? "grey"}>{r.action}</Tag></td>
+                        <td className="num w-[1%] py-1 pr-3 text-right">{r.count}</td>
+                        <td className="py-1 font-mono break-all">{r.resource}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+              {Object.keys(e.addresses).length ? (
+                <>
+                  <button type="button" aria-expanded={!!shown[e.label]} onClick={() => setShown({ ...shown, [e.label]: !shown[e.label] })} className="md-hit self-start text-[12px] font-semibold">
+                    {shown[e.label] ? "Hide addresses" : "Show addresses"}
+                  </button>
+                  {shown[e.label] ? (
+                    <ul className="flex flex-col gap-0.5 font-mono text-[12px] break-all">
+                      {Object.entries(e.addresses).flatMap(([action, list]) => list.map((a) => (
+                        <li key={`${action}-${a}`}><span className="font-sans font-semibold text-muted-ink">{action}</span> {a}</li>
+                      )))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : null}
+            </>
+          )}
+        </section>
+      ))}
+      <a href={ps.note_url} target="_blank" rel="noreferrer" className="md-hit self-start font-semibold">Open the plan comment</a>
+    </div>
+  );
+}
+
 type CheckLine = {
   key: string;
   label: string;
@@ -318,15 +396,25 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
   const findings = mr.findings.filter((f) => !f.resolved && (f.severity === "high" || f.severity === "medium"));
   const ticked = b.cm_checklist?.filter((c) => c.ticked).length ?? 0;
   const lines: CheckLine[] = [
-    {
-      key: "plan",
-      label: "Plan",
-      value: destroys.length
-        ? `${destroys.length} destroy${destroys.length === 1 ? "" : "s"}${undeclared.length ? ", undeclared" : ""}${mr.plan_exact ? "" : " (estimated)"}`
-        : mr.changes.length ? `${mr.changes.length} ${mr.changes.length === 1 ? "update" : "changes"}, no destroys` : "not found",
-      tone: undeclared.length ? "bad" : destroys.length ? "warn" : mr.changes.length ? "good" : "off",
-      detail: <span>{mr.plan_note}.</span>,
-    },
+    // EXISTING-BOTS §8: with a plan-summary note the row names the worst environment; an undeclared destroy
+    // (from any source) still makes it red.
+    mr.plan_summary
+      ? {
+          key: "plan",
+          label: "Plan",
+          value: mr.plan_summary.row_label,
+          tone: undeclared.length ? "bad" : (mr.plan_summary.tone as CheckLine["tone"]),
+          detail: <PlanBlocks ps={mr.plan_summary} source={mr.plan_source_label ?? ""} undeclared={undeclared.length} />,
+        }
+      : {
+          key: "plan",
+          label: "Plan",
+          value: destroys.length
+            ? `${destroys.length} destroy${destroys.length === 1 ? "" : "s"}${undeclared.length ? ", undeclared" : ""}${mr.plan_exact ? "" : " (estimated)"}`
+            : mr.changes.length ? `${mr.changes.length} ${mr.changes.length === 1 ? "update" : "changes"}, no destroys` : "not found",
+          tone: undeclared.length ? "bad" : destroys.length ? "warn" : mr.changes.length ? "good" : "off",
+          detail: <span>{mr.plan_source_label || mr.plan_note}.</span>,
+        },
     {
       key: "review",
       label: "Code review",

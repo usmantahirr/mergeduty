@@ -106,7 +106,20 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
         sum(1 for f in facts if f.cm_score is not None), sum(1 for f in facts if f.cm_score_from == "note"),
         len(last20), sum(1 for m in cm_week if m.bot and not m.bot.cm_readable), len(cm_week),
         sum(1 for m in with_bot if m.bot and m.bot.raw), f"parser v{PARSER_VERSION}")
-    return [gl, guard, bot, notes, sl, em, cal, ji, ll, ok], stats
+    from ..domain.plan_summary import PARSER_VERSION as PLAN_VERSION
+    with_plan = [m for m in with_bot if m.bot and m.bot.plan_summary]
+    plan_week = [m for m in with_plan if m.bot and m.bot.plan_summary and week <= m.bot.plan_summary.updated_at
+                 <= ctx.now]
+    last_plan = max((m.bot.plan_summary.updated_at for m in with_plan if m.bot and m.bot.plan_summary
+                     and m.bot.plan_summary.updated_at <= ctx.now), default=None)
+    open_plan = [m for m in with_plan if m.state == "opened"]
+    plan = dc.plan_summary_bot(
+        _hhmm(last_plan.astimezone(ctx.tz)) if last_plan and last_plan.date() == ctx.now.date() else
+        (last_plan.astimezone(ctx.tz).strftime("%a %H:%M") if last_plan else None),
+        len(open_plan), sum(len(m.bot.plan_summary.envs) for m in plan_week if m.bot and m.bot.plan_summary),
+        sum(1 for m in plan_week if m.bot and m.bot.plan_summary for e in m.bot.plan_summary.envs if not e.readable),
+        sum(1 for m in open_plan if (p := ctx.plan_summary(m)) and p[1] is False), f"parser v{PLAN_VERSION}")
+    return [gl, guard, bot, notes, plan, sl, em, cal, ji, ll, ok], stats
 
 
 def connections_view(ctx: Ctx) -> S.ConnectionsView:

@@ -36,6 +36,7 @@ class Row:
     group: str | None  # attention | review | merge for open MRs; None otherwise
     age_minutes: int
     destroys: int
+    plan: str = ""  # the plan-summary bot's worst environment, e.g. "PROD · 1 destroy"
 
 
 @dataclass(frozen=True)

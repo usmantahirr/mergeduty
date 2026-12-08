@@ -327,7 +327,7 @@ def test_manager_who_is_also_admin_can_manage_managers(client: TestClient) -> No
 def test_cx1_connections_for_managers(client: TestClient) -> None:
     assert client.get("/api/connections", headers=DEE).status_code == 403
     d = client.get("/api/connections", headers=MAX).json()
-    assert len(d["systems"]) == 10 and d["banner"]
+    assert len(d["systems"]) == 11 and d["banner"]
     cm = next(s for s in d["systems"] if s["key"] == "cm_bot")
     assert cm["name"] == "Change-management bot" and cm["status"] == "warn"
     assert cm["lines"][0]["text"].startswith("Last note seen")
@@ -491,7 +491,8 @@ def test_queue_redesign_groups_tiles_and_next_steps(client: TestClient) -> None:
                                                        key=["attention", "review", "merge"].index)
     assert by["!624"]["status"]["label"] == "Escalated" and by["!624"]["next_step"] == "Review now"
     assert by["!917"]["next_step"] == "Review again" and by["!920"]["next_step"] == "Pick another reviewer"
-    assert by["!150"]["group"] == "merge" and by["!150"]["next_step"] == "Merge in GitLab"
+    assert by["!412"]["group"] == "merge" and by["!412"]["next_step"] == "Merge in GitLab"
+    assert by["!150"]["status"]["label"] == "Outside churn · PROD"  # approved, still attention
     assert [t["key"] for t in q["tiles"]] == ["attention", "review", "merge", "oldest"]
     assert q["tiles"][3]["value"] == by["!906"]["age_label"]  # unreviewed since Wednesday
 

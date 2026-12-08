@@ -50,6 +50,7 @@ const COLUMNS: { key: string; label: string; sort: string | null; cls?: string; 
   { key: "author", label: "Author", sort: "author" },
   { key: "reviewers", label: "Reviewers", sort: null },
   { key: "env", label: "Env", sort: "env" },
+  { key: "plan", label: "Plan", sort: null },
   { key: "size", label: "Size", sort: "size" },
   { key: "cm", label: "CM", sort: "cm" },
   { key: "effort", label: "Effort", sort: "effort", hidden: true },
@@ -227,6 +228,16 @@ function cell(key: string, r: Row, labels: Map<string, string>): React.ReactNode
       ) : (
         <span className="text-muted-ink">{r.envs[0] ?? "–"}</span>
       );
+    case "plan": {
+      // EXISTING-BOTS §8: the plan-summary bot's worst environment, e.g. "PROD · 1 destroy".
+      const label = r.plan_label ?? "";
+      const bad = /destroy/.test(label) && !/no destroys/.test(label);
+      return label ? (
+        <span className={cn("whitespace-nowrap", bad ? "font-semibold text-bad" : /couldn't|older/.test(label) ? "font-semibold text-warn" : "text-muted-ink")}>{label}</span>
+      ) : (
+        <span className="text-muted-ink">{r.destroys ? `${r.destroys} destroy${r.destroys === 1 ? "" : "s"}` : "–"}</span>
+      );
+    }
     case "size":
       return <span className="num">{r.size ?? "–"}</span>;
     case "cm":

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from ..config import bots_config
+from ..config import bots_config, plan_summary_config
 from ..domain.checklist import DEFAULT_HEADINGS
 from ..domain.plan_facts import DEFAULT_PROTECTED_TYPES, DEFAULT_STATEFUL_TYPES
 from . import ops
@@ -49,8 +49,9 @@ def _bot_data(sig: dict[str, Any] | None) -> BotData | None:
         approvals_required=sig["approvals_required"],
         approvals=[ApprovalRecord(person=a["person"], at=_dt(a["at"])) for a in sig["approvals"]],
         committers=sig["committers"], pipeline=sig.get("pipeline"))
-    keep_latest(bot, [note_from(n) for n in sig.get("notes", [])], cfg)
-    apply_parsers(bot, cfg)
+    pcfg = plan_summary_config()
+    keep_latest(bot, [note_from(n) for n in sig.get("notes", [])], cfg, pcfg)
+    apply_parsers(bot, cfg, pcfg=pcfg)
     return bot
 
 

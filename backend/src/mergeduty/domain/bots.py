@@ -167,7 +167,8 @@ class BotFacts:
 
 
 def reasons(*, reset_by_push: Sequence[str], committed: Sequence[str], cm_stale: bool, review_covers: str | None,
-            two_systems: bool, names: dict[str, str] | None = None) -> list[str]:
+            two_systems: bool, names: dict[str, str] | None = None, plan_churn: str | None = None,
+            plan_older: bool = False) -> list[str]:
     """The attention reasons, in the order of EXISTING-BOTS §6."""
     n = names or {}
     out = []
@@ -182,6 +183,10 @@ def reasons(*, reset_by_push: Sequence[str], committed: Sequence[str], cm_stale:
         out.append("Code review is for an older commit")
     if two_systems:
         out.append("Two systems are assigning reviewers")
+    if plan_churn:  # 6: the plan-summary bot's own warning, named after the worst environment (§8)
+        out.append(plan_churn)
+    if plan_older:  # 7: the plan-summary note planned an older commit
+        out.append("Plan is from an older push")
     return out
 
 

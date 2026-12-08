@@ -90,6 +90,42 @@ class RawNote(BaseModel):
     parser_version: str = ""
 
 
+class PlanRowModel(BaseModel):
+    action: str
+    count: int
+    resource: str
+
+
+class PlanEnvModel(BaseModel):
+    env: str
+    label: str
+    readable: bool
+    job_url: str = ""
+    counts: dict[str, int] = Field(default_factory=dict)
+    outside_churn: int = 0
+    churn_warning: str = ""
+    rows: list[PlanRowModel] = Field(default_factory=list)
+    addresses: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class PlanSummaryModel(BaseModel):
+    """The plan-summary bot's note, parsed (EXISTING-BOTS §8). Re-read from the raw body by `make reparse-bots`."""
+    note_id: int
+    updated_at: datetime
+    commit: str = ""
+    pipeline: str = ""
+    source: str = "table"
+    envs: list[PlanEnvModel] = Field(default_factory=list)
+
+    def to_domain(self):  # noqa: ANN201 - domain.plan_summary.PlanSummary
+        from ..domain import plan_summary as P
+
+        return P.PlanSummary(self.commit, self.pipeline, tuple(
+            P.EnvPlan(e.env, e.label, e.readable, e.job_url, dict(e.counts), e.outside_churn, e.churn_warning,
+                      tuple(P.Row(r.action, r.count, r.resource) for r in e.rows),
+                      {k: tuple(v) for k, v in e.addresses.items()}) for e in self.envs), self.source)
+
+
 class BotData(BaseModel):
     """What MergeDuty read from GitLab and the existing bots (EXISTING-BOTS §3): the parsed fields, plus the latest
     raw body per bot (§5, with the 30-day retention)."""
@@ -112,7 +148,8 @@ class BotData(BaseModel):
     review_sha: str | None = None
     review_verdict: str | None = None
     review_note_id: int | None = None
-    raw: dict[str, RawNote] = Field(default_factory=dict)  # "change_management" | "code_review"
+    plan_summary: PlanSummaryModel | None = None
+    raw: dict[str, RawNote] = Field(default_factory=dict)  # "change_management" | "code_review" | "plan_summary"
     closed_at: datetime | None = None
 
     @property

@@ -27,7 +27,7 @@ export const GROUPS = [
 ] as const;
 
 const COLS =
-  "grid grid-cols-[minmax(150px,200px)_minmax(220px,1fr)_56px_76px_64px_40px_64px_88px_156px] items-center gap-x-3";
+  "grid grid-cols-[minmax(150px,200px)_minmax(220px,1fr)_96px_76px_64px_40px_64px_88px_156px] items-center gap-x-3";
 
 /** Rows slide to their new place when the queue re-sorts (motion layout); nothing moves on first load. */
 const rowMove = () => ({ layout: { duration: dur.panel(), ease: EASE_OUT } });
@@ -71,6 +71,20 @@ function Status({ r }: { r: Item }) {
 function Env({ env }: { env: string }) {
   if (env === "prod") return <span className="rounded border border-bad-line px-1.5 text-[12px] font-bold text-bad">prod</span>;
   return <span className="text-[13px] text-muted-ink">{env || "none"}</span>;
+}
+
+/** EXISTING-BOTS §8: the plan-summary bot's worst environment ("PROD · 1 destroy"); the env otherwise. */
+function PlanCell({ r }: { r: Item }) {
+  if (!r.plan_label) return <Env env={r.env} />;
+  const [label, ...rest] = r.plan_label.split(" · ");
+  const detail = rest.join(" · ");
+  const bad = /destroy/.test(detail) && !/no destroys/.test(detail);
+  return (
+    <span className="flex flex-col leading-tight" title={`Plan-summary bot: ${r.plan_label}`}>
+      <span className={cn("self-start rounded text-[12px] font-bold", bad ? "border border-bad-line px-1.5 text-bad" : "text-muted-ink")}>{label}</span>
+      <span className={cn("text-[12px]", bad ? "font-semibold text-bad" : /couldn't|older/.test(detail) ? "font-semibold text-warn" : "text-muted-ink")}>{detail}</span>
+    </span>
+  );
 }
 
 /** Text audit: approvals are dots; "0 / 1" is the tooltip and the accessible name. */
@@ -244,7 +258,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <Status r={r} />
-                <Env env={r.env} />
+                <PlanCell r={r} />
                 <span className="ml-auto">
                   <NextStep r={r} onOpen={() => open(r.id)} />
                 </span>
@@ -267,7 +281,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
             {[
               ["Status", true],
               ["Merge request", true],
-              ["Env", true],
+              ["Env and plan", true],
               ["Waiting", true],
               ["Approvals", true],
               ["Size", true],
@@ -316,7 +330,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
                     </span>
                   </span>
                   <span role="cell">
-                    <Env env={r.env} />
+                    <PlanCell r={r} />
                   </span>
                   <span
                     role="cell"

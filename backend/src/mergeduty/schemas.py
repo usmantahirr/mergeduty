@@ -102,6 +102,7 @@ class QueueItem(BaseModel):
     approvals_met: bool
     effort: str | None
     cm_score: int | None
+    plan_label: str = ""  # the worst environment from the plan-summary bot: "PROD · 1 destroy" (EXISTING-BOTS §8)
     # Queue redesign (design round 8 Dec): the decisions are made in domain/queue.py
     group: str  # attention | review | merge
     status: Flag  # the single most important flag
@@ -203,6 +204,40 @@ class QueueView(BaseModel):
 
 
 # ------------------------------------------------------------------ MR detail
+
+class PlanCount(BaseModel):
+    action: str  # add | update | replace | destroy | import | forget
+    count: int
+
+
+class PlanRowView(BaseModel):
+    action: str
+    count: int
+    resource: str
+
+
+class PlanEnvView(BaseModel):
+    """One environment's block from the plan-summary note (EXISTING-BOTS §8)."""
+    env: str
+    label: str
+    readable: bool
+    job_url: str
+    counts: list[PlanCount]  # all six, in the bot's order; zeros shown muted
+    churn_warning: str
+    outside_churn: int
+    rows: list[PlanRowView]  # destroys and replaces on top
+    addresses: dict[str, list[str]]
+
+
+class PlanSummaryView(BaseModel):
+    row_label: str  # the worst environment: "PROD: 1 destroy outside expected churn"
+    tone: str  # bad | warn | good
+    covers_head: bool | None
+    commit: str
+    source_label: str  # "From the plan-summary bot, commit a1b2c3d" or why it isn't used
+    note_url: str
+    envs: list[PlanEnvView]
+
 
 class ChangeRow(BaseModel):
     address: str
@@ -313,6 +348,8 @@ class MRDetail(BaseModel):
     plan_source: str
     plan_exact: bool
     plan_note: str
+    plan_source_label: str = ""  # names the source on the MR page (EXISTING-BOTS §8)
+    plan_summary: PlanSummaryView | None = None
     counts: dict[str, int]
     changes: list[ChangeRow]
     checklist: list[CheckRow]
@@ -1298,6 +1335,7 @@ class MRTableRow(BaseModel):
     flags: list[str]
     group: str | None
     destroys: int
+    plan_label: str = ""
 
 
 class FacetOption(BaseModel):

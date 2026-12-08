@@ -33,15 +33,17 @@ class Change:
     type: str
     action: str  # create | update | delete | replace | no-op
     declared: bool = True  # for delete / replace: listed in the MR's expected destroys
+    env: str = ""  # the environment the plan was for, when the source says (the plan-summary bot does)
 
 
 @dataclass(frozen=True)
 class PlanFacts:
     found: bool
-    source: str  # "plan artifact" | "review bot" | "plan not found" | "estimated"
+    source: str  # "plan artifact" | "plan-summary bot" | "plan not found" | "estimated"
     changes: tuple[Change, ...] = ()
     counts: Mapping[str, int] = field(default_factory=dict)
     reason: str = ""  # why the plan isn't used, e.g. "no mergeduty-plan job in this repo yet"
+    commit: str = ""  # the planned commit, when the source names it (plan-summary bot)
 
     @property
     def destroys(self) -> list[Change]:
@@ -110,6 +112,18 @@ def estimated_facts(changes: Sequence[tuple[str, str, str]], declared: Sequence[
     return PlanFacts(found=False, source="estimated", changes=tuple(out), counts=counts, reason=reason)
 
 
+def summary_facts(changes: Sequence[tuple[str, str, str, str]], declared: Sequence[str], commit: str) -> PlanFacts:
+    """Facts from the plan-summary bot's note for the head commit (EXISTING-BOTS §8): (address, type, action, env)."""
+    declared_set = set(declared)
+    counts: dict[str, int] = dict.fromkeys(ACTIONS, 0)
+    out = []
+    for address, typ, action, env in changes:
+        counts[action] = counts.get(action, 0) + 1
+        out.append(Change(address, typ, action,
+                          declared=(address in declared_set) if action in ("delete", "replace") else True, env=env))
+    return PlanFacts(found=True, source="plan-summary bot", changes=tuple(out), counts=counts, commit=commit)
+
+
 # ------------------------------------------------------------------ risk (RK-3)
 
 DEFAULT_PROTECTED_TYPES = [
@@ -152,7 +166,7 @@ def rate(change: Change, envs: Sequence[str], rules: RiskRules) -> RiskItem:
     Medium elsewhere. Anything else: Medium in prod, Low elsewhere. Undeclared moves one level up (to at most
     High, unless the item is protected).
     """
-    env = "prod" if "prod" in envs else (envs[-1] if envs else "unknown")
+    env = change.env or ("prod" if "prod" in envs else (envs[-1] if envs else "unknown"))
     prod = env == "prod"
     protected = _matches_type(change.type, rules.protected_types) or any(
         glob_match(p, change.address) for p in rules.protected_addresses)

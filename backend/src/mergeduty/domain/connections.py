@@ -207,3 +207,18 @@ def change_management(last_seen: str | None, scored: int, from_note: int, last_n
              Line(f"Latest raw note kept for {kept} MRs, deleted 30 days after an MR closes", True)]
     return Health("cm_bot", "Change-management bot", "Score, checklist, tickets and risk, read best-effort from its "
                   "label and note; never a gate", _status(lines), when, "Test now", tuple(lines))
+
+
+def plan_summary_bot(last_read: str | None, notes: int, sections_week: int, unreadable_week: int,
+                     older: int, when: str) -> Health:
+    """The plan-summary bot (EXISTING-BOTS §8): last note read and sections that couldn't be read this week. An
+    unreadable section shows "couldn't read" on the MR, never zeros."""
+    lines = [Line(f"Last note read {last_read}" if last_read else "No plan-summary note seen yet",
+                  last_read is not None),
+             Line(f"{unreadable_week} of {sections_week} sections unreadable this week"
+                  + (". Check the bot's format, then run make reparse-bots" if unreadable_week else ""),
+                  unreadable_week == 0)]
+    if notes:
+        lines.append(Line(f"{older} of {notes} notes on open MRs are for an older push", True))
+    return Health("plan_bot", "Plan-summary bot", "Terraform plan per environment", _status(lines), when,
+                  "View parser", tuple(lines))

@@ -39,7 +39,7 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
             outcome=views.outcome(ctx, m), flags=tuple(dict.fromkeys(
                 x.kind for x in qi.flags if x.kind != "ready" and (m.state == "opened" or x.kind != "long_wait"))),
             group=qi.group if m.state == "opened" else None, age_minutes=qi.age_minutes,
-            destroys=sum(1 for c in f.plan.changes if c.action in ("delete", "replace"))))
+            destroys=sum(1 for c in f.plan.changes if c.action in ("delete", "replace")), plan=qi.plan_label))
     return out
 
 
@@ -59,7 +59,7 @@ def _row(r: T.Row) -> S.MRTableRow:
                         reviewers=list(r.reviewers), envs=list(r.envs), size=r.size, cm=r.cm, effort=r.effort,
                         approvals_given=r.approvals_given, approvals_required=r.approvals_required,
                         opened_at=r.opened_at, waited_minutes=r.waited_minutes, state=r.state, outcome=r.outcome,
-                        flags=list(r.flags), group=r.group, destroys=r.destroys)
+                        flags=list(r.flags), group=r.group, destroys=r.destroys, plan_label=r.plan)
 
 
 def table(ctx: Ctx, f: T.Filters, sort: str, number: int, per: int, viewer: str | None) -> S.MRTable:

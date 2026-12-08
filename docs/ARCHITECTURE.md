@@ -185,7 +185,11 @@ fallback to `approvals`, `read_api` vs `api`) live in `domain/gitlab_poll.py`.
 Existing bots (EXISTING-BOTS.md §4), all lists or patterns, never hard-coded: `BOTS_REVIEWER_USERNAMES`,
 `BOTS_CM_USERNAMES`, `BOTS_CODE_REVIEW_USERNAMES`, `BOTS_CM_SCORE_LABEL` (`CM Score (\d)/5`),
 `BOTS_EFFORT_LABEL_SCOPE` (`review-effort`), `BOTS_SUMMARY_MARKER`, `BOTS_SHA_MARKER`, `SIZE_LIMITS`
-(`[50, 250, 1000]` changed lines for S/M/L/XL), `TWO_SYSTEMS_WINDOW_MINUTES` (2). Reading them is pure:
+(`[50, 250, 1000]` changed lines for S/M/L/XL), `TWO_SYSTEMS_WINDOW_MINUTES` (2). Plan-summary bot (§8):
+`PLAN_SUMMARY_USERNAMES`, `PLAN_SUMMARY_HEADING` (`Terraform plan summary`), `PLAN_SUMMARY_JSON_MARKER` (optional,
+read first), `PLAN_SUMMARY_ENVIRONMENTS` (the note's names to Settings environments, JSON, default
+`{"DEV": "dev", "STAGING": "staging", "PROD": "prod"}`) and `PLAN_SUMMARY_PROD_LIKE` (`["prod"]`); parsed in
+`domain/plan_summary.py`. Reading them is pure:
 `domain/bots.py`. Each repo has a `mode` (`watching` by default, `taken_over` after a manager's Take over), and
 the rotation has `tone_emoji` (false). Repos also carry `pilot` and `plan_job` (no plan job: destroys are
 estimated with that reason). Notes: the latest raw body per bot per MR is stored with the parser version

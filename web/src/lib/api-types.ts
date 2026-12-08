@@ -2563,6 +2563,12 @@ export interface components {
             plan_exact: boolean;
             /** Plan Note */
             plan_note: string;
+            /**
+             * Plan Source Label
+             * @default
+             */
+            plan_source_label?: string;
+            plan_summary?: components["schemas"]["PlanSummaryView"] | null;
             /** Counts */
             counts: {
                 [key: string]: number;
@@ -2718,6 +2724,11 @@ export interface components {
             group: string | null;
             /** Destroys */
             destroys: number;
+            /**
+             * Plan Label
+             * @default
+             */
+            plan_label?: string;
         };
         /** ManagersView */
         ManagersView: {
@@ -3017,6 +3028,65 @@ export interface components {
             /** Initials */
             initials: string;
         };
+        /** PlanCount */
+        PlanCount: {
+            /** Action */
+            action: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * PlanEnvView
+         * @description One environment's block from the plan-summary note (EXISTING-BOTS §8).
+         */
+        PlanEnvView: {
+            /** Env */
+            env: string;
+            /** Label */
+            label: string;
+            /** Readable */
+            readable: boolean;
+            /** Job Url */
+            job_url: string;
+            /** Counts */
+            counts: components["schemas"]["PlanCount"][];
+            /** Churn Warning */
+            churn_warning: string;
+            /** Outside Churn */
+            outside_churn: number;
+            /** Rows */
+            rows: components["schemas"]["PlanRowView"][];
+            /** Addresses */
+            addresses: {
+                [key: string]: string[];
+            };
+        };
+        /** PlanRowView */
+        PlanRowView: {
+            /** Action */
+            action: string;
+            /** Count */
+            count: number;
+            /** Resource */
+            resource: string;
+        };
+        /** PlanSummaryView */
+        PlanSummaryView: {
+            /** Row Label */
+            row_label: string;
+            /** Tone */
+            tone: string;
+            /** Covers Head */
+            covers_head: boolean | null;
+            /** Commit */
+            commit: string;
+            /** Source Label */
+            source_label: string;
+            /** Note Url */
+            note_url: string;
+            /** Envs */
+            envs: components["schemas"]["PlanEnvView"][];
+        };
         /** PoolOrderBody */
         PoolOrderBody: {
             /** Order */
@@ -3218,6 +3288,11 @@ export interface components {
             effort: string | null;
             /** Cm Score */
             cm_score: number | null;
+            /**
+             * Plan Label
+             * @default
+             */
+            plan_label?: string;
             /** Group */
             group: string;
             status: components["schemas"]["Flag"];
