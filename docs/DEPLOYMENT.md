@@ -131,12 +131,13 @@ the MR's head SHA, the pipeline succeeded, `format_version` is supported, and it
 The target is GitLab.com, with the company's own top-level group behind SAML SSO (an enterprise group, not GitLab
 Dedicated). What that means:
 
-- **Credential:** a service account or a group access token on the top-level group, never a person's token.
+- **Credential:** a service account or a group access token on the top-level group. A person's own read-only token
+  is acceptable for a pilot only, stored as a secret and replaced before rollout.
   Personal tokens depend on that person's SSO session and break when they leave. Scopes: `read_api` to watch,
   `api` once any repo is taken over (setting reviewers, posting the sticky comment). Role: Developer. Enter the
   expiry date at setup; Connections warns 14 days before it.
-- **Polling only:** GitLab.com can't reach a private EC2 machine, so webhooks stay off unless the company exposes a
-  public endpoint. Polling every 2 minutes with `updated_after` is the source of truth anyway (O-1).
+- **Polling by default:** GitLab.com can't reach a private EC2 machine. Webhooks (Merge request and Note events) are
+  faster, but they need a public endpoint and a project maintainer to set them up, so they stay optional. Polling every 2 minutes with `updated_after` is the source of truth anyway (O-1).
 - **Rate limits:** GitLab.com limits each user's authenticated API calls. One service account, incremental polling
   (`updated_after`, per-MR detail calls only for MRs that changed) and an ETag/`If-None-Match` cache keep a 5-repo
   team far below the limit. Back off on `429` using `Retry-After`.

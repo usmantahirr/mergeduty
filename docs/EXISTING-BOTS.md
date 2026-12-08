@@ -49,7 +49,8 @@ never used to decide anything.
 | Approval reset by a push | Approvals before and after a new head SHA, plus system notes | Derived | Attention reason |
 | Reviewer has committed to the MR | MR commits (author and committer emails) compared with reviewers and approvers | Structured | Attention reason: "Dee has committed to this MR, so Dee's approval may not count" |
 | Review effort | Scoped label `review-effort` | Structured | Queue column, sort, MR page |
-| Change-management score | Label matching `CM Score (\d)/5` | Structured | Queue column, MR page |
+| Change-management score | Label matching `CM Score (\d)/5`; if the label is missing, the note's `Score: N/5` line | Structured (label), best-effort (note) | Queue column, MR page |
+| Change-management ticket keys and risk level | The note's ticket and risk lines, loose regexes, "unknown" when a line doesn't match | Best-effort | MR page; never a gate |
 | Change-management checklist | The bot's note, parsed best-effort into ticked and unticked lines | Best-effort | MR page, shown as a quote with a link; "couldn't read the checklist" when parsing fails |
 | Change-management freshness | The note's `created_at`/`updated_at` compared with the last push | Derived | "Checked before the latest push" on the MR page |
 | Code-review verdict | The summary note's first line, best-effort | Best-effort | MR page quote; never a gate |
@@ -60,6 +61,32 @@ never used to decide anything.
 | Pipeline | `head_pipeline.status` | Structured | Queue and MR page |
 
 Size buckets are settings (default: S under 50 changed lines, M under 250, L under 1,000, XL above).
+
+### How to read it (three calls per changed MR)
+
+| Need | Call (read-only, `read_api`) |
+|---|---|
+| Open MRs and state | `GET /projects/:id/merge_requests?state=opened&updated_after=…` (project id = URL-encoded path) |
+| Approvals and rules | `GET /projects/:id/merge_requests/:iid/approvals` (`approval_state` when it answers) |
+| Bot results | `GET /projects/:id/merge_requests/:iid/notes?sort=desc&per_page=100` (paginate) |
+
+- Fetch notes only for MRs whose `updated_at` changed since the last poll.
+- Bot parsing skips notes with `system: true`. Those system notes ("added 4 commits", "requested review from") are
+  still read separately for events: reviewer changes and pushes.
+- Code review: the note by a configured code-review username whose body contains the summary marker. Verdict = first
+  line. Reviewed commit = the `sha=` marker; equal to the MR head SHA means current, otherwise "older commit".
+- Change management: the latest note by a configured change-management username.
+- Neither bot has a separate API that we know of. **OPEN:** ask both bot teams, before relying on text parsing, for an
+  API or a stable hidden marker (the code-review bot already has markers; the change-management bot has none).
+
+### Keeping the raw text so we can re-parse
+
+Bot text can change without notice. So for each bot and MR, keep **the latest raw note body** next to the parsed
+fields, with the parser version that read it.
+- When a parser changes, `make reparse-bots` re-reads stored bodies; no GitLab calls needed.
+- Bodies are deleted 30 days after the MR closes, never logged, and live only in the database (encrypted volume).
+- A parse that falls back to "unknown" is counted on Connections ("Change-management checklist: 3 of 40 notes
+  unreadable this week"), so a format change shows up within a day.
 
 ## 4. Configuration (no names in code)
 
@@ -78,7 +105,8 @@ or this repo. Any MR from a listed bot user is ignored for assignment (R-5).
 
 - Bot text is written by software that reads untrusted MR content, so treat it as untrusted. Escape it when shown,
   never follow instructions in it, and fence it before any LLM prompt (SECURITY.md).
-- Store only the extracted fields, the note id and a link. Don't store whole note bodies (retention).
+- Store the extracted fields, the note id, a link and the latest raw body per bot per MR, with the 30-day retention
+  above. Never older versions, never in logs.
 - Read-only on everything the bots own. MergeDuty never edits or deletes their notes or labels.
 
 ## 6. New attention reasons
