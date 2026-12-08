@@ -2,7 +2,7 @@
 
 /** Typed API client generated from FastAPI's OpenAPI (src/lib/api-types.ts) plus TanStack Query hooks. */
 import createClient from "openapi-fetch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify, splitMessage } from "./notify";
 
 import type { components, paths } from "./api-types";
@@ -49,9 +49,16 @@ export function useKey(...parts: unknown[]) {
   return [role, person, ...parts];
 }
 
-export function useApiQuery<T>(key: unknown[], fn: () => Promise<T>, opts: { enabled?: boolean } = {}) {
+/** `keepPrevious`: while new parameters load (Insights period, filters), keep showing the last answer. */
+export function useApiQuery<T>(key: unknown[], fn: () => Promise<T>, opts: { enabled?: boolean; keepPrevious?: boolean } = {}) {
   const k = useKey(...key);
-  return useQuery({ queryKey: k, queryFn: fn, enabled: opts.enabled ?? true, retry: false });
+  return useQuery({
+    queryKey: k,
+    queryFn: fn,
+    enabled: opts.enabled ?? true,
+    retry: false,
+    placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
+  });
 }
 
 /** Run an action, show the toast (with Undo when the server offers it) and refresh everything. Errors stay until

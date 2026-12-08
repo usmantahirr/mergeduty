@@ -3,7 +3,10 @@
 import { useState } from "react";
 
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
-import { ArrivalChart, FieldBars, arrivalNote, StageBars, TargetGauge, WaitsCombo } from "@/components/charts/insight-charts";
+import dynamic from "next/dynamic";
+
+import { ArrivalChart, FieldBars, arrivalNote, StageBars, TargetGauge } from "@/components/charts/insight-charts";
+
 import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
@@ -14,6 +17,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { HelpButton } from "@/components/md/help";
 import { cn } from "@/lib/utils";
+
+function WaitsSlot() {
+  return <div style={{ height: 286 }} className="rounded-md bg-inset" />;
+}
+// Performance pass: recharts loads only here, when the chart renders.
+const WaitsCombo = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.WaitsCombo), {
+  ssr: false,
+  loading: WaitsSlot,
+});
 
 type Period = "12w" | "4w" | "1w";
 
@@ -73,8 +85,7 @@ export default function InsightsPage() {
   const [targetOpen, setTargetOpen] = useState(false);
   const drill = useDrill();
   const q = useApiQuery(["insights", period, repo, clock], () =>
-    unwrap(api.GET("/api/insights", { params: { query: { period, repo, clock } } })),
-  );
+    unwrap(api.GET("/api/insights", { params: { query: { period, repo, clock } } })), { keepPrevious: true });
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
   const unit = clock === "working" ? "working hours" : "clock hours";

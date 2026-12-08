@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 
 import { DemoPill } from "@/components/demo/demo-pill";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { usePrefetchRoute } from "@/lib/prefetch";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./topbar";
 import { useMe } from "./providers";
@@ -54,6 +55,7 @@ export function Sidebar({
 }) {
   const me = useMe();
   const path = usePathname();
+  const prefetch = usePrefetchRoute();
   const items = NAV.filter((n) => !!me && n.roles.includes(me.role));
   const groups = (["work", "manage"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
   const row = "flex min-h-10 w-full items-center gap-3 rounded-lg text-[14px] no-underline";
@@ -83,6 +85,8 @@ export function Sidebar({
                     <Link
                       href={n.href}
                       onClick={onNavigate}
+                      onMouseEnter={() => prefetch(n.href)}
+                      onFocus={() => prefetch(n.href)}
                       aria-current={active ? "page" : undefined}
                       aria-label={collapsed ? n.label : undefined}
                       className={cn(

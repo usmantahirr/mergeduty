@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ResponsiveContainer, Sankey, Tooltip } from "recharts";
+import dynamic from "next/dynamic";
 
-import { ChartPanel, useChartColors, useDrill } from "@/components/charts/chart-panel";
-import { LoadBars, RiskWeeks, loadNote } from "@/components/charts/insight-charts";
+import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
+import { LoadBars, loadNote } from "@/components/charts/insight-charts";
+
 import { ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader, RiskChip } from "@/components/md/bits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -13,50 +14,23 @@ import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { drawIn } from "@/lib/motion";
 import { cn, shortOutcome, whyTag } from "@/lib/utils";
 
-type Period = "launch" | "month" | "week";
-
-function TeamSankey({ nodes, links }: { nodes: Schemas["SankeyNode"][]; links: Schemas["SankeyLink"][] }) {
-  const c = useChartColors();
-  const outcomeColor: Record<string, string> = {
-    "Approved first time": c.action,
-    "Information requested": c.spike,
-    Escalated: c.navy,
-  };
-  if (!links.length) return <p className="text-[13px] text-muted-ink">No decided MRs in this period.</p>;
-  return (
-    <div ref={drawIn("team-flow")} className="h-[280px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <Sankey
-          data={{ nodes: nodes.map((n) => ({ name: n.name })), links }}
-          nodePadding={18}
-          nodeWidth={10}
-          margin={{ top: 8, right: 160, bottom: 8, left: 8 }}
-          link={{ stroke: c.after, strokeOpacity: 0.5 }}
-          node={(props: { x: number; y: number; width: number; height: number; index: number; payload: { name: string } }) => {
-            const { x, y, width, height, payload } = props;
-            const isOutcome = payload.name in outcomeColor;
-            return (
-              <g>
-                <rect x={x} y={y} width={width} height={height} fill={isOutcome ? outcomeColor[payload.name] : c.before} rx={2} />
-                <text x={x + width + 6} y={y + height / 2} dy={4} fontSize={12} fill={c.ink}>
-                  {payload.name}
-                </text>
-              </g>
-            );
-          }}
-        >
-          <Tooltip />
-        </Sankey>
-      </ResponsiveContainer>
-    </div>
-  );
+// Performance pass: recharts loads only when a chart renders; the placeholder keeps the height so nothing jumps.
+function RiskSlot() {
+  return <div style={{ height: 260 }} className="rounded-md bg-inset" />;
 }
+function SankeySlot() {
+  return <div style={{ height: 300 }} className="rounded-md bg-inset" />;
+}
+const RiskWeeks = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.RiskWeeks), { ssr: false, loading: RiskSlot });
+const TeamSankey = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.TeamSankey), { ssr: false, loading: SankeySlot });
+
+type Period = "launch" | "month" | "week";
 
 export default function TeamPage() {
   const [period, setPeriod] = useState<Period>("launch");
   const [allWatch, setAllWatch] = useState(false);
   const drill = useDrill();
-  const q = useApiQuery(["team", period], () => unwrap(api.GET("/api/team-overview", { params: { query: { period } } })));
+  const q = useApiQuery(["team", period], () => unwrap(api.GET("/api/team-overview", { params: { query: { period } } })), { keepPrevious: true });
   const settings = useApiQuery(["settings"], () => unwrap(api.GET("/api/settings")));
   const digest = useAction((on: boolean) => unwrap(api.PUT("/api/settings/digest", { body: { active: on } })));
   if (q.error) return <ErrorState error={q.error} />;

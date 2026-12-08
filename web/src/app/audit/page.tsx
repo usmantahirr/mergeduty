@@ -32,6 +32,7 @@ export default function AuditPage() {
         params: { query: { actor: actor === "all" ? undefined : actor, action: action === "all" ? undefined : action, q: search || undefined } },
       }),
     ),
+    { keepPrevious: true },
   );
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;

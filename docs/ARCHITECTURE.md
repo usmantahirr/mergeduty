@@ -150,5 +150,5 @@ estimated with that reason). Notes: the latest raw body per bot per MR is stored
 (`services/bots.py`), deleted 30 days after the MR closes; `make reparse-bots` re-reads them without GitLab. Sample data for all of this: `sample-data/generate_bots.py` writes
 `out/bots.json` without touching the other sample files.
 
-Run: `make install`, then `make dev` (API :8000, dashboard :3000). `make check` runs the OpenAPI export, lint,
+Run: `make install`, then `make dev` (API :8000, dashboard :3000 with Turbopack; it warms every route once after start, `make dev-warm` alone). Navigation timings and bundle sizes: `docs/PERFORMANCE.md`. `make check` runs the OpenAPI export, lint,
 typecheck and tests.

@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
+import { usePrefetchRoute } from "@/lib/prefetch";
 import { SessionProvider } from "@/lib/session";
 
 type Live = { version: number | null; staleSince: number | null };
@@ -45,6 +46,15 @@ export const useMe = () => useContext(MeContext);
 
 function MeLoader({ children }: { children: React.ReactNode }) {
   const me = useApiQuery(["me"], () => unwrap(api.GET("/api/me")));
+  const prefetch = usePrefetchRoute();
+  const signedIn = !!me.data;
+  useEffect(() => {
+    // Right after sign-in: Today and My duty are the pages people open first.
+    if (signedIn) {
+      prefetch("/");
+      prefetch("/my-duty");
+    }
+  }, [signedIn, prefetch]);
   return <MeContext.Provider value={me.data ?? null}>{children}</MeContext.Provider>;
 }
 
@@ -54,7 +64,8 @@ export function can(me: Schemas["Me"] | null, perm: string): boolean {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [qc] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 2000, refetchOnWindowFocus: false } } }),
+    // Performance pass: 30 s fresh, so returning to a page shows cached data at once; stale data refetches quietly.
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } }),
   );
   return (
     <MotionConfig reducedMotion="user">

@@ -1,5 +1,5 @@
 # MergeDuty Phase 0: demo API over sample data + the dashboard.
-.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots a11y words
+.PHONY: dev dev-warm api web install check test lint typecheck build reset check-templates reparse-bots a11y words
 
 install:
 	cd backend && uv sync
@@ -10,7 +10,12 @@ dev:
 	@trap 'kill 0' INT TERM; \
 	(cd backend && uv run uvicorn mergeduty.main:app --reload --port 8000) & \
 	(cd web && pnpm dev --port 3000) & \
+	(cd web && node scripts/warm.mjs) & \
 	wait
+
+## Dev only: request every route once after start, so the first click isn't a compile.
+dev-warm:
+	cd web && node scripts/warm.mjs
 
 ## Export OpenAPI from FastAPI and regenerate the typed frontend client.
 api:

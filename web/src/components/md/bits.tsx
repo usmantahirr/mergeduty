@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/lib/api";
 import NumberFlow from "@number-flow/react";
@@ -172,7 +173,14 @@ export function ErrorState({ error }: { error: unknown }) {
   );
 }
 
+/** Performance pass: the skeleton shows only if data takes over 150 ms, so fast pages never flash. No spinner. */
 export function Loading({ rows = 3 }: { rows?: number }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 150);
+    return () => clearTimeout(t);
+  }, []);
+  if (!show) return <div aria-busy className="min-h-16" />;
   return (
     <div className="space-y-3" aria-busy>
       {Array.from({ length: rows }).map((_, i) => (

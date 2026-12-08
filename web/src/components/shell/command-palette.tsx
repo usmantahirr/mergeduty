@@ -14,12 +14,14 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { api, unwrap } from "@/lib/api";
+import { usePrefetchRoute } from "@/lib/prefetch";
 import { can, useMe } from "./providers";
 import { NAV } from "./nav";
 
 /** Cmd+K: jump to an MR, a page or a person; run common actions. Also g t / g c / g i shortcuts. */
 export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
   const router = useRouter();
+  const prefetch = usePrefetchRoute();
   const me = useMe();
   const [q, setQ] = useState("");
   const mrs = useQuery({
@@ -66,7 +68,8 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
       className="w-[560px] max-w-[calc(100vw-2rem)] sm:max-w-[560px]"
     >
       {/* QA 8 Dec #1: shadcn's CommandDialog no longer adds the cmdk root; without it typing crashed. */}
-      <Command>
+      {/* Performance pass: highlighting a page starts loading it (code and data). */}
+      <Command onValueChange={(v) => v.startsWith("page /") && prefetch(v.split(" ")[1])}>
       <CommandInput placeholder="MR number or title, a page, an action" value={q} onValueChange={setQ} />
       <CommandList>
         <CommandEmpty>Nothing matches. Try an MR number like 919.</CommandEmpty>
@@ -93,7 +96,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
         </CommandGroup>
         <CommandGroup heading="Pages">
           {NAV.filter((n) => !!me && n.roles.includes(me.role)).map((n) => (
-            <CommandItem key={n.href} onSelect={() => go(n.href)}>
+            <CommandItem key={n.href} value={`page ${n.href} ${n.label}`} onSelect={() => go(n.href)}>
               {n.label}
             </CommandItem>
           ))}
