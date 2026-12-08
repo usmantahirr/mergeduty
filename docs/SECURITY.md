@@ -28,7 +28,8 @@ MR descriptions, ticket bodies and review findings are written by other people a
 - Rate limit per repo; reject payloads over 2 MB.
 
 ## Dashboard
-- Okta (OIDC) only in production; roles from IdP groups; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF token
+- Phase 1 accounts: invite-only (no self sign-up), argon2id hashes, lockout after 5 failures for 15 minutes, invite and reset links single-use and valid 72 h, optional TOTP, every account change in the audit log.
+- Phase 2: Okta (OIDC) in production; roles from IdP groups; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`; CSRF token
   on state-changing requests; every change audited.
 
 ## Data retention

@@ -80,7 +80,7 @@ Outputs: instance ID, URL, the Okta redirect URI to paste into the Okta app
 1. `cd deploy/terraform/envs/<env> && terraform init && terraform apply`.
 2. Fill the SSM parameters printed in the outputs (GitLab token, Slack tokens, Okta client ID and secret, Jira
    token, SMTP or SES sender, LLM settings).
-3. In Okta: create the OIDC Web app with the printed redirect URI; assign the people.
+3. Open the one-time setup link printed in the logs, sign in as the bootstrap admin, and create the team's accounts in People. (Phase 2: create the Okta OIDC Web app with the printed redirect URI instead.)
 4. Run the GitLab CI deploy job (or `aws ssm send-command` with `deploy.sh <tag>`).
 5. Open the URL and sign in with the bootstrap admin email. MergeDuty opens Settings with a setup checklist:
    connect GitLab (test connection), Slack (test DM), Jira, calendar, add the repo, import CODEOWNERS, add

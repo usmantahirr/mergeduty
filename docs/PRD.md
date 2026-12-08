@@ -304,6 +304,14 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 - Licence: Apache 2.0 (`LICENSE`), decided 8 Dec 2026.
 - Reviewers after take-over: two, the merge master (owner) and the secondary (A-2).
 - Pilot: one repo in watching mode for 2 weeks, then Take over if the numbers look right.
+- **Sign-in, phase 1: MergeDuty's own accounts; Okta moves to phase 2** (decided 8 Dec 2026). Okta needs more
+  access than the pilot should wait for. Managers create the team's accounts in People (name, email, role); each
+  person gets a one-time invite link (shown to copy, and sent by Slack DM once Slack is connected) to set a password.
+  Passwords are hashed with argon2id, with lockout after 5 failed tries, reset links made by a manager, and optional
+  TOTP. `BOOTSTRAP_ADMIN_EMAIL` plus a one-time setup link printed in the logs creates the first admin. Sign-in sits
+  behind one interface (`auth/provider.py`), so phase 2 adds Okta OIDC alongside it, matched by email, and can then
+  turn passwords off. Until then, AC-2 and AC-3 read "first sign-in" as "accepting the invite", and access is granted
+  by a manager creating the account instead of by an Okta access request.
 - OPEN (founder asks the repo owners): adding the `mergeduty-plan` CI job to the pilot repo. Until it lands, destroys
   are "estimated" with the reason shown.
 - OPEN (founder asks the bot teams): an API or a stable marker for the change-management and code-review bots.
