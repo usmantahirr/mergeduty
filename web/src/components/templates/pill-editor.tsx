@@ -82,9 +82,23 @@ function absorbLines(parts: string[], describe: FieldDescriber): string[] {
 
 function build(root: HTMLElement, text: string, describe: FieldDescriber) {
   root.replaceChildren();
+  let glue: HTMLSpanElement | null = null;
   for (const part of absorbLines(text.split(TOKEN).filter(Boolean), describe)) {
-    if (/^\s*\{[{%]/.test(part)) root.appendChild(pillEl(part, describe));
-    else root.appendChild(document.createTextNode(part));
+    if (/^\s*\{[{%]/.test(part)) {
+      // Research 8 Dec: a field pill and the punctuation right after it never wrap apart (no orphan ")." line).
+      glue = document.createElement("span");
+      glue.dataset.glue = "1";
+      glue.className = "whitespace-nowrap";
+      glue.appendChild(pillEl(part, describe));
+      root.appendChild(glue);
+      continue;
+    }
+    const punct = glue ? part.match(/^[).,;:!?”'"]+/)?.[0] : undefined;
+    if (glue && punct) {
+      glue.appendChild(document.createTextNode(punct));
+      if (part.length > punct.length) root.appendChild(document.createTextNode(part.slice(punct.length)));
+    } else root.appendChild(document.createTextNode(part));
+    glue = null;
   }
 }
 
@@ -94,6 +108,7 @@ function serialize(node: Node): string {
     if (c.nodeType === Node.TEXT_NODE) out += c.textContent ?? "";
     else if (c instanceof HTMLElement && c.dataset.raw) out += c.dataset.raw;
     else if (c instanceof HTMLBRElement) out += "\n";
+    else if (c instanceof HTMLElement && c.dataset.glue) out += serialize(c);
     else if (c instanceof HTMLElement) out += (out && !out.endsWith("\n") ? "\n" : "") + serialize(c);
   });
   return out;

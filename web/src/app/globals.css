@@ -212,3 +212,12 @@
   .t-helper { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--md-muted); }
   .t-meta { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--md-faint); }
 }
+
+/*
+ * Workspace columns (Templates, 8 Dec): each column scrolls on its own and stops at its end. The scrollbar stays
+ * hidden until the column is hovered or focused, but keeps its width so it is always usable.
+ */
+@layer components {
+  .md-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .md-scroll:hover, .md-scroll:focus-within { scrollbar-color: color-mix(in oklab, var(--md-ink) 25%, transparent) transparent; }
+}

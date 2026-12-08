@@ -48,6 +48,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ErrorState, Loading, PageHeader, Panel, Why } from "@/components/md/bits";
 import { ListGroup, ListItem } from "@/components/md/list";
+import { ScrollColumn, useFillHeight, useWorkspace } from "@/components/md/scroll-column";
 import { HelpButton } from "@/components/md/help";
 import { can, useMe } from "@/components/shell/providers";
 import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
@@ -540,7 +541,7 @@ function EmailPreview({ d, lines, active, buttons }: { d: Detail; lines: Schemas
 
 /* ------------------------------------------------------------------ the editor */
 
-function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
+function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean }) {
   const [parts, setParts] = useState<Part[]>(d.parts);
   const [code, setCode] = useState<string | null>(null); // "Edit as code": the raw body while open
   const [buttons, setButtons] = useState(d.buttons);
@@ -643,11 +644,13 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
 
   return (
     <>
-      <section aria-label={d.title} className="flex min-w-0 flex-[2_1_400px] flex-col rounded-xl border border-line bg-panel">
+      {/* Research 8 Dec: at 1360 px and up the editor is a fixed-height column; its title block and save bar stay
+          pinned and only the parts scroll between them. */}
+      <section aria-label={d.title} className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-panel", ws ? "min-h-0" : "flex-[2_1_400px]")}>
         {/* Header: what, when, to whom, how */}
-        <div className="flex flex-col gap-3 border-b border-line px-6 pt-5 pb-4">
-          <div className="flex flex-wrap items-start gap-3">
-            <div className="mr-auto flex min-w-0 flex-col gap-1">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-line px-6 pt-5 pb-4">
+          <div className="flex items-start gap-3">
+            <div className="mr-auto flex min-w-0 flex-1 flex-col gap-1">
               <h2 className="text-[19px] font-bold text-ink">{d.title}</h2>
               {/* Text audit rule 2: show the exception only; a never-edited default says nothing. */}
               {d.edited ? <span className="text-[12px] text-muted-ink">{d.meta}</span> : null}
@@ -718,6 +721,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </p>
         </div>
 
+        <ScrollColumn active={ws} label="Message parts">
         {/* Message */}
         <div className="flex min-w-0 flex-col gap-6 p-6">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -806,9 +810,11 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </button>
         </div>
 
+        </ScrollColumn>
+
         {/* The save bar appears only after a change. */}
         {dirty && !readOnly ? (
-          <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-6 py-3">
+          <div className={cn("bottom-0 mt-auto flex shrink-0 flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-6 py-3", !ws && "sticky")}>
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-duty" />
             <span className="text-[13px] font-semibold">You changed the message</span>
             <Input aria-label="What changed" placeholder="What changed? (optional, shown in history)" value={note} onChange={(e) => setNote(e.target.value)} className="min-w-[200px] flex-1" />
@@ -824,7 +830,10 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
       </section>
 
       {/* Preview: sticky beside the editor; wraps below it on narrow screens. */}
-      <aside aria-label="Preview" className="flex max-w-[480px] min-w-[340px] flex-[1_1_400px] flex-col gap-2.5 self-start lg:sticky lg:top-[73px]">
+      <aside
+        aria-label="Preview"
+        className={cn("flex flex-col gap-2.5", ws ? "min-h-0 min-w-0" : "max-w-[480px] min-w-[340px] flex-[1_1_400px] self-start lg:sticky lg:top-[73px]")}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="t-card flex items-center gap-2">
             <Eye className="size-4 text-muted-ink" aria-hidden />
@@ -865,6 +874,8 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           ))}
         </div>
 
+        <ScrollColumn active={ws} label="Preview" className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
         {view === "email" ? (
           <EmailPreview d={d} lines={lines} active={active} buttons={buttons} />
         ) : (
@@ -900,6 +911,8 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
             </ul>
           ) : null}
         </div>
+        </div>
+        </ScrollColumn>
       </aside>
 
       <Dialog open={history} onOpenChange={setHistory}>
@@ -949,21 +962,36 @@ export default function TemplatesPage() {
   const list = useApiQuery(["templates"], () => unwrap(api.GET("/api/templates")));
   const [sel, setSel] = useState("morning_dm_master");
   const editorTop = useRef<HTMLDivElement>(null);
+  const ws = useWorkspace();
+  const height = useFillHeight(editorTop, ws, 48); // 48: the shell's bottom padding
   const pick = (id: string) => {
     setSel(id);
+    if (ws) return;
     // Picking from low in the list shows the template's header, not the middle of the page.
     const el = editorTop.current;
     if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
   };
   const detail = useApiQuery(["template", sel], () => unwrap(api.GET("/api/templates/{tid}", { params: { path: { tid: sel } } })));
+  const loaded = !!list.data;
+  useEffect(() => {
+    // Keep the selected template in view inside the list column, on load and when the selection changes.
+    if (ws && loaded) document.querySelector('nav[aria-label="Templates"] [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [ws, loaded, sel]);
   if (list.error) return <ErrorState error={list.error} />;
   const items = list.data ?? [];
   const groups = Array.from(new Set(items.map((t) => t.group)));
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Message templates" />
-      <div ref={editorTop} className="flex scroll-mt-20 flex-wrap items-start gap-4">
-        <Panel className="min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]">
+      {/* Research 8 Dec: at 1360 px and up an app-style workspace: list 248, editor the rest, preview 400; the page
+          doesn't scroll, each column does. Below that, the normal stacked page. */}
+      <div
+        ref={editorTop}
+        className={ws ? "grid grid-cols-[248px_minmax(0,1fr)_400px] gap-4" : "flex scroll-mt-20 flex-wrap items-start gap-4"}
+        style={ws && height ? { height } : undefined}
+      >
+        <Panel className={ws ? "flex min-h-0 min-w-0 flex-col p-1.5" : "min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]"}>
+          <ScrollColumn active={ws} label="Template list">
           <nav aria-label="Templates" className="flex flex-col">
             {groups.map((g) => (
               <ListGroup key={g} label={<span title={g}>{g.replace(/ \(.*\)$/, "")}</span>}>
@@ -983,6 +1011,7 @@ export default function TemplatesPage() {
               </ListGroup>
             ))}
           </nav>
+          </ScrollColumn>
         </Panel>
         {detail.error ? (
           <div className="min-w-0 flex-1">
@@ -993,7 +1022,7 @@ export default function TemplatesPage() {
             <Loading rows={3} />
           </div>
         ) : (
-          <Editor key={`${detail.data.id}-${detail.data.versions.length}`} d={detail.data} readOnly={!can(me, "templates.edit")} />
+          <Editor key={`${detail.data.id}-${detail.data.versions.length}`} d={detail.data} readOnly={!can(me, "templates.edit")} ws={ws} />
         )}
       </div>
     </div>
