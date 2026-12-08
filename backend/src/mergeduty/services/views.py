@@ -571,7 +571,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         S.InsightTile(
             key="ready_to_merged", label="Ready to merged", value=h(a.rtm_median),
             change=change(b.rtm_median, a.rtm_median),
-            sub=f"p90 {h(a.rtm_p90)}, was {h(b.rtm_median)} · p90 {h(b.rtm_p90)}",
+            sub=f"p90 {h(a.rtm_p90)}, was {h(b.rtm_p90)}",
             spark=[_h(w.rtm_median) for w in wk12], n=f"{a.merged_n} merged MRs",
             hover=f"From ready to merged, {unit}: median and 90th percentile.", tone="neutral"),
         S.InsightTile(
@@ -608,11 +608,11 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         approved_missing_before=[sum(1 for r in appr_b if I.approved_with_missing(r)), len(appr_b)],
         approved_missing_after=[sum(1 for r in appr_a if I.approved_with_missing(r)), len(appr_a)],
         high_open_before=b.high_open_at_merge, high_open_after=a.high_open_at_merge)
-    caught = sum(w.caught for w in wk)
-    anyway = sum(w.approved_anyway for w in wk)
-    # Arrivals: a typical week (median per cell over the period's weeks); the slots stay sums for "N% arrive after".
+    caught = sum(w.caught for w in wk if w.week >= launch)
+    anyway = sum(w.approved_anyway for w in wk if w.week >= launch)
+    # Arrivals: a typical week (mean per cell over the period's weeks); the slots stay sums for "N% arrive after".
     hours = list(range(8, 18))
-    grid = I.heatmap_median(in_period, tz, weeks)
+    grid = I.heatmap_mean(in_period, tz, weeks)
     sums = metrics.heatmap(in_period, tz)
     cells = [(v, d, hh) for d, row in enumerate(sums) for hh, v in enumerate(row)]
     _pv, peak_d, peak_h = max(cells) if in_period else (0, 0, 0)
@@ -641,13 +641,13 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
                    "so 'before' shows what was naturally there."),
         "quality": S.ChartAnswer(
             question="Do risky MRs get stopped?",
-            answer=(f"{caught} undeclared destroy{'s' if caught != 1 else ''} caught before approval, "
+            answer=(f"Since launch: {caught} undeclared destroy{'s' if caught != 1 else ''} caught, "
                     f"{anyway} approved anyway"),
             use_it="Caught means information was requested or the MR was escalated before any approval."),
         "heatmap": S.ChartAnswer(
             question="When do MRs arrive?",
             answer=f"Busiest: {busiest}" if in_period else "No MRs in this period",
-            use_it=f"A typical week: each cell is the median per week over the {period_name}. "
+            use_it=f"A typical week: each cell is the average per week over the {period_name}. "
                    "Pick the notify time so the master starts before most MRs arrive."),
     }
     lv = None
@@ -655,7 +655,8 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         lv = load_view(ctx, after or in_period, max(start, launch), end)
     return S.InsightsView(
         period=period, repo=repo, clock=clock, unit=unit,
-        period_label=f"{_wlabel(start)} to {_wlabel(end)} · {'both repos' if repo == 'all' else repo_path(ctx, repo)}",
+        period_label=f"{_wlabel(start)} to {_wlabel(end)} · "
+                     f"{f'{len(ctx.s.repos)} repos' if repo == 'all' else repo_path(ctx, repo)}",
         launch=launch, since_label=since_label, tiles=tiles, trend=trend,
         target_hours=_h(tgt) if tgt else None, split=split,
         checklist=S.ChecklistView(before_share=cb, recent_share=cr, rates=rates), quality=quality,

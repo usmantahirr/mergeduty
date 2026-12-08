@@ -159,7 +159,7 @@ export default function InsightsPage() {
 
           <div className="grid gap-5 lg:grid-cols-2">
           <ChartPanel help="insights.quality" question={d.answers.quality.question} answer={d.answers.quality.answer} useIt={d.answers.quality.use_it} legend={<span className="num">{d.since_label}</span>}>
-            <QualityCard q={d.quality} />
+            <QualityCard q={d.quality} launchIndex={d.trend.findIndex((w) => w.after_launch)} />
           </ChartPanel>
 
           <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>

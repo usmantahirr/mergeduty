@@ -53,12 +53,13 @@ def test_before_after_split_uses_the_team_time_zone() -> None:
     assert before == [] and after == [late_sunday]
 
 
-def test_heatmap_is_a_typical_week_not_a_sum() -> None:
+def test_heatmap_is_the_mean_per_week_not_a_sum() -> None:
     monday9 = datetime(2026, 11, 2, 9, 10, tzinfo=TZ)
     weeks = [date(2026, 11, 2), date(2026, 11, 9), date(2026, 11, 16)]
     rs = [rec(i, ready_at=monday9) for i in range(9)] + [rec(20, ready_at=monday9 + timedelta(days=7))]
-    grid = I.heatmap_median(rs, TZ, weeks)
-    assert grid[0][1] == 1.0  # weeks had 9, 1 and 0 MRs at Monday 09:00: the median is 1, not the sum 10
+    grid = I.heatmap_mean(rs, TZ, weeks)
+    assert grid[0][1] == round(10 / 3, 2)  # weeks had 9, 1 and 0 MRs at Monday 09:00: mean 3.33 a week, not the sum
+    assert grid[0][2] == 0.0
 
 
 def test_undeclared_destroys_caught_or_approved_anyway() -> None:

@@ -199,9 +199,10 @@ def field_rates(before: Sequence[MRRecord], recent: Sequence[MRRecord],
     return sorted(rows, key=lambda x: (-x[2], -x[1]))
 
 
-def heatmap_median(records: Sequence[MRRecord], tz: ZoneInfo, weeks: Sequence[date],
-                   hours: range = range(8, 18)) -> list[list[float]]:
-    """A typical week: per weekday × hour, the median count over the weeks (one spike week can't set the peak)."""
+def heatmap_mean(records: Sequence[MRRecord], tz: ZoneInfo, weeks: Sequence[date],
+                 hours: range = range(8, 18)) -> list[list[float]]:
+    """A typical week: per weekday × hour, the mean count per week (Research 8 Dec: a median is 0 for most cells
+    because the counts are small, so the grid came out almost empty)."""
     per_week: dict[date, list[list[int]]] = {w: [[0] * len(hours) for _ in range(5)] for w in weeks}
     for r in records:
         t = r.ready_at.astimezone(tz)
@@ -209,7 +210,7 @@ def heatmap_median(records: Sequence[MRRecord], tz: ZoneInfo, weeks: Sequence[da
         if w in per_week and t.weekday() < 5 and t.hour in hours:
             per_week[w][t.weekday()][t.hour - hours.start] += 1
     grids = list(per_week.values())
-    return [[float(statistics.median(g[d][h] for g in grids)) if grids else 0.0 for h in range(len(hours))]
+    return [[round(statistics.fmean(g[d][h] for g in grids), 2) if grids else 0.0 for h in range(len(hours))]
             for d in range(5)]
 
 

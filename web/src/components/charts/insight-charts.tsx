@@ -77,46 +77,65 @@ export function SplitBars({ bars }: { bars: Schemas["SplitBarView"][] }) {
 
 /** Checklist: share of MRs missing each field, before launch (thin grey) against the last 4 weeks (blue). */
 export function ChecklistBars({ rates }: { rates: Schemas["FieldRate"][] }) {
-  const rows = [...rates].filter((r) => r.before || r.recent).sort((a, b) => b.before - b.recent - (a.before - a.recent));
+  // Research 8 Dec: worst field now first; a field that got worse carries a small amber up-arrow tag.
+  const rows = [...rates].filter((r) => r.before || r.recent).sort((a, b) => b.recent - a.recent);
   const max = Math.max(0.01, ...rows.flatMap((r) => [r.before, r.recent]));
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return (
     <ul className="space-y-2.5">
-      {rows.map((r) => (
-        <li key={r.field} className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_84px] items-center gap-3 text-[13px]">
-          <span className="truncate text-ink">{r.label}</span>
-          <div className="space-y-1">
-            <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
-            <div className="h-2.5 rounded-full" style={{ width: `${(r.recent / max) * 100}%`, background: CHART.action, minWidth: 2 }} />
-          </div>
-          <span className="num text-right text-[12px] text-muted-ink" data-words-skip>
-            {pct(r.before)} → <strong className="text-ink">{pct(r.recent)}</strong>
-          </span>
-        </li>
-      ))}
+      {rows.map((r) => {
+        const worse = Math.round(r.recent * 100) > Math.round(r.before * 100);
+        return (
+          <li key={r.field} className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_116px] items-center gap-3 text-[13px]">
+            <span className="text-ink">{r.label}</span>
+            <div className="space-y-1">
+              <div className="h-1.5 rounded-full" style={{ width: `${(r.before / max) * 100}%`, background: CHART.before, minWidth: 2 }} />
+              <div className="h-2.5 rounded-full" style={{ width: `${(r.recent / max) * 100}%`, background: CHART.action, minWidth: 2 }} />
+            </div>
+            <span className="num flex items-center justify-end gap-1 text-[12px] text-muted-ink">
+              <span data-words-skip className="whitespace-nowrap">
+                {pct(r.before)} → <strong className="text-ink">{pct(r.recent)}</strong>
+              </span>
+              {worse ? (
+                <span className="rounded bg-warn-soft px-1 text-[11px] font-semibold text-warn" title="Got worse since launch">
+                  <span aria-hidden>↑</span>
+                  <span className="sr-only">worse</span>
+                </span>
+              ) : null}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 /** Quality: undeclared destroys per week, caught (blue) and approved anyway (amber), plus two before/after facts. */
-export function QualityCard({ q }: { q: Schemas["QualityView"] }) {
+export function QualityCard({ q, launchIndex }: { q: Schemas["QualityView"]; launchIndex: number }) {
   const max = Math.max(1, ...q.weeks.map((w) => w.caught + w.approved_anyway));
   const share = ([x, n]: number[]) => (n ? `${Math.round((100 * x) / n)}%` : "n/a");
   return (
     <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_220px]">
       <div>
-        <div className="flex h-[72px] items-end gap-1" role="img" aria-label="Undeclared destroys per week, caught and approved anyway">
-          {q.weeks.map((w) => (
-            <div key={w.label} className="flex flex-1 flex-col justify-end gap-px" style={{ height: "100%" }} title={`${w.label}: ${w.caught} caught, ${w.approved_anyway} approved anyway`}>
+        <div className="relative flex h-[72px] items-end gap-1" role="img" aria-label="Undeclared destroys per week, caught and approved anyway">
+          {q.weeks.map((w, i) => (
+            <div key={w.label} className="relative flex flex-1 flex-col justify-end gap-px" style={{ height: "100%" }} title={`${w.label}: ${w.caught} caught, ${w.approved_anyway} approved anyway`}>
+              {i === launchIndex ? (
+                // Same dashed launch marker as the wait trend, at the start of the launch week.
+                <span aria-hidden className="absolute inset-y-0 -left-0.5 border-l border-dashed border-muted-ink" />
+              ) : null}
               {w.approved_anyway ? <div className="rounded-t-sm" style={{ height: `${(w.approved_anyway / max) * 100}%`, background: CHART.attention }} /> : null}
               {w.caught ? <div className={w.approved_anyway ? "" : "rounded-t-sm"} style={{ height: `${(w.caught / max) * 100}%`, background: CHART.action }} /> : null}
               {!w.caught && !w.approved_anyway ? <div className="h-px bg-line" /> : null}
             </div>
           ))}
         </div>
-        <div className="num t-meta mt-1 flex justify-between" data-words-skip>
-          <span>{q.weeks[0]?.label}</span>
-          <span>{q.weeks[q.weeks.length - 1]?.label}</span>
+        <div className="num t-meta mt-1 flex gap-1" data-words-skip>
+          {q.weeks.map((w, i) => (
+            <span key={w.label} className="flex flex-1 justify-center overflow-visible whitespace-nowrap">
+              {i === launchIndex ? "Launch" : i % 2 === 0 && Math.abs(i - launchIndex) > 1 ? w.label : ""}
+            </span>
+          ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-ink">
           <LegendDot color={CHART.action}>Caught</LegendDot>
@@ -163,8 +182,8 @@ export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; per
   const [focus, setFocus] = useState<[number, number]>([0, 0]);
   const grid = useRef<HTMLDivElement>(null);
   const hh = (h: number) => String(h).padStart(2, "0");
-  const fmt = (v: number) => (v === 1 ? "1 MR" : `${v} MRs`);
-  const label = (d: number, h: number) => `${heat.days[d]} ${hh(heat.hours[h])}:00 · ${fmt(heat.grid[d][h])} · median a week, ${period}`;
+  const fmt = (v: number) => `${v.toFixed(1)} MR${v.toFixed(1) === "1.0" ? "" : "s"} a week on average`;
+  const label = (d: number, h: number) => `${heat.days[d]} ${hh(heat.hours[h])}:00 · ${fmt(heat.grid[d][h])}`;
   const [nh, nm] = heat.notify_at.split(":").map(Number);
   const first = heat.hours[0];
   const notifyX = nh >= first && nh < first + heat.hours.length ? (nh - first + nm / 60) * (CELL + GAP) : null;
