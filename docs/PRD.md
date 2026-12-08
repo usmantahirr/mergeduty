@@ -55,10 +55,10 @@ Detail in `ROTATION.md`.
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
 | A-1 | M | On MR opened or marked ready, set the Git host's reviewer to today's merge master and add a configurable label. | Webhook replay of an opened MR sets the reviewer within 30 s. |
-| A-2 | M | If the author is today's merge master, assign the secondary. If both, assign the next available person. | MR by the master gets the secondary as reviewer. |
+| A-2 | M | Taken-over repos get **two reviewers: today's merge master and the secondary** (decided 8 Dec, from the original requirements). The merge master owns the first review; the secondary is the second pair of eyes and the cover. If the author is one of them, the next available person in the rotation takes that slot. | MR by the master gets the secondary plus the next person as reviewers. |
 | A-3 | M | MRs that arrive outside working hours or on non-working days are assigned to the next working day's master at that day's start. | A Saturday MR is assigned at Monday's notification time. |
 | A-4 | M | Already-assigned MRs that are still open at day change are re-assigned to the new master, unless the reviewer has already commented or the MR is in "changes requested". The old reviewer is removed only if configured. | An untouched MR from yesterday moves to today's master; one with a review comment stays. |
-| A-5 | M | Overflow: when open assigned MRs for the master exceed a threshold (default 8) or the oldest waits past a threshold, new MRs go to the secondary and the secondary is notified. | The 9th MR of the day goes to the secondary. |
+| A-5 | M | Overflow: when open MRs owned by the master exceed a threshold (default 8) or the oldest waits past a threshold, the secondary becomes the owner of new MRs (both stay reviewers) and is notified. | The 9th MR of the day is owned by the secondary. |
 | A-6 | M | Every assignment is recorded with reason (rotation, author-is-master, overflow, manual, handover). | Dashboard MR detail shows the reason. |
 | A-7 | S | Manual "take this MR" from chat assigns it to the clicker. | Clicking "Take" sets the reviewer to the clicker. |
 | A-8 | M | MergeDuty never approves, never sets a blocking status and never edits approval rules. | Code search: no call to the approve or approval-rules API exists. |
@@ -301,4 +301,9 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   after a change. New per-MR templates for taken-over repos (MESSAGE-TEMPLATES §7).
 - Tone: emoji and exclamation marks are a per-team setting (`tone.emoji`, default off), because teams' existing
   posts use them.
-- OPEN: MergeDuty's own licence is not chosen yet; the README's licence section only covers third-party code until it is.
+- Licence: Apache 2.0 (`LICENSE`), decided 8 Dec 2026.
+- Reviewers after take-over: two, the merge master (owner) and the secondary (A-2).
+- Pilot: one repo in watching mode for 2 weeks, then Take over if the numbers look right.
+- OPEN (founder asks the repo owners): adding the `mergeduty-plan` CI job to the pilot repo. Until it lands, destroys
+  are "estimated" with the reason shown.
+- OPEN (founder asks the bot teams): an API or a stable marker for the change-management and code-review bots.
