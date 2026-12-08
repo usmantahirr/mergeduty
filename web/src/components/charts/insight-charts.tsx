@@ -179,25 +179,25 @@ export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; per
   const width = heat.hours.length * (CELL + GAP) - GAP;
   return (
     <div className="flex w-fit flex-col gap-2" data-words-skip>
+      {/* Research 8 Dec: the notify time sits on the hour row, as a 6 px caret at its true x with its time beside it. */}
       <div className="flex">
         <span className="w-9 shrink-0" />
-        <div className="relative" style={{ width, height: 30 }}>
+        <div className="relative h-4" style={{ width }}>
+          {heat.hours.map((h, i) => {
+            const x = i * (CELL + GAP);
+            const clash = notifyX !== null && x > notifyX - 22 && x < notifyX + 40;
+            return i % 2 === 0 && !clash ? (
+              <span key={h} className="num t-meta absolute top-0 leading-4" style={{ left: x }}>
+                {hh(h)}
+              </span>
+            ) : null;
+          })}
           {notifyX !== null ? (
-            <span className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: notifyX }} aria-hidden>
-              <span className="t-meta whitespace-nowrap">{heat.notify_at} message</span>
-              <span className="mt-0.5 h-1.5 w-px bg-faint-ink" />
+            <span className="absolute top-0 flex items-center gap-1 leading-4" style={{ left: notifyX - 3 }} title={`${heat.notify_at} message`}>
+              <span aria-hidden className="mt-2 h-0 w-0 border-x-[3px] border-t-[6px] border-x-transparent border-t-faint-ink" />
+              <span className="num t-meta text-faint-ink">{heat.notify_at}</span>
             </span>
           ) : null}
-        </div>
-      </div>
-      <div className="flex">
-        <span className="w-9 shrink-0" />
-        <div className="flex" style={{ gap: GAP }}>
-          {heat.hours.map((h, i) => (
-            <span key={h} className="num t-meta text-left" style={{ width: CELL }}>
-              {i % 2 === 0 ? hh(h) : ""}
-            </span>
-          ))}
         </div>
       </div>
       <div className="flex">

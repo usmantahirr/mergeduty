@@ -963,6 +963,26 @@ def remove_from_pool(ctx: Ctx, person: str, actor: str, role: str) -> str:
     return f"{ctx.s.name(person)} removed from the pool. History kept. {len(told)} notified."
 
 
+def duty_days_left_this_month(ctx: Ctx, person: str) -> list[date]:
+    return sorted(d for d, r in ctx.future.items()
+                  if d.month == ctx.today.month and d.year == ctx.today.year and person in (r.master, r.secondary))
+
+
+def leave_on_deactivate(ctx: Ctx, person: str, actor: str, role: str) -> str:
+    """Research 8 Dec: deactivating someone also takes them out of the pool; their duty days move to the next people
+    and those people are told. Reactivating does not put them back (the manager turns "In the rotation" on)."""
+    name = ctx.s.name(person).split()[0]
+    if person not in ctx.s.pool:
+        return f"{name} can't sign in after this. Their history stays."
+    days = duty_days_left_this_month(ctx, person)
+    remove_from_pool(ctx, person, actor, role)
+    if not days:
+        return f"{name} has no duty days left this month and leaves the rotation."
+    n = len(days)
+    return (f"{name} has {n} duty day{'s' if n != 1 else ''} left this month; "
+            "they move to the next people in the rotation.")
+
+
 def reassign_person_mrs(ctx: Ctx, person: str, to: str | None, actor: str, role: str) -> str:
     target = to or ctx.pair_today()[0]
     if not target:

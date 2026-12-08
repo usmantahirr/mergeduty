@@ -157,6 +157,7 @@ export default function InsightsPage() {
             </ChartPanel>
           </div>
 
+          <div className="grid gap-5 lg:grid-cols-2">
           <ChartPanel help="insights.quality" question={d.answers.quality.question} answer={d.answers.quality.answer} useIt={d.answers.quality.use_it} legend={<span className="num">{d.since_label}</span>}>
             <QualityCard q={d.quality} />
           </ChartPanel>
@@ -169,6 +170,7 @@ export default function InsightsPage() {
             ) : null}
             <ArrivalHeatmap heat={d.heatmap} period={d.heatmap.period_label} />
           </ChartPanel>
+          </div>
         </>
       )}
       {drill.node}

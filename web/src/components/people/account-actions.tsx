@@ -141,6 +141,12 @@ export function AccountSection({ person, status, self }: { person: Schemas["Pers
     return r;
   });
   const deactivate = useAction((off: boolean) => unwrap(api.POST("/api/people/{pid}/deactivate", { params: { path: { pid } }, body: { off } })));
+  const [confirm, setConfirm] = useState<string | null>(null);
+  // Research 8 Dec: the confirm says how many duty days move (a preview, nothing changes yet).
+  const ask = async () => {
+    const r = await unwrap(api.POST("/api/people/{pid}/deactivate", { params: { path: { pid } }, body: { off: true, preview: true } }));
+    setConfirm(r.message);
+  };
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex items-center gap-2">
@@ -166,7 +172,7 @@ export function AccountSection({ person, status, self }: { person: Schemas["Pers
               </Button>
             )}
             {!self ? (
-              <Button variant="ghost" size="sm" className="text-bad" onClick={() => deactivate.mutate(true)}>
+              <Button variant="ghost" size="sm" className="text-bad" onClick={() => void ask()}>
                 Deactivate
               </Button>
             ) : null}
@@ -174,7 +180,22 @@ export function AccountSection({ person, status, self }: { person: Schemas["Pers
         )}
       </div>
       {link ? <LinkBox link={link} /> : null}
-      <p className="t-meta">Deactivated people can&apos;t sign in; their history stays.</p>
+      <p className="t-meta">Deactivated people can&apos;t sign in and leave the rotation; their history stays.</p>
+      <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Deactivate {"display_name" in person ? person.display_name : person.full_name}?</DialogTitle>
+            <DialogDescription>{confirm}</DialogDescription>
+          </DialogHeader>
+          <p className="text-[13px] text-muted-ink">They are signed out and can&apos;t sign in. The people whose duty days change are told. Reactivating doesn&apos;t put them back in the rotation.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={deactivate.isPending} onClick={() => deactivate.mutate(true, { onSuccess: () => setConfirm(null) })}>
+              Deactivate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

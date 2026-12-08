@@ -1493,7 +1493,9 @@ export interface paths {
         put?: never;
         /**
          * Deactivate
-         * @description Deactivate: they can't sign in and their sessions end. History stays; nothing is deleted.
+         * @description Deactivate: they can't sign in, their sessions end, and they leave the rotation (their duty days are
+         *     recomputed and the people affected are told). History stays; nothing is deleted. With preview, nothing changes
+         *     and the message says what would. Reactivate only restores sign-in.
          */
         post: operations["deactivate_api_people__pid__deactivate_post"];
         delete?: never;
@@ -1958,6 +1960,11 @@ export interface components {
         DeactivateBody: {
             /** Off */
             off: boolean;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
         };
         /** DecisionView */
         DecisionView: {

@@ -143,7 +143,10 @@ export default function SignInPage() {
       {/* Dot grid (static CSS, sign-in only). */}
       <div className="md-dot-grid hidden items-center justify-center bg-tint p-12 lg:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sign-in.svg" alt="" className="max-h-[70vh] w-full max-w-[560px] rounded-2xl shadow-sm ring-1 ring-line" />
+        <img src="/sign-in.svg" alt="" className="max-h-[70vh] w-full max-w-[560px] rounded-2xl shadow-sm ring-1 ring-line dark:hidden" />
+        {/* Research 8 Dec: no white glare in dark mode; same drawing on the card surface, lines lightened. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/sign-in-dark.svg" alt="" className="hidden max-h-[70vh] w-full max-w-[560px] rounded-2xl opacity-90 ring-1 ring-line dark:block" />
       </div>
     </div>
   );

@@ -534,3 +534,23 @@ def test_first_review_ignores_drive_by_comments(client: TestClient) -> None:
         return ctx.first_review(mr)
     fr = rt().read(fn)
     assert fr.kind == "approval" and fr.actor == "cy"
+
+
+def test_deactivate_takes_them_out_of_the_pool_and_reactivate_does_not_re_add(client: TestClient) -> None:
+    """Research 8 Dec: the confirm lists their duty days left this month; confirming recomputes those days and tells
+    the people affected; reactivating only restores sign-in."""
+    from mergeduty.api.routes import rt
+    p = client.post("/api/people/ada/deactivate", json={"off": True, "preview": True}, headers=MAX).json()
+    assert p["preview"] and "left this month" in p["message"] and p["message"].startswith("Ada has ")
+    assert rt().read(lambda ctx: "ada" in ctx.s.pool)  # a preview changes nothing
+    r = client.post("/api/people/ada/deactivate", json={"off": True}, headers=MAX)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert "out of the rotation" in body["message"] and body["notify"]
+    assert rt().read(lambda ctx: "ada" not in ctx.s.pool and all(
+        "ada" not in (d.master, d.secondary) for d in ctx.future.values()))
+    rows = client.get("/api/audit", headers=MAX).json()["rows"]
+    assert {"account.deactivate", "pool.remove"} <= {x["action"] for x in rows[:3]}
+    r = client.post("/api/people/ada/deactivate", json={"off": False}, headers=MAX).json()
+    assert "In the rotation" in r["message"]
+    assert rt().read(lambda ctx: "ada" not in ctx.s.pool)

@@ -423,27 +423,40 @@ def reset_password(pid: str, c: Caller = Depends(require("people.edit"))) -> Lin
 
 class DeactivateBody(BaseModel):
     off: bool
+    preview: bool = False
 
 
 @router.post("/people/{pid}/deactivate", response_model=S.ActionResult, tags=["people"])
 def deactivate(pid: str, body: DeactivateBody, c: Caller = Depends(require("people.edit"))) -> S.ActionResult:
-    """Deactivate: they can't sign in and their sessions end. History stays; nothing is deleted."""
+    """Deactivate: they can't sign in, their sessions end, and they leave the rotation (their duty days are
+    recomputed and the people affected are told). History stays; nothing is deleted. With preview, nothing changes
+    and the message says what would. Reactivate only restores sign-in."""
     rt = _rt()
     if pid == c.person and body.off:
         raise HTTPException(400, "You can't deactivate yourself.")
     email = _person_email(pid)
-    with rt.auth.lock:
-        acc.set_deactivated(rt.auth.state, pid, email, body.off, _now())
-        rt.auth.save()
     name = rt.store.state.name(pid)
-    _audit(
-        c.actor,
-        c.role.value,
-        "account.deactivate" if body.off else "account.reactivate",
-        pid,
-        f"{name} {'deactivated' if body.off else 'reactivated'}",
-    )
-    return S.ActionResult(message=f"{name} {'is deactivated and signed out' if body.off else 'can sign in again'}.")
+    if not body.off:
+        if body.preview:
+            return S.ActionResult(message=f"{name} can sign in again.", preview=True)
+        with rt.auth.lock:
+            acc.set_deactivated(rt.auth.state, pid, email, False, _now())
+            rt.auth.save()
+        _audit(c.actor, c.role.value, "account.reactivate", pid, f"{name} reactivated")
+        return S.ActionResult(message=f"{name} can sign in again. Turn on In the rotation to give them duty days.")
+    try:
+        msg, notify, _token, details = rt.act(lambda ctx: ops.leave_on_deactivate(ctx, pid, c.actor, c.role.value),
+                                              preview=body.preview)
+    except ops.ActionError as e:
+        raise HTTPException(e.status, e.message) from e
+    if body.preview:
+        return S.ActionResult(message=msg, notify=notify, details=details, preview=True)
+    with rt.auth.lock:
+        acc.set_deactivated(rt.auth.state, pid, email, True, _now())
+        rt.auth.save()
+    _audit(c.actor, c.role.value, "account.deactivate", pid, f"{name} deactivated")
+    done = f"{name} is deactivated and signed out, and out of the rotation. {len(notify)} notified."
+    return S.ActionResult(message=done, notify=notify, details=details)
 
 
 class AccountRow(BaseModel):

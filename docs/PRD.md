@@ -32,6 +32,7 @@ running the AI code review itself (we consume its output), replacing the ticket 
 | P-4 | M | Owners import: read the repo's CODEOWNERS file (read-only) and show it beside the portal's own owners; portal entries add to or override it per pattern. The Git host file is never written. | An imported pattern shows source "CODEOWNERS"; an override shows source "portal". |
 | P-5 | S | People sync from the identity provider (SCIM or group lookup) is an optional integration (later); manual entry always works. | With no people sync, the people page is fully editable. |
 | P-6 | M | Removing a person from the pool keeps their history; future days are recomputed without reshuffling past days. | Removing Cy on Wednesday leaves Monday and Tuesday unchanged. |
+| P-6a | M | Deactivating a person also removes them from the pool (decided 8 Dec). The confirm says how many duty days they have left this month; confirming recomputes those days and tells the people affected. Reactivating restores sign-in only; a manager turns "In the rotation" back on. | Deactivating Ada with duty days left moves them to others, notifies those people, and reactivating leaves Ada out of the pool. |
 
 ## 3. Rotation
 
