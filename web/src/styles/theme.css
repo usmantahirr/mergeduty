@@ -2,16 +2,27 @@
  * MergeDuty theme: the only place colours live. A company fork swaps these values; nothing else.
  * Rules: one action colour (blue) for primary actions, selection and links. Red only for undeclared
  * destroys and escalations; amber for missing information and long waits; green for healthy.
- * Yellow marks the merge master and the logo, never errors.
+ * Yellow marks the merge master and today, never errors.
+ *
+ * Readability (design round 8 Dec): three text colours (text-1 ink, text-2 muted, text-3 faint), each at least
+ * 4.5:1 on every surface it is used on (checked by backend/tests/test_contrast.py and `make a11y`). Dark mode has
+ * visible surface steps: page < inset < card < raised, with the sidebar a deeper, bluer navy.
  */
 :root {
-  --md-ground: #f6f7f9;
-  --md-panel: #ffffff;
-  --md-line: #e4e7ec;
-  --md-line-soft: #f2f4f7;
-  --md-ink: #0f172a;
-  --md-muted: #475467;
-  --md-subtle: #f2f4f7;
+  /* surfaces */
+  --md-ground: #f6f7f9; /* page */
+  --md-panel: #ffffff; /* card */
+  --md-inset: #fafbfc; /* blocks inside a card: template parts, inputs */
+  --md-raised: #ffffff; /* menus, popovers, toasts */
+  --md-hover: #f5f7fa;
+  --md-line: #e4e7ec; /* borders */
+  --md-line-soft: #f2f4f7; /* dividers */
+  --md-subtle: #f2f4f7; /* neutral fills: chips, the "Always" tag */
+
+  /* text */
+  --md-ink: #0f172a; /* text-1 */
+  --md-muted: #475467; /* text-2 */
+  --md-faint: #667085; /* text-3 */
 
   --md-navy: #003580;
   --md-navy-ink: #ffffff;
@@ -19,8 +30,11 @@
   --md-blue: #006ce4;
   --md-blue-hover: #00224f;
   --md-on-blue: #ffffff;
-  --md-tint: #ebf3ff;
-  --md-tint-2: #d6e6ff;
+  --md-tint: #ebf3ff; /* selection and field pills */
+  --md-tint-2: #cfe1fb; /* pill border */
+  --md-pill-ink: #003580;
+  --md-cond: #fff4d6; /* condition tags */
+  --md-cond-ink: #7a4a00;
   --md-blue-3: #bbd6fa;
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
@@ -40,22 +54,30 @@
 }
 
 .dark {
-  --md-ground: #0b1220;
-  --md-panel: #111a2b;
-  --md-line: #24314a;
-  --md-line-soft: #1a2538;
-  --md-ink: #e7ebf3;
-  --md-muted: #9aa6ba;
-  --md-subtle: #1a2538;
+  --md-ground: #0a101c;
+  --md-panel: #121a2b;
+  --md-inset: #0e1524;
+  --md-raised: #1a2438;
+  --md-hover: rgba(255, 255, 255, 0.04);
+  --md-line: #27324a;
+  --md-line-soft: #1c2638;
+  --md-subtle: rgba(255, 255, 255, 0.06);
 
-  --md-navy: #0c2552;
-  --md-navy-ink: #ffffff;
+  --md-ink: #eef2f7;
+  --md-muted: #b6c0d0;
+  --md-faint: #8c97aa;
+
+  --md-navy: #0d1b36; /* sidebar: deeper and bluer than the page */
+  --md-navy-ink: #eef2f7;
   --md-navy-muted: #a9c6ef;
-  --md-blue: #4c9aff;
+  --md-blue: #5aa2ff;
   --md-blue-hover: #8bbcff;
   --md-on-blue: #04122b;
-  --md-tint: #12284a;
-  --md-tint-2: #1b3966;
+  --md-tint: rgba(90, 162, 255, 0.16);
+  --md-tint-2: rgba(90, 162, 255, 0.3);
+  --md-pill-ink: #b9d6ff;
+  --md-cond: rgba(254, 187, 2, 0.16);
+  --md-cond-ink: #ffd66e;
   --md-blue-3: #2b4f86;
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
@@ -71,5 +93,5 @@
   --md-good-soft: #0f2d1f;
 
   --md-chart-before: #5d6b82;
-  --md-chart-strong: #9aa6ba;
+  --md-chart-strong: #b6c0d0;
 }

@@ -88,7 +88,7 @@ export function Sidebar({
                       className={cn(
                         row,
                         collapsed ? "justify-center px-0" : "px-2.5",
-                        active ? "bg-white font-semibold text-navy" : "font-medium text-navy-ink/90 hover:bg-white/10",
+                        active ? "bg-white font-semibold text-navy dark:bg-tint dark:text-ink" : "font-medium text-navy-ink/90 hover:bg-white/10",
                       )}
                     >
                       <NavIcon d={n.icon} />

@@ -124,7 +124,7 @@ function NextStep({ r, onOpen }: { r: Item; onOpen: () => void }) {
       }}
       className={cn(
         "inline-flex min-h-[30px] items-center rounded-md px-2.5 text-[12px] font-semibold whitespace-nowrap",
-        r.next_urgent ? "bg-action text-on-blue hover:bg-action/90" : "border border-line bg-panel text-ink hover:bg-subtle",
+        r.next_urgent ? "bg-action text-on-action hover:bg-action/90" : "border border-line bg-panel text-ink hover:bg-subtle",
       )}
     >
       {r.next_step}

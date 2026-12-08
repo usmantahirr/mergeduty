@@ -39,7 +39,7 @@ function MdToast({
   return (
     <div
       className={cn(
-        "relative flex w-[360px] max-w-[calc(100vw-32px)] items-center gap-3 overflow-hidden rounded-xl border bg-panel py-3 pr-2 pl-3.5 text-ink shadow-lg",
+        "relative flex w-[360px] max-w-[calc(100vw-32px)] items-center gap-3 overflow-hidden rounded-xl border bg-raised py-3 pr-2 pl-3.5 text-ink shadow-lg",
         kind === "error" ? "border-bad-line" : "border-line",
       )}
     >

@@ -159,7 +159,7 @@ export default function SlackPage() {
               {view !== "channel" ? (
                 <div className="flex rounded-md border border-line p-0.5 text-[12px] font-semibold">
                   {(["dm", "email"] as const).map((v) => (
-                    <button key={v} type="button" onClick={() => setView(v)} className={cn("rounded px-2.5 py-1", view === v ? "bg-tint text-navy dark:text-ink" : "text-muted-ink")}>
+                    <button key={v} type="button" onClick={() => setView(v)} className={cn("rounded px-2.5 py-1", view === v ? "bg-tint text-pill-ink" : "text-muted-ink")}>
                       {v === "dm" ? "Direct messages" : "Email"}
                     </button>
                   ))}

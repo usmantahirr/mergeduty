@@ -329,7 +329,7 @@ export const HELP = {
     use: "Pick one to edit; edited ones are marked.",
   },
   "templates.editor": {
-    short: "The message as parts: lines that always show, and fixed conditions with their Otherwise.",
+    short: "Click a part to see it in the preview. Drag parts by their handle and fields into the text; required parts stay put.",
     what: "The message as parts: lines that always show, and fixed conditions with their Otherwise. Plus its buttons and channels.",
     why: "Words can change; facts come only from fields, and the conditions stay as they are.",
     source: "Field catalogue: hover a field to see where its data comes from.",

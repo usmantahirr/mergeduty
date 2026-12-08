@@ -18,6 +18,13 @@
   --color-line-soft: var(--md-line-soft);
   --color-ink: var(--md-ink);
   --color-muted-ink: var(--md-muted);
+  --color-faint-ink: var(--md-faint);
+  --color-inset: var(--md-inset);
+  --color-raised: var(--md-raised);
+  --color-hover: var(--md-hover);
+  --color-pill-ink: var(--md-pill-ink);
+  --color-cond: var(--md-cond);
+  --color-cond-ink: var(--md-cond-ink);
   --color-subtle: var(--md-subtle);
   --color-navy: var(--md-navy);
   --color-navy-ink: var(--md-navy-ink);
@@ -46,7 +53,7 @@
   --color-foreground: var(--md-ink);
   --color-card: var(--md-panel);
   --color-card-foreground: var(--md-ink);
-  --color-popover: var(--md-panel);
+  --color-popover: var(--md-raised);
   --color-popover-foreground: var(--md-ink);
   --color-primary: var(--md-blue);
   --color-primary-foreground: var(--md-on-blue);
@@ -188,4 +195,20 @@
 }
 @media (pointer: coarse) {
   .md-hit::after { width: max(100%, 44px); height: max(100%, 44px); }
+}
+
+
+/*
+ * Type scale (design round 8 Dec): size, weight and colour together, nothing outside this set.
+ * Page title 24/32 650 · card title 16/24 600 · group label 11/16 600 caps · body 14/22 · message 15/24 ·
+ * helper 13/20 text-2 · meta 12/16 text-3. At most three text colours inside one card.
+ */
+@layer components {
+  .t-page { font-size: 24px; line-height: 32px; font-weight: 650; letter-spacing: -0.01em; color: var(--md-ink); }
+  .t-card { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--md-ink); }
+  .t-group { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--md-faint); }
+  .t-body { font-size: 14px; line-height: 22px; font-weight: 400; color: var(--md-ink); }
+  .t-message { font-size: 15px; line-height: 24px; font-weight: 400; }
+  .t-helper { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--md-muted); }
+  .t-meta { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--md-faint); }
 }

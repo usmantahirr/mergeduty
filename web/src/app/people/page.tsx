@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils";
 type Row = Schemas["PoolRow"];
 
 const STATUS: Record<string, string> = {
-  master: "bg-tint text-navy dark:text-blue-4",
-  secondary: "bg-tint text-navy dark:text-blue-4",
+  master: "bg-tint text-pill-ink",
+  secondary: "bg-tint text-pill-ink",
   out: "bg-warn-soft text-warn",
   planned_out: "bg-subtle text-ink",
   available: "bg-good-soft text-good",
@@ -347,7 +347,7 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
                 <td className="px-5 py-3">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[13px] font-semibold">{r.settings.project_path}</span>
-                    {r.pilot ? <span className="rounded bg-tint px-1.5 text-[11px] font-bold text-navy dark:text-ink">Pilot</span> : null}
+                    {r.pilot ? <span className="rounded bg-tint px-1.5 text-[11px] font-bold text-pill-ink">Pilot</span> : null}
                   </div>
                   {!r.plan_job ? (
                     <div className="text-[12px] text-muted-ink">No mergeduty-plan job yet: destroys are estimated</div>

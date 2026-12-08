@@ -27,10 +27,27 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, GripVertical, History, Lock, MoreHorizontal, Plus, RotateCcw, User, X } from "lucide-react";
+import {
+  Check,
+  Eye,
+  GripVertical,
+  Hash,
+  History,
+  Layers,
+  Lock,
+  Mail,
+  MessageSquare,
+  MoreHorizontal,
+  MousePointerClick,
+  Plus,
+  RotateCcw,
+  User,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ErrorState, Loading, PageHeader, Panel, Why } from "@/components/md/bits";
+import { ListGroup, ListItem } from "@/components/md/list";
 import { HelpButton } from "@/components/md/help";
 import { can, useMe } from "@/components/shell/providers";
 import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
@@ -49,6 +66,14 @@ type Detail = Schemas["TemplateDetail"];
 type Part = Schemas["TemplatePart"];
 const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", slack_channel: "Team channel", email: "Email" };
 const CHANNEL_ORDER = ["slack_dm", "slack_channel", "email"];
+
+/** The list's anchor icon: by the channel a template is sent on, stacked when it goes out on several. */
+function channelIcon(channels: string[]) {
+  if (channels.length > 1) return <Layers aria-hidden />;
+  if (channels[0] === "slack_channel") return <Hash aria-hidden />;
+  if (channels[0] === "email") return <Mail aria-hidden />;
+  return <MessageSquare aria-hidden />;
+}
 
 const join = (ps: Part[]) => ps.map((p) => p.head + p.text + p.mid + (p.else_text ?? "") + p.tail).join("");
 
@@ -124,7 +149,7 @@ function FieldPicker({
       }}
       className="flex w-full cursor-grab items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none active:cursor-grabbing"
     >
-      <span className="inline-flex h-[22px] shrink-0 items-center rounded-md border border-tint-2 bg-tint px-1.5 text-[12.5px] font-semibold whitespace-nowrap text-navy dark:text-ink">
+      <span className="inline-flex h-[22px] shrink-0 items-center rounded-md border border-tint-2 bg-tint px-1.5 text-[12.5px] font-semibold whitespace-nowrap text-pill-ink">
         {f.label}
       </span>
       <span className="num min-w-0 flex-1 truncate text-[13px] text-ink">{f.value ?? f.example}</span>
@@ -190,7 +215,7 @@ function PartCard({
   const p = block.parts[0];
   const sortable = useSortable({ id: block.id, disabled: readOnly || block.locked });
   const tagCls = (always: boolean) =>
-    cn("inline-flex rounded px-1.5 py-0.5 text-[11px] font-bold", always ? "bg-subtle text-ink" : "bg-duty/25 text-ink");
+    cn("inline-flex rounded px-1.5 py-0.5 text-[11px] font-semibold", always ? "bg-subtle text-muted-ink" : "bg-cond text-cond-ink");
   const always = p.kind === "always";
   return (
     <div
@@ -200,8 +225,8 @@ function PartCard({
       aria-label={p.tag}
       onClick={() => onActivate("text")}
       className={cn(
-        "relative flex cursor-text flex-col gap-1.5 rounded-[10px] border bg-panel px-3.5 py-3 transition-colors duration-[var(--md-dur-fast)]",
-        active ? "border-action bg-tint/40 shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_14%,transparent)]" : "border-line hover:border-muted-ink/40",
+        "t-message relative flex cursor-text flex-col gap-1.5 rounded-[10px] border bg-inset px-3.5 py-3 text-ink transition-colors duration-[var(--md-dur-fast)]",
+        active ? "border-action shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_18%,transparent)]" : "border-line hover:border-muted-ink/40",
         sortable.isDragging && "z-10 shadow-lg",
       )}
     >
@@ -220,9 +245,9 @@ function PartCard({
           </button>
         ) : null}
         <span className={tagCls(always)}>{p.tag}</span>
-        {p.repeat ? <span className="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-ink">One line per MR</span> : null}
+        {p.repeat ? <span className="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-muted-ink">One line per MR</span> : null}
         {p.locked ? (
-          <span className="inline-flex items-center gap-1 rounded bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+          <span className="inline-flex items-center gap-1 rounded bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-muted-ink">
             <Lock className="size-2.5" aria-hidden />
             Required fields can&apos;t be removed
           </span>
@@ -309,7 +334,10 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
   const free = d.actions.filter((a) => !buttons.includes(a.id));
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-[14px] font-bold">Buttons</h3>
+      <h3 className="t-card flex items-center gap-2">
+        <MousePointerClick className="size-4 text-muted-ink" aria-hidden />
+        Buttons
+      </h3>
       <div className="flex flex-wrap items-center gap-2">
         <DndContext
           sensors={sensors}
@@ -365,11 +393,11 @@ function Line({ text, slack }: { text: string; slack: boolean }) {
             {p.slice(1, -1)}
           </code>
         ) : slack && p.startsWith("@") ? (
-          <span key={j} className="rounded-[3px] bg-[rgba(29,155,209,.1)] px-0.5 text-[#1264A3]">
+          <span key={j} className="rounded-[3px] bg-[rgba(29,155,209,.1)] px-0.5 text-[#1264A3] dark:bg-[rgba(29,155,209,.18)] dark:text-[#1D9BD1]">
             {p}
           </span>
         ) : slack && /^![0-9]+$/.test(p) ? (
-          <span key={j} className="text-[#1264A3]">
+          <span key={j} className="text-[#1264A3] dark:text-[#1D9BD1]">
             {p}
           </span>
         ) : (
@@ -389,7 +417,7 @@ function PreviewLines({ lines, active, slack }: { lines: Schemas["TemplateScenar
           key={i}
           className={cn(
             "-mx-1 block rounded px-1 leading-relaxed break-words transition-colors duration-[var(--md-dur-fast)]",
-            slack ? "text-[15px]" : "text-[14px]",
+            "t-message",
             l.text.startsWith("  ") && "pl-5",
             active && l.part === active && "bg-[#FFE8A3] dark:bg-duty/30",
             !l.text && "h-3",
@@ -417,7 +445,7 @@ function SlackPreview({
 }) {
   const time = d.when.match(/\d\d:\d\d/)?.[0] ?? "9:12";
   return (
-    <div className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-white/15 dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
+    <div className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-[#35373B] dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
       <div className="flex min-h-12 items-center gap-2 border-b border-[#E8E8E8] px-4 dark:border-white/10">
         {channel ? (
           <>
@@ -471,14 +499,14 @@ function SlackPreview({
             {d.id === "mr_post" ? (
               <div className="mt-2 flex items-center gap-2 text-[13px]">
                 <span className="inline-flex size-5 items-center justify-center rounded bg-[#E7EEF9] text-[9px] font-bold text-[#003580]">DT</span>
-                <span className="font-bold text-[#1264A3]">3 replies</span>
+                <span className="font-bold text-[#1264A3] dark:text-[#1D9BD1]">3 replies</span>
                 <span className="text-[#616061] dark:text-[#ABABAD]">Last reply today at 9:12</span>
               </div>
             ) : null}
           </div>
         </div>
       </div>
-      <div aria-hidden className="mx-4 mt-1.5 mb-4 rounded-lg border border-[#BBBBBB] px-3 py-2.5 text-[15px] text-[#9A9A9A] dark:border-white/20">
+      <div aria-hidden className="mx-4 mt-1.5 mb-4 rounded-lg border border-[#BBBBBB] px-3 py-2.5 text-[15px] text-[#696969] dark:border-white/20 dark:text-[#ABABAD]">
         {channel ? `Message ${d.channel_name}` : "Message MergeDuty"}
       </div>
     </div>
@@ -678,7 +706,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
                   onClick={() => toggleChannel(c)}
                   className={cn(
                     "mx-0.5 inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 align-middle text-[13px] font-semibold whitespace-nowrap",
-                    on ? "border-tint-2 bg-tint text-navy dark:text-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
+                    on ? "border-tint-2 bg-tint text-pill-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
                   )}
                 >
                   {on ? <Check className="size-3" aria-hidden /> : null}
@@ -690,9 +718,12 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
         </div>
 
         {/* Message */}
-        <div className="flex min-w-0 flex-col gap-3.5 p-6">
+        <div className="flex min-w-0 flex-col gap-6 p-6">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="mr-auto text-[14px] font-bold">Message</h3>
+            <h3 className="t-card mr-auto flex items-center gap-2">
+              <MessageSquare className="size-4 text-muted-ink" aria-hidden />
+              Message
+            </h3>
             {!readOnly ? (
               <>
                 <span className="text-[12px] text-muted-ink">
@@ -755,13 +786,10 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
               <span aria-live="polite" className="sr-only">
                 {announce}
               </span>
-              <span className="text-[12px] leading-normal text-muted-ink">
-                Click a part to see it in the preview. Drag parts by their handle to change the order, and drag a field from &ldquo;Insert a field&rdquo; into the text. Each part keeps its condition; required parts stay in place.
-              </span>
             </div>
           )}
 
-          <div className="pt-1.5">
+          <div>
             <ButtonsRow d={d} buttons={buttons} setButtons={setButtons} readOnly={readOnly} />
           </div>
 
@@ -797,6 +825,10 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
       {/* Preview: sticky beside the editor; wraps below it on narrow screens. */}
       <aside aria-label="Preview" className="flex max-w-[480px] min-w-[340px] flex-[1_1_400px] flex-col gap-2.5 self-start lg:sticky lg:top-[73px]">
         <div className="flex flex-wrap items-center gap-2">
+          <h3 className="t-card flex items-center gap-2">
+            <Eye className="size-4 text-muted-ink" aria-hidden />
+            Preview
+          </h3>
           <div role="tablist" aria-label="Preview as" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
             {tabs.map((c) => (
               <button
@@ -824,7 +856,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
               onClick={() => setScenario(i)}
               className={cn(
                 "min-h-8 rounded-full border px-3 text-[12px] font-semibold whitespace-nowrap",
-                i === scenario ? "border-navy bg-navy text-white dark:border-action dark:bg-action dark:text-on-blue" : "border-muted-ink/40 bg-panel text-ink",
+                i === scenario ? "border-navy bg-navy text-white dark:border-action dark:bg-action dark:text-on-action" : "border-muted-ink/40 bg-panel text-ink",
               )}
             >
               {s.label}
@@ -931,31 +963,23 @@ export default function TemplatesPage() {
       <PageHeader title="Message templates" sub="What MergeDuty sends, when, and to whom. You change the words; MergeDuty fills in the names and numbers." />
       <div ref={editorTop} className="flex scroll-mt-20 flex-wrap items-start gap-4">
         <Panel className="min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]">
-          <nav aria-label="Templates" className="flex flex-col gap-px">
+          <nav aria-label="Templates" className="flex flex-col">
             {groups.map((g) => (
-              <div key={g} className="flex flex-col gap-px">
-                <span className="px-2.5 pt-3 pb-1 text-[11px] font-bold tracking-[0.06em] text-muted-ink uppercase">{g}</span>
+              <ListGroup key={g} label={g}>
                 {items
                   .filter((t) => t.group === g)
                   .map((t) => (
-                    <button
+                    <ListItem
                       key={t.id}
-                      type="button"
-                      aria-current={sel === t.id ? "page" : undefined}
+                      icon={channelIcon(t.channels)}
+                      title={t.title}
+                      sub={t.when}
+                      selected={sel === t.id}
                       onClick={() => pick(t.id)}
-                      className={cn(
-                        "flex min-h-12 w-full flex-col justify-center gap-0.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold",
-                        sel === t.id ? "bg-tint text-navy dark:text-ink" : "text-ink hover:bg-subtle",
-                      )}
-                    >
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <span>{t.title}</span>
-                        {t.edited ? <span className="rounded bg-duty/25 px-1.5 text-[11px] font-semibold text-ink">Edited</span> : null}
-                      </span>
-                      <span className="text-[12px] font-medium text-muted-ink">{t.when}</span>
-                    </button>
+                      badge={t.edited ? <span className="rounded bg-cond px-1.5 py-0.5 text-[11px] font-semibold text-cond-ink">Edited</span> : null}
+                    />
                   ))}
-              </div>
+              </ListGroup>
             ))}
           </nav>
         </Panel>

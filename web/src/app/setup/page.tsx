@@ -49,7 +49,7 @@ export default function SetupPage() {
                     ? "bg-good-soft text-good"
                     : i === current
                       ? "bg-action text-white ring-4 ring-tint"
-                      : "bg-tint text-navy dark:text-blue-4",
+                      : "bg-tint text-pill-ink",
                 )}
                 aria-label={s.done ? "Done" : `Step ${i + 1}`}
               >

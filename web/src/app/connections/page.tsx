@@ -41,14 +41,14 @@ export default function ConnectionsPage() {
             {d.systems.map((s) => {
               const expanded = s.status === "warn" || open === s.key;
               return (
-                <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-3">
+                <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-2.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className={cn("size-2 shrink-0 rounded-full", DOT[s.status])} aria-hidden />
-                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
-                      <span className="text-[14px] font-semibold">{s.name}</span>{" "}
-                      <span className="text-[12px] text-muted-ink">{s.role}</span>
+                    <button type="button" className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-action" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
+                      <span className="text-[14px] leading-5 font-semibold text-ink">{s.name}</span>
+                      <span className="t-meta">{s.role}</span>
                     </button>
-                    <span className="num text-[12px] text-muted-ink">{s.when}</span>
+                    <span className="num t-meta">{s.when}</span>
                     <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", CHIP[s.status][0])}>{CHIP[s.status][1]}</span>
                     {s.key === "reviewers" ? (
                       <Button size="sm" variant="outline" asChild>

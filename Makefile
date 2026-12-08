@@ -1,5 +1,5 @@
 # MergeDuty Phase 0: demo API over sample data + the dashboard.
-.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots
+.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots a11y
 
 install:
 	cd backend && uv sync
@@ -35,6 +35,10 @@ check-templates:
 ## Re-read the stored raw bot notes with the current parsers; no GitLab calls (docs/EXISTING-BOTS.md section 3).
 reparse-bots:
 	cd backend && uv run python -m mergeduty.tools.reparse_bots
+
+## Colour contrast of the running dashboard with axe-core (light and dark). Needs `make dev` running.
+a11y:
+	cd web && node scripts/a11y.mjs
 
 check: api lint typecheck test check-templates
 

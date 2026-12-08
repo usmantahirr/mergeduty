@@ -51,7 +51,7 @@ function pillEl(raw: string, describe: FieldDescriber): HTMLSpanElement {
   }
   s.className =
     kind === "field"
-      ? `${PILL} border-tint-2 bg-tint text-navy dark:text-ink`
+      ? `${PILL} border-tint-2 bg-tint text-pill-ink`
       : `${PILL} border-line bg-subtle font-medium text-muted-ink`;
   s.textContent = text;
   s.title = title;
@@ -243,7 +243,7 @@ export const PillEditor = forwardRef<
         e.preventDefault();
         document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
       }}
-      className="min-h-[28px] rounded-md px-1 py-0.5 text-[14px] leading-[1.75] whitespace-pre-wrap text-ink outline-none focus-visible:ring-2 focus-visible:ring-action/30"
+      className="t-message min-h-[28px] rounded-md px-1 py-0.5 whitespace-pre-wrap text-ink outline-none focus-visible:ring-2 focus-visible:ring-action/30"
     />
   );
 });

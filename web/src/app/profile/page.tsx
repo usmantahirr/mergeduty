@@ -69,7 +69,7 @@ export default function ProfilePage() {
           <span className="text-[13px] text-muted-ink">{p.email} · signs in with Okta</span>
           <span className="flex flex-wrap gap-1.5">
             {p.roles.map((r) => (
-              <span key={r} className="rounded bg-tint px-2 py-0.5 text-[12px] font-semibold text-navy dark:text-ink">
+              <span key={r} className="rounded bg-tint px-2 py-0.5 text-[12px] font-semibold text-pill-ink">
                 {r}
               </span>
             ))}
@@ -93,7 +93,7 @@ export default function ProfilePage() {
                     className={cn("-mx-2.5 flex min-h-[46px] flex-wrap items-center gap-2.5 rounded-lg px-2.5", d.today ? "bg-duty/15" : "border-t border-line-soft")}
                   >
                     <span className={cn("min-w-[140px] text-[14px]", d.today && "font-semibold")}>{d.date_label}</span>
-                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-navy dark:text-ink")}>
+                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink")}>
                       {d.role}
                     </span>
                     {d.note ? <span className="text-[13px] text-muted-ink">{d.note}</span> : null}
@@ -147,9 +147,9 @@ export default function ProfilePage() {
           <ul className="flex flex-col">
             {p.notifications.map((n) => (
               <li key={n.key} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft py-2 first:border-0">
-                <span className="flex min-w-[200px] flex-1 flex-col">
-                  <span className="text-[14px] font-semibold">{n.title}</span>
-                  <span className="text-[12px] text-muted-ink">{n.sub}</span>
+                <span className="flex min-w-[200px] flex-1 flex-col gap-0.5">
+                  <span className="text-[14px] leading-5 font-semibold text-ink">{n.title}</span>
+                  <span className="t-meta">{n.sub}</span>
                 </span>
                 {n.locked ? (
                   <span className="inline-flex items-center gap-1 rounded bg-subtle px-2 py-0.5 text-[12px] font-semibold text-ink">

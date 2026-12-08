@@ -122,7 +122,7 @@ function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
 }
 
 function Tiles({ tiles, filter, setFilter }: { tiles: Schemas["QueueTile"][]; filter: string | null; setFilter: (f: string | null) => void }) {
-  const tone: Record<string, string> = { red: "text-bad", blue: "text-navy dark:text-blue-4", green: "text-good" };
+  const tone: Record<string, string> = { red: "text-bad", blue: "text-pill-ink", green: "text-good" };
   return (
     <div className="flex flex-wrap gap-3">
       {tiles.map((t) => {

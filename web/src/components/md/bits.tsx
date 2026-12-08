@@ -23,12 +23,28 @@ export function Panel({ className, children, ...rest }: React.HTMLAttributes<HTM
  * The one panel header (audit H1, H2): title, a short count or status, actions, and the "?" always last on the
  * title row. Explanations belong in the help popover, not in the header.
  */
-export function PanelHeader({ title, meta, children, help }: { title: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode; help: HelpId }) {
+export function PanelHeader({
+  title,
+  meta,
+  children,
+  help,
+  icon,
+}: {
+  title: React.ReactNode;
+  meta?: React.ReactNode;
+  children?: React.ReactNode;
+  help: HelpId;
+  /** A 16 px stroke icon in text-2 before the title (design round 8 Dec). */
+  icon?: React.ReactNode;
+}) {
   const m = typeof meta === "string" ? meta.replace(/^·\s*/, "") : meta;
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5">
-      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-      {m ? <span className="num text-[13px] text-muted-ink">{m}</span> : null}
+      <h2 className="t-card flex items-center gap-2">
+        {icon ? <span className="text-muted-ink [&_svg]:size-4">{icon}</span> : null}
+        {title}
+      </h2>
+      {m ? <span className="num t-helper">{m}</span> : null}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {children}
         <HelpButton id={help} />
@@ -41,8 +57,8 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
   return (
     <header className="flex flex-wrap items-end gap-3">
       <div className="mr-auto min-w-0">
-        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-ink">{title}</h1>
-        {sub ? <p className="num mt-0.5 text-[13px] text-muted-ink">{sub}</p> : null}
+        <h1 className="t-page">{title}</h1>
+        {sub ? <p className="num t-helper mt-0.5">{sub}</p> : null}
       </div>
       {children}
     </header>
@@ -67,7 +83,7 @@ export function Avatar({ person, size = 28, variant = "default" }: { person: Per
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
         variant === "master" && "bg-navy text-navy-ink dark:bg-action dark:text-on-action",
-        variant === "default" && "bg-tint-2 text-navy dark:text-ink",
+        variant === "default" && "bg-tint-2 text-pill-ink",
         variant === "muted" && "bg-subtle text-muted-ink",
       )}
       style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) }}
@@ -89,7 +105,7 @@ export function PersonChip({ person, variant }: { person: PersonRef | null | und
 const TONES: Record<string, string> = {
   red: "bg-bad-soft text-bad",
   amber: "bg-warn-soft text-warn",
-  blue: "bg-tint text-navy dark:text-blue-4",
+  blue: "bg-tint text-pill-ink",
   green: "bg-good-soft text-good",
   grey: "bg-subtle text-muted-ink",
 };

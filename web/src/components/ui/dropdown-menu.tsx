@@ -108,9 +108,9 @@ function MenuItem({
       className="items-start data-disabled:pointer-events-auto data-disabled:cursor-not-allowed data-disabled:opacity-100"
     >
       {icon ? <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span> : null}
-      <span className="flex min-w-0 flex-col">
-        <span className={cn("whitespace-nowrap font-medium", disabled && "text-muted-foreground")}>{label}</span>
-        {reason ? <span className="text-[12px] leading-snug whitespace-normal text-muted-foreground">{reason}</span> : null}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className={cn("text-[14px] leading-5 font-semibold whitespace-nowrap", disabled ? "text-muted-ink" : "text-ink")}>{label}</span>
+        {reason ? <span className="text-[12px] leading-4 whitespace-normal text-faint-ink">{reason}</span> : null}
       </span>
     </DropdownMenuItem>
   )

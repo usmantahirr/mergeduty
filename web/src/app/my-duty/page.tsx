@@ -97,7 +97,7 @@ export default function MyDutyPage() {
                         {master ? "Merge master" : "Secondary"}
                       </span>
                       <span className="text-muted-ink">with {master ? day.secondary?.name ?? "nobody" : day.master?.name}</span>
-                      {day.pinned ? <span className="ml-auto text-[12px] font-semibold text-navy dark:text-blue-4">Pinned</span> : null}
+                      {day.pinned ? <span className="ml-auto text-[12px] font-semibold text-pill-ink">Pinned</span> : null}
                     </li>
                   );
                 })}

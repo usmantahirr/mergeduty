@@ -111,7 +111,7 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
       <span className="num flex items-center gap-1.5 text-[12px] font-semibold text-muted-ink">
         {n}
         {tag ? (
-          <span className={cn("text-[11px] font-bold", day.is_today ? "text-action" : day.pinned ? "text-navy dark:text-blue-4" : "text-muted-ink")}>
+          <span className={cn("text-[11px] font-bold", day.is_today ? "text-action" : day.pinned ? "text-pill-ink" : "text-muted-ink")}>
             {tag}
           </span>
         ) : null}
@@ -309,7 +309,7 @@ function RotationInner() {
                   Out of office (calendar or set here)
                 </span>
                 <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-subtle" />Holiday or past</span>
-                <span><strong className="text-navy dark:text-blue-4">Pinned</strong> set by hand, never recomputed</span>
+                <span><strong className="text-pill-ink">Pinned</strong> set by hand, never recomputed</span>
               </div>
             </Panel>
           </div>

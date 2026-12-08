@@ -32,9 +32,10 @@ const FIELD_LABELS: Record<string, string> = {
 function Row({ label, hint, id, children }: { label: string; hint?: string; id?: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-2 border-t border-line-soft px-5 py-3.5 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
-      <div>
-        <div id={id ? `${id}-label` : undefined} className="text-[13px] font-semibold">{label}</div>
-        {hint ? <div id={id ? `${id}-hint` : undefined} className="text-[12px] text-muted-ink">{hint}</div> : null}
+      {/* Shared list text (design round 8 Dec): title 14/600 text-1, subline 12 text-3, 2 px apart. */}
+      <div className="flex flex-col gap-0.5">
+        <div id={id ? `${id}-label` : undefined} className="text-[14px] leading-5 font-semibold text-ink">{label}</div>
+        {hint ? <div id={id ? `${id}-hint` : undefined} className="t-meta">{hint}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
