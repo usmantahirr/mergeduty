@@ -171,6 +171,10 @@ class Ctx:
         key = mr_key(mr.repo, mr.iid)
         declared = plan_facts.parse_declared(mr.description)
         pf = plan_facts.plan_facts(self.sample.plans.get(key), declared)
+        if not pf.found and not repo.plan_job:
+            est = self.sample.bots["signals"].get(key, {}).get("estimated_changes", [])
+            pf = plan_facts.estimated_facts([(c["address"], c["type"], c["action"]) for c in est], declared,
+                                            "no mergeduty-plan job in this repo yet")
         risks = plan_facts.rate_all(pf, envs, self.risk_rules())
         ticket = self.sample.tickets.get(mr.ticket) if mr.ticket else None
         chk = checklist.check(mr.description, self.s.rotation.required_fields, self.s.rotation.headings,
@@ -216,6 +220,7 @@ class Ctx:
         t = f.ticket
         return SummaryInput(
             title=mr.title, areas=f.areas, envs=f.envs, plan_found=f.plan.found, plan_source=f.plan.source,
+            plan_reason=f.plan.reason,
             counts=dict(f.plan.counts), destroyed=[c.address for c in f.plan.changes if c.action == "delete"],
             replaced=[c.address for c in f.plan.changes if c.action == "replace"],
             undeclared=[c.address for c in f.plan.undeclared], bot_found=f.bot.found, bot_parsed=f.bot.parsed,
@@ -256,8 +261,10 @@ class Ctx:
 
     def reviewers(self, mr: MRState) -> list[str]:
         """The GitLab reviewers field: MergeDuty's assignee on taken-over repos, the older bot's picks otherwise."""
-        if self.taken_over(mr):
-            return [mr.assignee] if mr.assignee else []
+        if self.taken_over(mr):  # A-2: owner first, then the second reviewer
+            if not mr.assignee:
+                return []
+            return [mr.assignee, *[r for r in mr.reviewers if r != mr.assignee][:1]]
         return list(mr.reviewers)
 
     def bot_facts(self, mr: MRState) -> dbots.BotFacts:
@@ -266,7 +273,10 @@ class Ctx:
         effort = dbots.review_effort(mr.labels, cfg.effort_label_scope)
         score = dbots.cm_score(mr.labels, cfg.cm_score_label)
         if b is None:
-            return dbots.BotFacts(effort=effort, cm_score=score)
+            return dbots.BotFacts(effort=effort, cm_score=score, cm_score_from="label" if score is not None else None)
+        score_from = "label" if score is not None else ("note" if b.cm_score_note is not None else None)
+        if score is None:
+            score = b.cm_score_note  # addendum 267af06: the note's "Score: N/5" when the label is missing
         approvals = [dbots.Approval(a.person, a.at) for a in b.approvals]
         last_push = b.last_push
         approved = dbots.current_approvals(approvals, last_push)
@@ -282,7 +292,8 @@ class Ctx:
             size=dbots.size(b.additions, b.deletions, cfg.size_limits),
             size_text=dbots.size_label(b.additions, b.deletions, b.files), approvals_given=len(approved),
             approvals_required=b.approvals_required, approved_by=tuple(approved), reset_by_push=tuple(reset),
-            committed_reviewers=tuple(committed), effort=effort, cm_score=score,
+            committed_reviewers=tuple(committed), effort=effort, cm_score=score, cm_score_from=score_from,
+            cm_tickets=tuple(b.cm_tickets), cm_risk=b.cm_risk, cm_readable=b.cm_readable,
             cm_checklist=tuple(dbots.ChecklistLine(c.text, c.ticked) for c in b.cm_checklist)
             if b.cm_checklist is not None else None,
             cm_stale=stale, review_covers=covers, review_verdict=b.review_verdict, pipeline=b.pipeline,

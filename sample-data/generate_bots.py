@@ -7,7 +7,10 @@ Runs after generate.py and leaves its files untouched: it only adds
   the code-review note with its sha marker, the review-effort label, the pipeline.
 
 Special cases the demo needs (EXISTING-BOTS §6): an approval reset by a push (!917), a reviewer who committed (!920),
-a code review on an older commit (!918), a change-management check older than the latest push (!624).
+a code review on an older commit (!918), a change-management check older than the latest push (!624). Notes come
+as GitLab returns them (addendum 267af06): system notes for pushes and review requests, and the bots' notes. On
+storage!301 the CM label is missing, so the score comes from the note; on observability!412 the CM note can't be
+read at all. storage is the pilot repo: watched, and no mergeduty-plan job yet, so its destroys are estimated.
 Everything is deterministic: each MR seeds its own generator from its key.
 
 Run: python sample-data/generate_bots.py
@@ -64,10 +67,17 @@ def iso(d: datetime) -> str:
     return d.isoformat()
 
 
-def cm_note(score: int) -> str:
-    lines = [f"Change management score: {score}/5", ""]
+def cm_note(score: int, ticket: str | None, risk: str) -> str:
+    lines = ["**Change management**", f"Score: {score}/5", f"Tickets: {ticket or 'none'}", f"Risk level: {risk}", ""]
     lines += [f"- [{'x' if i < score - 1 else ' '}] {item}" for i, item in enumerate(CM_ITEMS)]
     return "\n".join(lines)
+
+
+UNREADABLE_CM = "Change management run finished. Details are in the attached report."
+
+
+def note(i: int, author: str, body: str, at: datetime, system: bool = False) -> dict:
+    return {"id": i, "author": author, "body": body, "system": system, "created_at": iso(at), "updated_at": iso(at)}
 
 
 def review_note(head: str, verdict: str) -> str:
@@ -106,17 +116,28 @@ def signals(mr: dict) -> dict:
         head = sha(key, 1)
         review_head = head
     effort = rng.choice(["low", "medium", "medium", "high"])
-    return {
+    risk = rng.choice(["low", "medium", "medium", "high"])
+    nid = int(sha(key, 7)[:6], 16)
+    notes = [note(nid + k, mr["author"], "added 1 commit", p, system=True) for k, p in enumerate(pushes)]
+    if mr.get("reviewers"):  # the older bot's pick, as GitLab records it
+        notes.append(note(nid + 10, REVIEWER_BOT, "requested review from " + " and ".join(f"@{r}" for r in mr["reviewers"]),
+                          ready + timedelta(minutes=1), system=True))
+    cm_body = UNREADABLE_CM if key == "observability!412" else cm_note(score, mr.get("ticket"), risk)
+    notes.append(note(nid + 20, CM_BOT, cm_body, cm_at))
+    notes.append(note(nid + 30, REVIEW_BOT, review_note(review_head, rng.choice(VERDICTS)), ready + timedelta(minutes=8)))
+    labels = [f"review-effort::{effort}"]
+    if key not in ("storage!301", "observability!412"):  # the CM bot's label is missing on these two
+        labels.append(f"CM Score {score}/5")
+    out = {
         "additions": adds, "deletions": dels, "files": rng.randint(1, max(1, adds // 25)),
-        "head_sha": head, "pushes": [iso(p) for p in pushes], "approvals_required": 1, "approvals": approvals,
-        "committers": committers, "pipeline": "passed" if mr["state"] != "opened" else rng.choice(
-            ["passed", "passed", "running"]),
-        "labels": [f"review-effort::{effort}", f"CM Score {score}/5"],
-        "cm_note": {"author": CM_BOT, "body": cm_note(score), "created_at": iso(cm_at - timedelta(days=0)),
-                    "updated_at": iso(cm_at), "id": int(sha(key, 7)[:6], 16)},
-        "review_note": {"author": REVIEW_BOT, "body": review_note(review_head, rng.choice(VERDICTS)),
-                        "updated_at": iso(ready + timedelta(minutes=8)), "id": int(sha(key, 8)[:6], 16)},
+        "head_sha": head, "approvals_required": 1, "approvals": approvals, "committers": committers,
+        "pipeline": "passed" if mr["state"] != "opened" else rng.choice(["passed", "passed", "running"]),
+        "labels": labels, "notes": notes,
     }
+    if key == "storage!301":  # pilot repo, no plan job: destroys estimated from the diff
+        out["estimated_changes"] = [{"address": "module.billing.aws_s3_bucket.exports_archive", "type": "aws_s3_bucket",
+                                     "action": "delete"}]
+    return out
 
 
 def watching_mr(w: dict) -> dict:
@@ -149,7 +170,8 @@ def main() -> None:
                  "marker_prefix": MARKER},
         "modes": {"network": {"mode": "taken_over", "since": "2026-11-09T09:00:00+01:00", "by": "max"},
                   "messaging": {"mode": "taken_over", "since": "2026-11-09T09:00:00+01:00", "by": "max"},
-                  **{w["id"]: {"mode": "watching"} for w in WATCHING}},
+                  **{w["id"]: {"mode": "watching"} for w in WATCHING},
+                  "storage": {"mode": "watching", "pilot": True, "plan_job": False}},
         "repos": watching_repos,
         "merge_requests": mrs,
         "signals": {f"{m['repo']}!{m['iid']}": signals(m) for m in all_mrs},

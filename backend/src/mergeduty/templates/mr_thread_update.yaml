@@ -14,7 +14,7 @@ limits: { max_lines: 2 }
 buttons: []
 body: |
   {% if update.reviewer_changed %}
-  Reviewer is now {{ update.reviewer }}.
+  Reviewers are now {{ update.reviewer }}.
   {% endif %}
   {% if update.last_approval %}
   {{ update.approver }} gave the last required approval, ready to merge.

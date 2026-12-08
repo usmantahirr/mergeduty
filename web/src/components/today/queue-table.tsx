@@ -45,10 +45,15 @@ function Who({ r, size = 22 }: { r: Item; size?: number }) {
       </span>
     );
   }
+  // A-2: the owner first; the second reviewer underneath.
+  const second = r.reviewers.find((p) => p.id !== r.assignee?.id);
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2" title={second ? `Owner ${r.assignee?.name}, second reviewer ${second.name}` : undefined}>
       <Avatar person={r.assignee} size={size} />
-      {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
+      <span>
+        {r.assignee?.name ?? <span className="text-muted-ink">waiting for 08:45</span>}
+        {second ? <span className="block text-[11px] text-muted-ink">with {second.name}</span> : null}
+      </span>
     </span>
   );
 }

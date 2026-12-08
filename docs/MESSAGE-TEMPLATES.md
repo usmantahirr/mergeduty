@@ -84,7 +84,7 @@ Every field is defined once in `domain/render/fields.py` with its type, whether 
 | `escalation.owner`, `.tagged`, `.note` | escalation record (E-3, E-4) | yes | `tagged` is built from mentions, never typed. |
 | `digest.median_wait`, `.breaches`, `.destroys`, `.undeclared` | metrics rollup, last week | yes | `breaches` is empty until a target is set. |
 | `connection.system`, `.problem`, `.fix` | connection checks | yes | `problem` says what we can't do ("can't read Hal's calendar"), never a guess at why. |
-| `mr.reviewer`, `.size`, `.additions`, `.deletions`, `.files`, `.tickets`, `.pipeline`, `.review_effort`, `.cm_score`, `.approvals`, `.state` | GitLab reviewers, diff stats, pipeline and approvals; the existing bots' labels (EXISTING-BOTS §3) | some | Per-MR post only. `size` is S–XL from changed lines; `state` is computed ("Ready to review", "Ready to merge", "Needs a new review"). |
+| `mr.reviewers`, `.size`, `.additions`, `.deletions`, `.files`, `.tickets`, `.pipeline`, `.review_effort`, `.cm_score`, `.approvals`, `.state` | GitLab reviewers, diff stats, pipeline and approvals; the existing bots' labels (EXISTING-BOTS §3) | some | Per-MR post only. `size` is S–XL from changed lines; `state` is computed ("Ready to review", "Ready to merge", "Needs a new review"). |
 | `update.reviewer_changed`, `.reviewer`, `.last_approval`, `.approver`, `.reset`, `.merged`, `.time_to_review` | the MR event that caused a thread reply | yes | One of the four flags is true per reply. |
 | `takeover.repo`, `.taken`, `.by`, `.date` | the take-over or hand-back action (audit log) | no | `taken` is false for a hand-back. |
 
@@ -160,6 +160,6 @@ nothing twice), an audit row, and a test. Templates can only list existing actio
 | `takeover_notice` | a manager takes over or hands back a repo | team channel | Slack channel | no |
 
 `mr_post` shape, kept to 3 lines plus a status line that is rewritten in place:
-`Merge request by {author}: {mr.title} ({mr.link})` · `Reviewer: {reviewer}` ·
+`Merge request by {author}: {mr.title} ({mr.link})` · `Reviewers: {reviewers}` (owner first, A-2) ·
 `{size} · +{additions}/−{deletions} · {files} files | {ticket keys} | {pipeline} | effort {review_effort} | CM {cm_score} | {approvals} approvals | {state}`.
 Watching repos send none of these three; the older bot still posts there.

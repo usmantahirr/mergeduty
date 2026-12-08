@@ -93,3 +93,62 @@ def test_two_systems_guard() -> None:
     assert not bots.two_systems(T0, T0 + timedelta(minutes=5), "reviewer-bot", people)
     assert not bots.two_systems(T0, T0 + timedelta(minutes=1), "dee", people)
     assert not bots.two_systems(None, T0, "reviewer-bot", people)
+
+
+# ------------------------------------------------------------------ notes (addendum 267af06)
+
+def _note(i: int, author: str, body: str, system: bool = False, minutes: int = 0) -> bots.Note:
+    t = T0 + timedelta(minutes=minutes)
+    return bots.Note(i, author, body, system, t, t)
+
+
+def test_system_notes_are_events_not_bot_results() -> None:
+    notes = [_note(1, "reviewer-bot", "requested review from @bo and @fay", system=True),
+             _note(2, "kai", "added 2 commits", system=True, minutes=30),
+             _note(3, "cm-bot", "Score: 3/5", minutes=40)]
+    assert [n.id for n in bots.bot_notes(notes)] == [3]
+    ev = bots.system_events(notes)
+    assert [(e.kind, e.people) for e in ev] == [("review_requested", ("bo", "fay")), ("push", ())]
+
+
+def test_latest_note_by_username_and_marker() -> None:
+    notes = [_note(1, "cm-bot", "old", minutes=1), _note(2, "cm-bot", "new", minutes=5),
+             _note(3, "review-bot", "<!-- review-bot:summary --> ok", minutes=9), _note(4, "review-bot", "inline")]
+    latest = bots.latest_note(notes, ["cm-bot"])
+    assert latest is not None and latest.body == "new"
+    review = bots.latest_note(notes, ["review-bot"], CFG.summary_marker)
+    assert review is not None and review.id == 3
+
+
+def test_cm_note_score_tickets_and_risk_with_fallbacks() -> None:
+    n = bots.read_cm_note("Change management\nScore: 3/5\nTickets: ABC-101, ABC-102\nRisk level: High\n- [x] Valid")
+    assert (n.score, n.tickets, n.risk, n.readable) == (3, ("ABC-101", "ABC-102"), "high", True)
+    bad = bots.read_cm_note("Change management run finished. Details are in the attached report.")
+    assert (bad.score, bad.tickets, bad.risk, bad.checklist, bad.readable) == (None, (), "unknown", None, False)
+
+
+def test_raw_bodies_expire_30_days_after_close() -> None:
+    assert bots.body_expired(T0, T0 + timedelta(days=31))
+    assert not bots.body_expired(T0, T0 + timedelta(days=29))
+    assert not bots.body_expired(None, T0 + timedelta(days=99))
+
+
+def test_reparse_reads_stored_bodies_and_retention_drops_old_ones() -> None:
+    """Addendum 267af06: raw bodies are kept per bot per MR, re-parsed without GitLab, deleted 30 days after close."""
+    from mergeduty.config import bots_config, settings
+    from mergeduty.services.bots import purge_bodies, reparse_all
+    from mergeduty.services.sample import load_sample
+    from mergeduty.services.seed import seed
+
+    state = seed(load_sample(str(settings.sample_dir)))
+    mrs = list(state.mrs.values())
+    open_mr = state.mrs["messaging-918"]
+    assert open_mr.bot and set(open_mr.bot.raw) == {"change_management", "code_review"}
+    assert all(r.parser_version == bots.PARSER_VERSION for r in open_mr.bot.raw.values())
+    old = [m for m in mrs if m.merged_at and (state.now - m.merged_at).days > 30]
+    assert old and all(m.bot and not m.bot.raw and m.bot.cm_note_id for m in old)  # fields stay, bodies gone
+    open_mr.bot.cm_risk = "tampered"
+    assert reparse_all(mrs, bots_config()) > 0 and open_mr.bot.cm_risk != "tampered"
+    unreadable = state.mrs["observability-412"].bot
+    assert unreadable and not unreadable.cm_readable and unreadable.cm_risk == "unknown"
+    assert purge_bodies(mrs, state.now) == 0

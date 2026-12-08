@@ -154,6 +154,10 @@ class BotFacts:
     committed_reviewers: tuple[str, ...] = ()
     effort: str | None = None
     cm_score: int | None = None
+    cm_score_from: str | None = None  # label | note (the note only when the label is missing)
+    cm_tickets: tuple[str, ...] = ()
+    cm_risk: str = "unknown"
+    cm_readable: bool = True
     cm_checklist: tuple[ChecklistLine, ...] | None = None
     cm_stale: bool = False
     review_covers: str | None = None
@@ -188,3 +192,85 @@ def two_systems(mergeduty_set_at: datetime | None, changed_at: datetime, changed
     if mergeduty_set_at is None or changed_by in people:
         return False
     return timedelta(0) <= changed_at - mergeduty_set_at <= timedelta(minutes=window_minutes)
+
+
+# ------------------------------------------------------------------ notes (EXISTING-BOTS §3, addendum 267af06)
+
+PARSER_VERSION = "2"  # bump when a parser changes; `make reparse-bots` re-reads the stored bodies
+RAW_BODY_DAYS = 30  # keep the latest raw body per bot per MR until 30 days after the MR closes
+
+
+@dataclass(frozen=True)
+class Note:
+    id: int
+    author: str
+    body: str
+    system: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+def bot_notes(notes: Sequence[Note]) -> list[Note]:
+    """Notes a bot wrote. System notes ("added 4 commits") are never parsed as bot results."""
+    return [n for n in notes if not n.system]
+
+
+def latest_note(notes: Sequence[Note], usernames: Sequence[str], must_match: str | None = None) -> Note | None:
+    """The newest non-system note by one of the usernames (and containing the marker, if given)."""
+    found = [n for n in bot_notes(notes) if n.author in usernames and (not must_match or re.search(must_match, n.body))]
+    return max(found, key=lambda n: (n.updated_at, n.id)) if found else None
+
+
+@dataclass(frozen=True)
+class SystemEvent:
+    kind: str  # push | review_requested
+    at: datetime
+    actor: str
+    people: tuple[str, ...] = ()
+
+
+_PUSH = re.compile(r"^added \d+ (?:new )?commits?", re.I)
+_REVIEW = re.compile(r"requested review from (.+)$", re.I)
+
+
+def system_events(notes: Sequence[Note]) -> list[SystemEvent]:
+    """Events read from system notes: pushes and reviewer requests (GitLab writes these, not the bots)."""
+    out = []
+    for n in notes:
+        if not n.system:
+            continue
+        text = n.body.strip()
+        if _PUSH.search(text):
+            out.append(SystemEvent("push", n.created_at, n.author))
+        elif m := _REVIEW.search(text):
+            people = tuple(p.lstrip("@") for p in re.split(r",\s*|\s+and\s+", m.group(1)) if p.strip())
+            out.append(SystemEvent("review_requested", n.created_at, n.author, people))
+    return sorted(out, key=lambda e: e.at)
+
+
+@dataclass(frozen=True)
+class CmNote:
+    """The change-management note, read best-effort. Never a gate."""
+    score: int | None
+    tickets: tuple[str, ...]
+    risk: str  # low | medium | high | critical | unknown
+    checklist: tuple[ChecklistLine, ...] | None
+    readable: bool  # False when nothing we expect could be read: counted on Connections
+
+
+_SCORE = re.compile(r"score\s*[:=]?\s*(\d)\s*/\s*5", re.I)
+_RISK = re.compile(r"risk(?:\s+level)?\s*[:=-]\s*\**\s*(low|medium|high|critical)\b", re.I)
+
+
+def read_cm_note(body: str, ticket_pattern: str = r"[A-Z][A-Z0-9]+-\d+") -> CmNote:
+    score = int(m.group(1)) if (m := _SCORE.search(body)) else None
+    risk = m.group(1).lower() if (m := _RISK.search(body)) else "unknown"
+    tickets = tuple(dict.fromkeys(re.findall(rf"\b{ticket_pattern}\b", body)))
+    lines = parse_checklist(body)
+    return CmNote(score, tickets, risk, tuple(lines) if lines else None,
+                  readable=score is not None or lines is not None)
+
+
+def body_expired(closed_at: datetime | None, now: datetime, days: int = RAW_BODY_DAYS) -> bool:
+    """Raw note bodies are deleted 30 days after the MR closes (SECURITY.md, retention)."""
+    return closed_at is not None and now - closed_at > timedelta(days=days)

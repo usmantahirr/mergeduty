@@ -38,9 +38,10 @@ class Change:
 @dataclass(frozen=True)
 class PlanFacts:
     found: bool
-    source: str  # "plan artifact" | "review bot" | "plan not found"
+    source: str  # "plan artifact" | "review bot" | "plan not found" | "estimated"
     changes: tuple[Change, ...] = ()
     counts: Mapping[str, int] = field(default_factory=dict)
+    reason: str = ""  # why the plan isn't used, e.g. "no mergeduty-plan job in this repo yet"
 
     @property
     def destroys(self) -> list[Change]:
@@ -94,6 +95,19 @@ def plan_facts(plan: Mapping[str, Any] | None, declared: Sequence[str]) -> PlanF
         changes.append(Change(rc["address"], rc.get("type", ""), action,
                               declared=(rc["address"] in declared_set) if is_destroy else True))
     return PlanFacts(found=True, source="plan artifact", changes=tuple(changes), counts=counts)
+
+
+def estimated_facts(changes: Sequence[tuple[str, str, str]], declared: Sequence[str], reason: str) -> PlanFacts:
+    """No trusted plan: changes estimated from the diff, marked "estimated" with the reason (1d70688: the pilot
+    repo has no mergeduty-plan job yet)."""
+    declared_set = set(declared)
+    counts: dict[str, int] = dict.fromkeys(ACTIONS, 0)
+    out = []
+    for address, typ, action in changes:
+        counts[action] = counts.get(action, 0) + 1
+        out.append(Change(address, typ, action,
+                          declared=(address in declared_set) if action in ("delete", "replace") else True))
+    return PlanFacts(found=False, source="estimated", changes=tuple(out), counts=counts, reason=reason)
 
 
 # ------------------------------------------------------------------ risk (RK-3)

@@ -51,12 +51,13 @@ def possessive(people: Sequence[str]) -> str:
     return names([f"{p}'s" for p in people])
 
 
-CREDENTIALS = {"group_access_token": "group access token", "service_account": "service account"}
+CREDENTIALS = {"group_access_token": "group access token", "service_account": "service account",
+               "personal_token": "personal read-only token"}
 
 
 def gitlab(repos_readable: int, repos: int, open_mrs: int, sticky_found: int, token_expiry: date | None,
            today: date, when: str, *, credential: str = "group_access_token", scope: str = "api",
-           host: str = "GitLab.com", taken_over: int | None = None) -> Health:
+           host: str = "GitLab.com", taken_over: int | None = None, webhooks: bool = False) -> Health:
     """GitLab.com with SSO (DEPLOYMENT.md): names the credential type, its scope and expiry."""
     kind = CREDENTIALS.get(credential, credential.replace("_", " "))
     taken = repos if taken_over is None else taken_over
@@ -74,7 +75,12 @@ def gitlab(repos_readable: int, repos: int, open_mrs: int, sticky_found: int, to
                               "update its secret", False))
         else:
             lines.append(Line(f"Signs in with a {kind} ({scope}), valid until {when_txt}", True))
-    lines.append(Line(f"Polls {host} every 2 min for MRs updated since the last check; no webhooks", True))
+    if credential == "personal_token":
+        lines.append(Line("A person's token is fine for the pilot only. Replace it with a group access token or a "
+                          "service account before rollout", False))
+    lines.append(Line(f"Polls {host} every 2 min for MRs updated since the last check"
+                      + ("; webhooks (MR and note events) on as well" if webhooks else "; webhooks off (optional)"),
+                      True))
     return Health("gitlab", "GitLab", "Reads MRs, approvals, plans and the existing bots' labels and notes; sets "
                   "reviewers and posts on taken-over repos", _status(lines), when, "Test now", tuple(lines))
 
@@ -152,3 +158,16 @@ def okta(last_sign_in: str, when: str) -> Health:
 def banner(items: Sequence[Health]) -> list[str]:
     """One line per system that needs attention, written as what to do."""
     return [f"{h.name}: {h.problems[-1]}" for h in items if h.status == "warn" and h.problems]
+
+
+def bot_notes(cm_unreadable: int, cm_total: int, review_unreadable: int, review_total: int, kept: int,
+              when: str) -> Health:
+    """Addendum 267af06: count notes we couldn't read, so a bot's format change shows up within a day."""
+    lines = [Line(f"Change-management notes: {cm_unreadable} of {cm_total} unreadable this week"
+                  + (". Shown as \"couldn't read\" on the MR; check the bot's format, then run make reparse-bots"
+                     if cm_unreadable else ""), cm_unreadable == 0),
+             Line(f"Code-review notes: {review_unreadable} of {review_total} without a commit marker this week",
+                  review_unreadable == 0),
+             Line(f"Latest raw note kept for {kept} MRs, deleted 30 days after an MR closes", True)]
+    return Health("bots", "Existing bots", "Change-management and code-review notes, read best-effort; never a gate",
+                  _status(lines), when, "Test now", tuple(lines))

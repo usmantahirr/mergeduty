@@ -134,7 +134,9 @@ Settings (env, prefix `MERGEDUTY_`): `SAMPLE_DIR`, `STATE_FILE`, `WEB_DIR` (stat
 `DEMO_MODE` (default true), `AUTH_MODE` (`dev`), `CORS_ORIGINS`, `UNDO_SECONDS` (30).
 
 GitLab.com (DEPLOYMENT.md, GitLab): `GITLAB_URL` (`https://gitlab.com`), `GITLAB_CREDENTIAL`
-(`group_access_token` or `service_account`, never a person's token), `GITLAB_POLL_SECONDS` (120). The pure
+(`group_access_token` or `service_account`; `personal_token`, read-only, for a pilot only and flagged on
+Connections), `GITLAB_POLL_SECONDS` (120), `GITLAB_WEBHOOKS` (false; Merge request and Note events are optional
+and need a public endpoint). The pure
 polling decisions (`updated_after` overlap, ETag cache, 429 back-off with `Retry-After`, `approval_state` with a
 fallback to `approvals`, `read_api` vs `api`) live in `domain/gitlab_poll.py`.
 
@@ -143,7 +145,9 @@ Existing bots (EXISTING-BOTS.md §4), all lists or patterns, never hard-coded: `
 `BOTS_EFFORT_LABEL_SCOPE` (`review-effort`), `BOTS_SUMMARY_MARKER`, `BOTS_SHA_MARKER`, `SIZE_LIMITS`
 (`[50, 250, 1000]` changed lines for S/M/L/XL), `TWO_SYSTEMS_WINDOW_MINUTES` (2). Reading them is pure:
 `domain/bots.py`. Each repo has a `mode` (`watching` by default, `taken_over` after a manager's Take over), and
-the rotation has `tone_emoji` (false). Sample data for all of this: `sample-data/generate_bots.py` writes
+the rotation has `tone_emoji` (false). Repos also carry `pilot` and `plan_job` (no plan job: destroys are
+estimated with that reason). Notes: the latest raw body per bot per MR is stored with the parser version
+(`services/bots.py`), deleted 30 days after the MR closes; `make reparse-bots` re-reads them without GitLab. Sample data for all of this: `sample-data/generate_bots.py` writes
 `out/bots.json` without touching the other sample files.
 
 Run: `make install`, then `make dev` (API :8000, dashboard :3000). `make check` runs the OpenAPI export, lint,

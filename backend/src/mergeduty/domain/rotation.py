@@ -136,3 +136,26 @@ def days_held(days: Sequence[DayPlan]) -> dict[str, dict[str, int]]:
         if d.secondary:
             out.setdefault(d.secondary, {"master": 0, "secondary": 0})["secondary"] += 1
     return out
+
+
+def review_pair(master: str | None, secondary: str | None, author: str, overflow: bool,
+                next_person: Callable[[Sequence[str]], str | None]) -> tuple[str | None, str | None, str]:
+    """A-2, A-5 (decided 8 Dec): taken-over repos get two reviewers, an owner and a second.
+
+    The merge master owns the first review and the secondary is the second pair of eyes. On overflow the secondary
+    owns new MRs and the master stays the second reviewer. If the author holds a slot, the next available person
+    in the rotation takes it. `next_person(exclude)` returns that person. Returns (owner, second, reason)."""
+    if master is None:
+        return None, None, "unassigned"
+    owner, second = (secondary, master) if overflow and secondary else (master, secondary)
+    reason = "overflow" if overflow and secondary else "rotation"
+    if author == owner:
+        owner, second = second, None
+        reason = "author_is_master" if author == master else reason
+    if author == second:
+        second = None
+    if owner is None:
+        owner = next_person([p for p in (author, master, secondary) if p])
+    if second is None:
+        second = next_person([p for p in (author, owner, master, secondary) if p])
+    return owner, second, reason

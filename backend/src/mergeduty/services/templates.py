@@ -16,7 +16,7 @@ from ..domain import render
 from ..domain.checklist import label as field_label
 from ..domain.render import parts as tparts
 from ..domain.render.engine import ACTIONS, Template, button_label, template_from_dict, validate
-from ..domain.render.fields import LOOP_LABELS, link, person
+from ..domain.render.fields import LOOP_LABELS, SafeText, link, person
 from ..domain.render.fields import field_label as readable
 from .facts import Ctx
 from .state import Button, MRState
@@ -92,7 +92,7 @@ def mr_fields(ctx: Ctx, mr: MRState, mode: str) -> dict[str, Any]:
         "bot": {"high": b.get("high", 0), "medium": b.get("medium", 0), "low": b.get("low", 0),
                 "open": f.bot.open_count} if f.bot.found else None,
         "summary": {"line1": mr.title},
-    } | post_fields(ctx, mr)
+    } | post_fields(ctx, mr, mode)
 
 
 PIPELINE = {"passed": "Pipeline passed", "running": "Pipeline running", "failed": "Pipeline failed"}
@@ -116,13 +116,18 @@ def mr_state_text(ctx: Ctx, mr: MRState) -> str:
     return "Ready to review"
 
 
-def post_fields(ctx: Ctx, mr: MRState) -> dict[str, Any]:
+def post_fields(ctx: Ctx, mr: MRState, mode: str = "slack") -> dict[str, Any]:
     """Fields for the per-MR post (MESSAGE-TEMPLATES §7), from GitLab data and the existing bots' labels."""
     bf = ctx.bot_facts(mr)
     b = mr.bot
     reviewers = ctx.reviewers(mr)
+
+    def who(pid: str, i: int) -> str:
+        p = ctx.s.person(pid)
+        m = person(p.display_name, p.chat_user_id, mode)["mention"] if p else pid  # type: ignore[index]
+        return f"{m} (owner)" if i == 0 and len(reviewers) > 1 else str(m)
     mr_part = {
-        "reviewer": ", ".join(ctx.s.name(r) for r in reviewers) or None,
+        "reviewers": SafeText(", ".join(who(r, i) for i, r in enumerate(reviewers))) if reviewers else None,
         "size": bf.size or "?", "additions": b.additions if b else 0, "deletions": b.deletions if b else 0,
         "files": b.files if b else 0, "tickets": mr.ticket, "pipeline": PIPELINE.get(bf.pipeline or "", "No pipeline"),
         "review_effort": bf.effort, "cm_score": f"{bf.cm_score}/5" if bf.cm_score is not None else None,
@@ -153,7 +158,8 @@ def example_fields(ctx: Ctx, tid: str, mode: str) -> dict[str, Any]:
     fields["digest"] = {"median_wait": "1.2 h", "breaches": None, "destroys": 4, "undeclared": 1}
     fields["connection"] = {"system": "Google Calendar", "problem": "can't read Hal's calendar",
                             "fix": "ask Hal to share his calendar with the MergeDuty account"}
-    fields["update"] = {"reviewer_changed": True, "reviewer": ctx.s.name(master), "last_approval": False,
+    fields["update"] = {"reviewer_changed": True, "reviewer": f"{ctx.s.name(secondary)} (owner), {ctx.s.name(master)}",
+                        "last_approval": False,
                         "approver": None, "reset": False, "merged": False, "time_to_review": None}
     fields["takeover"] = {"repo": "infra/storage-terraform", "taken": True, "by": "Max", "date": "Mon 7 Dec"}
     return _merge_mr(fields)

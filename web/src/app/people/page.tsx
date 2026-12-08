@@ -345,7 +345,13 @@ function ReposTab({ canAdd }: { canAdd: boolean }) {
             {q.data.repos.map((r) => (
               <tr key={r.settings.id} className="border-t border-line-soft">
                 <td className="px-5 py-3">
-                  <div className="font-mono text-[13px] font-semibold">{r.settings.project_path}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[13px] font-semibold">{r.settings.project_path}</span>
+                    {r.pilot ? <span className="rounded bg-tint px-1.5 text-[11px] font-bold text-navy dark:text-ink">Pilot</span> : null}
+                  </div>
+                  {!r.plan_job ? (
+                    <div className="text-[12px] text-muted-ink">No mergeduty-plan job yet: destroys are estimated</div>
+                  ) : null}
                   <div className="text-[12px] text-muted-ink">{r.settings.host} · token {r.settings.token_ref}</div>
                 </td>
                 <td className="px-2 py-3">

@@ -15,5 +15,5 @@ limits: { max_lines: 5 }
 buttons: [open_mr, take_mr]
 body: |
   Merge request by {{ mr.author.mention }}: {{ mr.title }} ({{ mr.link }})
-  Reviewer: {{ mr.reviewer | default("waiting for 08:45") }}
+  Reviewers: {{ mr.reviewers | default("waiting for 08:45") }}
   {{ mr.size }} · +{{ mr.additions }}/−{{ mr.deletions }} · {{ mr.files }} files | {{ mr.tickets | default("no ticket") }} | {{ mr.pipeline }} | effort {{ mr.review_effort | default("n/a") }} | CM {{ mr.cm_score | default("n/a") }} | {{ mr.approvals }} approvals | {{ mr.state }}

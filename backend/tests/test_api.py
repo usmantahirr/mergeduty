@@ -326,7 +326,9 @@ def test_manager_who_is_also_admin_can_manage_managers(client: TestClient) -> No
 def test_cx1_connections_for_managers(client: TestClient) -> None:
     assert client.get("/api/connections", headers=DEE).status_code == 403
     d = client.get("/api/connections", headers=MAX).json()
-    assert len(d["systems"]) == 9 and d["banner"]
+    assert len(d["systems"]) == 10 and d["banner"]
+    notes = next(s for s in d["systems"] if s["key"] == "bots")
+    assert notes["lines"][0]["text"].startswith("Change-management notes: 1 of") and notes["status"] == "warn"
     gl = next(s for s in d["systems"] if s["key"] == "gitlab")
     assert "group access token" in gl["lines"][1]["text"]
     assert next(s for s in d["systems"] if s["key"] == "reviewers")["status"] == "ok"
@@ -388,7 +390,9 @@ def test_bots_take_over_and_hand_back(client: TestClient) -> None:
 def test_bots_signals_on_queue_and_mr(client: TestClient) -> None:
     """§3, §6: size, approvals, effort, CM score on the queue; reasons for reset, committer, stale CM, old review."""
     q = {i["ref"]: i for i in client.get("/api/queue", headers=VIEW).json()["items"]}
-    assert all(i["size"] in ("S", "M", "L", "XL") and i["effort"] and i["cm_score"] for i in q.values())
+    assert all(i["size"] in ("S", "M", "L", "XL") and i["effort"] for i in q.values())
+    assert all(i["cm_score"] for ref, i in q.items() if ref != "!412")  # !301 from the note, !412 unreadable
+    assert q["!412"]["cm_score"] is None
     assert q["!150"]["approvals"] == "1 / 1" and q["!150"]["approvals_met"]
     kinds = {ref: {f["kind"] for f in i["flags"]} for ref, i in q.items()}
     assert "approval_reset" in kinds["!917"]
@@ -413,7 +417,7 @@ def test_taken_over_mr_gets_one_post_and_thread_updates(client: TestClient) -> N
     assert client.post(f"/api/mrs/{mr_id}/take", json={}, headers=ELI).status_code == 200
     channel = client.get("/api/slack?person=max", headers=MAX).json()["channel"]
     reply = next(m for m in channel if m["kind"] == "mr_thread_update")
-    assert reply["thread_of"] == posts[0]["id"] and reply["lines"] == ["Reviewer is now Eli."]
+    assert reply["thread_of"] == posts[0]["id"] and reply["lines"][0].startswith("Reviewers are now Eli (owner)")
     assert len([m for m in channel if m["kind"] == "mr_post"]) == 1  # edited in place, not reposted
 
 
@@ -448,3 +452,19 @@ def test_two_systems_guard_shows_on_connections_and_repos(client: TestClient) ->
     guard = next(s for s in d["systems"] if s["key"] == "reviewers")
     assert guard["status"] == "warn" and "Two systems are assigning reviewers" in guard["lines"][0]["text"]
     assert any(x["two_systems"] for x in client.get("/api/repos", headers=MAX).json()["repos"])
+
+
+def test_a2_taken_over_mrs_get_two_reviewers(client: TestClient) -> None:
+    """A-2 (decided 8 Dec): the merge master owns, the secondary is the second reviewer."""
+    q = {i["ref"]: i for i in client.get("/api/queue", headers=VIEW).json()["items"]}
+    assert [p["id"] for p in q["!919"]["reviewers"]] == ["dee", "eli"]
+    b = client.get("/api/mrs/messaging-919", headers=VIEW).json()["bots"]
+    assert b["reviewers_label"] == "Reviewers set by MergeDuty: Dee (owner), Eli"
+
+
+def test_a2_mr_by_the_master_gets_the_secondary_plus_the_next_person(client: TestClient) -> None:
+    r = client.post("/api/demo/inject", json={"scenario": "author-is-master", "count": 1}, headers=MAX)
+    assert r.status_code == 200, r.text
+    mine = [i for i in client.get("/api/queue", headers=VIEW).json()["items"] if i["author"]["id"] == "dee"]
+    assert mine and [p["id"] for p in mine[0]["reviewers"]][0] == "eli"
+    assert len(mine[0]["reviewers"]) == 2 and mine[0]["reviewers"][1]["id"] not in ("dee", "eli")

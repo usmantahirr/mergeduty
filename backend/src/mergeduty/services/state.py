@@ -80,9 +80,19 @@ class ChecklistItem(BaseModel):
     ticked: bool
 
 
+class RawNote(BaseModel):
+    """The latest raw body of one bot's note on one MR, kept so a changed parser can re-read it without calling
+    GitLab (addendum 267af06). Deleted 30 days after the MR closes; never logged."""
+    id: int
+    author: str
+    body: str
+    updated_at: datetime
+    parser_version: str = ""
+
+
 class BotData(BaseModel):
-    """What MergeDuty extracted from GitLab and the existing bots (EXISTING-BOTS §3). Only extracted fields, the
-    note ids and links are stored, never whole note bodies (§5)."""
+    """What MergeDuty read from GitLab and the existing bots (EXISTING-BOTS §3): the parsed fields, plus the latest
+    raw body per bot (§5, with the 30-day retention)."""
     additions: int = 0
     deletions: int = 0
     files: int = 0
@@ -95,9 +105,15 @@ class BotData(BaseModel):
     cm_checklist: list[ChecklistItem] | None = None
     cm_note_id: int | None = None
     cm_updated_at: datetime | None = None
+    cm_score_note: int | None = None  # the note's "Score: N/5", used when the label is missing
+    cm_tickets: list[str] = Field(default_factory=list)
+    cm_risk: str = "unknown"
+    cm_readable: bool = True
     review_sha: str | None = None
     review_verdict: str | None = None
     review_note_id: int | None = None
+    raw: dict[str, RawNote] = Field(default_factory=dict)  # "change_management" | "code_review"
+    closed_at: datetime | None = None
 
     @property
     def last_push(self) -> datetime | None:
@@ -249,6 +265,8 @@ class RepoSettings(BaseModel):
     token_expires_on: date | None = None  # asked when the token is added; GitLab may not report it
     # EXISTING-BOTS §2: watching (default) reads the older bot's picks; taken_over sets reviewers itself.
     mode: Literal["watching", "taken_over"] = "watching"
+    pilot: bool = False  # 1d70688: one repo watched for 2 weeks first, then taken over if the numbers look right
+    plan_job: bool = True  # False until the repo owners add the mergeduty-plan CI job
     taken_over_at: datetime | None = None
     taken_over_by: str | None = None
     two_systems_at: datetime | None = None  # guard: someone else changed reviewers right after MergeDuty did

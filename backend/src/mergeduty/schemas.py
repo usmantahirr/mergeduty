@@ -116,6 +116,10 @@ class BotsBlock(BaseModel):
     committed: list[str]
     effort: str | None
     cm_score: int | None
+    cm_score_from: str | None  # label | note
+    cm_tickets: list[str]
+    cm_risk: str  # low | medium | high | critical | unknown (from the note, best-effort)
+    cm_readable: bool
     cm_checklist: list[CheckItemView] | None
     cm_stale: bool
     cm_link: str | None
@@ -591,7 +595,9 @@ class RepoRow(BaseModel):
     mode: str  # watching | taken_over
     mode_line: str  # "Reviewers: picked by the older bot" / "Reviewers: picked by MergeDuty since 9 Dec"
     two_systems: bool
-    suggest_switch_off: bool  # taken over 2+ weeks with no "two systems" warnings (EXISTING-BOTS §7)
+    suggest_switch_off: bool
+    pilot: bool
+    plan_job: bool  # taken over 2+ weeks with no "two systems" warnings (EXISTING-BOTS §7)
 
 
 class ReposView(BaseModel):

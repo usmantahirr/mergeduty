@@ -37,3 +37,17 @@ def test_premium_approvals_with_fallback() -> None:
 def test_scope_follows_take_over() -> None:
     assert gp.token_scope_needed(False) == "read_api"
     assert gp.token_scope_needed(True) == "api"
+
+
+def test_three_read_calls_per_changed_mr() -> None:
+    assert gp.list_call("infra/network-terraform", T).startswith(
+        "/projects/infra%2Fnetwork-terraform/merge_requests?state=opened&updated_after=2026-12-07T09:00")
+    a, n = gp.detail_calls("infra/network-terraform", 624, False)
+    assert a.endswith("/merge_requests/624/approvals") and n.endswith("/notes?sort=desc&per_page=100&page=1")
+    assert gp.detail_calls("x/y", 1, None)[0].endswith("/approval_state")
+
+
+def test_notes_only_when_updated_at_changed() -> None:
+    assert gp.needs_detail(None, T)
+    assert not gp.needs_detail(T, T)
+    assert gp.needs_detail(T, T + timedelta(seconds=1))

@@ -205,7 +205,10 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-[12px] text-muted-ink">Warns only, never blocks the merge. {mr.author.name} got a DM listing what&apos;s missing.</p>
+                  <p className="mt-2 text-[12px] text-muted-ink">Warns only, never blocks the merge.{" "}
+                    {mr.bots.repo_mode === "watching"
+                      ? "MergeDuty doesn't message authors on repos it only watches."
+                      : `${mr.author.name} got a DM listing what's missing.`}</p>
                 </>
               ) : (
                 <p className="text-[13px] text-good">Everything the template asks for is there.</p>
@@ -348,8 +351,18 @@ function BotsPanel({ b }: { b: Schemas["BotsBlock"] }) {
           <div className={row}>
             <dt className="text-muted-ink">Change mgmt</dt>
             <dd>
-              <span className="num">{b.cm_score != null ? `CM ${b.cm_score}/5` : "no score label"}</span>
+              <span className="num">
+                {b.cm_score != null ? `CM ${b.cm_score}/5` : "no score"}
+                {b.cm_score_from === "note" ? <span className="text-muted-ink"> (from the note; the label is missing)</span> : null}
+              </span>
               {b.cm_stale ? <span className="text-warn"> · checked before the latest push</span> : null}
+              {b.cm_readable ? (
+                <span className="block text-[12px] text-muted-ink">
+                  Tickets {b.cm_tickets.length ? b.cm_tickets.join(", ") : "unknown"} · risk {b.cm_risk}
+                </span>
+              ) : (
+                <span className="block text-[12px] font-semibold text-warn">Couldn&apos;t read the change-management note.</span>
+              )}
               {b.cm_checklist ? (
                 <ul className="mt-1 space-y-0.5 text-[12px]">
                   {b.cm_checklist.map((c) => (

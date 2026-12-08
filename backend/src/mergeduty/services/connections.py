@@ -43,7 +43,7 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
                    min((r.token_expires_on for r in ctx.s.repos if r.token_expires_on), default=None), ctx.today,
                    f"checked {_hhmm(poll)} · 180 ms", credential=settings.gitlab_credential,
                    scope=token_scope_needed(bool(taken)), host=settings.gitlab_url.split("//")[-1].replace(
-                       "gitlab.com", "GitLab.com"), taken_over=len(taken))
+                       "gitlab.com", "GitLab.com"), taken_over=len(taken), webhooks=settings.gitlab_webhooks)
     guard = dc.reviewer_picking(len(taken), len(ctx.s.repos) - len(taken),
                                 [r.project_path for r in taken if r.two_systems_at], f"checked {_hhmm(poll)}")
     # Review bot: the last 20 MRs, how many it reviewed, how fast, and whether its comments parsed.
@@ -81,7 +81,17 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
     ok = dc.okta("", "last sign-in 08:31")
     stats = Stats(reviewed, len(last), statistics.median(waits) if waits else None, parsed, unknown, unreadable,
                   poll, sync)
-    return [gl, guard, bot, sl, em, cal, ji, ll, ok], stats
+    from datetime import timedelta
+
+    from ..domain.bots import PARSER_VERSION
+    week = ctx.now - timedelta(days=7)
+    mrs = [m for m in ctx.s.mrs.values() if m.bot]
+    cm = [m for m in mrs if m.bot and m.bot.cm_updated_at and m.bot.cm_updated_at >= week]
+    rv = [m for m in mrs if m.bot and m.bot.review_note_id and m.ready_at >= week]
+    notes = dc.bot_notes(sum(1 for m in cm if m.bot and not m.bot.cm_readable), len(cm),
+                         sum(1 for m in rv if m.bot and not m.bot.review_sha), len(rv),
+                         sum(1 for m in mrs if m.bot and m.bot.raw), f"parser v{PARSER_VERSION}")
+    return [gl, guard, bot, notes, sl, em, cal, ji, ll, ok], stats
 
 
 def connections_view(ctx: Ctx) -> S.ConnectionsView:

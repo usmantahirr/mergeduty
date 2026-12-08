@@ -66,6 +66,7 @@ class SummaryInput:
     ticket_title: str | None
     ticket_status: str | None
     critical: Sequence[str] = ()
+    plan_reason: str = ""  # why there is no trusted plan, e.g. "no mergeduty-plan job in this repo yet"
 
 
 def _short(address: str) -> str:
@@ -97,6 +98,10 @@ def summary_lines(s: SummaryInput, line1: str | None = None) -> list[str]:
             replaced = f"**{replaced}** ({', '.join(f'`{_short(a)}`' for a in s.replaced[:3])})"
         l3 = (f"Plan: {c.get('create', 0)} created, {c.get('update', 0)} updated, {destroyed}, {replaced} "
               f"(source: {s.plan_source})")
+    elif s.plan_source == "estimated":
+        c = s.counts
+        l3 = (f"Plan: estimated, {c.get('delete', 0)} destroyed, {c.get('replace', 0)} replaced"
+              + (f" ({s.plan_reason})" if s.plan_reason else ""))
     else:
         l3 = "Plan: plan not found"
     if not s.bot_found:

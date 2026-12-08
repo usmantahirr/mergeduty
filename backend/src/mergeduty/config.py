@@ -22,8 +22,10 @@ class Settings(BaseSettings):
 
     # GitLab.com with SAML SSO (DEPLOYMENT.md, GitLab): polling only, one service account or group access token.
     gitlab_url: str = "https://gitlab.com"
-    gitlab_credential: str = "group_access_token"  # group_access_token | service_account (never a person's token)
+    # group_access_token | service_account; personal_token (read-only) only for a pilot, as a secret (267af06)
+    gitlab_credential: str = "group_access_token"
     gitlab_poll_seconds: int = 120
+    gitlab_webhooks: bool = False  # optional Merge request and Note events; needs a public endpoint
 
     # Existing bots (EXISTING-BOTS.md §4). Usernames, label patterns and markers live here and in the company
     # fork's config, never in code. The defaults match sample-data.

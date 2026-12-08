@@ -6,7 +6,7 @@ Decisions are made by domain functions; this module loads, calls the domain and 
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 
 from ..domain import render, rotation
@@ -149,6 +149,11 @@ def mr_post(ctx: Ctx, mr: MRState) -> None:
         mr.post_id = m.id
 
 
+def reviewers_text(ctx: Ctx, mr: MRState) -> str:
+    rs = ctx.reviewers(mr)
+    return ", ".join(f"{ctx.s.name(p)} (owner)" if i == 0 and len(rs) > 1 else ctx.s.name(p) for i, p in enumerate(rs))
+
+
 def thread_update(ctx: Ctx, mr: MRState, update: dict[str, object]) -> None:
     """A reply in the MR post's thread (reviewer changed, last approval, reset by a push, merged)."""
     if not ctx.taken_over(mr) or not mr.post_id:
@@ -223,25 +228,28 @@ def open_count(ctx: Ctx, person: str) -> int:
     return sum(1 for m in ctx.open_mrs() if m.assignee == person)
 
 
-def route(ctx: Ctx, mr: MRState) -> tuple[str | None, str]:
-    """Who gets a new MR now: master, or secondary when the author is master (A-2) or on overflow (A-5)."""
+def route(ctx: Ctx, mr: MRState) -> tuple[str | None, str, str | None]:
+    """Who reviews a new MR (A-2, A-5, decided 8 Dec): the owner (today's master, or the secondary on overflow or
+    when the author is master) and a second reviewer. Returns (owner, reason, second)."""
     master, secondary = ctx.pair_today()
-    if master is None:
-        return None, "unassigned"
-    if mr.author == master:
-        if secondary and secondary != mr.author:
-            return secondary, "author_is_master"
-        nxt = rotation.next_available(ctx.active_pool(), secondary or master, ctx.today, ctx.available,
-                                      exclude=[p for p in (master, secondary) if p])
-        return nxt, "author_is_master"
-    if secondary and open_count(ctx, master) >= ctx.s.rotation.overflow_max_open:
-        return secondary, "overflow"
-    return master, "rotation"
+    overflow = bool(secondary) and master is not None and open_count(ctx, master) >= ctx.s.rotation.overflow_max_open
+
+    def next_person(exclude: Sequence[str]) -> str | None:
+        return rotation.next_available(ctx.active_pool(), secondary or master, ctx.today, ctx.available,
+                                       exclude=list(exclude))
+    owner, second, reason = rotation.review_pair(master, secondary, mr.author, overflow, next_person)
+    return owner, reason, second
 
 
-def assign(ctx: Ctx, mr: MRState, person: str | None, reason: str, by: str | None = None) -> bool:
+def assign(ctx: Ctx, mr: MRState, person: str | None, reason: str, by: str | None = None,
+           second: str | None = None) -> bool:
+    """Set the owner (the assignee) and, on taken-over repos, the two GitLab reviewers: owner first (A-2).
+    Without a new second reviewer, the earlier one stays (Take and Pass on change only the owner)."""
     if person is None or mr.assignee == person:
         return False
+    keep = second or next((r for r in mr.reviewers if r not in (person, mr.assignee)), None) or (
+        mr.assignee if mr.assignee and mr.assignee != person and mr.reviewers else None)
+    mr.reviewers = [p for p in dict.fromkeys([person, keep]) if p]
     for a in mr.assignments:
         if a.removed_at is None:
             a.removed_at = ctx.now
@@ -304,8 +312,8 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
                      "picks its reviewers.", mr.id)
             destroy_alert(ctx, mr)
             continue
-        person, reason = route(ctx, mr)
-        if assign(ctx, mr, person, reason) and person:
+        person, reason, second = route(ctx, mr)
+        if assign(ctx, mr, person, reason, second=second) and person:
             per_person.setdefault(person, []).append((mr, reason))
             why = {"rotation": "rotation", "overflow": "overflow: master past the limit",
                    "author_is_master": "author is today's master"}[reason]
@@ -405,18 +413,20 @@ def daily_run(ctx: Ctx, d: date) -> None:
             fresh.append(mr)
         elif cur not in (master, secondary) and not ctx.reviewed_by(mr, cur) and master:
             # A-4: an untouched MR from yesterday moves to today's master.
-            person, reason = route(ctx, mr)
-            if assign(ctx, mr, person, "carry_over" if reason == "rotation" else reason):
+            person, reason, second = route(ctx, mr)
+            if assign(ctx, mr, person, "carry_over" if reason == "rotation" else reason, second=second):
                 activity(ctx, "assigned", f"{ref(mr)} carried over from {ctx.s.name(cur)} to {ctx.s.name(person)}.",
                          mr.id)
     for mr in fresh:
-        person, reason = route(ctx, mr)
-        if assign(ctx, mr, person, reason):
+        person, reason, second = route(ctx, mr)
+        if assign(ctx, mr, person, reason, second=second):
             activity(ctx, "assigned", f"{ref(mr)} assigned to {ctx.s.name(person)} ({reason.replace('_', ' ')}).",
                      mr.id)
         coach(ctx, mr)
         destroy_alert(ctx, mr)
     morning_messages(ctx, d)
+    from .bots import purge_bodies
+    purge_bodies(list(ctx.s.mrs.values()), ctx.now)  # raw bot notes: 30 days after the MR closes
 
 
 def advance_clock(ctx: Ctx, to: datetime) -> int:
@@ -678,7 +688,7 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
     if not assign(ctx, mr, actor, "manual", by=actor):
         return f"{ref(mr)} is already yours."
     activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
-    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": ctx.s.name(actor)})
+    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": reviewers_text(ctx, mr)})
     return f"{ref(mr)} is yours. GitLab reviewer set."
 
 
@@ -696,7 +706,7 @@ def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
     audit(ctx, actor, role, "mr.reassign", "mr", mr.id, f"{ref(mr)} from {ctx.s.name(prev)} to {ctx.s.name(to)}",
           {"assignee": prev}, {"assignee": to})
     activity(ctx, "assigned", f"{ctx.s.name(actor)} passed {ref(mr)} to {ctx.s.name(to)}.", mr.id)
-    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": ctx.s.name(to)})
+    thread_update(ctx, mr, {"reviewer_changed": True, "reviewer": reviewers_text(ctx, mr)})
     return f"{ref(mr)} passed to {ctx.s.name(to)}."
 
 

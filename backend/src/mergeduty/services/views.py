@@ -111,7 +111,8 @@ def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
     bf = ctx.bot_facts(mr)
     names = [ctx.s.name(p) for p in ctx.reviewers(mr)]
     if ctx.taken_over(mr):
-        who = f"Reviewer set by MergeDuty: {names[0]}" if names else "Reviewer set by MergeDuty at the next run"
+        shown = [f"{n} (owner)" if i == 0 and len(names) > 1 else n for i, n in enumerate(names)]
+        who = f"Reviewers set by MergeDuty: {', '.join(shown)}" if names else "MergeDuty sets reviewers at the next run"
     else:
         who = f"Reviewers picked by the older bot: {', '.join(names)}" if names else "The older bot hasn't picked yet"
     note = f"{mr.web_url}#note_"
@@ -123,7 +124,8 @@ def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
         approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
         reset_by_push=[ctx.s.name(p) for p in bf.reset_by_push],
         committed=[ctx.s.name(p) for p in bf.committed_reviewers],
-        effort=bf.effort, cm_score=bf.cm_score,
+        effort=bf.effort, cm_score=bf.cm_score, cm_score_from=bf.cm_score_from, cm_tickets=list(bf.cm_tickets),
+        cm_risk=bf.cm_risk, cm_readable=bf.cm_readable,
         cm_checklist=[S.CheckItemView(text=c.text, ticked=c.ticked) for c in bf.cm_checklist]
         if bf.cm_checklist is not None else None, cm_stale=bf.cm_stale,
         cm_link=f"{note}{b.cm_note_id}" if b and b.cm_note_id else None, review_covers=bf.review_covers,
@@ -292,7 +294,7 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         flags=qi.flags, labels=mr.labels, top_line=render.top_line(si), summary_lines=render.summary_lines(si),
         sticky_comment=sticky, plan_source=f.plan.source, plan_exact=f.plan.found,
         plan_note="from the mergeduty-plan job on the MR's latest commit" if f.plan.found
-        else "estimated: no mergeduty-plan job on this MR, read from the diff and the review bot",
+        else f"estimated: {f.plan.reason or 'no mergeduty-plan job on this MR'}, read from the diff and the review bot",
         counts=dict(f.plan.counts), changes=changes,
         checklist=[S.CheckRow(field=i.field, label=i.label, ok=i.ok, where=i.where, detail=i.detail)
                    for i in f.check.items],
@@ -733,7 +735,8 @@ def repos_view(ctx: Ctx) -> S.ReposView:
         rows.append(S.RepoRow(settings=r, status=st, status_label=lab, codeowners_rules=n,
                               open_mrs=sum(1 for m in ctx.open_mrs() if m.repo == r.id), mode=r.mode, mode_line=line,
                               two_systems=r.two_systems_at is not None,
-                              suggest_switch_off=r.mode == "taken_over" and long_enough and r.two_systems_at is None))
+                              suggest_switch_off=r.mode == "taken_over" and long_enough and r.two_systems_at is None,
+                              pilot=r.pilot, plan_job=r.plan_job))
     taken = sum(1 for r in ctx.s.repos if r.mode == "taken_over")
     return S.ReposView(repos=rows, taken_over=f"Repos taken over: {taken} of {len(ctx.s.repos)}")
 

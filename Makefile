@@ -1,5 +1,5 @@
 # MergeDuty Phase 0: demo API over sample data + the dashboard.
-.PHONY: dev api web install check test lint typecheck build reset check-templates
+.PHONY: dev api web install check test lint typecheck build reset check-templates reparse-bots
 
 install:
 	cd backend && uv sync
@@ -31,6 +31,10 @@ test:
 ## Render every message template against the sample data; fails on undefined fields, limits, broken buttons.
 check-templates:
 	cd backend && uv run python -m mergeduty.tools.check_templates
+
+## Re-read the stored raw bot notes with the current parsers; no GitLab calls (docs/EXISTING-BOTS.md section 3).
+reparse-bots:
+	cd backend && uv run python -m mergeduty.tools.reparse_bots
 
 check: api lint typecheck test check-templates
 

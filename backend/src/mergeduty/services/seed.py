@@ -6,10 +6,10 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from ..config import bots_config
-from ..domain import bots as dbots
 from ..domain.checklist import DEFAULT_HEADINGS
 from ..domain.plan_facts import DEFAULT_PROTECTED_TYPES, DEFAULT_STATEFUL_TYPES
 from . import ops
+from .bots import apply_parsers, keep_latest, note_from, purge_bodies
 from .facts import Ctx
 from .sample import Sample, mr_id
 from .state import (
@@ -17,7 +17,6 @@ from .state import (
     AreaRuleModel,
     Assignment,
     BotData,
-    ChecklistItem,
     DayRecord,
     Decision,
     EnvRuleModel,
@@ -40,23 +39,19 @@ def _dt(s: str) -> datetime:
 
 
 def _bot_data(sig: dict[str, Any] | None) -> BotData | None:
-    """Extract what we keep from GitLab and the bots' notes (EXISTING-BOTS §3, §5: fields only, no note bodies)."""
+    """GitLab's answers for one MR (EXISTING-BOTS §3): approvals and stats from the API; the latest note per bot kept
+    raw and parsed; pushes from the system notes."""
     if not sig:
         return None
     cfg = bots_config()
-    cm = sig.get("cm_note") or {}
-    rv = sig.get("review_note") or {}
-    checklist = dbots.parse_checklist(cm.get("body", "")) if cm else None
-    return BotData(
+    bot = BotData(
         additions=sig["additions"], deletions=sig["deletions"], files=sig["files"], head_sha=sig["head_sha"],
-        pushes=[_dt(p) for p in sig["pushes"]], approvals_required=sig["approvals_required"],
+        approvals_required=sig["approvals_required"],
         approvals=[ApprovalRecord(person=a["person"], at=_dt(a["at"])) for a in sig["approvals"]],
-        committers=sig["committers"], pipeline=sig.get("pipeline"),
-        cm_checklist=[ChecklistItem(text=c.text, ticked=c.ticked) for c in checklist] if checklist else None,
-        cm_note_id=cm.get("id"), cm_updated_at=_dt(cm["updated_at"]) if cm.get("updated_at") else None,
-        review_sha=dbots.review_sha(rv.get("body", ""), cfg.sha_marker) if rv else None,
-        review_verdict=dbots.verdict_line(rv.get("body", ""), cfg.summary_marker) if rv else None,
-        review_note_id=rv.get("id"))
+        committers=sig["committers"], pipeline=sig.get("pipeline"))
+    keep_latest(bot, [note_from(n) for n in sig.get("notes", [])], cfg)
+    apply_parsers(bot, cfg)
+    return bot
 
 
 def _mr(raw: dict[str, Any], sig: dict[str, Any] | None = None) -> MRState:
@@ -101,6 +96,7 @@ def build_state(sample: Sample) -> State:
         for x in [*sample.repos, *sample.bots["repos"]]]
     for repo in repos:  # EXISTING-BOTS §2: watching unless the sample says the repo was taken over
         m = sample.bots["modes"].get(repo.id, {})
+        repo.pilot, repo.plan_job = bool(m.get("pilot")), bool(m.get("plan_job", True))
         if m.get("mode") == "taken_over":
             repo.mode = "taken_over"
             repo.taken_over_at = _dt(m["since"])
@@ -157,6 +153,7 @@ def seed(sample: Sample) -> State:
                                        opened_at=dec.at, tagged=[mr.author, *f.owners], note=dec.note)
             first = min((a for a in state.days.values() if a.date >= mr.ready_at.date()), key=lambda a: a.date)
             mr.assignments.append(Assignment(person=first.master or dec.person, reason="rotation", at=mr.ready_at))
+    purge_bodies(list(state.mrs.values()), sample.demo_now)  # retention: history older than 30 days keeps fields only
     ops.audit(ctx, "system", "system", "demo.seed", "demo", "seed", "Demo data loaded from sample-data/out")
     ops.advance_clock(ctx, sample.demo_now + timedelta(minutes=12))
     return state

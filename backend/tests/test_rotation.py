@@ -105,3 +105,29 @@ def test_business_minutes_skip_nights_and_weekends() -> None:
     fri = datetime(2026, 12, 4, 16, 50, tzinfo=tz)
     mon = datetime(2026, 12, 7, 9, 30, tzinfo=tz)
     assert business_minutes(fri, mon, HOLIDAYS, tz) == 70 + 30
+
+
+# ------------------------------------------------------------------ A-2, A-5: two reviewers after take-over
+
+def _next(order: list[str]):
+    return lambda exclude: next((p for p in order if p not in exclude), None)
+
+
+def test_a2_master_owns_secondary_reviews() -> None:
+    from mergeduty.domain.rotation import review_pair
+    assert review_pair("dee", "eli", "pia", False, _next(["fay", "gus"])) == ("dee", "eli", "rotation")
+
+
+def test_a2_mr_by_the_master_gets_the_secondary_plus_the_next_person() -> None:
+    from mergeduty.domain.rotation import review_pair
+    assert review_pair("dee", "eli", "dee", False, _next(["eli", "fay", "gus"])) == ("eli", "fay", "author_is_master")
+
+
+def test_a2_author_is_the_secondary() -> None:
+    from mergeduty.domain.rotation import review_pair
+    assert review_pair("dee", "eli", "eli", False, _next(["fay"])) == ("dee", "fay", "rotation")
+
+
+def test_a5_overflow_moves_ownership_both_stay_reviewers() -> None:
+    from mergeduty.domain.rotation import review_pair
+    assert review_pair("dee", "eli", "pia", True, _next(["fay"])) == ("eli", "dee", "overflow")

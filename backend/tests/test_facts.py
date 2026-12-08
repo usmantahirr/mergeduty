@@ -177,3 +177,23 @@ def test_cx1_connection_wording_and_banner() -> None:
     assert gl.status == "warn" and "11 days" in gl.problems[0] and "group access token" in gl.problems[0]
     assert dc.gitlab(2, 2, 5, 5, date(2027, 9, 1), date(2026, 12, 7), "now").status == "ok"
     assert [b.split(":")[0] for b in dc.banner([cal, gl, dc.okta("", "x")])] == ["Google Calendar", "GitLab"]
+
+
+def test_estimated_destroys_carry_the_reason() -> None:
+    """1d70688: without a mergeduty-plan job, destroys are estimated and say why."""
+    pf = plan_facts.estimated_facts([("module.a.aws_s3_bucket.x", "aws_s3_bucket", "delete")], [],
+                                    "no mergeduty-plan job in this repo yet")
+    assert not pf.found and pf.source == "estimated" and pf.reason == "no mergeduty-plan job in this repo yet"
+    assert [c.address for c in pf.undeclared] == ["module.a.aws_s3_bucket.x"]
+
+
+def test_personal_token_is_pilot_only() -> None:
+    """267af06: a person's read-only token is allowed for a pilot, flagged until replaced."""
+    from datetime import date
+
+    from mergeduty.domain import connections as dc
+
+    gl = dc.gitlab(1, 1, 1, 1, date(2027, 9, 1), date(2026, 12, 7), "now", credential="personal_token",
+                   scope="read_api", taken_over=0)
+    assert gl.status == "warn" and "pilot only" in gl.problems[0]
+    assert "personal read-only token (read_api)" in gl.lines[1].text

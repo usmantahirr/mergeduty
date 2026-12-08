@@ -1353,6 +1353,14 @@ export interface components {
             effort: string | null;
             /** Cm Score */
             cm_score: number | null;
+            /** Cm Score From */
+            cm_score_from: string | null;
+            /** Cm Tickets */
+            cm_tickets: string[];
+            /** Cm Risk */
+            cm_risk: string;
+            /** Cm Readable */
+            cm_readable: boolean;
             /** Cm Checklist */
             cm_checklist: components["schemas"]["CheckItemView"][] | null;
             /** Cm Stale */
@@ -2371,6 +2379,10 @@ export interface components {
             two_systems: boolean;
             /** Suggest Switch Off */
             suggest_switch_off: boolean;
+            /** Pilot */
+            pilot: boolean;
+            /** Plan Job */
+            plan_job: boolean;
         };
         /** RepoRulesBody */
         RepoRulesBody: {
@@ -2436,6 +2448,16 @@ export interface components {
              * @enum {string}
              */
             mode?: "watching" | "taken_over";
+            /**
+             * Pilot
+             * @default false
+             */
+            pilot?: boolean;
+            /**
+             * Plan Job
+             * @default true
+             */
+            plan_job?: boolean;
             /** Taken Over At */
             taken_over_at?: string | null;
             /** Taken Over By */
