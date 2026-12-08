@@ -312,6 +312,11 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   behind one interface (`auth/provider.py`), so phase 2 adds Okta OIDC alongside it, matched by email, and can then
   turn passwords off. Until then, AC-2 and AC-3 read "first sign-in" as "accepting the invite", and access is granted
   by a manager creating the account instead of by an Okta access request.
+- **Slack delivery is a setting with three modes** (decided 8 Dec 2026): `app` (phase 2: the Slack app over Socket Mode,
+  with buttons that work in Slack), `webhook` (phase 1 if the workspace allows it: Slack Workflow Builder webhooks for
+  channel posts and DMs, with buttons sent as links that open MergeDuty with the action ready), and `off` (email and
+  the dashboard only). The same templates render in all three; the founder checks whether members can build webhook
+  workflows. A Slack app needs admin approval, like Okta, so it moves to phase 2.
 - OPEN (founder asks the repo owners): adding the `mergeduty-plan` CI job to the pilot repo. Until it lands, destroys
   are "estimated" with the reason shown.
 - OPEN (founder asks the bot teams): an API or a stable marker for the change-management and code-review bots.
