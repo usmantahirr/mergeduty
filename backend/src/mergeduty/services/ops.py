@@ -1104,3 +1104,28 @@ def inject(ctx: Ctx, scenario: str, count: int) -> str:
         added.append(mr)
     process_new(ctx, added)
     return f"{len(added)} MR{'s' if len(added) != 1 else ''} opened: {', '.join(ref(m) for m in added)}."
+
+
+def flood(ctx: Ctx, count: int = 45) -> str:
+    """Demo (queue round, 8 Dec): reopen `count` merged MRs, spread over repos, so the queue holds 40+ with a real
+    mix of flags, envs, sizes and repos. Each keeps its plan and bot data; it is reviewed again from scratch.
+    Demo reset undoes it."""
+    merged = sorted((m for m in ctx.s.mrs.values() if m.state == "merged" and not m.injected),
+                    key=lambda m: (m.repo, m.iid))
+    if len(merged) < count:
+        raise ActionError(400, "Not enough merged MRs to flood the queue. Reset the demo first.")
+    step = len(merged) / count
+    picked = [merged[int(i * step)] for i in range(count)]
+    prev = ctx.today - timedelta(days=1)
+    while not ctx.is_workday(prev):
+        prev -= timedelta(days=1)
+    last_day = ctx.notify_time(prev)
+    for i, mr in enumerate(picked):
+        mr.state, mr.merged_at, mr.injected = "opened", None, True
+        # Spread over the last working day, so waits range from minutes to a full day of working hours.
+        mr.ready_at = last_day + timedelta(minutes=11 * i)
+        mr.assignments, mr.decisions, mr.escalation, mr.comments = [], [], None, []
+        mr.events = [Event(kind="opened", actor=mr.author, at=mr.ready_at)]
+    ctx.invalidate()
+    process_new(ctx, picked)
+    return f"Flooded the queue: {count} MRs reopened. Reset the demo to undo."

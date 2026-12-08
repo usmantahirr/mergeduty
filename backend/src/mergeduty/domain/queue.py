@@ -77,6 +77,14 @@ def ordered(flags: Sequence[Flag]) -> list[Flag]:
     return sorted(flags, key=lambda f: rank.get(f.kind, len(PRIORITY)))
 
 
+GROUP_ORDER = {"attention": 0, "review": 1, "merge": 2}
+
+
+def sort_key(group: str, age_minutes: int) -> tuple[int, int]:
+    """The queue's order: by group (attention, review, merge), oldest first inside each. Today and /mrs both use it."""
+    return GROUP_ORDER.get(group, 3), -age_minutes
+
+
 def group_of(flags: Sequence[Flag], approved: bool) -> str:
     """attention (something blocks or is risky), merge (approved; the author merges in GitLab) or review."""
     if any(f.kind in _ATTENTION for f in flags):
@@ -149,3 +157,18 @@ def primary_action(top: str | None, group: str) -> tuple[str, str]:
     if group == "attention" and top in _PRIMARY:
         return _PRIMARY[top]
     return "gitlab", "Review in GitLab"
+
+
+# ------------------------------------------------------------------ busy days (queue round, 8 Dec)
+
+BUSY_DAY_OPEN = 15  # above this many open MRs, Today's answer line leads with the count and the overflow state
+QUEUE_CAP = 500  # /api/queue returns at most this many rows, with the true total
+
+
+def busy_answer(open_count: int, overflow: bool, secondary: str | None) -> str | None:
+    """Today's answer on a busy day: "41 open · overflow is on, new MRs go to Eli" (A-5). None on a normal day."""
+    if open_count <= BUSY_DAY_OPEN:
+        return None
+    if overflow and secondary:
+        return f"{open_count} open · overflow is on, new MRs go to {secondary}"
+    return f"{open_count} open · overflow is off, new MRs go to the merge master"

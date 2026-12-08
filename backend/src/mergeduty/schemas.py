@@ -195,7 +195,8 @@ class TodayView(BaseModel):
 
 class QueueView(BaseModel):
     version: int
-    items: list[QueueItem]
+    items: list[QueueItem]  # at most 500 (domain.queue.QUEUE_CAP)
+    total: int  # every open MR
     target_minutes: int
     tiles: list[QueueTile]
 
@@ -1143,3 +1144,63 @@ class PrefBody(BaseModel):
     kind: str
     channel: str
     on: bool
+
+
+# ------------------------------------------------------------------ All MRs (/mrs, queue round 8 Dec)
+
+class MRTableRow(BaseModel):
+    id: str
+    ref: str
+    title: str
+    repo: str
+    author: str
+    team: str
+    reviewers: list[str]
+    envs: list[str]
+    size: str | None
+    cm: int | None
+    effort: str | None
+    approvals_given: int
+    approvals_required: int
+    opened_at: datetime
+    waited_minutes: int | None
+    state: str
+    outcome: str
+    flags: list[str]
+    group: str | None
+    destroys: int
+
+
+class FacetOption(BaseModel):
+    value: str
+    label: str
+
+
+class MRFacets(BaseModel):
+    repos: list[str]
+    teams: list[str]
+    envs: list[str]
+    flags: list[FacetOption]
+    states: list[str]
+    reviewers: list[str]
+
+
+class SavedView(BaseModel):
+    name: str
+    query: str  # the URL query string, e.g. "state=open&env=prod&sort=-opened"
+
+
+class MRTable(BaseModel):
+    items: list[MRTableRow]
+    total: int  # rows matching the filters (all pages)
+    all_count: int  # every MR, before filters
+    page: int
+    per_page: int
+    sort: str
+    facets: MRFacets
+    views: list[SavedView]
+
+
+class SaveViewBody(BaseModel):
+    name: str
+    query: str

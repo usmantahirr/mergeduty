@@ -27,9 +27,26 @@ Events are stored once and everything else is derived, so metrics can be recompu
 | `job_run` | run_key (unique, e.g. daily:platform-infra:2026-12-07), started_at, finished_at, status, error |
 | `webhook_delivery` | delivery_id (unique), repo_id, kind, received_at, processed_at, error (only if webhooks are on) |
 | `audit` | id, actor, action, entity, entity_id, before jsonb, after jsonb, at |
+| `saved_view` | person_id, name, query (the /mrs URL query string), created_at; unique (person_id, name) |
 
 Notes:
 - Similar-MR hints match on shared resource types, areas and path prefixes in Python; no vector database.
 - `notification.dedupe_key` enforces "one coaching DM per missing set" (N-6) and the daily send once per day.
 - Metrics are SQL views over `mr`, `assignment`, `review_event`, `decision`, `availability`, `day_plan`.
 - Purging a repo deletes `memory`, `facts`, `check_result` and MR text; metrics rows keep IDs and timestamps only.
+
+## Indexes for All MRs (/mrs)
+
+`GET /api/mrs` filters, sorts and pages on the server. The demo does it in memory over about 250 MRs. With PostgreSQL,
+these indexes keep each page under 100 ms at tens of thousands of MRs:
+
+| Index | Serves |
+|---|---|
+| `mr (repo_id, state, opened_at desc)` | the default filters (repo, state) and the "Opened" sort and range |
+| `mr (author_git_user_id)` | the author filter and sort |
+| `assignment (person_id) where removed_at is null` | the reviewer filter |
+| `facts using gin (flags)` | the flag filter (store the current flag kinds as `flags text[]` on `facts`) |
+| `facts using gin (envs)` | the env filter, including "prod only" |
+
+The `priority` sort is the queue's order (`domain.queue.sort_key`: group, then oldest first). It is computed per row
+in Python for open MRs, so it never drifts from Today.

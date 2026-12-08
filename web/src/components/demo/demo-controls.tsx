@@ -26,6 +26,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
   });
   const reset = useAction(() => unwrap(api.POST("/api/demo/reset")));
   const olderBot = useAction(() => unwrap(api.POST("/api/demo/older-bot")));
+  const flood = useAction(() => unwrap(api.POST("/api/demo/flood")));
   const d = q.data;
   if (!d) return <p className="text-[13px] text-muted-ink">Loading the demo clock…</p>;
   const sc = d.scenarios.find((s) => s.key === scenario);
@@ -72,6 +73,17 @@ export function DemoControls({ compact }: { compact?: boolean }) {
           <Button size="sm" disabled={!sc?.remaining || inject.isPending} onClick={() => inject.mutate(undefined)}>Open MR</Button>
         </div>
         <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the master holds 8, the rest go to the secondary in one batched DM.</p>
+      </div>
+      <div className={section}>
+        <span className="text-[13px] font-semibold">A busy day</span>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={flood.isPending} onClick={() => flood.mutate(undefined)}>
+            Flood the queue (45 MRs)
+          </Button>
+          <Button size="sm" variant="ghost" disabled={reset.isPending} onClick={() => reset.mutate(undefined)}>
+            Reset
+          </Button>
+        </div>
       </div>
       {!compact ? (
         <div className={section}>

@@ -7,12 +7,13 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 
 from .. import schemas as S
 from ..auth import Caller, caller, require
 from ..domain.roles import Role, permissions_for
 from ..services import connections as conn
-from ..services import ops, views
+from ..services import mr_table, ops, views
 from ..services import templates as tpl
 from ..services.facts import Ctx
 from ..services.runtime import Runtime
@@ -77,9 +78,56 @@ def queue_(_: Caller = Depends(require("read.queue"))) -> S.QueueView:
     return rt().read(views.queue_view)
 
 
-@router.get("/mrs", response_model=list[S.MRSearchItem], tags=["mrs"])
+@router.get("/mrs/search", response_model=list[S.MRSearchItem], tags=["mrs"])
 def search_mrs(q: str = "", _: Caller = Depends(require("read.queue"))) -> list[S.MRSearchItem]:
+    """⌘K: the 20 best matches by number or title."""
     return rt().read(lambda ctx: views.search(ctx, q))
+
+
+def _table_filters(q: str = "", repo: list[str] = Query([]), team: list[str] = Query([]),  # noqa: B008
+                   env: list[str] = Query([]), flag: list[str] = Query([]), state: list[str] = Query([]),  # noqa: B008
+                   reviewer: list[str] = Query([]), group: list[str] = Query([]),  # noqa: B008
+                   destroys: bool = False, opened_from: date | None = None, opened_to: date | None = None,
+                   waited_min: float | None = None, waited_max: float | None = None):  # noqa: ANN202
+    # "open" in links from Today means the API's "opened".
+    state = ["opened" if s == "open" else s for s in state]
+    return mr_table.filters(q, repo, team, env, flag, state, reviewer, group, destroys, opened_from, opened_to,
+                            waited_min, waited_max)
+
+
+@router.get("/mrs", response_model=S.MRTable, tags=["mrs"])
+def mrs_table(f=Depends(_table_filters), sort: str = "priority", page: int = 1,  # noqa: ANN001, B008
+              per_page: int = 50, c: Caller = Depends(require("read.queue"))) -> S.MRTable:
+    """All MRs (/mrs): server-side filters, sort (priority = the queue's order) and pages."""
+    return rt().read(lambda ctx: mr_table.table(ctx, f, sort, page, per_page, c.person))
+
+
+@router.get("/mrs/export.csv", tags=["mrs"], response_class=PlainTextResponse)
+def mrs_export(f=Depends(_table_filters), sort: str = "priority",  # noqa: ANN001, B008
+               c: Caller = Depends(require("read.queue"))) -> PlainTextResponse:
+    """CSV of the current filter, every page. Each download is written to the audit log."""
+    out: dict[str, str] = {}
+
+    def fn(ctx: Ctx) -> str:
+        text, n = mr_table.export_csv(ctx, f, sort)
+        out["csv"] = text
+        ops.audit(ctx, c.actor, c.role.value, "mrs.export", "mrs", "all", f"Exported {n} MRs as CSV")
+        return f"Exported {n} MRs."
+    rt().act(fn)
+    return PlainTextResponse(out["csv"], media_type="text/csv",
+                             headers={"Content-Disposition": 'attachment; filename="mergeduty-mrs.csv"'})
+
+
+@router.post("/mrs/views", response_model=S.ActionResult, tags=["mrs"])
+def save_mr_view(body: S.SaveViewBody, c: Caller = Depends(require("read.queue"))) -> S.ActionResult:
+    if not c.person:
+        raise HTTPException(400, "Sign in as a person to save views.")
+    return run(lambda ctx: mr_table.save_view(ctx, c.person or "", body.name, body.query))
+
+
+@router.delete("/mrs/views/{name}", response_model=S.ActionResult, tags=["mrs"])
+def delete_mr_view(name: str, c: Caller = Depends(require("read.queue"))) -> S.ActionResult:
+    return run(lambda ctx: mr_table.delete_view(ctx, c.person or "", name))
 
 
 @router.get("/mrs/{mr_id}", response_model=S.MRDetail, tags=["mrs"])
@@ -565,6 +613,13 @@ def demo_clock(body: S.ClockBody, _: Caller = Depends(require("demo.control"))) 
 def demo_inject(body: S.InjectBody, _: Caller = Depends(require("demo.control"))) -> S.ActionResult:
     _demo()
     return run(lambda ctx: ops.inject(ctx, body.scenario, max(1, min(body.count, 15))))
+
+
+@router.post("/demo/flood", response_model=S.ActionResult, tags=["demo"])
+def demo_flood(_: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    """Queue round: 45 more open MRs with a mix of flags, envs, sizes and repos. Reset undoes it."""
+    _demo()
+    return run(lambda ctx: ops.flood(ctx, 45), clears_facts=True)
 
 
 @router.post("/demo/older-bot", response_model=S.ActionResult, tags=["demo"])

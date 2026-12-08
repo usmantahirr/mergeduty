@@ -14,6 +14,7 @@ export const NAV: NavItem[] = [
   { href: "/my-duty", label: "My duty", roles: EM, group: "work", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
   { href: "/rotation", label: "Rotation", roles: EM, group: "work", icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
   { href: "/insights", label: "Insights", roles: EM, group: "work", icon: "M5 20V11M12 20V5M19 20v-6" },
+  { href: "/mrs", label: "All MRs", roles: EM, group: "work", icon: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14" },
   { href: "/team", label: "Team overview", roles: M, group: "work", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4a3.5 3.5 0 0 1 0 7M18 13a6 6 0 0 1 4 7" },
   { href: "/people", label: "People and repos", roles: M, group: "manage", icon: "M3 6h6l2 2h10v11H3z" },
   { href: "/connections", label: "Connections", roles: M, group: "manage", icon: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" },

@@ -26,7 +26,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
   const [q, setQ] = useState("");
   const mrs = useQuery({
     queryKey: ["search", q],
-    queryFn: () => unwrap(api.GET("/api/mrs", { params: { query: { q } } })),
+    queryFn: () => unwrap(api.GET("/api/mrs/search", { params: { query: { q } } })),
     enabled: open,
   });
 

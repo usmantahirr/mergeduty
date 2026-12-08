@@ -55,12 +55,19 @@ export const HELP = {
     source: "GitLab open MRs, checked every 2 minutes; waits in working hours.",
     use: "Start with the oldest or flagged MR.",
   },
+  "mrs.table": {
+    short: "Every MR in the configured repos: open, merged and closed.",
+    what: "Every MR in the configured repos, open, merged and closed, one row each. Status is the most important flag; waited is working hours to the first review.",
+    why: "Answers questions the queue can't: all prod destroys this month, one team's MRs, the slow ones.",
+    source: "GitLab MRs and plans, the review bot, MergeDuty's decisions. Sorting and filtering happen on the server.",
+    use: "Click a header to sort, shift-click to add a second sort. Filters and sort live in the URL, so copy it to share a view, or save it under Views. Export CSV takes every page of the current filter and is written to the audit log. A row opens the MR.",
+  },
   "today.queue": {
     short: "Every open MR, most urgent first.",
     what: "Every open MR in three groups. Needs attention: something is blocking or risky. To review: nothing flagged, waiting for a first review. Ready to merge: approved; the author merges in GitLab. Oldest first in each group.",
     why: "The order the master should work in.",
     source: "GitLab MRs and plan artifacts, Claude's review notes, the checklist. Checked every 2 minutes.",
-    use: "Press the row's next step. Hover a status for the other flags, dots for approvals, avatars for reviewers; a bot icon means the older bot picked them.",
+    use: "Press the row's next step. Hover a status for the other flags, dots for approvals, avatars for reviewers; a bot icon means the older bot picked them. Keys: j and k move between rows, Enter opens the MR, t takes it, p opens Pass on. Each group shows up to 10 MRs; View all opens the rest in All MRs.",
   },
   "today.latest": {
     short: "The three latest things MergeDuty did: assignments, messages, decisions.",

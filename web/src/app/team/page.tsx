@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
 import { LoadBars, loadNote } from "@/components/charts/insight-charts";
@@ -28,7 +29,6 @@ type Period = "launch" | "month" | "week";
 
 export default function TeamPage() {
   const [period, setPeriod] = useState<Period>("launch");
-  const [allWatch, setAllWatch] = useState(false);
   const drill = useDrill();
   const q = useApiQuery(["team", period], () => unwrap(api.GET("/api/team-overview", { params: { query: { period } } })), { keepPrevious: true });
   const settings = useApiQuery(["settings"], () => unwrap(api.GET("/api/settings")));
@@ -92,7 +92,7 @@ export default function TeamPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(allWatch ? d.watch : d.watch.slice(0, 5)).map((w, i) => (
+                    {d.watch.slice(0, 5).map((w, i) => (
                       <tr key={`${w.mr_id}-${w.address}-${i}`} className={cn("border-t border-line-soft align-top", w.open && "bg-subtle/50")}>
                         <td className="px-5 py-3">
                           <MrLink id={w.mr_id} className="font-semibold">{w.ref}</MrLink>
@@ -113,10 +113,11 @@ export default function TeamPage() {
                   </tbody>
                 </table>
                 {d.watch.length > 5 ? (
+                  // Queue round: the full list lives in All MRs, filtered to MRs with a destroy or replace.
                   <div className="border-t border-line-soft px-5 py-2.5">
-                    <button type="button" className="text-[13px] font-semibold text-action" onClick={() => setAllWatch((v) => !v)}>
-                      {allWatch ? "Show 5" : `Show all ${d.watch.length}`}
-                    </button>
+                    <Link href="/mrs?destroys=true&sort=-opened" className="text-[13px] font-semibold">
+                      See all {d.watch.length} in All MRs →
+                    </Link>
                   </div>
                 ) : null}
               </div>

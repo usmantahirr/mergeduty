@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Empty, FlagChip } from "@/components/md/bits";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { Schemas } from "@/lib/api";
+import { api, type Schemas, unwrap, useAction } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
 import { cn, compactDuration } from "@/lib/utils";
 
@@ -185,6 +185,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
   const [groupOpen, toggleGroup] = useGroupOpen();
   const [cursor, setCursor] = useState(-1);
   const changed = useChanged(items);
+  const take = useAction((id: string) => unwrap(api.POST("/api/mrs/{mr_id}/take", { params: { path: { mr_id: id } }, body: { preview: false } })));
   const open = (id: string) => router.push(`?mr=${encodeURIComponent(id)}`, { scroll: false });
 
   // One fact, one answer: each group's count and rows come from the same filter on the API's `group`, so the
@@ -200,8 +201,13 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.closest("[role=dialog]"))) return;
-      if (e.key === "j") setCursor((c) => Math.min(shown.length - 1, c + 1));
+      // Never while typing: inputs, text areas, editable text, menus and dialogs keep their keys.
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable || t.closest("[role=dialog],[role=menu],[role=listbox]"))) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const row = cursor >= 0 ? shown[cursor] : undefined;
+      if (e.key === "t" && row) take.mutate(row.id);
+      else if (e.key === "p" && row) router.push(`?mr=${encodeURIComponent(row.id)}&action=pass`, { scroll: false });
+      else if (e.key === "j") setCursor((c) => Math.min(shown.length - 1, c + 1));
       else if (e.key === "k") setCursor((c) => Math.max(0, c - 1));
       else if (e.key === "Enter" && cursor >= 0 && shown[cursor]) open(shown[cursor].id);
     };
@@ -252,8 +258,10 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
       ))}
       </div>
 
-      <div className="hidden overflow-x-auto @[960px]:block" role="table" aria-label="Open merge requests">
-        <div role="rowgroup">
+      {/* Queue round: the column header and the current group header stay pinned under the top bar (57 px) while
+          the page scrolls; sideways scrolling only where the table is wider than its panel. */}
+      <div className="hidden overflow-x-auto @[960px]:block @[1100px]:overflow-x-visible" role="table" aria-label="Open merge requests">
+        <div role="rowgroup" className="sticky top-[57px] z-20 bg-panel">
           <div role="row" className={cn(COLS, "min-h-9 border-b border-line px-[18px] text-[12px] font-semibold text-muted-ink")}>
             {/* Status, MR and Next speak for themselves: their headers are labels for screen readers only. */}
             {[
@@ -275,7 +283,7 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
         </div>
         {groups.map((g) => (
           <div key={g.key} role="rowgroup" aria-label={g.name}>
-            <GroupHeader g={g} onToggle={() => toggleGroup(g.key)} />
+            <GroupHeader g={g} onToggle={() => toggleGroup(g.key)} sticky />
             {g.rows.map((r) => {
               const i = shown.indexOf(r);
               return (
@@ -349,13 +357,16 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
 
 type GroupView = (typeof GROUPS)[number] & { total: number; open: boolean; rows: Item[] };
 
-function GroupHeader({ g, onToggle }: { g: GroupView; onToggle: () => void }) {
+function GroupHeader({ g, onToggle, sticky }: { g: GroupView; onToggle: () => void; sticky?: boolean }) {
   return (
     <button
       type="button"
       aria-expanded={g.open}
       onClick={onToggle}
-      className="flex w-full items-center gap-2 border-b border-line-soft bg-subtle/60 px-[18px] py-2 text-left hover:bg-hover"
+      className={cn(
+        "flex w-full items-center gap-2 border-b border-line-soft bg-[color-mix(in_oklab,var(--md-subtle)_60%,var(--md-panel))] px-[18px] py-2 text-left hover:bg-hover",
+        sticky && "sticky top-[93px] z-10",
+      )}
     >
       <span aria-hidden className={cn("size-2 rounded-full", g.dot)} />
       <span className="text-[13px] font-bold text-ink">{g.name}</span>

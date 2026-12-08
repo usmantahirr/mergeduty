@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mrs/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Mrs
+         * @description ⌘K: the 20 best matches by number or title.
+         */
+        get: operations["search_mrs_api_mrs_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mrs": {
         parameters: {
             query?: never;
@@ -82,11 +102,68 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search Mrs */
-        get: operations["search_mrs_api_mrs_get"];
+        /**
+         * Mrs Table
+         * @description All MRs (/mrs): server-side filters, sort (priority = the queue's order) and pages.
+         */
+        get: operations["mrs_table_api_mrs_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mrs/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mrs Export
+         * @description CSV of the current filter, every page. Each download is written to the audit log.
+         */
+        get: operations["mrs_export_api_mrs_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mrs/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Mr View */
+        post: operations["save_mr_view_api_mrs_views_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mrs/views/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Mr View */
+        delete: operations["delete_mr_view_api_mrs_views__name__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1120,6 +1197,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/flood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Flood
+         * @description Queue round: 45 more open MRs with a mix of flags, envs, sizes and repos. Reset undoes it.
+         */
+        post: operations["demo_flood_api_demo_flood_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/older-bot": {
         parameters: {
             query?: never;
@@ -1668,6 +1765,13 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** FacetOption */
+        FacetOption: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        };
         /** FairRow */
         FairRow: {
             person: components["schemas"]["PersonRef"];
@@ -2028,6 +2132,21 @@ export interface components {
             /** Approvals Required */
             approvals_required: number;
         };
+        /** MRFacets */
+        MRFacets: {
+            /** Repos */
+            repos: string[];
+            /** Teams */
+            teams: string[];
+            /** Envs */
+            envs: string[];
+            /** Flags */
+            flags: components["schemas"]["FacetOption"][];
+            /** States */
+            states: string[];
+            /** Reviewers */
+            reviewers: string[];
+        };
         /** MRSearchItem */
         MRSearchItem: {
             /** Id */
@@ -2040,6 +2159,70 @@ export interface components {
             repo: string;
             /** State */
             state: string;
+        };
+        /** MRTable */
+        MRTable: {
+            /** Items */
+            items: components["schemas"]["MRTableRow"][];
+            /** Total */
+            total: number;
+            /** All Count */
+            all_count: number;
+            /** Page */
+            page: number;
+            /** Per Page */
+            per_page: number;
+            /** Sort */
+            sort: string;
+            facets: components["schemas"]["MRFacets"];
+            /** Views */
+            views: components["schemas"]["SavedView"][];
+        };
+        /** MRTableRow */
+        MRTableRow: {
+            /** Id */
+            id: string;
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Repo */
+            repo: string;
+            /** Author */
+            author: string;
+            /** Team */
+            team: string;
+            /** Reviewers */
+            reviewers: string[];
+            /** Envs */
+            envs: string[];
+            /** Size */
+            size: string | null;
+            /** Cm */
+            cm: number | null;
+            /** Effort */
+            effort: string | null;
+            /** Approvals Given */
+            approvals_given: number;
+            /** Approvals Required */
+            approvals_required: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Waited Minutes */
+            waited_minutes: number | null;
+            /** State */
+            state: string;
+            /** Outcome */
+            outcome: string;
+            /** Flags */
+            flags: string[];
+            /** Group */
+            group: string | null;
+            /** Destroys */
+            destroys: number;
         };
         /** ManagersView */
         ManagersView: {
@@ -2516,6 +2699,8 @@ export interface components {
             version: number;
             /** Items */
             items: components["schemas"]["QueueItem"][];
+            /** Total */
+            total: number;
             /** Target Minutes */
             target_minutes: number;
             /** Tiles */
@@ -2898,6 +3083,20 @@ export interface components {
             name: string;
             /** Kind */
             kind: string;
+        };
+        /** SaveViewBody */
+        SaveViewBody: {
+            /** Name */
+            name: string;
+            /** Query */
+            query: string;
+        };
+        /** SavedView */
+        SavedView: {
+            /** Name */
+            name: string;
+            /** Query */
+            query: string;
         };
         /** Scenario */
         Scenario: {
@@ -3611,7 +3810,7 @@ export interface operations {
             };
         };
     };
-    search_mrs_api_mrs_get: {
+    search_mrs_api_mrs_search_get: {
         parameters: {
             query?: {
                 q?: string;
@@ -3632,6 +3831,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MRSearchItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mrs_table_api_mrs_get: {
+        parameters: {
+            query?: {
+                sort?: string;
+                page?: number;
+                per_page?: number;
+                q?: string;
+                repo?: string[];
+                team?: string[];
+                env?: string[];
+                flag?: string[];
+                state?: string[];
+                reviewer?: string[];
+                group?: string[];
+                destroys?: boolean;
+                opened_from?: string | null;
+                opened_to?: string | null;
+                waited_min?: number | null;
+                waited_max?: number | null;
+            };
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MRTable"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mrs_export_api_mrs_export_csv_get: {
+        parameters: {
+            query?: {
+                sort?: string;
+                q?: string;
+                repo?: string[];
+                team?: string[];
+                env?: string[];
+                flag?: string[];
+                state?: string[];
+                reviewer?: string[];
+                group?: string[];
+                destroys?: boolean;
+                opened_from?: string | null;
+                opened_to?: string | null;
+                waited_min?: number | null;
+                waited_max?: number | null;
+            };
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_mr_view_api_mrs_views_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveViewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mr_view_api_mrs_views__name__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */
@@ -5935,6 +6300,38 @@ export interface operations {
                 "application/json": components["schemas"]["InjectBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_flood_api_demo_flood_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

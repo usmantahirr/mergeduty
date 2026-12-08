@@ -345,6 +345,7 @@ class State(BaseModel):
     calendar_unreadable: list[str] = Field(default_factory=list)  # fake Google Calendar: 404 for these people
     template_versions: dict[str, list[TemplateVersion]] = Field(default_factory=dict)  # dashboard edits
     daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
+    saved_views: dict[str, list[dict[str, str]]] = Field(default_factory=dict)  # person -> [{name, query}] (/mrs)
     prefs: dict[str, dict[str, bool]] = Field(default_factory=dict)  # person -> "morning.email" -> on (Profile)
 
     def next_id(self, prefix: str) -> str:

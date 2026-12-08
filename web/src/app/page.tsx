@@ -204,27 +204,70 @@ function Latest({ t }: { t: Schemas["TodayView"] }) {
   );
 }
 
+const CHIPS = [
+  ["mine", "Mine"],
+  ["prod", "Prod only"],
+  ["taken", "Taken-over repos"],
+  ["large", "Large (L/XL)"],
+] as const;
+type ChipKey = (typeof CHIPS)[number][0];
+
+/** Queue round: the filter chips, remembered per person in this browser. */
+function useQueueChips(person: string | null): [Record<ChipKey, boolean>, (k: ChipKey) => void] {
+  const empty = { mine: false, prod: false, taken: false, large: false };
+  const [chips, setChips] = useState<Record<ChipKey, boolean>>(empty);
+  const key = `mergeduty.queue.chips.${person ?? "anon"}`;
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      setChips(saved ? { ...empty, ...JSON.parse(saved) } : empty);
+    } catch {
+      setChips(empty);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const toggle = (k: ChipKey) =>
+    setChips((c) => {
+      const next = { ...c, [k]: !c[k] };
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  return [chips, toggle];
+}
+
 function TodayInner() {
   const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
   const queue = useApiQuery(["queue"], () => unwrap(api.GET("/api/queue")));
   const me = useMe();
   const [filter, setFilter] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [chips, toggleChip] = useQueueChips(me?.person?.id ?? null);
   const t = today.data;
 
   const items = useMemo(() => {
     const needle = q.trim().toLowerCase().replace(/^!/, "");
+    const meId = me?.person?.id;
     return (queue.data?.items ?? []).filter(
       (i) =>
         (!filter || i.group === filter) &&
-        (!needle || `${i.title} ${i.ref.slice(1)} ${i.author.name} ${i.author.full_name}`.toLowerCase().includes(needle)),
+        (!needle || `${i.title} ${i.ref.slice(1)} ${i.author.name} ${i.author.full_name}`.toLowerCase().includes(needle)) &&
+        // Queue round: the chips combine with the tiles and the search.
+        (!chips.mine || i.assignee?.id === meId || i.reviewers.some((r) => r.id === meId)) &&
+        (!chips.prod || i.env === "prod") &&
+        (!chips.taken || i.repo_mode === "taken_over") &&
+        (!chips.large || i.size === "L" || i.size === "XL"),
     );
-  }, [queue.data, filter, q]);
+  }, [queue.data, filter, q, chips, me]);
 
   if (today.error) return <ErrorState error={today.error} />;
   if (!t) return <Loading rows={4} />;
   const next = t.tomorrow?.master?.name;
-  const total = queue.data?.items.length ?? 0;
+  const total = queue.data?.total ?? 0;
+  const capped = queue.data && queue.data.total > queue.data.items.length;
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Today" sub={compactDuration(t.answer)} />
@@ -233,7 +276,8 @@ function TodayInner() {
 
       {queue.data ? <Tiles tiles={queue.data.tiles} filter={filter} setFilter={setFilter} /> : null}
 
-      <Panel className="overflow-hidden" id="queue">
+      {/* overflow-clip, not hidden: hidden would make the panel a scroll box and stop the sticky headers. */}
+      <Panel className="overflow-clip" id="queue">
         <PanelHeader help="today.queue" title="Open queue" meta={String(total)}>
           <Input
             type="search"
@@ -244,6 +288,27 @@ function TodayInner() {
             className="w-[260px]"
           />
         </PanelHeader>
+        <div role="group" aria-label="Filter the queue" className="flex flex-wrap items-center gap-1.5 border-b border-line-soft px-5 py-2">
+          {CHIPS.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={chips[k]}
+              onClick={() => toggleChip(k)}
+              className={cn(
+                "min-h-7 rounded-full border px-3 text-[12px] font-semibold",
+                chips[k] ? "border-action bg-tint text-pill-ink" : "border-line bg-panel text-muted-ink hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+          {capped ? (
+            <span className="num ml-auto text-[12px] font-semibold text-warn">
+              Showing {queue.data!.items.length} of {queue.data!.total}: filter to narrow
+            </span>
+          ) : null}
+        </div>
         {queue.error ? (
           <ErrorState error={queue.error} />
         ) : (

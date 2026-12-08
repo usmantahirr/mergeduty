@@ -13,7 +13,7 @@ from ..domain.checklist import label as field_label
 from ..domain.owners import owners_for, parse_codeowners
 from ..domain.plan_facts import RISK_ORDER
 from .facts import Ctx
-from .ops import fmt_day, ref
+from .ops import fmt_day, open_count, ref
 from .state import MRState, Person
 
 REASONS = {"rotation": "by rotation", "author_is_master": "author is today's master", "overflow": "overflow",
@@ -193,10 +193,9 @@ def bots_block(ctx: Ctx, mr: MRState) -> S.BotsBlock:
 def queue_view(ctx: Ctx) -> S.QueueView:
     items = [queue_item(ctx, m) for m in ctx.open_mrs()]
     # Queue redesign: by group (attention, review, merge), oldest first inside each group.
-    order = {"attention": 0, "review": 1, "merge": 2}
-    items.sort(key=lambda i: (order[i.group], -i.age_minutes))
-    return S.QueueView(version=ctx.s.version, items=items, target_minutes=target_minutes(ctx),
-                       tiles=queue_tiles(ctx, items))
+    items.sort(key=lambda i: queue.sort_key(i.group, i.age_minutes))
+    return S.QueueView(version=ctx.s.version, items=items[:queue.QUEUE_CAP], total=len(items),
+                       target_minutes=target_minutes(ctx), tiles=queue_tiles(ctx, items))
 
 
 # ------------------------------------------------------------------ today
@@ -288,6 +287,10 @@ def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
                   f"The oldest, {old.ref}, has waited {old.age_label}.")
     else:
         answer = "Nothing waits for a review. The queue is clear."
+    # Busy day (A-5): above 15 open MRs the count and the overflow state come first.
+    master, secondary = ctx.pair_today()
+    overflow = bool(secondary) and master is not None and open_count(ctx, master) >= ctx.s.rotation.overflow_max_open
+    answer = queue.busy_answer(len(q), overflow, ctx.s.name(secondary) if secondary else None) or answer
     return S.TodayView(
         answer=answer, version=ctx.s.version, now=now,
         date_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",

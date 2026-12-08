@@ -217,3 +217,14 @@ def test_drawer_answer_and_primary_action_follow_the_queue_priority() -> None:
     assert queue.drawer_answer(None, "merge", "2 h") == ("Approved · the author merges in GitLab", "green")
     assert queue.drawer_answer(None, "review", "3 h")[0] == "Waiting 3 h for a first review"
     assert queue.primary_action(None, "review") == ("gitlab", "Review in GitLab")
+
+
+def test_busy_day_answer_and_shared_priority_order() -> None:
+    """Queue round, 8 Dec: busy-day answer line (A-5) and one priority order for Today and /mrs."""
+    from mergeduty.domain import queue
+    assert queue.busy_answer(15, True, "Eli") is None
+    assert queue.busy_answer(41, True, "Eli") == "41 open · overflow is on, new MRs go to Eli"
+    assert queue.busy_answer(41, False, None) == "41 open · overflow is off, new MRs go to the merge master"
+    assert sorted([("merge", 900), ("attention", 10), ("review", 50), ("attention", 300)],
+                  key=lambda g: queue.sort_key(*g)) == [("attention", 300), ("attention", 10), ("review", 50),
+                                                         ("merge", 900)]

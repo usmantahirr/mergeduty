@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ExternalLink, MoreHorizontal } from "lucide-react";
@@ -24,6 +25,9 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const [note, setNote] = useState("");
   const [checked, setChecked] = useState(false);
   const [passTo, setPassTo] = useState<string>("");
+  // Today's "p" shortcut opens the drawer with ?action=pass: the Pass on list opens straight away.
+  const params = useSearchParams();
+  const [passOpen, setPassOpen] = useState(params.get("action") === "pass");
   const id = mr.id;
   const path = { params: { path: { mr_id: id } } };
 
@@ -92,6 +96,8 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
       {canPass ? (
         <Select
           value={passTo}
+          open={passOpen}
+          onOpenChange={setPassOpen}
           onValueChange={(v) => {
             setPassTo("");
             pass.mutate(v);
