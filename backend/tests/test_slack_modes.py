@@ -161,5 +161,5 @@ def test_templates_preview_and_checks_follow_the_mode(client: TestClient) -> Non
     assert any(c["label"] == "Under 2000 characters (webhook)" for c in d["checks"])
     client.put("/api/settings/slack", json={"mode": "off"}, headers=MAX)
     d = client.get("/api/templates/new_mr_dm", headers=MAX).json()
-    assert d["mode_note"] == "Slack is off: this goes by email."
+    assert d["mode_note"] == "" and d["slack_mode"] == "off"  # the preview shows the email instead
     assert not any(c["key"] == "length" for c in d["checks"])

@@ -135,8 +135,10 @@ function RotationSection({ rot, readOnly, part, hooks = [] }: { rot: Rot; readOn
   return (
     <Panel>
       <PanelHeader help="settings.rotation" title={part === "basic" ? `Rotation · ${rot.name}` : "Messages and modes"}>
-        {!readOnly ? (
-          <Button disabled={!dirtyKeys.length || save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
+        {/* Research 8 Dec: no dead primary button. Save shows once a field that needs it changes; the Slack mode
+            and webhook URLs save on their own. */}
+        {!readOnly && dirtyKeys.length ? (
+          <Button disabled={save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
             Save
           </Button>
         ) : null}

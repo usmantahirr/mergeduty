@@ -44,9 +44,7 @@ def profile_channels(mode: Mode) -> tuple[str, ...]:
 def mode_note(mode: Mode, template_id: str, channels: Sequence[str]) -> str:
     """One line under the Templates preview saying what this mode changes for this message."""
     if mode == "off":
-        if "slack_channel" in channels:
-            return "Slack is off: this shows on the dashboard only."
-        return "Slack is off: this goes by email." if "slack_dm" in channels else ""
+        return ""  # the preview itself shows the email or dashboard card it becomes (Research 8 Dec)
     if mode == "webhook":
         if template_id == "mr_thread_update":
             return "Webhooks can't reply in a thread: this goes out as its own post, starting \"Update on !624:\"."

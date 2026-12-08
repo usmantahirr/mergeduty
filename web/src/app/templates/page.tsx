@@ -72,7 +72,7 @@ import { cn } from "@/lib/utils";
 
 type Detail = Schemas["TemplateDetail"];
 type Part = Schemas["TemplatePart"];
-const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", slack_channel: "Team channel", email: "Email" };
+const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", slack_channel: "Team channel", email: "Email", dashboard: "Dashboard" };
 const CHANNEL_ORDER = ["slack_dm", "slack_channel", "email"];
 
 /** The list's anchor icon: by the channel a template is sent on, stacked when it goes out on several. */
@@ -562,6 +562,27 @@ function EmailPreview({ d, lines, active, buttons }: { d: Detail; lines: Schemas
   );
 }
 
+/** Slack off: a team post shows on the dashboard only, as plain text with links. */
+function DashboardPreview({ d, lines, active, buttons }: { d: Detail; lines: Schemas["TemplateScenarioLine"][]; active: string | null; buttons: string[] }) {
+  return (
+    <div data-words-skip className="overflow-hidden rounded-[10px] border border-line bg-panel">
+      <div className="flex items-center gap-2 border-b border-line px-[18px] py-3 text-[13px] text-muted-ink">
+        <span className="font-semibold text-ink">Team posts</span> · on the dashboard, not sent
+      </div>
+      <div className="flex flex-col gap-0.5 p-[18px]">
+        <PreviewLines lines={lines} active={active} slack={false} />
+        {buttons.length ? (
+          <div className="mt-3 flex flex-wrap gap-4">
+            {buttons.map((b) => (
+              <span key={b} className="text-[14px] font-semibold text-action underline">{buttonLabel(d, b)}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ the editor */
 
 function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean }) {
@@ -611,11 +632,13 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
       setResync(false);
     }
   }, [resync, checked.data, body]);
-  // The preview tab follows the channels the message is sent on.
-  const tabs = CHANNEL_ORDER.filter((c) => channels.includes(c));
+  // The preview tab follows the channels the message is sent on. Slack off (N-15): a DM is previewed as the email it
+  // becomes, and a team post as the dashboard card it stays.
+  const off = d.slack_mode === "off";
+  const tabs = [...new Set(CHANNEL_ORDER.filter((c) => channels.includes(c)).map((c) => (!off ? c : c === "slack_dm" ? "email" : c === "slack_channel" ? "dashboard" : c)))];
   useEffect(() => {
-    if (!channels.includes(view)) setView(tabs[0] ?? "slack_dm");
-  }, [channels, view, tabs]);
+    if (!tabs.includes(view)) setView(tabs[0] ?? "slack_dm");
+  }, [view, tabs]);
 
   const dirty = body !== d.body || JSON.stringify(buttons) !== JSON.stringify(d.buttons) || JSON.stringify(channels) !== JSON.stringify(d.channels);
   const path = { params: { path: { tid: d.id } } };
@@ -667,7 +690,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   };
 
   const sc = live.scenarios[Math.min(scenario, live.scenarios.length - 1)];
-  const lines = sc ? (view === "email" ? sc.email : sc.slack) : [];
+  const lines = sc ? (view === "email" || view === "dashboard" ? sc.email : sc.slack) : [];
   const failed = live.checks.filter((c) => !c.ok);
   const limit = live.max_lines ?? 8;
   const toggleChannel = (c: string) => {
@@ -737,21 +760,35 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
             to <span className="font-semibold">{d.who}</span> by{" "}
             {d.allowed_channels.map((c) => {
               const on = channels.includes(c);
+              // Slack off (N-15): Slack channels can't send, so they read as off; the template keeps its choice.
+              const slackOff = off && c.startsWith("slack_");
+              // ...and a Slack DM goes by email, so Email reads as on even if the template doesn't pick it.
+              const viaEmail = off && c === "email" && !on && channels.includes("slack_dm");
+              if (viaEmail) {
+                return (
+                  <span key={c} title="Slack is off, so the DM goes by email" className="mx-0.5 inline-flex min-h-[30px] items-center gap-1 rounded-full border border-tint-2 bg-tint px-2.5 align-middle text-[13px] font-semibold whitespace-nowrap text-pill-ink">
+                    <Check className="size-3" aria-hidden />
+                    {CHANNEL_LABEL[c]}
+                    <span className="sr-only"> (because Slack is off)</span>
+                  </span>
+                );
+              }
               return (
                 <button
                   key={c}
                   type="button"
-                  aria-pressed={on}
-                  disabled={readOnly || (on && channels.length === 1)}
-                  title={on && channels.length === 1 ? "A message needs at least one channel" : undefined}
+                  aria-pressed={on && !slackOff}
+                  disabled={readOnly || slackOff || (on && channels.length === 1)}
+                  title={slackOff ? "Slack is off. Turn it on in Settings › Messages and modes" : on && channels.length === 1 ? "A message needs at least one channel" : undefined}
                   onClick={() => toggleChannel(c)}
                   className={cn(
                     "mx-0.5 inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 align-middle text-[13px] font-semibold whitespace-nowrap",
-                    on ? "border-tint-2 bg-tint text-pill-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
+                    slackOff ? "border-dashed border-muted-ink/40 bg-panel text-muted-ink line-through" : on ? "border-tint-2 bg-tint text-pill-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
                   )}
                 >
-                  {on ? <Check className="size-3" aria-hidden /> : null}
+                  {on && !slackOff ? <Check className="size-3" aria-hidden /> : null}
                   {CHANNEL_LABEL[c] ?? c}
+                  {slackOff ? <span className="sr-only"> (Slack is off)</span> : null}
                 </button>
               );
             })}
@@ -920,12 +957,14 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
         <div className="flex flex-col gap-2.5">
         {view === "email" ? (
           <EmailPreview d={d} lines={lines} active={active} buttons={buttons} />
+        ) : view === "dashboard" ? (
+          <DashboardPreview d={d} lines={lines} active={active} buttons={buttons} />
         ) : (
           <SlackPreview d={d} lines={lines} active={active} buttons={buttons} channel={view === "slack_channel"} />
         )}
 
         {sc?.hidden ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{sc.hidden}</span> : null}
-        {d.mode_note && view !== "email" ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{d.mode_note}</span> : null}
+        {d.mode_note && !off && view !== "email" ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{d.mode_note}</span> : null}
 
         {/* The checks, folded into one line */}
         <div className={cn("flex flex-col gap-1.5 rounded-[10px] border px-3 py-2.5", failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>

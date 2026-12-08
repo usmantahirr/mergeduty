@@ -109,7 +109,7 @@ export default function ConnectionsPage() {
                         <Button size="sm" variant="outline" className="ml-auto" onClick={() => retry.mutate(x.id)} disabled={retry.isPending}>Retry</Button>
                       </div>
                       <span className="truncate text-muted-ink" title={x.preview}>{x.preview}</span>
-                      <span className="font-semibold text-warn">{x.error}{x.attempts > 1 ? ` after ${x.attempts} tries` : ""}</span>
+                      <span className="font-semibold text-warn">{x.error}. {x.attempts === 1 ? "Tried once." : `Tried ${x.attempts} times.`}</span>
                     </li>
                   ))}
                 </ul>
