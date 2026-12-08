@@ -6,24 +6,57 @@
  * today tinted, holidays as "Christmas Day · no duty". The default on phones and for large teams.
  */
 import { Pin, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 
 import { Avatar } from "@/components/md/bits";
 import { cn } from "@/lib/utils";
 
 import { type Day, dayLabel, dayNotes, parse } from "./day-panel";
 
-export function DayList({ days, selected, onSelect, unreadable, mine }: { days: Day[]; selected: string | null; onSelect: (d: string) => void; unreadable: Set<string>; mine: string | null }) {
+function CalWarn() {
+  return (
+    <span role="img" aria-label="Calendar can't be read" title="Calendar can't be read: time off may be missing" className="text-warn">
+      <TriangleAlert className="size-3.5" aria-hidden />
+    </span>
+  );
+}
+
+export function DayList({
+  days,
+  selected,
+  onSelect,
+  unreadable,
+  unreadableNames,
+  mine,
+}: {
+  days: Day[];
+  selected: string | null;
+  onSelect: (d: string) => void;
+  unreadable: Set<string>;
+  unreadableNames: string[];
+  mine: string | null;
+}) {
   const rows = days.filter(
     (d) => (d.is_workday || (d.holiday && parse(d.date).getUTCDay() % 6 !== 0)) && (!mine || d.master?.id === mine || d.secondary?.id === mine),
   );
   let lastWeek = "";
   return (
     <div className="overflow-x-auto">
+      {/* Research 8 Dec: the calendar problem once, above the table; rows keep only what is specific to the day. */}
+      {unreadableNames.length ? (
+        <p className="flex items-center gap-1.5 border-b border-line-soft bg-warn-soft px-4 py-2 text-[13px] text-warn">
+          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+          {unreadableNames.join(" and ")}&apos;s {unreadableNames.length > 1 ? "calendars" : "calendar"} can&apos;t be read, so their time off may be missing ·{" "}
+          <Link href="/connections" className="font-semibold">
+            Fix in Connections
+          </Link>
+        </p>
+      ) : null}
       <table className="w-full text-[14px] sm:min-w-[560px]">
         <thead>
           <tr className="text-left">
             {["Day", "Merge master", "Secondary", "Notes"].map((h) => (
-              <th key={h} scope="col" className={cn("t-group border-b border-line-soft px-4 py-2.5", h === "Notes" && "max-sm:hidden")}>
+              <th key={h} scope="col" className={cn("t-group border-b border-line-soft px-4 py-2.5 whitespace-nowrap", h === "Merge master" && "min-w-[140px]", h === "Notes" && "max-sm:hidden")}>
                 {h}
               </th>
             ))}
@@ -35,7 +68,7 @@ export function DayList({ days, selected, onSelect, unreadable, mine }: { days: 
             const monday = new Date(x.getTime() - ((x.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
             const sep = !mine && monday !== lastWeek && lastWeek !== "";
             lastWeek = monday;
-            const notes = dayNotes(d, unreadable);
+            const notes = dayNotes(d, unreadable, { calendar: false });
             const open = () => onSelect(d.date);
             return [
               sep ? (
@@ -83,12 +116,14 @@ export function DayList({ days, selected, onSelect, unreadable, mine }: { days: 
                       <span className="inline-flex items-center gap-2">
                         {d.master ? <Avatar person={d.master} size={22} /> : null}
                         {d.master?.name ?? "Nobody"}
+                        {d.master && unreadable.has(d.master.id) ? <CalWarn /> : null}
                       </span>
                     </td>
                     <td className="px-4">
                       <span className="inline-flex items-center gap-2">
                         {d.secondary ? <Avatar person={d.secondary} size={22} /> : null}
                         {d.secondary?.name ?? "Nobody"}
+                        {d.secondary && unreadable.has(d.secondary.id) ? <CalWarn /> : null}
                       </span>
                     </td>
                     <td className="px-4 text-[12px] text-muted-ink max-sm:hidden">

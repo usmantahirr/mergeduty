@@ -215,7 +215,14 @@ function RotationInner() {
               onMove={setMove}
             />
           ) : (
-            <DayList days={data.days} selected={selected} onSelect={select} unreadable={unreadable} mine={mine ? person : null} />
+            <DayList
+              days={data.days}
+              selected={selected}
+              onSelect={select}
+              unreadable={unreadable}
+              unreadableNames={data.pool.filter((p) => unreadable.has(p.id)).map((p) => p.name)}
+              mine={mine ? person : null}
+            />
           )}
         </Panel>
         {!narrow ? <aside className="lg:sticky lg:top-[73px]">{panel}</aside> : null}

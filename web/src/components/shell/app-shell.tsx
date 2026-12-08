@@ -41,10 +41,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (path === "/sign-in" || path === "/invite") return <>{children}</>;
   return (
     <div className="flex min-h-dvh">
+      {/* Research 8 Dec: the navy column runs the full document height (aside stretches); the nav inside stays
+          pinned to the viewport, so the sidebar never ends mid-page, even in a full-page capture. */}
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line transition-[width] duration-[var(--md-dur-panel)] ease-[var(--md-ease-out)] lg:block dark:border-white/10 ${collapsed ? "w-[72px]" : "w-[248px]"}`}
+        className={`hidden shrink-0 self-stretch border-r border-line bg-navy transition-[width] duration-[var(--md-dur-panel)] ease-[var(--md-ease-out)] lg:block dark:border-white/10 ${collapsed ? "w-[72px]" : "w-[248px]"}`}
       >
-        <Sidebar collapsed={collapsed} onToggle={toggle} />
+        <div className="sticky top-0 h-dvh overflow-hidden">
+          <Sidebar collapsed={collapsed} onToggle={toggle} />
+        </div>
       </aside>
       <Sheet open={menu} onOpenChange={setMenu}>
         <SheetContent side="left" className="border-0 p-0 data-[side=left]:w-[260px]">

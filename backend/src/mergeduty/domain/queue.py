@@ -38,10 +38,9 @@ def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing
         out.append(Flag("critical_destroy", "Critical destroy", "red"))
     elif max_risk:
         out.append(Flag("destroy", f"{max_risk} destroy", "amber"))
-    if missing_labels:
-        first = missing_labels[0].lower()
-        more = f" +{len(missing_labels) - 1}" if len(missing_labels) > 1 else ""
-        out.append(Flag("missing", f"Missing: {first}{more}", "amber"))
+    # One flag per missing field (Research 8 Dec): the status pill names one; the row's single "+N" counts the rest.
+    for label in missing_labels:
+        out.append(Flag("missing", f"Missing: {label.lower()}", "amber"))
     for reason in bot_reasons:
         hit = next((b for b in BOT_FLAGS if b[0] in reason), None)
         if hit:

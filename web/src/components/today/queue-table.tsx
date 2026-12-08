@@ -265,8 +265,8 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
           <div role="row" className={cn(COLS, "min-h-9 border-b border-line px-[18px] text-[12px] font-semibold text-muted-ink")}>
             {/* Status, MR and Next speak for themselves: their headers are labels for screen readers only. */}
             {[
-              ["Status", false],
-              ["Merge request", false],
+              ["Status", true],
+              ["Merge request", true],
               ["Env", true],
               ["Waiting", true],
               ["Approvals", true],

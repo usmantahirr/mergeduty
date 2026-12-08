@@ -12,6 +12,7 @@ import { Avatar, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap } from "@/lib/api";
 
@@ -28,15 +29,19 @@ export function dayLabel(d: string) {
 }
 
 /** The day's notes, in the order the List view and the panel show them. Facts only; the API decided them. */
-export function dayNotes(day: Day, unreadable: Set<string>): { text: string; warn: boolean; pin?: boolean }[] {
+export function dayNotes(
+  day: Day,
+  unreadable: Set<string>,
+  opts: { calendar?: boolean; out?: boolean } = {},
+): { text: string; warn: boolean; pin?: boolean }[] {
   const out: { text: string; warn: boolean; pin?: boolean }[] = [];
   if (day.pinned) out.push({ text: `Pinned${day.pinned_by ? ` by ${day.pinned_by}` : ""}${day.reason ? ` (${day.reason})` : ""}`, warn: false, pin: true });
   for (const s of day.skipped) out.push({ text: `${s.person.name} skipped (${s.why})`, warn: true });
   for (const c of day.clash) out.push({ text: `${c.name} is on duty while out`, warn: true });
   const blind = [day.master, day.secondary].filter((p): p is Person => !!p && unreadable.has(p.id));
-  if (blind.length) out.push({ text: `${blind.map((p) => p.name).join(" and ")}: calendar can't be read`, warn: true });
+  if (blind.length && opts.calendar !== false) out.push({ text: `${blind.map((p) => p.name).join(" and ")}: calendar can't be read`, warn: true });
   const outNames = day.out.filter((p) => !day.clash.some((c) => c.id === p.id)).map((p) => p.name);
-  if (outNames.length) out.push({ text: `${outNames.join(", ")} out`, warn: false });
+  if (outNames.length && opts.out !== false) out.push({ text: `${outNames.join(", ")} out`, warn: false });
   return out;
 }
 
@@ -70,7 +75,7 @@ export function DayPanel({
   const canEdit = editable && !day.is_past && day.is_workday;
   const changed = master !== (day.master?.id ?? "") || secondary !== (day.secondary?.id ?? "");
   const future = days.filter((d) => !d.is_past && d.is_workday && d.date !== day.date && d.master);
-  const notes = dayNotes(day, unreadable);
+  const notes = dayNotes(day, unreadable, { out: false });
 
   if (!day.is_workday) {
     return (
@@ -97,6 +102,12 @@ export function DayPanel({
             {day.secondary ? <Avatar person={day.secondary} size={24} /> : null}
             {day.secondary?.full_name ?? "Nobody"}
           </dd>
+          {day.out.length ? (
+            <>
+              <dt className="t-meta">Out</dt>
+              <dd>{day.out.map((p) => p.name).join(", ")}</dd>
+            </>
+          ) : null}
         </dl>
         <ul className="flex flex-col gap-1.5 text-[13px] leading-snug text-muted-ink">
           {notes.length ? null : <li>{day.is_past ? "Past day, kept as it was." : "Automatic from the pool order."}</li>}
@@ -158,24 +169,28 @@ export function DayPanel({
         {canEdit ? (
           <div className="flex flex-wrap gap-2">
             {!editing ? <Button onClick={() => setEditing(true)}>Change who&apos;s on</Button> : null}
-            <Select
-              value={swapWith}
-              onValueChange={(v) => {
-                setSwapWith(v);
-                setConfirm("swap");
-              }}
-            >
-              <SelectTrigger className="h-9 w-[170px]" aria-label="Swap with a day">
-                <SelectValue placeholder="Swap with a day" />
-              </SelectTrigger>
-              <SelectContent>
+            {/* Research 8 Dec: a button like its neighbours that opens the day picker. */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">Swap with a day</Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="max-h-[320px] w-[240px] overflow-y-auto p-1">
                 {future.slice(0, 25).map((d) => (
-                  <SelectItem key={d.date} value={d.date}>
-                    {dayLabel(d.date)} · {d.master?.name}
-                  </SelectItem>
+                  <button
+                    key={d.date}
+                    type="button"
+                    onClick={() => {
+                      setSwapWith(d.date);
+                      setConfirm("swap");
+                    }}
+                    className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                  >
+                    <span>{dayLabel(d.date)}</span>
+                    <span className="text-muted-ink">{d.master?.name}</span>
+                  </button>
                 ))}
-              </SelectContent>
-            </Select>
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" onClick={() => onMarkOut(day.date)}>
               Mark someone out
             </Button>

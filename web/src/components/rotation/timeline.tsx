@@ -157,7 +157,7 @@ export function Timeline({
                 )}
               >
                 {x.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }).slice(0, 2)}
-                <b className={cn("num block text-[13px] font-semibold", d.is_today ? "text-action" : "text-ink")}>{x.getUTCDate()}</b>
+                <b className={cn("num block text-[13px] font-semibold", d.is_today ? "text-action" : d.is_past ? "text-faint-ink" : "text-ink")}>{x.getUTCDate()}</b>
               </div>
             );
           })}

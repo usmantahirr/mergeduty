@@ -26,6 +26,7 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
         qi = views.queue_item(ctx, m)
         if labels is not None:
             labels.update({x.kind: x.label for x in qi.flags})
+            labels["missing"] = "Missing information"  # the filter is per kind; the field names vary per MR
         f = ctx.facts(m)
         fr = ctx.first_review(m)
         out.append(T.Row(
@@ -35,8 +36,8 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
             envs=tuple(qi.envs), size=qi.size, cm=qi.cm_score, effort=qi.effort,
             approvals_given=qi.approvals_given, approvals_required=qi.approvals_required, opened_at=m.ready_at,
             waited_minutes=ctx.bm(m.ready_at, fr.at) if fr else None, state=m.state,
-            outcome=views.outcome(ctx, m), flags=tuple(x.kind for x in qi.flags
-                        if x.kind != "ready" and (m.state == "opened" or x.kind != "long_wait")),
+            outcome=views.outcome(ctx, m), flags=tuple(dict.fromkeys(
+                x.kind for x in qi.flags if x.kind != "ready" and (m.state == "opened" or x.kind != "long_wait"))),
             group=qi.group if m.state == "opened" else None, age_minutes=qi.age_minutes,
             destroys=sum(1 for c in f.plan.changes if c.action in ("delete", "replace"))))
     return out

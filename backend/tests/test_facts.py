@@ -228,3 +228,12 @@ def test_busy_day_answer_and_shared_priority_order() -> None:
     assert sorted([("merge", 900), ("attention", 10), ("review", 50), ("attention", 300)],
                   key=lambda g: queue.sort_key(*g)) == [("attention", 300), ("attention", 10), ("review", 50),
                                                          ("merge", 900)]
+
+
+def test_one_flag_per_missing_field() -> None:
+    """Research 8 Dec: no "+2" inside a pill; one flag per missing field, so the row's "+N" is the only count."""
+    from mergeduty.domain import queue
+    fl = queue.flags_for(escalated=False, undeclared=0, max_risk=None,
+                         missing_labels=["Linked ticket", "Rollback plan"], hint_ref=None, wait_minutes=0,
+                         long_wait_minutes=540)
+    assert [f.label for f in fl] == ["Missing: linked ticket", "Missing: rollback plan"]

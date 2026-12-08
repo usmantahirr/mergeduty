@@ -8,7 +8,7 @@
  */
 import { ArrowDown, ArrowUp, Bookmark, ChevronDown, Download, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { Empty, ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { HelpButton } from "@/components/md/help";
@@ -44,21 +44,50 @@ const RED = new Set(["critical_destroy", "escalated", "undeclared_destroy"]);
 const GREEN = new Set(["approved"]);
 
 /** The columns: key, header, sort column (null: not sortable), width class. */
-const COLUMNS: { key: string; label: string; sort: string | null; cls?: string }[] = [
-  { key: "status", label: "Status", sort: "priority", cls: "w-[150px]" },
+const COLUMNS: { key: string; label: string; sort: string | null; cls?: string; hidden?: boolean }[] = [
+  { key: "status", label: "Status", sort: "priority", cls: "w-[200px] min-w-[200px] max-w-[200px]" },
   { key: "mr", label: "MR", sort: "title", cls: "min-w-[260px]" },
   { key: "author", label: "Author", sort: "author" },
   { key: "reviewers", label: "Reviewers", sort: null },
   { key: "env", label: "Env", sort: "env" },
   { key: "size", label: "Size", sort: "size" },
   { key: "cm", label: "CM", sort: "cm" },
-  { key: "effort", label: "Effort", sort: "effort" },
-  { key: "approvals", label: "Approvals", sort: "approvals" },
-  { key: "opened", label: "Opened", sort: "opened" },
+  { key: "effort", label: "Effort", sort: "effort", hidden: true },
+  { key: "approvals", label: "Approvals", sort: "approvals", hidden: true },
+  { key: "opened", label: "Opened", sort: "opened", hidden: true },
   { key: "waited", label: "Waited", sort: "waited", cls: "text-right" },
   { key: "state", label: "State", sort: "state" },
-  { key: "outcome", label: "Outcome", sort: "outcome", cls: "min-w-[180px]" },
+  { key: "outcome", label: "Outcome", sort: "outcome", cls: "min-w-[180px]", hidden: true },
 ];
+
+/** Research 8 Dec: a Columns chooser, remembered in this browser; a column you sort by is always shown. */
+function useColumns(): [Set<string>, (k: string) => void] {
+  const KEY = "mergeduty.mrs.columns";
+  const [shown, setShown] = useState<Set<string>>(() => new Set(COLUMNS.filter((c) => !c.hidden).map((c) => c.key)));
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) setShown(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      // defaults
+    }
+  }, []);
+  const toggle = (k: string) =>
+    setShown((cur) => {
+      const next = new Set(cur);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      next.add("status");
+      next.add("mr");
+      try {
+        localStorage.setItem(KEY, JSON.stringify([...next]));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  return [shown, toggle];
+}
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -168,11 +197,85 @@ function RangeFilter({ label, from, to, type, unit, onApply }: { label: string; 
   );
 }
 
+/** One cell, by column key (the Columns chooser decides which are drawn). */
+function cell(key: string, r: Row, labels: Map<string, string>): React.ReactNode {
+  switch (key) {
+    case "status":
+      return <StatusCell r={r} labels={labels} />;
+    case "mr":
+      return (
+        <>
+          <div className="max-w-[360px] truncate font-semibold text-ink" title={r.title}>
+            {r.title}
+          </div>
+          <div className="num max-w-[360px] truncate text-[12px] text-muted-ink">
+            <span className="font-mono">{r.ref}</span> · {r.repo}
+          </div>
+        </>
+      );
+    case "author":
+      return (
+        <span className="whitespace-nowrap">
+          {r.author} <span className="text-muted-ink">({r.team})</span>
+        </span>
+      );
+    case "reviewers":
+      return <span className="whitespace-nowrap text-muted-ink">{r.reviewers.join(", ") || "–"}</span>;
+    case "env":
+      return r.envs.includes("prod") ? (
+        <span className="rounded-md border border-bad-line px-1.5 text-[12px] font-semibold text-bad">prod</span>
+      ) : (
+        <span className="text-muted-ink">{r.envs[0] ?? "–"}</span>
+      );
+    case "size":
+      return <span className="num">{r.size ?? "–"}</span>;
+    case "cm":
+      return <span className={cn("num", r.cm != null && r.cm <= 3 && "font-semibold text-warn")}>{r.cm ?? "–"}</span>;
+    case "effort":
+      return <span className="text-muted-ink capitalize">{r.effort ?? "–"}</span>;
+    case "approvals":
+      return (
+        <span role="img" aria-label={`${r.approvals_given} of ${r.approvals_required} approvals`} className="inline-flex gap-1">
+          {Array.from({ length: Math.max(r.approvals_required, r.approvals_given) }, (_, i) => (
+            <span key={i} className={cn("size-2 rounded-full", i < r.approvals_given ? "bg-good" : "border border-muted-ink/50")} />
+          ))}
+        </span>
+      );
+    case "opened":
+      return <span className="num whitespace-nowrap">{fmtDate(r.opened_at)}</span>;
+    case "waited":
+      return <span className="num">{hours(r.waited_minutes)}</span>;
+    case "state":
+      return STATE_LABEL[r.state] ?? r.state;
+    case "outcome":
+      return (
+        <span className="block max-w-[240px] truncate text-muted-ink" title={r.outcome}>
+          {r.outcome}
+        </span>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Short status labels for a 200 px column; the full label is in the tooltip. */
+const SHORT: Record<string, string> = {
+  approved: "Approved",
+  missing: "Missing info",
+  cm_outdated: "CM outdated",
+  review_outdated: "Review outdated",
+  approval_reset: "Approval reset",
+  reviewer_committed: "Reviewer committed",
+  two_systems: "Two reviewer bots",
+  long_wait: "Waiting long",
+  info_requested: "Waiting on author",
+};
+
 function StatusCell({ r, labels }: { r: Row; labels: Map<string, string> }) {
   // A merged or closed MR shows its state; its flags (what it had while open) are in the tooltip.
   const top = r.state === "opened" ? r.flags[0] : undefined;
   const tone = r.state === "merged" ? "bg-good/60" : !top ? "bg-muted-ink/50" : RED.has(top) ? "bg-bad" : GREEN.has(top) ? "bg-good" : r.state === "opened" ? "bg-warn-strong" : "bg-muted-ink/50";
-  const label = top ? (labels.get(top) ?? top) : r.state === "opened" ? "To review" : STATE_LABEL[r.state];
+  const label = top ? (SHORT[top] ?? labels.get(top) ?? top) : r.state === "opened" ? "To review" : STATE_LABEL[r.state];
   return (
     <span className="flex min-w-0 items-center gap-2" title={r.flags.map((f) => labels.get(f) ?? f).join(", ") || undefined}>
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", tone)} />
@@ -242,7 +345,7 @@ function Pager({ page, per, total, onPage, onPer }: { page: number; per: number;
         {from}–{to} of {total}
       </span>
       <Select value={String(per)} onValueChange={(v) => onPer(Number(v))}>
-        <SelectTrigger className="h-8 w-[118px]" aria-label="Rows per page">
+        <SelectTrigger className="h-8 w-[136px]" aria-label="Rows per page">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -299,6 +402,13 @@ function AllMrs() {
   const labels = useMemo(() => new Map((t?.facets.flags ?? []).map((f) => [f.value, f.label])), [t]);
   const keys = sort.split(",").filter(Boolean);
   const primary = keys[0] ?? "priority";
+  const [shownCols, toggleColumn] = useColumns();
+  const sortedCols = new Set(keys.map((k) => k.replace(/^-/, "")));
+  // A column you sort by is always visible.
+  const visible = new Set([...shownCols, "status", "mr", ...COLUMNS.filter((c) => c.sort && c.key !== "status" && sortedCols.has(c.sort)).map((c) => c.key)]);
+  const cols = COLUMNS.filter((c) => visible.has(c.key));
+  const moreActive =
+    lists.flag.length + lists.reviewer.length + lists.group.length + (params.get("opened_from") || params.get("opened_to") ? 1 : 0) + (destroys ? 1 : 0);
 
   const onSort = (col: string, multi: boolean) => {
     const cur = keys.find((k) => k.replace(/^-/, "") === col);
@@ -348,14 +458,52 @@ function AllMrs() {
         >
           <Input type="search" aria-label="Search MRs" placeholder="Number or title" value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => search !== q && set({ q: search || null })} className="h-8 w-[200px]" />
         </form>
-        {LIST_KEYS.map((k) => (
+        {(["repo", "team", "env", "state"] as const).map((k) => (
           <MultiFilter key={k} k={k} options={options[k]} selected={lists[k]} onChange={(v) => set({ [k]: v })} />
         ))}
-        <RangeFilter label="Opened" type="date" from={params.get("opened_from") ?? ""} to={params.get("opened_to") ?? ""} onApply={(a, b) => set({ opened_from: a || null, opened_to: b || null })} />
         <RangeFilter label="Waited" type="number" unit="h" from={params.get("waited_min") ?? ""} to={params.get("waited_max") ?? ""} onApply={(a, b) => set({ waited_min: a || null, waited_max: b || null })} />
-        <Button variant="outline" size="sm" aria-pressed={destroys} onClick={() => set({ destroys: destroys ? null : "true" })} className={cn(destroys && "border-action text-action")}>
-          Destroys
-        </Button>
+        {/* Research 8 Dec: the rarer filters behind one button, with how many are active. */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className={cn("gap-1.5", moreActive && "border-action text-action")}>
+              More filters
+              {moreActive ? <span className="num rounded bg-tint px-1 text-[11px]">{moreActive}</span> : null}
+              <ChevronDown className="size-3.5" aria-hidden />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="flex w-auto flex-wrap items-center gap-2 p-3">
+            {(["flag", "reviewer", "group"] as const).map((k) => (
+              <MultiFilter key={k} k={k} options={options[k]} selected={lists[k]} onChange={(v) => set({ [k]: v })} />
+            ))}
+            <RangeFilter label="Opened" type="date" from={params.get("opened_from") ?? ""} to={params.get("opened_to") ?? ""} onApply={(a, b) => set({ opened_from: a || null, opened_to: b || null })} />
+            <Button variant="outline" size="sm" aria-pressed={destroys} onClick={() => set({ destroys: destroys ? null : "true" })} className={cn(destroys && "border-action text-action")}>
+              Destroys
+            </Button>
+          </PopoverContent>
+        </Popover>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="sm" className="ml-auto gap-1.5">
+              Columns
+              <ChevronDown className="size-3.5" aria-hidden />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-[220px] p-2">
+            <div role="group" aria-label="Columns">
+              {COLUMNS.map((c) => {
+                const sortedHere = c.key !== "status" && sortedCols.has(c.sort ?? "");
+                const locked = c.key === "status" || c.key === "mr" || sortedHere;
+                return (
+                  <label key={c.key} className={cn("flex min-h-8 items-center gap-2.5 rounded-md px-2 text-[13px]", locked ? "text-muted-ink" : "cursor-pointer hover:bg-hover")}>
+                    <Checkbox checked={visible.has(c.key)} disabled={locked} onCheckedChange={() => toggleColumn(c.key)} />
+                    {c.label}
+                    {sortedHere ? <span className="t-meta ml-auto">sorted</span> : null}
+                  </label>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
       {anyFilter ? (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -373,7 +521,8 @@ function AllMrs() {
         </div>
       ) : null}
 
-      <Panel className="overflow-hidden">
+      {/* overflow-clip (not hidden) so the pager can stick to the bottom of the window. */}
+      <Panel className="overflow-clip">
         {data.error ? (
           <ErrorState error={data.error} />
         ) : !t ? (
@@ -390,14 +539,14 @@ function AllMrs() {
         ) : (
           <>
             <div className={cn("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
-              <table className="w-full min-w-[1280px] text-[13px]" aria-label="All merge requests" aria-rowcount={t.total}>
+              <table className="w-full text-[13px]" aria-label="All merge requests" aria-rowcount={t.total}>
                 <thead>
                   <tr className="border-b border-line text-left text-[12px] text-muted-ink">
-                    {COLUMNS.map((c) => {
+                    {cols.map((c, ci) => {
                       const k = keys.find((x) => x.replace(/^-/, "") === c.sort);
                       const dir = k ? (k.startsWith("-") ? "descending" : "ascending") : undefined;
                       return (
-                        <th key={c.key} scope="col" aria-sort={c.sort && c.sort === primary.replace(/^-/, "") ? dir : undefined} className={cn("h-10 px-3 font-semibold whitespace-nowrap first:pl-4", c.cls)}>
+                        <th key={c.key} scope="col" aria-sort={c.sort && c.sort === primary.replace(/^-/, "") ? dir : undefined} className={cn("h-10 bg-panel px-3 font-semibold whitespace-nowrap first:pl-4", c.cls, ci === 0 && "sticky left-0 z-10", ci === 1 && "sticky left-[200px] z-10")}>
                           {c.sort ? (
                             <button
                               type="button"
@@ -434,48 +583,30 @@ function AllMrs() {
                           router.push(`/mrs?${next.toString()}`, { scroll: false });
                         }
                       }}
-                      className="h-10 cursor-pointer border-b border-line-soft outline-none hover:bg-hover focus-visible:bg-tint"
+                      className="group h-14 cursor-pointer border-b border-line-soft outline-none hover:bg-hover focus-visible:bg-tint"
                     >
-                      <td className="px-3 pl-4">
-                        <StatusCell r={r} labels={labels} />
-                      </td>
-                      <td className="max-w-[360px] px-3">
-                        <div className="truncate font-semibold text-ink" title={r.title}>
-                          {r.title}
-                        </div>
-                        <div className="num truncate text-[12px] text-muted-ink">
-                          <span className="font-mono">{r.ref}</span> · {r.repo}
-                        </div>
-                      </td>
-                      <td className="px-3 whitespace-nowrap">
-                        {r.author} <span className="text-muted-ink">({r.team})</span>
-                      </td>
-                      <td className="px-3 whitespace-nowrap text-muted-ink">{r.reviewers.join(", ") || "–"}</td>
-                      <td className="px-3">
-                        {r.envs.includes("prod") ? <span className="rounded-md border border-bad-line px-1.5 text-[12px] font-semibold text-bad">prod</span> : <span className="text-muted-ink">{r.envs[0] ?? "–"}</span>}
-                      </td>
-                      <td className="num px-3">{r.size ?? "–"}</td>
-                      <td className={cn("num px-3", r.cm != null && r.cm <= 3 && "font-semibold text-warn")}>{r.cm ?? "–"}</td>
-                      <td className="px-3 text-muted-ink capitalize">{r.effort ?? "–"}</td>
-                      <td className="num px-3">
-                        <span role="img" aria-label={`${r.approvals_given} of ${r.approvals_required} approvals`} className="inline-flex gap-1">
-                          {Array.from({ length: Math.max(r.approvals_required, r.approvals_given) }, (_, i) => (
-                            <span key={i} className={cn("size-2 rounded-full", i < r.approvals_given ? "bg-good" : "border border-muted-ink/50")} />
-                          ))}
-                        </span>
-                      </td>
-                      <td className="num px-3 whitespace-nowrap">{fmtDate(r.opened_at)}</td>
-                      <td className="num px-3 text-right">{hours(r.waited_minutes)}</td>
-                      <td className="px-3">{STATE_LABEL[r.state] ?? r.state}</td>
-                      <td className="max-w-[240px] truncate px-3 text-muted-ink" title={r.outcome}>
-                        {r.outcome}
-                      </td>
+                      {cols.map((c, ci) => (
+                        <td
+                          key={c.key}
+                          className={cn(
+                            "px-3 first:pl-4",
+                            c.cls,
+                            (ci === 0 || ci === 1) && "sticky z-[5] bg-panel group-hover:bg-hover",
+                            ci === 0 && "left-0",
+                            ci === 1 && "left-[200px]",
+                          )}
+                        >
+                          {cell(c.key, r, labels)}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <Pager page={t.page} per={t.per_page} total={t.total} onPage={(n) => set({ page: String(n) }, true)} onPer={(n) => set({ per_page: String(n) })} />
+            <div className="sticky bottom-0 z-20 bg-panel">
+              <Pager page={t.page} per={t.per_page} total={t.total} onPage={(n) => set({ page: String(n) }, true)} onPer={(n) => set({ per_page: String(n) })} />
+            </div>
           </>
         )}
       </Panel>
