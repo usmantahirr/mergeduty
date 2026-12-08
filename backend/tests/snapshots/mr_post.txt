@@ -1,7 +1,7 @@
 Merge request by <@UDEMOPIA000>: Add alert topic for partners (<https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/919|!919>)
 Reviewers: <@UDEMODEE000> (owner), <@UDEMOELI000>
-L · +610/−242 · 4 files | ABC-315 | Pipeline passed | effort high | CM 5/5 | 0 / 1 approvals | Ready to review
+L · +610/−242 · 18 files | ABC-315 | Pipeline passed | effort high | CM 5/5 | 0 / 1 approvals | Ready to review
 --- email ---
 Merge request by Pia Example: Add alert topic for partners (https://gitlab.example.com/infra/messaging-terraform/-/merge_requests/919)
 Reviewers: Dee Tanaka (owner), Eli Novak
-L · +610/−242 · 4 files | ABC-315 | Pipeline passed | effort high | CM 5/5 | 0 / 1 approvals | Ready to review
+L · +610/−242 · 18 files | ABC-315 | Pipeline passed | effort high | CM 5/5 | 0 / 1 approvals | Ready to review

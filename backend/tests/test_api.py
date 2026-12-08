@@ -472,3 +472,12 @@ def test_a2_mr_by_the_master_gets_the_secondary_plus_the_next_person(client: Tes
     mine = [i for i in client.get("/api/queue", headers=VIEW).json()["items"] if i["author"]["id"] == "dee"]
     assert mine and [p["id"] for p in mine[0]["reviewers"]][0] == "eli"
     assert len(mine[0]["reviewers"]) == 2 and mine[0]["reviewers"][1]["id"] not in ("dee", "eli")
+
+
+def test_one_review_record_for_summary_card_and_counts(client: TestClient) -> None:
+    """Re-check 8 Dec: !301's summary, review card and counts come from the same review."""
+    mr = client.get("/api/mrs/storage-301", headers=VIEW).json()
+    line4 = mr["summary_lines"][3]
+    assert mr["bots"]["review_verdict"] and "One issue to fix before merging" in line4
+    assert "1 medium" in line4 and mr["bot_counts"].get("medium") == 1 and mr["bot_parsed"]
+    assert mr["ticket"]["title"] == "Keep billing exports for 13 months"

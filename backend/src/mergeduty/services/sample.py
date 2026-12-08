@@ -48,6 +48,8 @@ def _read(d: Path, name: str) -> Any:
 @lru_cache(maxsize=4)
 def load_sample(directory: str) -> Sample:
     d = Path(directory)
+    bots = _read(d, "bots.json") if (d / "bots.json").exists() else {"modes": {}, "repos": [], "merge_requests": [],
+                                                                     "signals": {}}
     codeowners = {p.name.split(".")[0]: p.read_text() for p in sorted((d / "codeowners").glob("*.CODEOWNERS"))}
     return Sample(
         dir=d,
@@ -58,14 +60,13 @@ def load_sample(directory: str) -> Sample:
         repos=_read(d, "repos.json"),
         holidays={date.fromisoformat(h["date"]): h["name"] for h in _read(d, "holidays.json")},
         out_of_office=_read(d, "out_of_office.json"),
-        tickets={t["key"]: t for t in _read(d, "tickets.json")},
+        tickets={t["key"]: t for t in [*_read(d, "tickets.json"), *bots.get("tickets", [])]},
         merge_requests=_read(d, "merge_requests.json"),
         inject_scenarios=_read(d, "inject_scenarios.json"),
         plans=_read(d, "plans.json"),
-        review_bot_notes=_read(d, "review_bot_notes.json"),
+        review_bot_notes={**_read(d, "review_bot_notes.json"), **bots.get("review_bot_notes", {})},
         codeowners=codeowners,
-        bots=_read(d, "bots.json") if (d / "bots.json").exists() else {"modes": {}, "repos": [], "merge_requests": [],
-                                                                           "signals": {}},
+        bots=bots,
     )
 
 

@@ -349,12 +349,12 @@
    "ready_at": "2026-12-04T10:00:00+01:00",
    "target_branch": "main",
    "web_url": "https://gitlab.example.com/infra/storage-terraform/-/merge_requests/301",
-   "description": "## Summary\nRaise retention on billing exports bucket.\n\n## Ticket\nABC-120\n\n## Areas\nbilling\n\n## Environments\nprod\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
+   "description": "## Summary\nRaise retention on billing exports bucket.\n\n## Ticket\nABC-701\n\n## Areas\nbilling\n\n## Environments\nprod\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
    "changed_paths": [
     "lobs/billing/prod/main.tf",
     "modules/shared/main.tf"
    ],
-   "ticket": "ABC-120",
+   "ticket": "ABC-701",
    "expected_missing": [],
    "declared_destroys": [],
    "assignments": [],
@@ -384,12 +384,12 @@
    "ready_at": "2026-12-07T07:55:00+01:00",
    "target_branch": "main",
    "web_url": "https://gitlab.example.com/infra/observability-terraform/-/merge_requests/412",
-   "description": "## Summary\nAdd alarm for support queue depth.\n\n## Ticket\nABC-121\n\n## Areas\nsupport\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
+   "description": "## Summary\nAdd alarm for support queue depth.\n\n## Ticket\nABC-702\n\n## Areas\nsupport\n\n## Environments\nstaging\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
    "changed_paths": [
     "lobs/support/staging/main.tf",
     "modules/shared/main.tf"
    ],
-   "ticket": "ABC-121",
+   "ticket": "ABC-702",
    "expected_missing": [],
    "declared_destroys": [],
    "assignments": [],
@@ -419,12 +419,12 @@
    "ready_at": "2026-12-03T14:00:00+01:00",
    "target_branch": "main",
    "web_url": "https://gitlab.example.com/infra/edge-terraform/-/merge_requests/150",
-   "description": "## Summary\nTighten identity WAF rule.\n\n## Ticket\nABC-122\n\n## Areas\nidentity\n\n## Environments\nprod\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
+   "description": "## Summary\nTighten identity WAF rule.\n\n## Ticket\nABC-703\n\n## Areas\nidentity\n\n## Environments\nprod\n\n## Expected destroys or replacements\nnone\n\n## Test evidence\nPlan reviewed in staging.\n\n## Rollback plan\nRevert this MR and re-apply.\n\n## Dependent MRs\nnone",
    "changed_paths": [
     "lobs/identity/prod/main.tf",
     "modules/shared/main.tf"
    ],
-   "ticket": "ABC-122",
+   "ticket": "ABC-703",
    "expected_missing": [],
    "declared_destroys": [],
    "assignments": [],
@@ -486,7 +486,7 @@
     {
      "id": 10945425,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ae7b0b364683 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ae7b0b364683 -->",
      "system": false,
      "created_at": "2026-09-14T08:55:00+02:00",
      "updated_at": "2026-09-14T08:55:00+02:00"
@@ -533,7 +533,7 @@
     {
      "id": 14717853,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=48f7c441d39e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=48f7c441d39e -->",
      "system": false,
      "created_at": "2026-09-16T08:54:00+02:00",
      "updated_at": "2026-09-16T08:54:00+02:00"
@@ -580,7 +580,7 @@
     {
      "id": 9280562,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e5985bbdc267 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e5985bbdc267 -->",
      "system": false,
      "created_at": "2026-09-16T16:22:00+02:00",
      "updated_at": "2026-09-16T16:22:00+02:00"
@@ -627,7 +627,7 @@
     {
      "id": 4089566,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c84631f7aac1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c84631f7aac1 -->",
      "system": false,
      "created_at": "2026-09-18T12:43:00+02:00",
      "updated_at": "2026-09-18T12:43:00+02:00"
@@ -674,7 +674,7 @@
     {
      "id": 4965729,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7aa860376ffc -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7aa860376ffc -->",
      "system": false,
      "created_at": "2026-09-16T17:03:00+02:00",
      "updated_at": "2026-09-16T17:03:00+02:00"
@@ -721,7 +721,7 @@
     {
      "id": 2565289,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d7842c0e2036 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d7842c0e2036 -->",
      "system": false,
      "created_at": "2026-09-14T09:50:00+02:00",
      "updated_at": "2026-09-14T09:50:00+02:00"
@@ -768,7 +768,7 @@
     {
      "id": 2729419,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=1571a645b80b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=1571a645b80b -->",
      "system": false,
      "created_at": "2026-09-14T14:24:00+02:00",
      "updated_at": "2026-09-14T14:24:00+02:00"
@@ -815,7 +815,7 @@
     {
      "id": 11239253,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b23924901fae -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b23924901fae -->",
      "system": false,
      "created_at": "2026-09-15T13:23:00+02:00",
      "updated_at": "2026-09-15T13:23:00+02:00"
@@ -862,7 +862,7 @@
     {
      "id": 1597651,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=388fadce91e6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=388fadce91e6 -->",
      "system": false,
      "created_at": "2026-09-16T16:39:00+02:00",
      "updated_at": "2026-09-16T16:39:00+02:00"
@@ -872,7 +872,7 @@
   "network!502": {
    "additions": 90,
    "deletions": 29,
-   "files": 1,
+   "files": 3,
    "head_sha": "a5bf0cd3118f",
    "approvals_required": 1,
    "approvals": [
@@ -909,7 +909,7 @@
     {
      "id": 15113614,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a5bf0cd3118f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a5bf0cd3118f -->",
      "system": false,
      "created_at": "2026-09-18T11:07:00+02:00",
      "updated_at": "2026-09-18T11:07:00+02:00"
@@ -956,7 +956,7 @@
     {
      "id": 12881575,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=520d3b2b9a03 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=520d3b2b9a03 -->",
      "system": false,
      "created_at": "2026-09-14T10:04:00+02:00",
      "updated_at": "2026-09-14T10:04:00+02:00"
@@ -1003,7 +1003,7 @@
     {
      "id": 11412837,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bb3c82d1f01c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bb3c82d1f01c -->",
      "system": false,
      "created_at": "2026-09-16T14:43:00+02:00",
      "updated_at": "2026-09-16T14:43:00+02:00"
@@ -1013,7 +1013,7 @@
   "network!504": {
    "additions": 420,
    "deletions": 107,
-   "files": 15,
+   "files": 2,
    "head_sha": "667ea7b803e6",
    "approvals_required": 1,
    "approvals": [
@@ -1050,7 +1050,7 @@
     {
      "id": 2790850,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=667ea7b803e6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=667ea7b803e6 -->",
      "system": false,
      "created_at": "2026-09-14T14:22:00+02:00",
      "updated_at": "2026-09-14T14:22:00+02:00"
@@ -1060,7 +1060,7 @@
   "network!505": {
    "additions": 610,
    "deletions": 58,
-   "files": 13,
+   "files": 3,
    "head_sha": "d146e8a562d9",
    "approvals_required": 1,
    "approvals": [
@@ -1097,7 +1097,7 @@
     {
      "id": 7428418,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d146e8a562d9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d146e8a562d9 -->",
      "system": false,
      "created_at": "2026-09-15T14:32:00+02:00",
      "updated_at": "2026-09-15T14:32:00+02:00"
@@ -1107,7 +1107,7 @@
   "messaging!810": {
    "additions": 260,
    "deletions": 15,
-   "files": 4,
+   "files": 2,
    "head_sha": "ce8cc23eeedc",
    "approvals_required": 1,
    "approvals": [
@@ -1144,7 +1144,7 @@
     {
      "id": 8174185,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce8cc23eeedc -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce8cc23eeedc -->",
      "system": false,
      "created_at": "2026-09-17T13:21:00+02:00",
      "updated_at": "2026-09-17T13:21:00+02:00"
@@ -1191,7 +1191,7 @@
     {
      "id": 2744218,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=70d0bda2454b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=70d0bda2454b -->",
      "system": false,
      "created_at": "2026-09-14T10:27:00+02:00",
      "updated_at": "2026-09-14T10:27:00+02:00"
@@ -1238,7 +1238,7 @@
     {
      "id": 5512135,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ab972d51007f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ab972d51007f -->",
      "system": false,
      "created_at": "2026-09-15T15:44:00+02:00",
      "updated_at": "2026-09-15T15:44:00+02:00"
@@ -1285,7 +1285,7 @@
     {
      "id": 13617105,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=996c0b568c7e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=996c0b568c7e -->",
      "system": false,
      "created_at": "2026-09-17T12:27:00+02:00",
      "updated_at": "2026-09-17T12:27:00+02:00"
@@ -1295,7 +1295,7 @@
   "messaging!813": {
    "additions": 420,
    "deletions": 125,
-   "files": 9,
+   "files": 5,
    "head_sha": "9c458ba765b6",
    "approvals_required": 1,
    "approvals": [
@@ -1332,7 +1332,7 @@
     {
      "id": 4434204,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9c458ba765b6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9c458ba765b6 -->",
      "system": false,
      "created_at": "2026-09-14T09:33:00+02:00",
      "updated_at": "2026-09-14T09:33:00+02:00"
@@ -1342,7 +1342,7 @@
   "network!507": {
    "additions": 420,
    "deletions": 81,
-   "files": 7,
+   "files": 2,
    "head_sha": "5153a3faea80",
    "approvals_required": 1,
    "approvals": [
@@ -1379,7 +1379,7 @@
     {
      "id": 11318868,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5153a3faea80 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5153a3faea80 -->",
      "system": false,
      "created_at": "2026-09-18T11:35:00+02:00",
      "updated_at": "2026-09-18T11:35:00+02:00"
@@ -1389,7 +1389,7 @@
   "messaging!814": {
    "additions": 1200,
    "deletions": 411,
-   "files": 21,
+   "files": 25,
    "head_sha": "99434f82b10f",
    "approvals_required": 1,
    "approvals": [
@@ -1426,7 +1426,7 @@
     {
      "id": 6429772,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=99434f82b10f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=99434f82b10f -->",
      "system": false,
      "created_at": "2026-09-23T14:29:00+02:00",
      "updated_at": "2026-09-23T14:29:00+02:00"
@@ -1436,7 +1436,7 @@
   "network!508": {
    "additions": 420,
    "deletions": 139,
-   "files": 2,
+   "files": 15,
    "head_sha": "fc709a6cc1db",
    "approvals_required": 1,
    "approvals": [
@@ -1473,7 +1473,7 @@
     {
      "id": 10947873,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc709a6cc1db -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc709a6cc1db -->",
      "system": false,
      "created_at": "2026-09-21T15:15:00+02:00",
      "updated_at": "2026-09-21T15:15:00+02:00"
@@ -1483,7 +1483,7 @@
   "network!509": {
    "additions": 140,
    "deletions": 56,
-   "files": 1,
+   "files": 5,
    "head_sha": "8fec128e3baf",
    "approvals_required": 1,
    "approvals": [
@@ -1520,7 +1520,7 @@
     {
      "id": 12071984,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8fec128e3baf -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8fec128e3baf -->",
      "system": false,
      "created_at": "2026-09-22T17:32:00+02:00",
      "updated_at": "2026-09-22T17:32:00+02:00"
@@ -1530,7 +1530,7 @@
   "network!510": {
    "additions": 420,
    "deletions": 50,
-   "files": 9,
+   "files": 4,
    "head_sha": "5e0e19b03619",
    "approvals_required": 1,
    "approvals": [
@@ -1567,7 +1567,7 @@
     {
      "id": 5789250,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5e0e19b03619 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5e0e19b03619 -->",
      "system": false,
      "created_at": "2026-09-22T09:35:00+02:00",
      "updated_at": "2026-09-22T09:35:00+02:00"
@@ -1577,7 +1577,7 @@
   "messaging!815": {
    "additions": 610,
    "deletions": 280,
-   "files": 13,
+   "files": 10,
    "head_sha": "9dee1d5ae825",
    "approvals_required": 1,
    "approvals": [
@@ -1614,7 +1614,7 @@
     {
      "id": 9435719,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9dee1d5ae825 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9dee1d5ae825 -->",
      "system": false,
      "created_at": "2026-09-23T16:02:00+02:00",
      "updated_at": "2026-09-23T16:02:00+02:00"
@@ -1661,7 +1661,7 @@
     {
      "id": 15783958,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=11e7100cac90 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=11e7100cac90 -->",
      "system": false,
      "created_at": "2026-09-23T14:19:00+02:00",
      "updated_at": "2026-09-23T14:19:00+02:00"
@@ -1671,7 +1671,7 @@
   "network!512": {
    "additions": 420,
    "deletions": 206,
-   "files": 8,
+   "files": 15,
    "head_sha": "cd600651c6dd",
    "approvals_required": 1,
    "approvals": [
@@ -1708,7 +1708,7 @@
     {
      "id": 13291391,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd600651c6dd -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd600651c6dd -->",
      "system": false,
      "created_at": "2026-09-21T10:10:00+02:00",
      "updated_at": "2026-09-21T10:10:00+02:00"
@@ -1718,7 +1718,7 @@
   "network!513": {
    "additions": 1200,
    "deletions": 23,
-   "files": 25,
+   "files": 36,
    "head_sha": "c8d9bfb7085c",
    "approvals_required": 1,
    "approvals": [
@@ -1755,7 +1755,7 @@
     {
      "id": 12481316,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c8d9bfb7085c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c8d9bfb7085c -->",
      "system": false,
      "created_at": "2026-09-25T11:45:00+02:00",
      "updated_at": "2026-09-25T11:45:00+02:00"
@@ -1802,7 +1802,7 @@
     {
      "id": 15484799,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=be58f0f422a9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=be58f0f422a9 -->",
      "system": false,
      "created_at": "2026-09-25T12:37:00+02:00",
      "updated_at": "2026-09-25T12:37:00+02:00"
@@ -1812,7 +1812,7 @@
   "network!515": {
    "additions": 1200,
    "deletions": 274,
-   "files": 31,
+   "files": 20,
    "head_sha": "4658cee7f22e",
    "approvals_required": 1,
    "approvals": [
@@ -1849,7 +1849,7 @@
     {
      "id": 3885507,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4658cee7f22e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4658cee7f22e -->",
      "system": false,
      "created_at": "2026-09-24T09:13:00+02:00",
      "updated_at": "2026-09-24T09:13:00+02:00"
@@ -1896,7 +1896,7 @@
     {
      "id": 13982508,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=958308339125 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=958308339125 -->",
      "system": false,
      "created_at": "2026-09-24T09:17:00+02:00",
      "updated_at": "2026-09-24T09:17:00+02:00"
@@ -1943,7 +1943,7 @@
     {
      "id": 4233719,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=aa1e3e28df62 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=aa1e3e28df62 -->",
      "system": false,
      "created_at": "2026-09-22T12:21:00+02:00",
      "updated_at": "2026-09-22T12:21:00+02:00"
@@ -1953,7 +1953,7 @@
   "messaging!816": {
    "additions": 610,
    "deletions": 55,
-   "files": 19,
+   "files": 20,
    "head_sha": "143bd6e46072",
    "approvals_required": 1,
    "approvals": [
@@ -1990,7 +1990,7 @@
     {
      "id": 14153361,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=143bd6e46072 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=143bd6e46072 -->",
      "system": false,
      "created_at": "2026-09-24T16:13:00+02:00",
      "updated_at": "2026-09-24T16:13:00+02:00"
@@ -2000,7 +2000,7 @@
   "network!518": {
    "additions": 140,
    "deletions": 8,
-   "files": 4,
+   "files": 5,
    "head_sha": "4e5764731221",
    "approvals_required": 1,
    "approvals": [
@@ -2037,7 +2037,7 @@
     {
      "id": 10662711,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4e5764731221 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4e5764731221 -->",
      "system": false,
      "created_at": "2026-09-24T15:10:00+02:00",
      "updated_at": "2026-09-24T15:10:00+02:00"
@@ -2047,7 +2047,7 @@
   "network!519": {
    "additions": 140,
    "deletions": 7,
-   "files": 1,
+   "files": 4,
    "head_sha": "de4b4352d312",
    "approvals_required": 1,
    "approvals": [
@@ -2084,7 +2084,7 @@
     {
      "id": 14501976,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=de4b4352d312 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=de4b4352d312 -->",
      "system": false,
      "created_at": "2026-09-23T09:29:00+02:00",
      "updated_at": "2026-09-23T09:29:00+02:00"
@@ -2131,7 +2131,7 @@
     {
      "id": 11917392,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=51e7667267e5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=51e7667267e5 -->",
      "system": false,
      "created_at": "2026-09-23T09:40:00+02:00",
      "updated_at": "2026-09-23T09:40:00+02:00"
@@ -2178,7 +2178,7 @@
     {
      "id": 6198614,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=37c37c2cae82 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=37c37c2cae82 -->",
      "system": false,
      "created_at": "2026-09-21T17:02:00+02:00",
      "updated_at": "2026-09-21T17:02:00+02:00"
@@ -2188,7 +2188,7 @@
   "network!522": {
    "additions": 420,
    "deletions": 96,
-   "files": 1,
+   "files": 13,
    "head_sha": "15732a6014ef",
    "approvals_required": 1,
    "approvals": [
@@ -2225,7 +2225,7 @@
     {
      "id": 14679812,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=15732a6014ef -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=15732a6014ef -->",
      "system": false,
      "created_at": "2026-09-23T09:11:00+02:00",
      "updated_at": "2026-09-23T09:11:00+02:00"
@@ -2235,7 +2235,7 @@
   "network!523": {
    "additions": 610,
    "deletions": 108,
-   "files": 19,
+   "files": 6,
    "head_sha": "fb6bfa58a1d5",
    "approvals_required": 1,
    "approvals": [
@@ -2272,7 +2272,7 @@
     {
      "id": 10821861,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fb6bfa58a1d5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fb6bfa58a1d5 -->",
      "system": false,
      "created_at": "2026-10-02T14:00:00+02:00",
      "updated_at": "2026-10-02T14:00:00+02:00"
@@ -2282,7 +2282,7 @@
   "network!524": {
    "additions": 140,
    "deletions": 16,
-   "files": 5,
+   "files": 4,
    "head_sha": "e51922097ad3",
    "approvals_required": 1,
    "approvals": [
@@ -2319,7 +2319,7 @@
     {
      "id": 6700285,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e51922097ad3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e51922097ad3 -->",
      "system": false,
      "created_at": "2026-10-01T14:29:00+02:00",
      "updated_at": "2026-10-01T14:29:00+02:00"
@@ -2329,7 +2329,7 @@
   "network!525": {
    "additions": 420,
    "deletions": 208,
-   "files": 3,
+   "files": 6,
    "head_sha": "ff3f350d8417",
    "approvals_required": 1,
    "approvals": [
@@ -2366,7 +2366,7 @@
     {
      "id": 3972473,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ff3f350d8417 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ff3f350d8417 -->",
      "system": false,
      "created_at": "2026-09-28T10:12:00+02:00",
      "updated_at": "2026-09-28T10:12:00+02:00"
@@ -2413,7 +2413,7 @@
     {
      "id": 1968904,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=108332f3687e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=108332f3687e -->",
      "system": false,
      "created_at": "2026-09-30T13:53:00+02:00",
      "updated_at": "2026-09-30T13:53:00+02:00"
@@ -2460,7 +2460,7 @@
     {
      "id": 6746504,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ab2bc8b7d07c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ab2bc8b7d07c -->",
      "system": false,
      "created_at": "2026-10-01T17:06:00+02:00",
      "updated_at": "2026-10-01T17:06:00+02:00"
@@ -2470,7 +2470,7 @@
   "messaging!817": {
    "additions": 90,
    "deletions": 1,
-   "files": 3,
+   "files": 2,
    "head_sha": "754d484c0b1f",
    "approvals_required": 1,
    "approvals": [
@@ -2507,7 +2507,7 @@
     {
      "id": 12918712,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=754d484c0b1f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=754d484c0b1f -->",
      "system": false,
      "created_at": "2026-10-01T11:59:00+02:00",
      "updated_at": "2026-10-01T11:59:00+02:00"
@@ -2554,7 +2554,7 @@
     {
      "id": 1316864,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e30b5c57bb3a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e30b5c57bb3a -->",
      "system": false,
      "created_at": "2026-10-02T15:39:00+02:00",
      "updated_at": "2026-10-02T15:39:00+02:00"
@@ -2564,7 +2564,7 @@
   "messaging!819": {
    "additions": 420,
    "deletions": 205,
-   "files": 16,
+   "files": 4,
    "head_sha": "eea3515619ef",
    "approvals_required": 1,
    "approvals": [
@@ -2601,7 +2601,7 @@
     {
      "id": 8347936,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eea3515619ef -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eea3515619ef -->",
      "system": false,
      "created_at": "2026-09-30T10:20:00+02:00",
      "updated_at": "2026-09-30T10:20:00+02:00"
@@ -2648,7 +2648,7 @@
     {
      "id": 217850,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f65b090c2b67 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f65b090c2b67 -->",
      "system": false,
      "created_at": "2026-09-28T17:38:00+02:00",
      "updated_at": "2026-09-28T17:38:00+02:00"
@@ -2658,7 +2658,7 @@
   "network!528": {
    "additions": 610,
    "deletions": 13,
-   "files": 13,
+   "files": 24,
    "head_sha": "4a8a41338d7f",
    "approvals_required": 1,
    "approvals": [
@@ -2695,7 +2695,7 @@
     {
      "id": 15581795,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4a8a41338d7f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4a8a41338d7f -->",
      "system": false,
      "created_at": "2026-09-30T17:38:00+02:00",
      "updated_at": "2026-09-30T17:38:00+02:00"
@@ -2705,7 +2705,7 @@
   "network!529": {
    "additions": 140,
    "deletions": 56,
-   "files": 2,
+   "files": 4,
    "head_sha": "d86ef4aa3128",
    "approvals_required": 1,
    "approvals": [
@@ -2742,7 +2742,7 @@
     {
      "id": 3389312,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d86ef4aa3128 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d86ef4aa3128 -->",
      "system": false,
      "created_at": "2026-10-02T11:48:00+02:00",
      "updated_at": "2026-10-02T11:48:00+02:00"
@@ -2752,7 +2752,7 @@
   "messaging!821": {
    "additions": 610,
    "deletions": 268,
-   "files": 6,
+   "files": 18,
    "head_sha": "8041d3674695",
    "approvals_required": 1,
    "approvals": [
@@ -2789,7 +2789,7 @@
     {
      "id": 733747,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8041d3674695 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8041d3674695 -->",
      "system": false,
      "created_at": "2026-09-30T08:08:00+02:00",
      "updated_at": "2026-09-30T08:08:00+02:00"
@@ -2799,7 +2799,7 @@
   "network!530": {
    "additions": 90,
    "deletions": 31,
-   "files": 1,
+   "files": 3,
    "head_sha": "cf53b8c796f7",
    "approvals_required": 1,
    "approvals": [
@@ -2836,7 +2836,7 @@
     {
      "id": 13001274,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cf53b8c796f7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cf53b8c796f7 -->",
      "system": false,
      "created_at": "2026-09-30T12:45:00+02:00",
      "updated_at": "2026-09-30T12:45:00+02:00"
@@ -2846,7 +2846,7 @@
   "network!531": {
    "additions": 90,
    "deletions": 15,
-   "files": 3,
+   "files": 1,
    "head_sha": "2d8e7dbf1942",
    "approvals_required": 1,
    "approvals": [
@@ -2883,7 +2883,7 @@
     {
      "id": 5093911,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2d8e7dbf1942 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2d8e7dbf1942 -->",
      "system": false,
      "created_at": "2026-10-02T16:20:00+02:00",
      "updated_at": "2026-10-02T16:20:00+02:00"
@@ -2893,7 +2893,7 @@
   "messaging!822": {
    "additions": 140,
    "deletions": 22,
-   "files": 3,
+   "files": 2,
    "head_sha": "4e6150ca896b",
    "approvals_required": 1,
    "approvals": [
@@ -2930,7 +2930,7 @@
     {
      "id": 3022278,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4e6150ca896b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4e6150ca896b -->",
      "system": false,
      "created_at": "2026-10-01T14:05:00+02:00",
      "updated_at": "2026-10-01T14:05:00+02:00"
@@ -2977,7 +2977,7 @@
     {
      "id": 8987896,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=91eca3bb5c20 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=91eca3bb5c20 -->",
      "system": false,
      "created_at": "2026-09-29T11:12:00+02:00",
      "updated_at": "2026-09-29T11:12:00+02:00"
@@ -2987,7 +2987,7 @@
   "messaging!823": {
    "additions": 90,
    "deletions": 32,
-   "files": 3,
+   "files": 2,
    "head_sha": "d1ecf7bcd0b1",
    "approvals_required": 1,
    "approvals": [
@@ -3024,7 +3024,7 @@
     {
      "id": 15485752,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d1ecf7bcd0b1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d1ecf7bcd0b1 -->",
      "system": false,
      "created_at": "2026-09-30T14:58:00+02:00",
      "updated_at": "2026-09-30T14:58:00+02:00"
@@ -3034,7 +3034,7 @@
   "messaging!824": {
    "additions": 420,
    "deletions": 187,
-   "files": 11,
+   "files": 14,
    "head_sha": "3bb6ae045ab3",
    "approvals_required": 1,
    "approvals": [
@@ -3071,7 +3071,7 @@
     {
      "id": 13127678,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3bb6ae045ab3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3bb6ae045ab3 -->",
      "system": false,
      "created_at": "2026-10-08T12:03:00+02:00",
      "updated_at": "2026-10-08T12:03:00+02:00"
@@ -3081,7 +3081,7 @@
   "network!533": {
    "additions": 90,
    "deletions": 10,
-   "files": 3,
+   "files": 1,
    "head_sha": "b4b958456a5a",
    "approvals_required": 1,
    "approvals": [
@@ -3118,7 +3118,7 @@
     {
      "id": 4270112,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b4b958456a5a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b4b958456a5a -->",
      "system": false,
      "created_at": "2026-10-09T14:26:00+02:00",
      "updated_at": "2026-10-09T14:26:00+02:00"
@@ -3128,7 +3128,7 @@
   "network!534": {
    "additions": 420,
    "deletions": 56,
-   "files": 5,
+   "files": 14,
    "head_sha": "79b85db5f1e8",
    "approvals_required": 1,
    "approvals": [
@@ -3165,7 +3165,7 @@
     {
      "id": 4283903,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=79b85db5f1e8 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=79b85db5f1e8 -->",
      "system": false,
      "created_at": "2026-10-09T16:34:00+02:00",
      "updated_at": "2026-10-09T16:34:00+02:00"
@@ -3175,7 +3175,7 @@
   "network!535": {
    "additions": 610,
    "deletions": 49,
-   "files": 1,
+   "files": 16,
    "head_sha": "16635118cfc0",
    "approvals_required": 1,
    "approvals": [
@@ -3212,7 +3212,7 @@
     {
      "id": 13647998,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=16635118cfc0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=16635118cfc0 -->",
      "system": false,
      "created_at": "2026-10-05T17:06:00+02:00",
      "updated_at": "2026-10-05T17:06:00+02:00"
@@ -3222,7 +3222,7 @@
   "network!536": {
    "additions": 260,
    "deletions": 84,
-   "files": 3,
+   "files": 7,
    "head_sha": "ff3b4e44e016",
    "approvals_required": 1,
    "approvals": [
@@ -3259,7 +3259,7 @@
     {
      "id": 4603777,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ff3b4e44e016 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ff3b4e44e016 -->",
      "system": false,
      "created_at": "2026-10-08T12:01:00+02:00",
      "updated_at": "2026-10-08T12:01:00+02:00"
@@ -3306,7 +3306,7 @@
     {
      "id": 2205716,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=630c02e32aa0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=630c02e32aa0 -->",
      "system": false,
      "created_at": "2026-10-09T14:03:00+02:00",
      "updated_at": "2026-10-09T14:03:00+02:00"
@@ -3353,7 +3353,7 @@
     {
      "id": 1442316,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3ec5117caf95 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3ec5117caf95 -->",
      "system": false,
      "created_at": "2026-10-07T12:55:00+02:00",
      "updated_at": "2026-10-07T12:55:00+02:00"
@@ -3400,7 +3400,7 @@
     {
      "id": 6368098,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=22b45e2f415b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=22b45e2f415b -->",
      "system": false,
      "created_at": "2026-10-09T14:42:00+02:00",
      "updated_at": "2026-10-09T14:42:00+02:00"
@@ -3410,7 +3410,7 @@
   "messaging!828": {
    "additions": 140,
    "deletions": 0,
-   "files": 5,
+   "files": 2,
    "head_sha": "0c00b49d1c13",
    "approvals_required": 1,
    "approvals": [
@@ -3447,7 +3447,7 @@
     {
      "id": 1410998,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0c00b49d1c13 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0c00b49d1c13 -->",
      "system": false,
      "created_at": "2026-10-06T16:38:00+02:00",
      "updated_at": "2026-10-06T16:38:00+02:00"
@@ -3457,7 +3457,7 @@
   "network!537": {
    "additions": 260,
    "deletions": 127,
-   "files": 7,
+   "files": 2,
    "head_sha": "a6e624a35605",
    "approvals_required": 1,
    "approvals": [
@@ -3494,7 +3494,7 @@
     {
      "id": 9840788,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a6e624a35605 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a6e624a35605 -->",
      "system": false,
      "created_at": "2026-10-09T09:59:00+02:00",
      "updated_at": "2026-10-09T09:59:00+02:00"
@@ -3504,7 +3504,7 @@
   "network!538": {
    "additions": 260,
    "deletions": 36,
-   "files": 6,
+   "files": 8,
    "head_sha": "c56939401f8e",
    "approvals_required": 1,
    "approvals": [
@@ -3541,7 +3541,7 @@
     {
      "id": 12089740,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c56939401f8e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c56939401f8e -->",
      "system": false,
      "created_at": "2026-10-08T16:52:00+02:00",
      "updated_at": "2026-10-08T16:52:00+02:00"
@@ -3551,7 +3551,7 @@
   "network!539": {
    "additions": 90,
    "deletions": 18,
-   "files": 1,
+   "files": 3,
    "head_sha": "6542da3e7090",
    "approvals_required": 1,
    "approvals": [
@@ -3588,7 +3588,7 @@
     {
      "id": 9623712,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6542da3e7090 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6542da3e7090 -->",
      "system": false,
      "created_at": "2026-10-07T17:00:00+02:00",
      "updated_at": "2026-10-07T17:00:00+02:00"
@@ -3598,7 +3598,7 @@
   "network!540": {
    "additions": 610,
    "deletions": 154,
-   "files": 15,
+   "files": 23,
    "head_sha": "20cedcfd6178",
    "approvals_required": 1,
    "approvals": [
@@ -3635,7 +3635,7 @@
     {
      "id": 6306794,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=20cedcfd6178 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=20cedcfd6178 -->",
      "system": false,
      "created_at": "2026-10-07T17:25:00+02:00",
      "updated_at": "2026-10-07T17:25:00+02:00"
@@ -3645,7 +3645,7 @@
   "network!541": {
    "additions": 1200,
    "deletions": 256,
-   "files": 40,
+   "files": 6,
    "head_sha": "ef83929c9382",
    "approvals_required": 1,
    "approvals": [
@@ -3682,7 +3682,7 @@
     {
      "id": 7315880,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ef83929c9382 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ef83929c9382 -->",
      "system": false,
      "created_at": "2026-10-07T13:43:00+02:00",
      "updated_at": "2026-10-07T13:43:00+02:00"
@@ -3729,7 +3729,7 @@
     {
      "id": 13355210,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8ab3af55c02a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8ab3af55c02a -->",
      "system": false,
      "created_at": "2026-10-09T15:08:00+02:00",
      "updated_at": "2026-10-09T15:08:00+02:00"
@@ -3739,7 +3739,7 @@
   "network!543": {
    "additions": 1200,
    "deletions": 370,
-   "files": 39,
+   "files": 26,
    "head_sha": "bbf4a9827cd3",
    "approvals_required": 1,
    "approvals": [
@@ -3776,7 +3776,7 @@
     {
      "id": 2393477,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bbf4a9827cd3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bbf4a9827cd3 -->",
      "system": false,
      "created_at": "2026-10-05T10:56:00+02:00",
      "updated_at": "2026-10-05T10:56:00+02:00"
@@ -3786,7 +3786,7 @@
   "network!544": {
    "additions": 1200,
    "deletions": 311,
-   "files": 14,
+   "files": 9,
    "head_sha": "e11466aff2e1",
    "approvals_required": 1,
    "approvals": [
@@ -3823,7 +3823,7 @@
     {
      "id": 8710216,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e11466aff2e1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e11466aff2e1 -->",
      "system": false,
      "created_at": "2026-10-05T17:12:00+02:00",
      "updated_at": "2026-10-05T17:12:00+02:00"
@@ -3870,7 +3870,7 @@
     {
      "id": 4339122,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9456a8954055 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9456a8954055 -->",
      "system": false,
      "created_at": "2026-10-06T09:08:00+02:00",
      "updated_at": "2026-10-06T09:08:00+02:00"
@@ -3880,7 +3880,7 @@
   "messaging!829": {
    "additions": 610,
    "deletions": 100,
-   "files": 8,
+   "files": 12,
    "head_sha": "fbcd4b58f64d",
    "approvals_required": 1,
    "approvals": [
@@ -3917,7 +3917,7 @@
     {
      "id": 5956232,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fbcd4b58f64d -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fbcd4b58f64d -->",
      "system": false,
      "created_at": "2026-10-06T08:43:00+02:00",
      "updated_at": "2026-10-06T08:43:00+02:00"
@@ -3927,7 +3927,7 @@
   "messaging!830": {
    "additions": 140,
    "deletions": 70,
-   "files": 4,
+   "files": 5,
    "head_sha": "785260c7d6ef",
    "approvals_required": 1,
    "approvals": [
@@ -3964,7 +3964,7 @@
     {
      "id": 9053261,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=785260c7d6ef -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=785260c7d6ef -->",
      "system": false,
      "created_at": "2026-10-06T10:08:00+02:00",
      "updated_at": "2026-10-06T10:08:00+02:00"
@@ -3974,7 +3974,7 @@
   "messaging!831": {
    "additions": 1200,
    "deletions": 36,
-   "files": 38,
+   "files": 14,
    "head_sha": "d2ae9e25d435",
    "approvals_required": 1,
    "approvals": [
@@ -4011,7 +4011,7 @@
     {
      "id": 14806693,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d2ae9e25d435 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d2ae9e25d435 -->",
      "system": false,
      "created_at": "2026-10-07T13:36:00+02:00",
      "updated_at": "2026-10-07T13:36:00+02:00"
@@ -4058,7 +4058,7 @@
     {
      "id": 1215119,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eee8bf750100 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eee8bf750100 -->",
      "system": false,
      "created_at": "2026-10-09T16:23:00+02:00",
      "updated_at": "2026-10-09T16:23:00+02:00"
@@ -4105,7 +4105,7 @@
     {
      "id": 15608746,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9686f29640ad -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9686f29640ad -->",
      "system": false,
      "created_at": "2026-10-06T12:25:00+02:00",
      "updated_at": "2026-10-06T12:25:00+02:00"
@@ -4152,7 +4152,7 @@
     {
      "id": 16302623,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=134c52a1adba -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=134c52a1adba -->",
      "system": false,
      "created_at": "2026-10-06T09:23:00+02:00",
      "updated_at": "2026-10-06T09:23:00+02:00"
@@ -4162,7 +4162,7 @@
   "network!548": {
    "additions": 420,
    "deletions": 37,
-   "files": 10,
+   "files": 6,
    "head_sha": "47a7802ac747",
    "approvals_required": 1,
    "approvals": [
@@ -4199,7 +4199,7 @@
     {
      "id": 3463143,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=47a7802ac747 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=47a7802ac747 -->",
      "system": false,
      "created_at": "2026-10-06T10:29:00+02:00",
      "updated_at": "2026-10-06T10:29:00+02:00"
@@ -4209,7 +4209,7 @@
   "network!549": {
    "additions": 260,
    "deletions": 112,
-   "files": 2,
+   "files": 9,
    "head_sha": "c02e683da991",
    "approvals_required": 1,
    "approvals": [
@@ -4246,7 +4246,7 @@
     {
      "id": 15827010,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c02e683da991 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c02e683da991 -->",
      "system": false,
      "created_at": "2026-10-06T10:54:00+02:00",
      "updated_at": "2026-10-06T10:54:00+02:00"
@@ -4256,7 +4256,7 @@
   "messaging!833": {
    "additions": 420,
    "deletions": 172,
-   "files": 15,
+   "files": 12,
    "head_sha": "fcc9ca3b59b6",
    "approvals_required": 1,
    "approvals": [
@@ -4293,7 +4293,7 @@
     {
      "id": 16089951,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fcc9ca3b59b6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fcc9ca3b59b6 -->",
      "system": false,
      "created_at": "2026-10-08T16:04:00+02:00",
      "updated_at": "2026-10-08T16:04:00+02:00"
@@ -4340,7 +4340,7 @@
     {
      "id": 4664190,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2f0cfe6a75d9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2f0cfe6a75d9 -->",
      "system": false,
      "created_at": "2026-10-09T12:50:00+02:00",
      "updated_at": "2026-10-09T12:50:00+02:00"
@@ -4387,7 +4387,7 @@
     {
      "id": 2926250,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c7a338a785b4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c7a338a785b4 -->",
      "system": false,
      "created_at": "2026-10-05T10:56:00+02:00",
      "updated_at": "2026-10-05T10:56:00+02:00"
@@ -4434,7 +4434,7 @@
     {
      "id": 6255934,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce1741a4f3b1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce1741a4f3b1 -->",
      "system": false,
      "created_at": "2026-10-05T09:32:00+02:00",
      "updated_at": "2026-10-05T09:32:00+02:00"
@@ -4481,7 +4481,7 @@
     {
      "id": 9484294,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3ac2fb993bf0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3ac2fb993bf0 -->",
      "system": false,
      "created_at": "2026-10-05T11:16:00+02:00",
      "updated_at": "2026-10-05T11:16:00+02:00"
@@ -4491,7 +4491,7 @@
   "messaging!837": {
    "additions": 140,
    "deletions": 9,
-   "files": 3,
+   "files": 2,
    "head_sha": "f8f53b5269c0",
    "approvals_required": 1,
    "approvals": [
@@ -4528,7 +4528,7 @@
     {
      "id": 4722761,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8f53b5269c0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8f53b5269c0 -->",
      "system": false,
      "created_at": "2026-10-09T16:30:00+02:00",
      "updated_at": "2026-10-09T16:30:00+02:00"
@@ -4538,7 +4538,7 @@
   "messaging!838": {
    "additions": 420,
    "deletions": 131,
-   "files": 3,
+   "files": 7,
    "head_sha": "22c8549b4062",
    "approvals_required": 1,
    "approvals": [
@@ -4575,7 +4575,7 @@
     {
      "id": 11943364,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=22c8549b4062 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=22c8549b4062 -->",
      "system": false,
      "created_at": "2026-10-07T17:00:00+02:00",
      "updated_at": "2026-10-07T17:00:00+02:00"
@@ -4585,7 +4585,7 @@
   "messaging!839": {
    "additions": 140,
    "deletions": 25,
-   "files": 1,
+   "files": 4,
    "head_sha": "61c9b42d4ef2",
    "approvals_required": 1,
    "approvals": [
@@ -4622,7 +4622,7 @@
     {
      "id": 10720461,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=61c9b42d4ef2 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=61c9b42d4ef2 -->",
      "system": false,
      "created_at": "2026-10-13T16:48:00+02:00",
      "updated_at": "2026-10-13T16:48:00+02:00"
@@ -4669,7 +4669,7 @@
     {
      "id": 15967978,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e19ac2dc93c4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e19ac2dc93c4 -->",
      "system": false,
      "created_at": "2026-10-16T15:17:00+02:00",
      "updated_at": "2026-10-16T15:17:00+02:00"
@@ -4716,7 +4716,7 @@
     {
      "id": 14461785,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=76c8577e8739 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=76c8577e8739 -->",
      "system": false,
      "created_at": "2026-10-12T08:27:00+02:00",
      "updated_at": "2026-10-12T08:27:00+02:00"
@@ -4763,7 +4763,7 @@
     {
      "id": 4214643,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=90d4ea3f5aaa -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=90d4ea3f5aaa -->",
      "system": false,
      "created_at": "2026-10-12T12:34:00+02:00",
      "updated_at": "2026-10-12T12:34:00+02:00"
@@ -4810,7 +4810,7 @@
     {
      "id": 4347211,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7bb5c37d34f6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7bb5c37d34f6 -->",
      "system": false,
      "created_at": "2026-10-14T15:11:00+02:00",
      "updated_at": "2026-10-14T15:11:00+02:00"
@@ -4820,7 +4820,7 @@
   "network!553": {
    "additions": 90,
    "deletions": 19,
-   "files": 1,
+   "files": 2,
    "head_sha": "818b07fba998",
    "approvals_required": 1,
    "approvals": [
@@ -4857,7 +4857,7 @@
     {
      "id": 1471759,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=818b07fba998 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=818b07fba998 -->",
      "system": false,
      "created_at": "2026-10-15T10:15:00+02:00",
      "updated_at": "2026-10-15T10:15:00+02:00"
@@ -4867,7 +4867,7 @@
   "network!554": {
    "additions": 420,
    "deletions": 209,
-   "files": 12,
+   "files": 1,
    "head_sha": "b5ea68e76e77",
    "approvals_required": 1,
    "approvals": [
@@ -4904,7 +4904,7 @@
     {
      "id": 7609174,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b5ea68e76e77 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b5ea68e76e77 -->",
      "system": false,
      "created_at": "2026-10-15T11:01:00+02:00",
      "updated_at": "2026-10-15T11:01:00+02:00"
@@ -4951,7 +4951,7 @@
     {
      "id": 8291838,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=004f8ac870af -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=004f8ac870af -->",
      "system": false,
      "created_at": "2026-10-12T12:02:00+02:00",
      "updated_at": "2026-10-12T12:02:00+02:00"
@@ -4998,7 +4998,7 @@
     {
      "id": 623931,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=df4a1725a14e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=df4a1725a14e -->",
      "system": false,
      "created_at": "2026-10-16T09:57:00+02:00",
      "updated_at": "2026-10-16T09:57:00+02:00"
@@ -5008,7 +5008,7 @@
   "messaging!844": {
    "additions": 610,
    "deletions": 243,
-   "files": 18,
+   "files": 12,
    "head_sha": "d5cd91e43c2d",
    "approvals_required": 1,
    "approvals": [
@@ -5045,7 +5045,7 @@
     {
      "id": 12370616,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d5cd91e43c2d -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d5cd91e43c2d -->",
      "system": false,
      "created_at": "2026-10-14T17:03:00+02:00",
      "updated_at": "2026-10-14T17:03:00+02:00"
@@ -5092,7 +5092,7 @@
     {
      "id": 7347997,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4c607ffb8788 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4c607ffb8788 -->",
      "system": false,
      "created_at": "2026-10-14T12:17:00+02:00",
      "updated_at": "2026-10-14T12:17:00+02:00"
@@ -5102,7 +5102,7 @@
   "messaging!845": {
    "additions": 260,
    "deletions": 125,
-   "files": 4,
+   "files": 5,
    "head_sha": "dd601bd62cb5",
    "approvals_required": 1,
    "approvals": [
@@ -5139,7 +5139,7 @@
     {
      "id": 14362653,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd601bd62cb5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd601bd62cb5 -->",
      "system": false,
      "created_at": "2026-10-12T14:10:00+02:00",
      "updated_at": "2026-10-12T14:10:00+02:00"
@@ -5149,7 +5149,7 @@
   "messaging!846": {
    "additions": 610,
    "deletions": 59,
-   "files": 17,
+   "files": 21,
    "head_sha": "881f4d23e48f",
    "approvals_required": 1,
    "approvals": [
@@ -5186,7 +5186,7 @@
     {
      "id": 14844472,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=881f4d23e48f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=881f4d23e48f -->",
      "system": false,
      "created_at": "2026-10-14T13:31:00+02:00",
      "updated_at": "2026-10-14T13:31:00+02:00"
@@ -5196,7 +5196,7 @@
   "network!556": {
    "additions": 140,
    "deletions": 61,
-   "files": 1,
+   "files": 2,
    "head_sha": "07223876ebca",
    "approvals_required": 1,
    "approvals": [
@@ -5233,7 +5233,7 @@
     {
      "id": 13405587,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=07223876ebca -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=07223876ebca -->",
      "system": false,
      "created_at": "2026-10-15T09:55:00+02:00",
      "updated_at": "2026-10-15T09:55:00+02:00"
@@ -5243,7 +5243,7 @@
   "network!557": {
    "additions": 610,
    "deletions": 116,
-   "files": 7,
+   "files": 4,
    "head_sha": "a17d3deb4910",
    "approvals_required": 1,
    "approvals": [
@@ -5280,7 +5280,7 @@
     {
      "id": 7174945,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a17d3deb4910 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a17d3deb4910 -->",
      "system": false,
      "created_at": "2026-10-13T16:22:00+02:00",
      "updated_at": "2026-10-13T16:22:00+02:00"
@@ -5290,7 +5290,7 @@
   "messaging!847": {
    "additions": 420,
    "deletions": 107,
-   "files": 16,
+   "files": 3,
    "head_sha": "dc576717caea",
    "approvals_required": 1,
    "approvals": [
@@ -5327,7 +5327,7 @@
     {
      "id": 15693608,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dc576717caea -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dc576717caea -->",
      "system": false,
      "created_at": "2026-10-15T16:12:00+02:00",
      "updated_at": "2026-10-15T16:12:00+02:00"
@@ -5337,7 +5337,7 @@
   "messaging!848": {
    "additions": 1200,
    "deletions": 165,
-   "files": 24,
+   "files": 48,
    "head_sha": "2fdfd0b3c5b1",
    "approvals_required": 1,
    "approvals": [
@@ -5374,7 +5374,7 @@
     {
      "id": 6451633,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2fdfd0b3c5b1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2fdfd0b3c5b1 -->",
      "system": false,
      "created_at": "2026-10-15T15:30:00+02:00",
      "updated_at": "2026-10-15T15:30:00+02:00"
@@ -5421,7 +5421,7 @@
     {
      "id": 6851693,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3fe631e3409e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3fe631e3409e -->",
      "system": false,
      "created_at": "2026-10-22T16:40:00+02:00",
      "updated_at": "2026-10-22T16:40:00+02:00"
@@ -5431,7 +5431,7 @@
   "messaging!849": {
    "additions": 420,
    "deletions": 179,
-   "files": 6,
+   "files": 7,
    "head_sha": "f8378e75ce47",
    "approvals_required": 1,
    "approvals": [
@@ -5468,7 +5468,7 @@
     {
      "id": 14861606,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8378e75ce47 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8378e75ce47 -->",
      "system": false,
      "created_at": "2026-10-23T17:19:00+02:00",
      "updated_at": "2026-10-23T17:19:00+02:00"
@@ -5515,7 +5515,7 @@
     {
      "id": 14031142,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8b81e228260 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f8b81e228260 -->",
      "system": false,
      "created_at": "2026-10-19T17:17:00+02:00",
      "updated_at": "2026-10-19T17:17:00+02:00"
@@ -5525,7 +5525,7 @@
   "network!560": {
    "additions": 140,
    "deletions": 18,
-   "files": 3,
+   "files": 1,
    "head_sha": "bb45ac695426",
    "approvals_required": 1,
    "approvals": [
@@ -5562,7 +5562,7 @@
     {
      "id": 9429195,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bb45ac695426 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bb45ac695426 -->",
      "system": false,
      "created_at": "2026-10-23T17:00:00+02:00",
      "updated_at": "2026-10-23T17:00:00+02:00"
@@ -5572,7 +5572,7 @@
   "network!561": {
    "additions": 90,
    "deletions": 17,
-   "files": 2,
+   "files": 3,
    "head_sha": "828674e309a0",
    "approvals_required": 1,
    "approvals": [
@@ -5609,7 +5609,7 @@
     {
      "id": 15219378,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=828674e309a0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=828674e309a0 -->",
      "system": false,
      "created_at": "2026-10-21T14:56:00+02:00",
      "updated_at": "2026-10-21T14:56:00+02:00"
@@ -5619,7 +5619,7 @@
   "messaging!850": {
    "additions": 1200,
    "deletions": 536,
-   "files": 30,
+   "files": 42,
    "head_sha": "2285f53ef458",
    "approvals_required": 1,
    "approvals": [
@@ -5656,7 +5656,7 @@
     {
      "id": 12557605,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2285f53ef458 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2285f53ef458 -->",
      "system": false,
      "created_at": "2026-10-22T14:47:00+02:00",
      "updated_at": "2026-10-22T14:47:00+02:00"
@@ -5666,7 +5666,7 @@
   "network!562": {
    "additions": 1200,
    "deletions": 264,
-   "files": 11,
+   "files": 3,
    "head_sha": "06200caae4f3",
    "approvals_required": 1,
    "approvals": [
@@ -5703,7 +5703,7 @@
     {
      "id": 5901234,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=06200caae4f3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=06200caae4f3 -->",
      "system": false,
      "created_at": "2026-10-22T14:44:00+02:00",
      "updated_at": "2026-10-22T14:44:00+02:00"
@@ -5750,7 +5750,7 @@
     {
      "id": 6233257,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ccb317aa8088 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ccb317aa8088 -->",
      "system": false,
      "created_at": "2026-10-20T13:34:00+02:00",
      "updated_at": "2026-10-20T13:34:00+02:00"
@@ -5760,7 +5760,7 @@
   "messaging!852": {
    "additions": 260,
    "deletions": 25,
-   "files": 7,
+   "files": 4,
    "head_sha": "99d48d7de231",
    "approvals_required": 1,
    "approvals": [
@@ -5797,7 +5797,7 @@
     {
      "id": 3693450,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=99d48d7de231 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=99d48d7de231 -->",
      "system": false,
      "created_at": "2026-10-23T09:02:00+02:00",
      "updated_at": "2026-10-23T09:02:00+02:00"
@@ -5844,7 +5844,7 @@
     {
      "id": 7450602,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e2429bc45514 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e2429bc45514 -->",
      "system": false,
      "created_at": "2026-10-23T12:23:00+02:00",
      "updated_at": "2026-10-23T12:23:00+02:00"
@@ -5891,7 +5891,7 @@
     {
      "id": 5276729,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5e444f0d163f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5e444f0d163f -->",
      "system": false,
      "created_at": "2026-10-21T12:43:00+02:00",
      "updated_at": "2026-10-21T12:43:00+02:00"
@@ -5901,7 +5901,7 @@
   "network!564": {
    "additions": 140,
    "deletions": 13,
-   "files": 5,
+   "files": 3,
    "head_sha": "a74f668d79b1",
    "approvals_required": 1,
    "approvals": [
@@ -5938,7 +5938,7 @@
     {
      "id": 3289546,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a74f668d79b1 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a74f668d79b1 -->",
      "system": false,
      "created_at": "2026-10-22T09:13:00+02:00",
      "updated_at": "2026-10-22T09:13:00+02:00"
@@ -5985,7 +5985,7 @@
     {
      "id": 15251532,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=51de3fb80460 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=51de3fb80460 -->",
      "system": false,
      "created_at": "2026-10-21T11:23:00+02:00",
      "updated_at": "2026-10-21T11:23:00+02:00"
@@ -5995,7 +5995,7 @@
   "network!565": {
    "additions": 420,
    "deletions": 97,
-   "files": 5,
+   "files": 10,
    "head_sha": "a923233952d8",
    "approvals_required": 1,
    "approvals": [
@@ -6032,7 +6032,7 @@
     {
      "id": 2804795,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a923233952d8 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a923233952d8 -->",
      "system": false,
      "created_at": "2026-10-21T12:38:00+02:00",
      "updated_at": "2026-10-21T12:38:00+02:00"
@@ -6042,7 +6042,7 @@
   "messaging!855": {
    "additions": 90,
    "deletions": 9,
-   "files": 2,
+   "files": 1,
    "head_sha": "4cc9de0921bd",
    "approvals_required": 1,
    "approvals": [
@@ -6079,7 +6079,7 @@
     {
      "id": 6909036,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4cc9de0921bd -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=4cc9de0921bd -->",
      "system": false,
      "created_at": "2026-10-23T15:20:00+02:00",
      "updated_at": "2026-10-23T15:20:00+02:00"
@@ -6089,7 +6089,7 @@
   "network!566": {
    "additions": 610,
    "deletions": 145,
-   "files": 7,
+   "files": 18,
    "head_sha": "46e4f340ab58",
    "approvals_required": 1,
    "approvals": [
@@ -6126,7 +6126,7 @@
     {
      "id": 12431876,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=46e4f340ab58 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=46e4f340ab58 -->",
      "system": false,
      "created_at": "2026-10-22T08:15:00+02:00",
      "updated_at": "2026-10-22T08:15:00+02:00"
@@ -6173,7 +6173,7 @@
     {
      "id": 3270199,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=55bf1e74ff9e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=55bf1e74ff9e -->",
      "system": false,
      "created_at": "2026-10-29T17:17:00+01:00",
      "updated_at": "2026-10-29T17:17:00+01:00"
@@ -6220,7 +6220,7 @@
     {
      "id": 10836790,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e1f8cef5ae1e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e1f8cef5ae1e -->",
      "system": false,
      "created_at": "2026-10-29T13:03:00+01:00",
      "updated_at": "2026-10-29T13:03:00+01:00"
@@ -6230,7 +6230,7 @@
   "network!568": {
    "additions": 610,
    "deletions": 44,
-   "files": 24,
+   "files": 2,
    "head_sha": "c84a81a0dfb2",
    "approvals_required": 1,
    "approvals": [
@@ -6267,7 +6267,7 @@
     {
      "id": 7768655,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c84a81a0dfb2 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c84a81a0dfb2 -->",
      "system": false,
      "created_at": "2026-10-26T09:07:00+01:00",
      "updated_at": "2026-10-26T09:07:00+01:00"
@@ -6277,7 +6277,7 @@
   "network!569": {
    "additions": 1200,
    "deletions": 497,
-   "files": 2,
+   "files": 38,
    "head_sha": "399f9c791c75",
    "approvals_required": 1,
    "approvals": [
@@ -6314,7 +6314,7 @@
     {
      "id": 551875,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=399f9c791c75 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=399f9c791c75 -->",
      "system": false,
      "created_at": "2026-10-26T10:58:00+01:00",
      "updated_at": "2026-10-26T10:58:00+01:00"
@@ -6361,7 +6361,7 @@
     {
      "id": 12613978,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=754b4bc6470a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=754b4bc6470a -->",
      "system": false,
      "created_at": "2026-10-30T16:43:00+01:00",
      "updated_at": "2026-10-30T16:43:00+01:00"
@@ -6371,7 +6371,7 @@
   "network!571": {
    "additions": 140,
    "deletions": 29,
-   "files": 4,
+   "files": 3,
    "head_sha": "b3cd088fa644",
    "approvals_required": 1,
    "approvals": [
@@ -6408,7 +6408,7 @@
     {
      "id": 13631272,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b3cd088fa644 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b3cd088fa644 -->",
      "system": false,
      "created_at": "2026-10-26T11:55:00+01:00",
      "updated_at": "2026-10-26T11:55:00+01:00"
@@ -6418,7 +6418,7 @@
   "network!572": {
    "additions": 90,
    "deletions": 4,
-   "files": 3,
+   "files": 1,
    "head_sha": "7d2ba3283b9b",
    "approvals_required": 1,
    "approvals": [
@@ -6455,7 +6455,7 @@
     {
      "id": 9387874,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7d2ba3283b9b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7d2ba3283b9b -->",
      "system": false,
      "created_at": "2026-10-30T17:55:00+01:00",
      "updated_at": "2026-10-30T17:55:00+01:00"
@@ -6502,7 +6502,7 @@
     {
      "id": 14082492,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bda17dfb636a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bda17dfb636a -->",
      "system": false,
      "created_at": "2026-10-30T16:56:00+01:00",
      "updated_at": "2026-10-30T16:56:00+01:00"
@@ -6549,7 +6549,7 @@
     {
      "id": 6057639,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5b901f2f045e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5b901f2f045e -->",
      "system": false,
      "created_at": "2026-10-26T10:20:00+01:00",
      "updated_at": "2026-10-26T10:20:00+01:00"
@@ -6559,7 +6559,7 @@
   "messaging!859": {
    "additions": 420,
    "deletions": 69,
-   "files": 16,
+   "files": 5,
    "head_sha": "48c1a803b0f9",
    "approvals_required": 1,
    "approvals": [
@@ -6596,7 +6596,7 @@
     {
      "id": 6876599,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=48c1a803b0f9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=48c1a803b0f9 -->",
      "system": false,
      "created_at": "2026-10-30T10:35:00+01:00",
      "updated_at": "2026-10-30T10:35:00+01:00"
@@ -6643,7 +6643,7 @@
     {
      "id": 9294566,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ee59a8e319ad -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ee59a8e319ad -->",
      "system": false,
      "created_at": "2026-10-28T10:57:00+01:00",
      "updated_at": "2026-10-28T10:57:00+01:00"
@@ -6653,7 +6653,7 @@
   "messaging!860": {
    "additions": 420,
    "deletions": 170,
-   "files": 7,
+   "files": 1,
    "head_sha": "b42b914b44b6",
    "approvals_required": 1,
    "approvals": [
@@ -6690,7 +6690,7 @@
     {
      "id": 5771164,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b42b914b44b6 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b42b914b44b6 -->",
      "system": false,
      "created_at": "2026-10-27T09:19:00+01:00",
      "updated_at": "2026-10-27T09:19:00+01:00"
@@ -6737,7 +6737,7 @@
     {
      "id": 5248590,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=38ae476368f5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=38ae476368f5 -->",
      "system": false,
      "created_at": "2026-10-27T18:05:00+01:00",
      "updated_at": "2026-10-27T18:05:00+01:00"
@@ -6747,7 +6747,7 @@
   "network!575": {
    "additions": 140,
    "deletions": 33,
-   "files": 4,
+   "files": 1,
    "head_sha": "e9f8c393611e",
    "approvals_required": 1,
    "approvals": [
@@ -6784,7 +6784,7 @@
     {
      "id": 3664697,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9f8c393611e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9f8c393611e -->",
      "system": false,
      "created_at": "2026-10-27T10:05:00+01:00",
      "updated_at": "2026-10-27T10:05:00+01:00"
@@ -6794,7 +6794,7 @@
   "messaging!861": {
    "additions": 260,
    "deletions": 6,
-   "files": 4,
+   "files": 5,
    "head_sha": "9d7f00fe1e43",
    "approvals_required": 1,
    "approvals": [
@@ -6831,7 +6831,7 @@
     {
      "id": 13419049,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9d7f00fe1e43 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9d7f00fe1e43 -->",
      "system": false,
      "created_at": "2026-10-26T08:14:00+01:00",
      "updated_at": "2026-10-26T08:14:00+01:00"
@@ -6841,7 +6841,7 @@
   "messaging!862": {
    "additions": 1200,
    "deletions": 317,
-   "files": 46,
+   "files": 36,
    "head_sha": "8ea7aafa8d0b",
    "approvals_required": 1,
    "approvals": [
@@ -6878,7 +6878,7 @@
     {
      "id": 15786049,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8ea7aafa8d0b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8ea7aafa8d0b -->",
      "system": false,
      "created_at": "2026-10-30T12:35:00+01:00",
      "updated_at": "2026-10-30T12:35:00+01:00"
@@ -6925,7 +6925,7 @@
     {
      "id": 6692845,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=26179b16a878 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=26179b16a878 -->",
      "system": false,
      "created_at": "2026-10-28T13:33:00+01:00",
      "updated_at": "2026-10-28T13:33:00+01:00"
@@ -6972,7 +6972,7 @@
     {
      "id": 13979420,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd067dfba2d8 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd067dfba2d8 -->",
      "system": false,
      "created_at": "2026-10-28T13:53:00+01:00",
      "updated_at": "2026-10-28T13:53:00+01:00"
@@ -7019,7 +7019,7 @@
     {
      "id": 12693437,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=1e6542a6c87e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=1e6542a6c87e -->",
      "system": false,
      "created_at": "2026-10-26T09:41:00+01:00",
      "updated_at": "2026-10-26T09:41:00+01:00"
@@ -7066,7 +7066,7 @@
     {
      "id": 2173956,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a66c8906e6ae -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a66c8906e6ae -->",
      "system": false,
      "created_at": "2026-11-06T17:48:00+01:00",
      "updated_at": "2026-11-06T17:48:00+01:00"
@@ -7076,7 +7076,7 @@
   "network!578": {
    "additions": 420,
    "deletions": 143,
-   "files": 15,
+   "files": 7,
    "head_sha": "cd69de59fb6f",
    "approvals_required": 1,
    "approvals": [
@@ -7113,7 +7113,7 @@
     {
      "id": 5489994,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd69de59fb6f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd69de59fb6f -->",
      "system": false,
      "created_at": "2026-11-06T17:16:00+01:00",
      "updated_at": "2026-11-06T17:16:00+01:00"
@@ -7160,7 +7160,7 @@
     {
      "id": 10798618,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ca415453ebeb -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ca415453ebeb -->",
      "system": false,
      "created_at": "2026-11-04T14:12:00+01:00",
      "updated_at": "2026-11-04T14:12:00+01:00"
@@ -7207,7 +7207,7 @@
     {
      "id": 6648294,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd327a338e11 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=dd327a338e11 -->",
      "system": false,
      "created_at": "2026-11-04T08:31:00+01:00",
      "updated_at": "2026-11-04T08:31:00+01:00"
@@ -7217,7 +7217,7 @@
   "network!581": {
    "additions": 610,
    "deletions": 160,
-   "files": 3,
+   "files": 17,
    "head_sha": "34e5c36b4731",
    "approvals_required": 1,
    "approvals": [
@@ -7254,7 +7254,7 @@
     {
      "id": 6316356,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=34e5c36b4731 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=34e5c36b4731 -->",
      "system": false,
      "created_at": "2026-11-06T14:47:00+01:00",
      "updated_at": "2026-11-06T14:47:00+01:00"
@@ -7301,7 +7301,7 @@
     {
      "id": 9253903,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3fd31c4945d8 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3fd31c4945d8 -->",
      "system": false,
      "created_at": "2026-11-02T15:37:00+01:00",
      "updated_at": "2026-11-02T15:37:00+01:00"
@@ -7311,7 +7311,7 @@
   "network!582": {
    "additions": 1200,
    "deletions": 268,
-   "files": 2,
+   "files": 27,
    "head_sha": "5622a8bd5d24",
    "approvals_required": 1,
    "approvals": [
@@ -7348,7 +7348,7 @@
     {
      "id": 2203833,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5622a8bd5d24 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5622a8bd5d24 -->",
      "system": false,
      "created_at": "2026-11-03T15:19:00+01:00",
      "updated_at": "2026-11-03T15:19:00+01:00"
@@ -7395,7 +7395,7 @@
     {
      "id": 8613733,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=12e9fb1c9d68 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=12e9fb1c9d68 -->",
      "system": false,
      "created_at": "2026-11-05T18:06:00+01:00",
      "updated_at": "2026-11-05T18:06:00+01:00"
@@ -7442,7 +7442,7 @@
     {
      "id": 2153353,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cbd33608b3bc -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cbd33608b3bc -->",
      "system": false,
      "created_at": "2026-11-02T17:16:00+01:00",
      "updated_at": "2026-11-02T17:16:00+01:00"
@@ -7489,7 +7489,7 @@
     {
      "id": 3669808,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b067eda39b97 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b067eda39b97 -->",
      "system": false,
      "created_at": "2026-11-02T09:44:00+01:00",
      "updated_at": "2026-11-02T09:44:00+01:00"
@@ -7499,7 +7499,7 @@
   "network!583": {
    "additions": 1200,
    "deletions": 229,
-   "files": 23,
+   "files": 32,
    "head_sha": "8998f473f537",
    "approvals_required": 1,
    "approvals": [
@@ -7536,7 +7536,7 @@
     {
      "id": 16178150,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8998f473f537 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8998f473f537 -->",
      "system": false,
      "created_at": "2026-11-05T12:49:00+01:00",
      "updated_at": "2026-11-05T12:49:00+01:00"
@@ -7583,7 +7583,7 @@
     {
      "id": 16726899,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3edbd00eb320 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3edbd00eb320 -->",
      "system": false,
      "created_at": "2026-11-06T10:55:00+01:00",
      "updated_at": "2026-11-06T10:55:00+01:00"
@@ -7593,7 +7593,7 @@
   "network!585": {
    "additions": 420,
    "deletions": 128,
-   "files": 9,
+   "files": 6,
    "head_sha": "39d2b6e0d809",
    "approvals_required": 1,
    "approvals": [
@@ -7630,7 +7630,7 @@
     {
      "id": 7831454,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=39d2b6e0d809 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=39d2b6e0d809 -->",
      "system": false,
      "created_at": "2026-11-03T08:45:00+01:00",
      "updated_at": "2026-11-03T08:45:00+01:00"
@@ -7677,7 +7677,7 @@
     {
      "id": 13472865,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f72000092675 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f72000092675 -->",
      "system": false,
      "created_at": "2026-11-04T13:34:00+01:00",
      "updated_at": "2026-11-04T13:34:00+01:00"
@@ -7724,7 +7724,7 @@
     {
      "id": 1532990,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=269f5e0ea253 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=269f5e0ea253 -->",
      "system": false,
      "created_at": "2026-11-02T15:40:00+01:00",
      "updated_at": "2026-11-02T15:40:00+01:00"
@@ -7734,7 +7734,7 @@
   "network!588": {
    "additions": 90,
    "deletions": 16,
-   "files": 3,
+   "files": 1,
    "head_sha": "fe43dd54b9df",
    "approvals_required": 1,
    "approvals": [
@@ -7771,7 +7771,7 @@
     {
      "id": 1496257,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fe43dd54b9df -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fe43dd54b9df -->",
      "system": false,
      "created_at": "2026-11-06T08:25:00+01:00",
      "updated_at": "2026-11-06T08:25:00+01:00"
@@ -7818,7 +7818,7 @@
     {
      "id": 10703975,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=10ea4a85fc95 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=10ea4a85fc95 -->",
      "system": false,
      "created_at": "2026-11-12T11:13:00+01:00",
      "updated_at": "2026-11-12T11:13:00+01:00"
@@ -7865,7 +7865,7 @@
     {
      "id": 3322035,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=be86fe255c96 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=be86fe255c96 -->",
      "system": false,
      "created_at": "2026-11-09T18:04:00+01:00",
      "updated_at": "2026-11-09T18:04:00+01:00"
@@ -7912,7 +7912,7 @@
     {
      "id": 14584528,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=33f17db5b3fb -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=33f17db5b3fb -->",
      "system": false,
      "created_at": "2026-11-13T17:05:00+01:00",
      "updated_at": "2026-11-13T17:05:00+01:00"
@@ -7922,7 +7922,7 @@
   "messaging!871": {
    "additions": 260,
    "deletions": 92,
-   "files": 10,
+   "files": 1,
    "head_sha": "e9a4fbaf2b40",
    "approvals_required": 1,
    "approvals": [
@@ -7959,7 +7959,7 @@
     {
      "id": 12442026,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9a4fbaf2b40 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9a4fbaf2b40 -->",
      "system": false,
      "created_at": "2026-11-13T16:36:00+01:00",
      "updated_at": "2026-11-13T16:36:00+01:00"
@@ -8006,7 +8006,7 @@
     {
      "id": 304497,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f09337b19acc -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f09337b19acc -->",
      "system": false,
      "created_at": "2026-11-10T13:36:00+01:00",
      "updated_at": "2026-11-10T13:36:00+01:00"
@@ -8016,7 +8016,7 @@
   "network!591": {
    "additions": 610,
    "deletions": 275,
-   "files": 8,
+   "files": 10,
    "head_sha": "8dd104940d46",
    "approvals_required": 1,
    "approvals": [
@@ -8053,7 +8053,7 @@
     {
      "id": 13372874,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8dd104940d46 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=8dd104940d46 -->",
      "system": false,
      "created_at": "2026-11-13T15:51:00+01:00",
      "updated_at": "2026-11-13T15:51:00+01:00"
@@ -8063,7 +8063,7 @@
   "messaging!872": {
    "additions": 90,
    "deletions": 23,
-   "files": 1,
+   "files": 3,
    "head_sha": "e457196f55f4",
    "approvals_required": 1,
    "approvals": [
@@ -8100,7 +8100,7 @@
     {
      "id": 12079594,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e457196f55f4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e457196f55f4 -->",
      "system": false,
      "created_at": "2026-11-09T17:56:00+01:00",
      "updated_at": "2026-11-09T17:56:00+01:00"
@@ -8110,7 +8110,7 @@
   "network!592": {
    "additions": 260,
    "deletions": 16,
-   "files": 2,
+   "files": 10,
    "head_sha": "c5aa2712f060",
    "approvals_required": 1,
    "approvals": [
@@ -8147,7 +8147,7 @@
     {
      "id": 3041472,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c5aa2712f060 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c5aa2712f060 -->",
      "system": false,
      "created_at": "2026-11-09T12:39:00+01:00",
      "updated_at": "2026-11-09T12:39:00+01:00"
@@ -8157,7 +8157,7 @@
   "messaging!873": {
    "additions": 610,
    "deletions": 27,
-   "files": 7,
+   "files": 10,
    "head_sha": "7f6fafa7e3a7",
    "approvals_required": 1,
    "approvals": [
@@ -8194,7 +8194,7 @@
     {
      "id": 13062408,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7f6fafa7e3a7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=7f6fafa7e3a7 -->",
      "system": false,
      "created_at": "2026-11-09T16:45:00+01:00",
      "updated_at": "2026-11-09T16:45:00+01:00"
@@ -8204,7 +8204,7 @@
   "messaging!874": {
    "additions": 140,
    "deletions": 62,
-   "files": 2,
+   "files": 4,
    "head_sha": "e874217995c7",
    "approvals_required": 1,
    "approvals": [
@@ -8241,7 +8241,7 @@
     {
      "id": 7125852,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e874217995c7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e874217995c7 -->",
      "system": false,
      "created_at": "2026-11-12T13:27:00+01:00",
      "updated_at": "2026-11-12T13:27:00+01:00"
@@ -8288,7 +8288,7 @@
     {
      "id": 3075597,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0ec13488125f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0ec13488125f -->",
      "system": false,
      "created_at": "2026-11-10T18:05:00+01:00",
      "updated_at": "2026-11-10T18:05:00+01:00"
@@ -8335,7 +8335,7 @@
     {
      "id": 13629551,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b7e10cca6ed7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b7e10cca6ed7 -->",
      "system": false,
      "created_at": "2026-11-09T13:15:00+01:00",
      "updated_at": "2026-11-09T13:15:00+01:00"
@@ -8345,7 +8345,7 @@
   "network!594": {
    "additions": 90,
    "deletions": 45,
-   "files": 2,
+   "files": 3,
    "head_sha": "fc432b5b938f",
    "approvals_required": 1,
    "approvals": [
@@ -8382,7 +8382,7 @@
     {
      "id": 7687377,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc432b5b938f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc432b5b938f -->",
      "system": false,
      "created_at": "2026-11-12T14:52:00+01:00",
      "updated_at": "2026-11-12T14:52:00+01:00"
@@ -8429,7 +8429,7 @@
     {
      "id": 3978540,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2d3a78a9c746 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2d3a78a9c746 -->",
      "system": false,
      "created_at": "2026-11-11T15:39:00+01:00",
      "updated_at": "2026-11-11T15:39:00+01:00"
@@ -8439,7 +8439,7 @@
   "network!596": {
    "additions": 90,
    "deletions": 20,
-   "files": 1,
+   "files": 2,
    "head_sha": "243dba056ea5",
    "approvals_required": 1,
    "approvals": [
@@ -8476,7 +8476,7 @@
     {
      "id": 11942926,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=243dba056ea5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=243dba056ea5 -->",
      "system": false,
      "created_at": "2026-11-10T15:35:00+01:00",
      "updated_at": "2026-11-10T15:35:00+01:00"
@@ -8486,7 +8486,7 @@
   "messaging!876": {
    "additions": 90,
    "deletions": 2,
-   "files": 2,
+   "files": 3,
    "head_sha": "431f5862bf8b",
    "approvals_required": 1,
    "approvals": [
@@ -8523,7 +8523,7 @@
     {
      "id": 8892174,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=431f5862bf8b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=431f5862bf8b -->",
      "system": false,
      "created_at": "2026-11-09T10:03:00+01:00",
      "updated_at": "2026-11-09T10:03:00+01:00"
@@ -8570,7 +8570,7 @@
     {
      "id": 16208656,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce35c784c124 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ce35c784c124 -->",
      "system": false,
      "created_at": "2026-11-13T09:45:00+01:00",
      "updated_at": "2026-11-13T09:45:00+01:00"
@@ -8580,7 +8580,7 @@
   "network!597": {
    "additions": 610,
    "deletions": 31,
-   "files": 14,
+   "files": 4,
    "head_sha": "aedce3fd0e5d",
    "approvals_required": 1,
    "approvals": [
@@ -8617,7 +8617,7 @@
     {
      "id": 2231242,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=aedce3fd0e5d -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=aedce3fd0e5d -->",
      "system": false,
      "created_at": "2026-11-12T14:28:00+01:00",
      "updated_at": "2026-11-12T14:28:00+01:00"
@@ -8627,7 +8627,7 @@
   "network!598": {
    "additions": 1200,
    "deletions": 249,
-   "files": 8,
+   "files": 46,
    "head_sha": "eff93daabed3",
    "approvals_required": 1,
    "approvals": [
@@ -8664,7 +8664,7 @@
     {
      "id": 1644626,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eff93daabed3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=eff93daabed3 -->",
      "system": false,
      "created_at": "2026-11-18T17:27:00+01:00",
      "updated_at": "2026-11-18T17:27:00+01:00"
@@ -8711,7 +8711,7 @@
     {
      "id": 14785988,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=518306c03e0a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=518306c03e0a -->",
      "system": false,
      "created_at": "2026-11-18T16:35:00+01:00",
      "updated_at": "2026-11-18T16:35:00+01:00"
@@ -8721,7 +8721,7 @@
   "network!599": {
    "additions": 260,
    "deletions": 61,
-   "files": 6,
+   "files": 1,
    "head_sha": "ee553cebac07",
    "approvals_required": 1,
    "approvals": [
@@ -8758,7 +8758,7 @@
     {
      "id": 7892804,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ee553cebac07 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ee553cebac07 -->",
      "system": false,
      "created_at": "2026-11-18T14:58:00+01:00",
      "updated_at": "2026-11-18T14:58:00+01:00"
@@ -8805,7 +8805,7 @@
     {
      "id": 9373685,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c771e45af6c4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c771e45af6c4 -->",
      "system": false,
      "created_at": "2026-11-17T17:51:00+01:00",
      "updated_at": "2026-11-17T17:51:00+01:00"
@@ -8815,7 +8815,7 @@
   "network!600": {
    "additions": 1200,
    "deletions": 55,
-   "files": 46,
+   "files": 1,
    "head_sha": "5bcb77188268",
    "approvals_required": 1,
    "approvals": [
@@ -8852,7 +8852,7 @@
     {
      "id": 13146464,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5bcb77188268 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5bcb77188268 -->",
      "system": false,
      "created_at": "2026-11-20T12:17:00+01:00",
      "updated_at": "2026-11-20T12:17:00+01:00"
@@ -8899,7 +8899,7 @@
     {
      "id": 8029104,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c4f91c35b745 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c4f91c35b745 -->",
      "system": false,
      "created_at": "2026-11-18T14:51:00+01:00",
      "updated_at": "2026-11-18T14:51:00+01:00"
@@ -8946,7 +8946,7 @@
     {
      "id": 2718556,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=46a21ddf8347 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=46a21ddf8347 -->",
      "system": false,
      "created_at": "2026-11-19T13:05:00+01:00",
      "updated_at": "2026-11-19T13:05:00+01:00"
@@ -8956,7 +8956,7 @@
   "messaging!881": {
    "additions": 260,
    "deletions": 44,
-   "files": 2,
+   "files": 7,
    "head_sha": "b047b79a0b56",
    "approvals_required": 1,
    "approvals": [
@@ -8993,7 +8993,7 @@
     {
      "id": 6045932,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b047b79a0b56 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b047b79a0b56 -->",
      "system": false,
      "created_at": "2026-11-20T17:19:00+01:00",
      "updated_at": "2026-11-20T17:19:00+01:00"
@@ -9040,7 +9040,7 @@
     {
      "id": 3043391,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ae448f8d9dd7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=ae448f8d9dd7 -->",
      "system": false,
      "created_at": "2026-11-16T12:28:00+01:00",
      "updated_at": "2026-11-16T12:28:00+01:00"
@@ -9050,7 +9050,7 @@
   "messaging!882": {
    "additions": 140,
    "deletions": 13,
-   "files": 5,
+   "files": 1,
    "head_sha": "02df9d226e79",
    "approvals_required": 1,
    "approvals": [
@@ -9087,7 +9087,7 @@
     {
      "id": 1254790,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=02df9d226e79 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=02df9d226e79 -->",
      "system": false,
      "created_at": "2026-11-17T14:48:00+01:00",
      "updated_at": "2026-11-17T14:48:00+01:00"
@@ -9097,7 +9097,7 @@
   "network!603": {
    "additions": 1200,
    "deletions": 411,
-   "files": 12,
+   "files": 34,
    "head_sha": "d485e840d90d",
    "approvals_required": 1,
    "approvals": [
@@ -9134,7 +9134,7 @@
     {
      "id": 13969168,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d485e840d90d -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d485e840d90d -->",
      "system": false,
      "created_at": "2026-11-18T17:13:00+01:00",
      "updated_at": "2026-11-18T17:13:00+01:00"
@@ -9144,7 +9144,7 @@
   "messaging!883": {
    "additions": 260,
    "deletions": 102,
-   "files": 5,
+   "files": 3,
    "head_sha": "e474b8bd145b",
    "approvals_required": 1,
    "approvals": [
@@ -9181,7 +9181,7 @@
     {
      "id": 9437268,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e474b8bd145b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e474b8bd145b -->",
      "system": false,
      "created_at": "2026-11-18T14:59:00+01:00",
      "updated_at": "2026-11-18T14:59:00+01:00"
@@ -9228,7 +9228,7 @@
     {
      "id": 7626447,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5dd1df011f7b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5dd1df011f7b -->",
      "system": false,
      "created_at": "2026-11-17T11:26:00+01:00",
      "updated_at": "2026-11-17T11:26:00+01:00"
@@ -9238,7 +9238,7 @@
   "messaging!885": {
    "additions": 260,
    "deletions": 104,
-   "files": 5,
+   "files": 7,
    "head_sha": "e958180907dd",
    "approvals_required": 1,
    "approvals": [
@@ -9275,7 +9275,7 @@
     {
      "id": 6233382,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e958180907dd -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e958180907dd -->",
      "system": false,
      "created_at": "2026-11-19T11:04:00+01:00",
      "updated_at": "2026-11-19T11:04:00+01:00"
@@ -9285,7 +9285,7 @@
   "network!604": {
    "additions": 420,
    "deletions": 21,
-   "files": 15,
+   "files": 16,
    "head_sha": "cd5706b1e737",
    "approvals_required": 1,
    "approvals": [
@@ -9322,7 +9322,7 @@
     {
      "id": 12598572,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd5706b1e737 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cd5706b1e737 -->",
      "system": false,
      "created_at": "2026-11-16T16:25:00+01:00",
      "updated_at": "2026-11-16T16:25:00+01:00"
@@ -9332,7 +9332,7 @@
   "network!605": {
    "additions": 420,
    "deletions": 199,
-   "files": 1,
+   "files": 4,
    "head_sha": "acd65454f5b2",
    "approvals_required": 1,
    "approvals": [
@@ -9369,7 +9369,7 @@
     {
      "id": 3737552,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=acd65454f5b2 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=acd65454f5b2 -->",
      "system": false,
      "created_at": "2026-11-24T16:34:00+01:00",
      "updated_at": "2026-11-24T16:34:00+01:00"
@@ -9379,7 +9379,7 @@
   "network!606": {
    "additions": 420,
    "deletions": 76,
-   "files": 1,
+   "files": 5,
    "head_sha": "d1cbed7d3225",
    "approvals_required": 1,
    "approvals": [
@@ -9416,7 +9416,7 @@
     {
      "id": 9204579,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d1cbed7d3225 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d1cbed7d3225 -->",
      "system": false,
      "created_at": "2026-11-26T15:49:00+01:00",
      "updated_at": "2026-11-26T15:49:00+01:00"
@@ -9463,7 +9463,7 @@
     {
      "id": 13182675,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=906de0c987e5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=906de0c987e5 -->",
      "system": false,
      "created_at": "2026-11-23T15:29:00+01:00",
      "updated_at": "2026-11-23T15:29:00+01:00"
@@ -9473,7 +9473,7 @@
   "messaging!886": {
    "additions": 140,
    "deletions": 31,
-   "files": 2,
+   "files": 3,
    "head_sha": "666f897901d7",
    "approvals_required": 1,
    "approvals": [
@@ -9510,7 +9510,7 @@
     {
      "id": 10779619,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=666f897901d7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=666f897901d7 -->",
      "system": false,
      "created_at": "2026-11-24T15:53:00+01:00",
      "updated_at": "2026-11-24T15:53:00+01:00"
@@ -9520,7 +9520,7 @@
   "messaging!887": {
    "additions": 610,
    "deletions": 94,
-   "files": 10,
+   "files": 12,
    "head_sha": "32abbcc49836",
    "approvals_required": 1,
    "approvals": [
@@ -9557,7 +9557,7 @@
     {
      "id": 329571,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=32abbcc49836 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=32abbcc49836 -->",
      "system": false,
      "created_at": "2026-11-26T15:44:00+01:00",
      "updated_at": "2026-11-26T15:44:00+01:00"
@@ -9567,7 +9567,7 @@
   "network!608": {
    "additions": 260,
    "deletions": 109,
-   "files": 9,
+   "files": 3,
    "head_sha": "f5079e48d7d8",
    "approvals_required": 1,
    "approvals": [
@@ -9604,7 +9604,7 @@
     {
      "id": 7880502,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f5079e48d7d8 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f5079e48d7d8 -->",
      "system": false,
      "created_at": "2026-11-23T09:50:00+01:00",
      "updated_at": "2026-11-23T09:50:00+01:00"
@@ -9614,7 +9614,7 @@
   "messaging!888": {
    "additions": 1200,
    "deletions": 99,
-   "files": 13,
+   "files": 15,
    "head_sha": "a8e1a3caa71d",
    "approvals_required": 1,
    "approvals": [
@@ -9651,7 +9651,7 @@
     {
      "id": 15434358,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a8e1a3caa71d -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a8e1a3caa71d -->",
      "system": false,
      "created_at": "2026-11-26T16:56:00+01:00",
      "updated_at": "2026-11-26T16:56:00+01:00"
@@ -9698,7 +9698,7 @@
     {
      "id": 53784,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=552becafcfa9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=552becafcfa9 -->",
      "system": false,
      "created_at": "2026-11-23T09:00:00+01:00",
      "updated_at": "2026-11-23T09:00:00+01:00"
@@ -9708,7 +9708,7 @@
   "network!609": {
    "additions": 140,
    "deletions": 54,
-   "files": 5,
+   "files": 3,
    "head_sha": "e25ae756e914",
    "approvals_required": 1,
    "approvals": [
@@ -9745,7 +9745,7 @@
     {
      "id": 12504944,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e25ae756e914 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e25ae756e914 -->",
      "system": false,
      "created_at": "2026-11-26T17:29:00+01:00",
      "updated_at": "2026-11-26T17:29:00+01:00"
@@ -9755,7 +9755,7 @@
   "messaging!890": {
    "additions": 140,
    "deletions": 67,
-   "files": 2,
+   "files": 1,
    "head_sha": "d3c65a723bdb",
    "approvals_required": 1,
    "approvals": [
@@ -9792,7 +9792,7 @@
     {
      "id": 8185870,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d3c65a723bdb -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d3c65a723bdb -->",
      "system": false,
      "created_at": "2026-11-25T11:22:00+01:00",
      "updated_at": "2026-11-25T11:22:00+01:00"
@@ -9802,7 +9802,7 @@
   "messaging!891": {
    "additions": 420,
    "deletions": 20,
-   "files": 8,
+   "files": 11,
    "head_sha": "5eaa2bf798a4",
    "approvals_required": 1,
    "approvals": [
@@ -9839,7 +9839,7 @@
     {
      "id": 2950135,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5eaa2bf798a4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5eaa2bf798a4 -->",
      "system": false,
      "created_at": "2026-11-27T17:24:00+01:00",
      "updated_at": "2026-11-27T17:24:00+01:00"
@@ -9886,7 +9886,7 @@
     {
      "id": 15933766,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5930e00e5e72 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=5930e00e5e72 -->",
      "system": false,
      "created_at": "2026-11-24T10:29:00+01:00",
      "updated_at": "2026-11-24T10:29:00+01:00"
@@ -9896,7 +9896,7 @@
   "messaging!893": {
    "additions": 140,
    "deletions": 48,
-   "files": 3,
+   "files": 1,
    "head_sha": "a5d398aa0df3",
    "approvals_required": 1,
    "approvals": [
@@ -9933,7 +9933,7 @@
     {
      "id": 2133647,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a5d398aa0df3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a5d398aa0df3 -->",
      "system": false,
      "created_at": "2026-11-26T09:47:00+01:00",
      "updated_at": "2026-11-26T09:47:00+01:00"
@@ -9943,7 +9943,7 @@
   "network!610": {
    "additions": 610,
    "deletions": 12,
-   "files": 21,
+   "files": 3,
    "head_sha": "531a81106c3e",
    "approvals_required": 1,
    "approvals": [
@@ -9980,7 +9980,7 @@
     {
      "id": 8310787,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=531a81106c3e -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=531a81106c3e -->",
      "system": false,
      "created_at": "2026-11-27T13:27:00+01:00",
      "updated_at": "2026-11-27T13:27:00+01:00"
@@ -10027,7 +10027,7 @@
     {
      "id": 2898090,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc6f67ce74b5 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fc6f67ce74b5 -->",
      "system": false,
      "created_at": "2026-11-24T11:38:00+01:00",
      "updated_at": "2026-11-24T11:38:00+01:00"
@@ -10074,7 +10074,7 @@
     {
      "id": 5441983,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=87a1defc2b64 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=87a1defc2b64 -->",
      "system": false,
      "created_at": "2026-11-23T14:07:00+01:00",
      "updated_at": "2026-11-23T14:07:00+01:00"
@@ -10121,7 +10121,7 @@
     {
      "id": 3991130,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f4b6def42cc0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f4b6def42cc0 -->",
      "system": false,
      "created_at": "2026-11-27T09:18:00+01:00",
      "updated_at": "2026-11-27T09:18:00+01:00"
@@ -10131,7 +10131,7 @@
   "messaging!896": {
    "additions": 1200,
    "deletions": 136,
-   "files": 34,
+   "files": 7,
    "head_sha": "c482a9dd4492",
    "approvals_required": 1,
    "approvals": [
@@ -10168,7 +10168,7 @@
     {
      "id": 6389905,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c482a9dd4492 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=c482a9dd4492 -->",
      "system": false,
      "created_at": "2026-11-26T16:47:00+01:00",
      "updated_at": "2026-11-26T16:47:00+01:00"
@@ -10178,7 +10178,7 @@
   "network!612": {
    "additions": 140,
    "deletions": 14,
-   "files": 5,
+   "files": 4,
    "head_sha": "9ea4558b46ec",
    "approvals_required": 1,
    "approvals": [
@@ -10215,7 +10215,7 @@
     {
      "id": 9965283,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9ea4558b46ec -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9ea4558b46ec -->",
      "system": false,
      "created_at": "2026-11-24T14:22:00+01:00",
      "updated_at": "2026-11-24T14:22:00+01:00"
@@ -10262,7 +10262,7 @@
     {
      "id": 2027291,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=11d745146b49 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=11d745146b49 -->",
      "system": false,
      "created_at": "2026-11-27T18:06:00+01:00",
      "updated_at": "2026-11-27T18:06:00+01:00"
@@ -10272,7 +10272,7 @@
   "messaging!898": {
    "additions": 610,
    "deletions": 85,
-   "files": 20,
+   "files": 8,
    "head_sha": "b87f345b0b6b",
    "approvals_required": 1,
    "approvals": [
@@ -10309,7 +10309,7 @@
     {
      "id": 4520225,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b87f345b0b6b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b87f345b0b6b -->",
      "system": false,
      "created_at": "2026-11-24T12:35:00+01:00",
      "updated_at": "2026-11-24T12:35:00+01:00"
@@ -10319,7 +10319,7 @@
   "network!613": {
    "additions": 1200,
    "deletions": 426,
-   "files": 19,
+   "files": 31,
    "head_sha": "fda861d22e94",
    "approvals_required": 1,
    "approvals": [
@@ -10356,7 +10356,7 @@
     {
      "id": 9448118,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fda861d22e94 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fda861d22e94 -->",
      "system": false,
      "created_at": "2026-11-26T15:06:00+01:00",
      "updated_at": "2026-11-26T15:06:00+01:00"
@@ -10403,7 +10403,7 @@
     {
      "id": 9835553,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6ea3c61f7a35 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6ea3c61f7a35 -->",
      "system": false,
      "created_at": "2026-11-25T15:39:00+01:00",
      "updated_at": "2026-11-25T15:39:00+01:00"
@@ -10450,7 +10450,7 @@
     {
      "id": 4684499,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=edd21392ffdc -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=edd21392ffdc -->",
      "system": false,
      "created_at": "2026-11-23T14:57:00+01:00",
      "updated_at": "2026-11-23T14:57:00+01:00"
@@ -10460,7 +10460,7 @@
   "network!615": {
    "additions": 420,
    "deletions": 173,
-   "files": 5,
+   "files": 4,
    "head_sha": "2ac1688e5ac7",
    "approvals_required": 1,
    "approvals": [
@@ -10497,7 +10497,7 @@
     {
      "id": 1059310,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2ac1688e5ac7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=2ac1688e5ac7 -->",
      "system": false,
      "created_at": "2026-11-25T17:31:00+01:00",
      "updated_at": "2026-11-25T17:31:00+01:00"
@@ -10507,7 +10507,7 @@
   "network!616": {
    "additions": 610,
    "deletions": 137,
-   "files": 8,
+   "files": 18,
    "head_sha": "414baf64de65",
    "approvals_required": 1,
    "approvals": [
@@ -10544,7 +10544,7 @@
     {
      "id": 11947534,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=414baf64de65 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=414baf64de65 -->",
      "system": false,
      "created_at": "2026-11-23T11:09:00+01:00",
      "updated_at": "2026-11-23T11:09:00+01:00"
@@ -10554,7 +10554,7 @@
   "network!617": {
    "additions": 420,
    "deletions": 120,
-   "files": 15,
+   "files": 1,
    "head_sha": "09d5a1340523",
    "approvals_required": 1,
    "approvals": [
@@ -10591,7 +10591,7 @@
     {
      "id": 10852820,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=09d5a1340523 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=09d5a1340523 -->",
      "system": false,
      "created_at": "2026-11-24T11:42:00+01:00",
      "updated_at": "2026-11-24T11:42:00+01:00"
@@ -10601,7 +10601,7 @@
   "messaging!900": {
    "additions": 610,
    "deletions": 55,
-   "files": 14,
+   "files": 12,
    "head_sha": "0ceeeffd97c3",
    "approvals_required": 1,
    "approvals": [
@@ -10638,7 +10638,7 @@
     {
      "id": 9788984,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0ceeeffd97c3 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0ceeeffd97c3 -->",
      "system": false,
      "created_at": "2026-11-27T17:55:00+01:00",
      "updated_at": "2026-11-27T17:55:00+01:00"
@@ -10648,7 +10648,7 @@
   "messaging!901": {
    "additions": 420,
    "deletions": 45,
-   "files": 8,
+   "files": 16,
    "head_sha": "34e3bc76646f",
    "approvals_required": 1,
    "approvals": [
@@ -10685,7 +10685,7 @@
     {
      "id": 1540086,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=34e3bc76646f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=34e3bc76646f -->",
      "system": false,
      "created_at": "2026-11-26T12:57:00+01:00",
      "updated_at": "2026-11-26T12:57:00+01:00"
@@ -10695,7 +10695,7 @@
   "messaging!902": {
    "additions": 610,
    "deletions": 302,
-   "files": 22,
+   "files": 4,
    "head_sha": "d87f6f1d4dad",
    "approvals_required": 1,
    "approvals": [
@@ -10732,7 +10732,7 @@
     {
      "id": 3829219,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d87f6f1d4dad -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d87f6f1d4dad -->",
      "system": false,
      "created_at": "2026-11-24T14:18:00+01:00",
      "updated_at": "2026-11-24T14:18:00+01:00"
@@ -10779,7 +10779,7 @@
     {
      "id": 9960739,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=17f48f0605d7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=17f48f0605d7 -->",
      "system": false,
      "created_at": "2026-11-24T11:24:00+01:00",
      "updated_at": "2026-11-24T11:24:00+01:00"
@@ -10789,7 +10789,7 @@
   "messaging!904": {
    "additions": 90,
    "deletions": 25,
-   "files": 2,
+   "files": 3,
    "head_sha": "d3e966aa853c",
    "approvals_required": 1,
    "approvals": [
@@ -10826,7 +10826,7 @@
     {
      "id": 10746938,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d3e966aa853c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d3e966aa853c -->",
      "system": false,
      "created_at": "2026-11-24T13:50:00+01:00",
      "updated_at": "2026-11-24T13:50:00+01:00"
@@ -10873,7 +10873,7 @@
     {
      "id": 4961904,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6a6092953c7f -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6a6092953c7f -->",
      "system": false,
      "created_at": "2026-11-27T09:30:00+01:00",
      "updated_at": "2026-11-27T09:30:00+01:00"
@@ -10883,7 +10883,7 @@
   "messaging!906": {
    "additions": 140,
    "deletions": 57,
-   "files": 5,
+   "files": 3,
    "head_sha": "302cb2b48b0c",
    "approvals_required": 1,
    "approvals": [
@@ -10920,7 +10920,7 @@
     {
      "id": 7659506,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=302cb2b48b0c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=302cb2b48b0c -->",
      "system": false,
      "created_at": "2026-12-02T14:57:00+01:00",
      "updated_at": "2026-12-02T14:57:00+01:00"
@@ -10967,7 +10967,7 @@
     {
      "id": 11543036,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0553272bdf57 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=0553272bdf57 -->",
      "system": false,
      "created_at": "2026-12-03T14:28:00+01:00",
      "updated_at": "2026-12-03T14:28:00+01:00"
@@ -10977,7 +10977,7 @@
   "network!618": {
    "additions": 420,
    "deletions": 31,
-   "files": 9,
+   "files": 10,
    "head_sha": "a1109c4ce038",
    "approvals_required": 1,
    "approvals": [
@@ -11014,7 +11014,7 @@
     {
      "id": 2726338,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a1109c4ce038 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a1109c4ce038 -->",
      "system": false,
      "created_at": "2026-12-01T12:02:00+01:00",
      "updated_at": "2026-12-01T12:02:00+01:00"
@@ -11061,7 +11061,7 @@
     {
      "id": 6131335,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=206a8ef53969 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=206a8ef53969 -->",
      "system": false,
      "created_at": "2026-12-01T11:55:00+01:00",
      "updated_at": "2026-12-01T11:55:00+01:00"
@@ -11071,7 +11071,7 @@
   "messaging!908": {
    "additions": 140,
    "deletions": 62,
-   "files": 1,
+   "files": 5,
    "head_sha": "e65b4dc285a4",
    "approvals_required": 1,
    "approvals": [
@@ -11108,7 +11108,7 @@
     {
      "id": 14462717,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e65b4dc285a4 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e65b4dc285a4 -->",
      "system": false,
      "created_at": "2026-11-30T16:03:00+01:00",
      "updated_at": "2026-11-30T16:03:00+01:00"
@@ -11118,7 +11118,7 @@
   "network!620": {
    "additions": 420,
    "deletions": 176,
-   "files": 13,
+   "files": 6,
    "head_sha": "e9ade5858bb9",
    "approvals_required": 1,
    "approvals": [
@@ -11155,7 +11155,7 @@
     {
      "id": 16231511,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9ade5858bb9 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=e9ade5858bb9 -->",
      "system": false,
      "created_at": "2026-11-30T11:50:00+01:00",
      "updated_at": "2026-11-30T11:50:00+01:00"
@@ -11165,7 +11165,7 @@
   "network!621": {
    "additions": 1200,
    "deletions": 507,
-   "files": 12,
+   "files": 37,
    "head_sha": "b8c6ac204e01",
    "approvals_required": 1,
    "approvals": [
@@ -11202,7 +11202,7 @@
     {
      "id": 8693447,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b8c6ac204e01 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=b8c6ac204e01 -->",
      "system": false,
      "created_at": "2026-12-04T16:40:00+01:00",
      "updated_at": "2026-12-04T16:40:00+01:00"
@@ -11249,7 +11249,7 @@
     {
      "id": 6681875,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fa901887b44c -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=fa901887b44c -->",
      "system": false,
      "created_at": "2026-12-04T17:18:00+01:00",
      "updated_at": "2026-12-04T17:18:00+01:00"
@@ -11296,7 +11296,7 @@
     {
      "id": 5355167,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6c5c508e0e6a -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=6c5c508e0e6a -->",
      "system": false,
      "created_at": "2026-12-02T17:14:00+01:00",
      "updated_at": "2026-12-02T17:14:00+01:00"
@@ -11306,7 +11306,7 @@
   "network!623": {
    "additions": 610,
    "deletions": 103,
-   "files": 2,
+   "files": 9,
    "head_sha": "69c4c4ed8034",
    "approvals_required": 1,
    "approvals": [
@@ -11343,7 +11343,7 @@
     {
      "id": 443704,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=69c4c4ed8034 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=69c4c4ed8034 -->",
      "system": false,
      "created_at": "2026-12-01T12:48:00+01:00",
      "updated_at": "2026-12-01T12:48:00+01:00"
@@ -11353,7 +11353,7 @@
   "messaging!910": {
    "additions": 420,
    "deletions": 191,
-   "files": 12,
+   "files": 16,
    "head_sha": "3c2f1c2f0d20",
    "approvals_required": 1,
    "approvals": [
@@ -11390,7 +11390,7 @@
     {
      "id": 4557575,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3c2f1c2f0d20 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3c2f1c2f0d20 -->",
      "system": false,
      "created_at": "2026-12-04T17:10:00+01:00",
      "updated_at": "2026-12-04T17:10:00+01:00"
@@ -11400,7 +11400,7 @@
   "messaging!911": {
    "additions": 90,
    "deletions": 39,
-   "files": 2,
+   "files": 1,
    "head_sha": "bea9b8d52729",
    "approvals_required": 1,
    "approvals": [
@@ -11437,7 +11437,7 @@
     {
      "id": 1210498,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bea9b8d52729 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=bea9b8d52729 -->",
      "system": false,
      "created_at": "2026-12-04T09:07:00+01:00",
      "updated_at": "2026-12-04T09:07:00+01:00"
@@ -11484,7 +11484,7 @@
     {
      "id": 3998918,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d92188a6ed31 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d92188a6ed31 -->",
      "system": false,
      "created_at": "2026-12-02T09:36:00+01:00",
      "updated_at": "2026-12-02T09:36:00+01:00"
@@ -11531,7 +11531,7 @@
     {
      "id": 5930618,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cbfe4932d9d7 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=cbfe4932d9d7 -->",
      "system": false,
      "created_at": "2026-12-01T08:51:00+01:00",
      "updated_at": "2026-12-01T08:51:00+01:00"
@@ -11578,7 +11578,7 @@
     {
      "id": 1627563,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=90cf80bc0f39 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=90cf80bc0f39 -->",
      "system": false,
      "created_at": "2026-12-01T11:29:00+01:00",
      "updated_at": "2026-12-01T11:29:00+01:00"
@@ -11588,7 +11588,7 @@
   "messaging!915": {
    "additions": 420,
    "deletions": 81,
-   "files": 14,
+   "files": 2,
    "head_sha": "f30a6673bb49",
    "approvals_required": 1,
    "approvals": [
@@ -11625,7 +11625,7 @@
     {
      "id": 8491566,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f30a6673bb49 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f30a6673bb49 -->",
      "system": false,
      "created_at": "2026-12-04T13:23:00+01:00",
      "updated_at": "2026-12-04T13:23:00+01:00"
@@ -11635,7 +11635,7 @@
   "messaging!916": {
    "additions": 260,
    "deletions": 41,
-   "files": 3,
+   "files": 4,
    "head_sha": "3cbae991ebf0",
    "approvals_required": 1,
    "approvals": [
@@ -11672,7 +11672,7 @@
     {
      "id": 10657173,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3cbae991ebf0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=3cbae991ebf0 -->",
      "system": false,
      "created_at": "2026-11-18T10:13:00+01:00",
      "updated_at": "2026-11-18T10:13:00+01:00"
@@ -11682,7 +11682,7 @@
   "messaging!917": {
    "additions": 90,
    "deletions": 14,
-   "files": 2,
+   "files": 1,
    "head_sha": "487cd00a9a80",
    "approvals_required": 1,
    "approvals": [
@@ -11727,7 +11727,7 @@
     {
      "id": 12668679,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=487cd00a9a80 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings. Small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=487cd00a9a80 -->",
      "system": false,
      "created_at": "2026-12-04T15:38:00+01:00",
      "updated_at": "2026-12-04T15:38:00+01:00"
@@ -11744,7 +11744,7 @@
    "committers": [
     "sam"
    ],
-   "pipeline": "running",
+   "pipeline": "passed",
    "labels": [
     "review-effort::high",
     "CM Score 4/5"
@@ -11777,7 +11777,7 @@
     {
      "id": 13357377,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f5dbfb610e8b -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=f5dbfb610e8b -->",
      "system": false,
      "created_at": "2026-12-04T16:28:00+01:00",
      "updated_at": "2026-12-04T16:28:00+01:00"
@@ -11787,7 +11787,7 @@
   "messaging!919": {
    "additions": 610,
    "deletions": 242,
-   "files": 4,
+   "files": 18,
    "head_sha": "a51cc2b4c3b0",
    "approvals_required": 1,
    "approvals": [],
@@ -11819,7 +11819,7 @@
     {
      "id": 2650062,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a51cc2b4c3b0 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=a51cc2b4c3b0 -->",
      "system": false,
      "created_at": "2026-12-04T16:58:00+01:00",
      "updated_at": "2026-12-04T16:58:00+01:00"
@@ -11869,7 +11869,7 @@
     {
      "id": 16053413,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Needs changes: the module input is unused.\n\nFiles reviewed: 3\n<!-- review-bot:sha=af10c6981072 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=af10c6981072 -->",
      "system": false,
      "created_at": "2026-12-03T11:08:00+01:00",
      "updated_at": "2026-12-03T11:08:00+01:00"
@@ -11879,7 +11879,7 @@
   "messaging!920": {
    "additions": 1200,
    "deletions": 181,
-   "files": 1,
+   "files": 23,
    "head_sha": "9d881864bd36",
    "approvals_required": 1,
    "approvals": [],
@@ -11912,7 +11912,7 @@
     {
      "id": 10307754,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9d881864bd36 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** No findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=9d881864bd36 -->",
      "system": false,
      "created_at": "2026-12-07T08:18:00+01:00",
      "updated_at": "2026-12-07T08:18:00+01:00"
@@ -11922,14 +11922,14 @@
   "storage!301": {
    "additions": 140,
    "deletions": 70,
-   "files": 5,
+   "files": 2,
    "head_sha": "4deee75ea8a8",
    "approvals_required": 1,
    "approvals": [],
    "committers": [
     "rex"
    ],
-   "pipeline": "passed",
+   "pipeline": "running",
    "labels": [
     "review-effort::medium"
    ],
@@ -11953,7 +11953,7 @@
     {
      "id": 7962845,
      "author": "cm-bot",
-     "body": "**Change management**\nScore: 4/5\nTickets: ABC-120\nRisk level: medium\n\n- [x] Valid description\n- [x] Ticket keys referenced\n- [x] Approval rule met\n- [ ] Risk level taken from the tickets",
+     "body": "**Change management**\nScore: 4/5\nTickets: ABC-701\nRisk level: medium\n\n- [x] Valid description\n- [x] Ticket keys referenced\n- [x] Approval rule met\n- [ ] Risk level taken from the tickets",
      "system": false,
      "created_at": "2026-12-04T09:50:00+01:00",
      "updated_at": "2026-12-04T09:50:00+01:00"
@@ -11978,7 +11978,7 @@
   "observability!412": {
    "additions": 140,
    "deletions": 6,
-   "files": 2,
+   "files": 3,
    "head_sha": "688abed20d97",
    "approvals_required": 1,
    "approvals": [],
@@ -12017,7 +12017,7 @@
     {
      "id": 7946850,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** No blocking findings.\n\nFiles reviewed: 3\n<!-- review-bot:sha=688abed20d97 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=688abed20d97 -->",
      "system": false,
      "created_at": "2026-12-07T08:03:00+01:00",
      "updated_at": "2026-12-07T08:03:00+01:00"
@@ -12027,7 +12027,7 @@
   "edge!150": {
    "additions": 420,
    "deletions": 64,
-   "files": 12,
+   "files": 1,
    "head_sha": "d77521561c14",
    "approvals_required": 1,
    "approvals": [
@@ -12064,7 +12064,7 @@
     {
      "id": 6219784,
      "author": "cm-bot",
-     "body": "**Change management**\nScore: 2/5\nTickets: ABC-122\nRisk level: medium\n\n- [x] Valid description\n- [ ] Ticket keys referenced\n- [ ] Approval rule met\n- [ ] Risk level taken from the tickets",
+     "body": "**Change management**\nScore: 2/5\nTickets: ABC-703\nRisk level: medium\n\n- [x] Valid description\n- [ ] Ticket keys referenced\n- [ ] Approval rule met\n- [ ] Risk level taken from the tickets",
      "system": false,
      "created_at": "2026-12-03T13:50:00+01:00",
      "updated_at": "2026-12-03T13:50:00+01:00"
@@ -12072,12 +12072,97 @@
     {
      "id": 6219794,
      "author": "claude-review-bot",
-     "body": "<!-- review-bot:summary -->\n**Verdict:** Looks good. Two small suggestions inline.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d77521561c14 -->",
+     "body": "<!-- review-bot:summary -->\n**Verdict:** One issue to fix before merging: see the inline thread.\n\nFiles reviewed: 3\n<!-- review-bot:sha=d77521561c14 -->",
      "system": false,
      "created_at": "2026-12-03T14:08:00+01:00",
      "updated_at": "2026-12-03T14:08:00+01:00"
     }
    ]
   }
- }
+ },
+ "review_bot_notes": {
+  "storage!301": [
+   {
+    "id": "storage-301-review",
+    "author": "claude-review-bot",
+    "kind": "note",
+    "created_at": "2026-12-04T10:08:00+01:00",
+    "body": "## Claude review: Raise retention on billing exports bucket\n\n### High (0)\n\n### Medium (1)\n- Unpinned module version (`modules/shared/main.tf`)\n\n### Low (0)"
+   },
+   {
+    "id": "storage-301-d0",
+    "author": "claude-review-bot",
+    "kind": "discussion",
+    "created_at": "2026-12-04T10:08:00+01:00",
+    "path": "modules/shared/main.tf",
+    "line": 4,
+    "severity_hint": "medium",
+    "resolved": false,
+    "body": "**Medium:** Unpinned module version. Pin it so the plan doesn't change under you."
+   }
+  ],
+  "observability!412": [
+   {
+    "id": "observability-412-review",
+    "author": "claude-review-bot",
+    "kind": "note",
+    "created_at": "2026-12-07T08:03:00+01:00",
+    "body": "## Claude review: Add alarm for support queue depth\n\n### High (0)\n\n### Medium (1)\n- Unpinned module version (`modules/shared/main.tf`)\n\n### Low (0)"
+   },
+   {
+    "id": "observability-412-d0",
+    "author": "claude-review-bot",
+    "kind": "discussion",
+    "created_at": "2026-12-07T08:03:00+01:00",
+    "path": "modules/shared/main.tf",
+    "line": 4,
+    "severity_hint": "medium",
+    "resolved": false,
+    "body": "**Medium:** Unpinned module version. Pin it so the plan doesn't change under you."
+   }
+  ],
+  "edge!150": [
+   {
+    "id": "edge-150-review",
+    "author": "claude-review-bot",
+    "kind": "note",
+    "created_at": "2026-12-03T14:08:00+01:00",
+    "body": "## Claude review: Tighten identity WAF rule\n\n### High (0)\n\n### Medium (1)\n- Unpinned module version (`modules/shared/main.tf`)\n\n### Low (0)"
+   },
+   {
+    "id": "edge-150-d0",
+    "author": "claude-review-bot",
+    "kind": "discussion",
+    "created_at": "2026-12-03T14:08:00+01:00",
+    "path": "modules/shared/main.tf",
+    "line": 4,
+    "severity_hint": "medium",
+    "resolved": false,
+    "body": "**Medium:** Unpinned module version. Pin it so the plan doesn't change under you."
+   }
+  ]
+ },
+ "tickets": [
+  {
+   "key": "ABC-701",
+   "title": "Keep billing exports for 13 months",
+   "status": "In Review",
+   "body": "Keep billing exports for 13 months.",
+   "url": "https://jira.example.com/browse/ABC-701"
+  },
+  {
+   "key": "ABC-702",
+   "title": "Alert when the support queue backs up",
+   "status": "In Progress",
+   "body": "Alert when the support queue backs up.",
+   "url": "https://jira.example.com/browse/ABC-702"
+  },
+  {
+   "key": "ABC-703",
+   "title": "Tighten the identity WAF rule for login",
+   "status": "In Review",
+   "body": "Tighten the identity WAF rule for login.",
+   "url": "https://jira.example.com/browse/ABC-703"
+  }
+ ]
 }

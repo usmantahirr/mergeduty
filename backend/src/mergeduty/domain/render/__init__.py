@@ -67,6 +67,7 @@ class SummaryInput:
     ticket_status: str | None
     critical: Sequence[str] = ()
     plan_reason: str = ""  # why there is no trusted plan, e.g. "no mergeduty-plan job in this repo yet"
+    review_verdict: str | None = None  # the code review's verdict line, from the same review as the counts
 
 
 def _short(address: str) -> str:
@@ -110,7 +111,8 @@ def summary_lines(s: SummaryInput, line1: str | None = None) -> list[str]:
         l4 = f"Review bot: {s.bot_counts.get('unknown', 0)} comments (severity unknown)"
     else:
         b = s.bot_counts
-        l4 = (f"Review bot: {b.get('high', 0)} high, {b.get('medium', 0)} medium, {b.get('low', 0)} low"
+        verdict = f"{s.review_verdict.removeprefix('Verdict: ').rstrip('.')} · " if s.review_verdict else ""
+        l4 = (f"Review bot: {verdict}{b.get('high', 0)} high, {b.get('medium', 0)} medium, {b.get('low', 0)} low"
               f" · {s.bot_open} open, {s.bot_resolved} resolved")
     if s.ticket_key:
         l5 = f'Ticket: {s.ticket_key} "{s.ticket_title or ""}" · {s.ticket_status or "unknown"}'

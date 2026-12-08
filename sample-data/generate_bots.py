@@ -40,19 +40,49 @@ WATCHING = [
 
 WATCHING_MRS = [
     {"repo": "storage", "iid": 301, "title": "Raise retention on billing exports bucket", "author": "rex",
-     "ready_at": "2026-12-04T10:00:00+01:00", "area": "billing", "env": "prod", "ticket": "ABC-120",
+     "ready_at": "2026-12-04T10:00:00+01:00", "area": "billing", "env": "prod", "ticket": "ABC-701",
      "reviewers": ["bo", "fay"], "approved_by": []},
     {"repo": "observability", "iid": 412, "title": "Add alarm for support queue depth", "author": "mia",
-     "ready_at": "2026-12-07T07:55:00+01:00", "area": "support", "env": "staging", "ticket": "ABC-121",
+     "ready_at": "2026-12-07T07:55:00+01:00", "area": "support", "env": "staging", "ticket": "ABC-702",
      "reviewers": ["cy", "dee"], "approved_by": []},
     {"repo": "edge", "iid": 150, "title": "Tighten identity WAF rule", "author": "tia",
-     "ready_at": "2026-12-03T14:00:00+01:00", "area": "identity", "env": "prod", "ticket": "ABC-122",
+     "ready_at": "2026-12-03T14:00:00+01:00", "area": "identity", "env": "prod", "ticket": "ABC-703",
      "reviewers": ["hal", "ivy"], "approved_by": ["ivy"]},
 ]
 
+# Tickets for the watched MRs, titled after the MR they belong to (the history's tickets are left alone).
+TICKETS = [
+    {"key": "ABC-701", "title": "Keep billing exports for 13 months", "status": "In Review"},
+    {"key": "ABC-702", "title": "Alert when the support queue backs up", "status": "In Progress"},
+    {"key": "ABC-703", "title": "Tighten the identity WAF rule for login", "status": "In Review"},
+]
+
 CM_ITEMS = ["Valid description", "Ticket keys referenced", "Approval rule met", "Risk level taken from the tickets"]
-VERDICTS = ["Looks good. Two small suggestions inline.", "One issue to fix before merging: see the inline thread.",
-            "No blocking findings.", "Needs changes: the module input is unused."]
+def verdict_for(findings: list[dict]) -> str:
+    """The review's verdict line follows its own open findings, so the summary, the card and the counts agree."""
+    sev = {f.get("severity_hint") for f in findings if not f.get("resolved")}
+    if "high" in sev:
+        return "Needs changes: a high finding is open, see the inline thread."
+    if "medium" in sev:
+        return "One issue to fix before merging: see the inline thread."
+    if "low" in sev:
+        return "No blocking findings. Small suggestions inline."
+    return "No findings."
+
+
+def watched_review(mr: dict) -> list[dict]:
+    """Watched MRs have no review in the history fixture: one summary and one inline thread, like the others."""
+    key = f"{mr['repo']}-{mr['iid']}"
+    at = iso(dt(mr["ready_at"]) + timedelta(minutes=8))
+    path = mr["changed_paths"][-1]
+    return [
+        {"id": f"{key}-review", "author": REVIEW_BOT, "kind": "note", "created_at": at,
+         "body": f"## Claude review: {mr['title']}\n\n### High (0)\n\n### Medium (1)\n- Unpinned module version "
+                 f"(`{path}`)\n\n### Low (0)"},
+        {"id": f"{key}-d0", "author": REVIEW_BOT, "kind": "discussion", "created_at": at, "path": path, "line": 4,
+         "severity_hint": "medium", "resolved": False,
+         "body": "**Medium:** Unpinned module version. Pin it so the plan doesn't change under you."},
+    ]
 
 
 def sha(key: str, n: int = 0) -> str:
@@ -84,7 +114,7 @@ def review_note(head: str, verdict: str) -> str:
     return f"<!-- {MARKER}:summary -->\n**Verdict:** {verdict}\n\nFiles reviewed: 3\n<!-- {MARKER}:sha={head} -->"
 
 
-def signals(mr: dict) -> dict:
+def signals(mr: dict, review: list[dict]) -> dict:
     key = f"{mr['repo']}!{mr['iid']}"
     rng = random.Random(key)
     ready = dt(mr["ready_at"])
@@ -120,11 +150,15 @@ def signals(mr: dict) -> dict:
     nid = int(sha(key, 7)[:6], 16)
     notes = [note(nid + k, mr["author"], "added 1 commit", p, system=True) for k, p in enumerate(pushes)]
     if mr.get("reviewers"):  # the older bot's pick, as GitLab records it
-        notes.append(note(nid + 10, REVIEWER_BOT, "requested review from " + " and ".join(f"@{r}" for r in mr["reviewers"]),
-                          ready + timedelta(minutes=1), system=True))
+        asked = " and ".join(f"@{r}" for r in mr["reviewers"])
+        notes.append(note(nid + 10, REVIEWER_BOT, f"requested review from {asked}", ready + timedelta(minutes=1),
+                          system=True))
     cm_body = UNREADABLE_CM if key == "observability!412" else cm_note(score, mr.get("ticket"), risk)
     notes.append(note(nid + 20, CM_BOT, cm_body, cm_at))
-    notes.append(note(nid + 30, REVIEW_BOT, review_note(review_head, rng.choice(VERDICTS)), ready + timedelta(minutes=8)))
+    if review:  # the marker note mirrors the same review record (no review, no note)
+        threads = [r for r in review if r.get("kind") == "discussion"]
+        notes.append(note(nid + 30, REVIEW_BOT, review_note(review_head, verdict_for(threads)),
+                          ready + timedelta(minutes=8)))
     labels = [f"review-effort::{effort}"]
     if key not in ("storage!301", "observability!412"):  # the CM bot's label is missing on these two
         labels.append(f"CM Score {score}/5")
@@ -165,6 +199,9 @@ def main() -> None:
                        "token_ref": "env:GITLAB_TOKEN"} for w in WATCHING]
     mrs = [watching_mr(w) for w in WATCHING_MRS]
     all_mrs = json.loads((OUT / "merge_requests.json").read_text()) + mrs
+    reviews = json.loads((OUT / "review_bot_notes.json").read_text())
+    extra_reviews = {f"{m['repo']}!{m['iid']}": watched_review(m) for m in mrs}
+    reviews = {**reviews, **extra_reviews}
     out = {
         "bots": {"reviewer_bot": [REVIEWER_BOT], "change_management": [CM_BOT], "code_review": [REVIEW_BOT],
                  "marker_prefix": MARKER},
@@ -174,7 +211,11 @@ def main() -> None:
                   "storage": {"mode": "watching", "pilot": True, "plan_job": False}},
         "repos": watching_repos,
         "merge_requests": mrs,
-        "signals": {f"{m['repo']}!{m['iid']}": signals(m) for m in all_mrs},
+        "signals": {f"{m['repo']}!{m['iid']}": signals(m, reviews.get(f"{m['repo']}!{m['iid']}", []))
+                    for m in all_mrs},
+        "review_bot_notes": extra_reviews,
+        "tickets": [{**t, "body": t["title"] + ".", "url": f"https://jira.example.com/browse/{t['key']}"}
+                    for t in TICKETS],
     }
     (OUT / "bots.json").write_text(json.dumps(out, indent=1) + "\n")
     print(f"bots.json: {len(out['signals'])} MRs with bot data, {len(mrs)} watching MRs")

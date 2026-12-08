@@ -220,7 +220,7 @@ class Ctx:
         t = f.ticket
         return SummaryInput(
             title=mr.title, areas=f.areas, envs=f.envs, plan_found=f.plan.found, plan_source=f.plan.source,
-            plan_reason=f.plan.reason,
+            plan_reason=f.plan.reason, review_verdict=self.bot_facts(mr).review_verdict if f.bot.found else None,
             counts=dict(f.plan.counts), destroyed=[c.address for c in f.plan.changes if c.action == "delete"],
             replaced=[c.address for c in f.plan.changes if c.action == "replace"],
             undeclared=[c.address for c in f.plan.undeclared], bot_found=f.bot.found, bot_parsed=f.bot.parsed,
