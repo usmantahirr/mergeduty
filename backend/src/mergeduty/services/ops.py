@@ -182,8 +182,8 @@ def take_over_repo(ctx: Ctx, repo_id: str, actor: str, role: str) -> str:
     audit(ctx, actor, role, "repos.take_over", "repo", repo.id, f"Took over reviewer picking on {repo.project_path}",
           {"mode": "watching"}, {"mode": "taken_over"})
     activity(ctx, "override", f"{ctx.s.name(actor)} took over reviewer picking on {repo.project_path}.")
-    return (f"MergeDuty picks reviewers on {repo.project_path} from now on. "
-            "Ask for the older bot to be switched off there.")
+    # The dialog body already says the older bot must be switched off; say it once (Interaction QA 8 Dec).
+    return f"MergeDuty picks reviewers on {repo.project_path} from now on."
 
 
 def hand_back_repo(ctx: Ctx, repo_id: str, actor: str, role: str) -> str:

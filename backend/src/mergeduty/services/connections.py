@@ -85,12 +85,18 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
 
     from ..domain.bots import PARSER_VERSION
     week = ctx.now - timedelta(days=7)
-    mrs = [m for m in ctx.s.mrs.values() if m.bot]
-    cm = [m for m in mrs if m.bot and m.bot.cm_updated_at and m.bot.cm_updated_at >= week]
-    rv = [m for m in mrs if m.bot and m.bot.review_note_id and m.ready_at >= week]
-    notes = dc.bot_notes(sum(1 for m in cm if m.bot and not m.bot.cm_readable), len(cm),
-                         sum(1 for m in rv if m.bot and not m.bot.review_sha), len(rv),
-                         sum(1 for m in mrs if m.bot and m.bot.raw), f"parser v{PARSER_VERSION}")
+    with_bot = [m for m in ctx.s.mrs.values() if m.bot]
+    last20 = sorted(with_bot, key=lambda m: m.ready_at)[-20:]
+    facts = [ctx.bot_facts(m) for m in last20]
+    seen = max((m.bot.cm_updated_at for m in with_bot if m.bot and m.bot.cm_updated_at and m.bot.cm_updated_at
+                <= ctx.now), default=None)
+    cm_week = [m for m in with_bot if m.bot and m.bot.cm_updated_at and week <= m.bot.cm_updated_at <= ctx.now]
+    notes = dc.change_management(
+        _hhmm(seen.astimezone(ctx.tz)) if seen and seen.date() == ctx.now.date() else
+        (f"{seen.astimezone(ctx.tz).strftime('%a %H:%M')}" if seen else None),
+        sum(1 for f in facts if f.cm_score is not None), sum(1 for f in facts if f.cm_score_from == "note"),
+        len(last20), sum(1 for m in cm_week if m.bot and not m.bot.cm_readable), len(cm_week),
+        sum(1 for m in with_bot if m.bot and m.bot.raw), f"parser v{PARSER_VERSION}")
     return [gl, guard, bot, notes, sl, em, cal, ji, ll, ok], stats
 
 

@@ -327,8 +327,12 @@ def test_cx1_connections_for_managers(client: TestClient) -> None:
     assert client.get("/api/connections", headers=DEE).status_code == 403
     d = client.get("/api/connections", headers=MAX).json()
     assert len(d["systems"]) == 10 and d["banner"]
-    notes = next(s for s in d["systems"] if s["key"] == "bots")
-    assert notes["lines"][0]["text"].startswith("Change-management notes: 1 of") and notes["status"] == "warn"
+    cm = next(s for s in d["systems"] if s["key"] == "cm_bot")
+    assert cm["name"] == "Change-management bot" and cm["status"] == "warn"
+    assert cm["lines"][0]["text"].startswith("Last note seen")
+    assert any(ln["text"].startswith("1 of") and "unreadable this week" in ln["text"] for ln in cm["lines"])
+    rb = next(s for s in d["systems"] if s["key"] == "review_bot")
+    assert rb["lines"][0]["text"].endswith("Check the bot runs on every MR in these repos")
     gl = next(s for s in d["systems"] if s["key"] == "gitlab")
     assert "group access token" in gl["lines"][1]["text"]
     assert next(s for s in d["systems"] if s["key"] == "reviewers")["status"] == "ok"
@@ -371,7 +375,7 @@ def test_bots_watching_repo_never_sets_reviewers(client: TestClient) -> None:
 def test_bots_take_over_and_hand_back(client: TestClient) -> None:
     """§2: Take over previews what changes and who is told; Hand back has Undo; both are audited."""
     p = client.post("/api/repos/storage/take-over", json={"preview": True}, headers=MAX).json()
-    assert p["preview"] and "switched off" in p["message"]
+    assert p["preview"] and "switched off" not in p["message"] and not p["details"]
     assert client.post("/api/repos/storage/take-over", json={}, headers=DEE).status_code == 403
     r = client.post("/api/repos/storage/take-over", json={}, headers=MAX).json()
     rows = {x["settings"]["id"]: x for x in client.get("/api/repos", headers=MAX).json()["repos"]}

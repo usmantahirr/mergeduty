@@ -25,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { reducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Detail = Schemas["TemplateDetail"];
@@ -713,6 +714,15 @@ export default function TemplatesPage() {
   const me = useMe();
   const list = useApiQuery(["templates"], () => unwrap(api.GET("/api/templates")));
   const [sel, setSel] = useState("morning_dm_master");
+  const editorTop = useRef<HTMLDivElement>(null);
+  const pick = (id: string) => {
+    setSel(id);
+    // Interaction QA: picking from low in the list must show the template's header, not the middle of the page.
+    const el = editorTop.current;
+    if (el && el.getBoundingClientRect().top < 64) {
+      el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+    }
+  };
   const detail = useApiQuery(["template", sel], () => unwrap(api.GET("/api/templates/{tid}", { params: { path: { tid: sel } } })));
   if (list.error) return <ErrorState error={list.error} />;
   const items = list.data ?? [];
@@ -733,7 +743,7 @@ export default function TemplatesPage() {
                       key={t.id}
                       type="button"
                       aria-current={sel === t.id ? "page" : undefined}
-                      onClick={() => setSel(t.id)}
+                      onClick={() => pick(t.id)}
                       className={cn(
                         "flex min-h-12 w-full flex-col justify-center gap-0.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold",
                         sel === t.id ? "bg-tint text-navy dark:text-ink" : "text-ink hover:bg-subtle",
@@ -750,7 +760,7 @@ export default function TemplatesPage() {
             ))}
           </nav>
         </Panel>
-        <div className="min-w-0 flex-[999_1_720px]">
+        <div ref={editorTop} className="min-w-0 flex-[999_1_720px] scroll-mt-20">
           {detail.error ? (
             <ErrorState error={detail.error} />
           ) : !detail.data ? (

@@ -27,7 +27,12 @@ function Signals({ r }: { r: Item }) {
         {r.approvals} approvals
       </span>
       {r.effort ? <span title="Review effort label from the code-review bot">effort {r.effort}</span> : null}
-      {r.cm_score != null ? <span title="Change-management score label">CM {r.cm_score}/5</span> : null}
+      {r.cm_score != null ? (
+        // Advisory only (never a gate): 3 or lower is amber so a low score isn't missed next to a green flag.
+        <span title="Change-management score" className={cn(r.cm_score <= 3 && "font-semibold text-warn")}>
+          CM {r.cm_score}/5
+        </span>
+      ) : null}
     </span>
   );
 }

@@ -150,10 +150,31 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             )}
           </Panel>
 
-          {openFindings.length ? (
+          {openFindings.length || mr.bots.review_covers || mr.bots.review_verdict ? (
           <Panel>
             <PanelHeader help="mr.bot" title="Claude review" meta={`· ${mr.bot_open} open, ${mr.bot_resolved} resolved`} />
             <div className="px-5 py-3 text-[13px]">
+              {/* Interaction QA: one card for the code-review bot, freshness first (EXISTING-BOTS §3). */}
+              <p className="mb-1.5">
+                {mr.bots.review_covers === "latest" ? (
+                  "Covers the latest commit."
+                ) : mr.bots.review_covers === "older" ? (
+                  <strong className="font-semibold text-warn">Is for an older commit: it hasn&apos;t reviewed the latest push.</strong>
+                ) : (
+                  <span className="text-muted-ink">No review of this MR yet.</span>
+                )}
+                {mr.bots.review_link ? (
+                  <>
+                    {" "}
+                    <a href={mr.bots.review_link} target="_blank" rel="noreferrer" className="md-hit font-semibold">
+                      Open the review
+                    </a>
+                  </>
+                ) : null}
+              </p>
+              {mr.bots.review_verdict ? (
+                <blockquote className="mb-2 border-l-2 border-line pl-2.5 text-[13px] text-muted-ink">{mr.bots.review_verdict}</blockquote>
+              ) : null}
               <p className="num text-muted-ink">
                 {mr.bot_parsed
                   ? `${mr.bot_counts.high ?? 0} high, ${mr.bot_counts.medium ?? 0} medium, ${mr.bot_counts.low ?? 0} low. Full review in GitLab.`
@@ -379,26 +400,6 @@ function BotsPanel({ b }: { b: Schemas["BotsBlock"] }) {
               {b.cm_link ? (
                 <a href={b.cm_link} target="_blank" rel="noreferrer" className="md-hit text-[12px] font-semibold">
                   Open the note
-                </a>
-              ) : null}
-            </dd>
-          </div>
-          <div className={row}>
-            <dt className="text-muted-ink">Code review</dt>
-            <dd>
-              {b.review_covers === "latest" ? (
-                <span>Covers the latest commit</span>
-              ) : b.review_covers === "older" ? (
-                <span className="font-semibold text-warn">Is for an older commit</span>
-              ) : (
-                <span className="text-muted-ink">No review yet</span>
-              )}
-              {b.review_verdict ? (
-                <blockquote className="mt-1 border-l-2 border-line pl-2.5 text-[12px] text-muted-ink">{b.review_verdict}</blockquote>
-              ) : null}
-              {b.review_link ? (
-                <a href={b.review_link} target="_blank" rel="noreferrer" className="md-hit text-[12px] font-semibold">
-                  Open the review
                 </a>
               ) : null}
             </dd>

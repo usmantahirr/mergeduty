@@ -43,13 +43,13 @@ export const HELP = {
     use: "Undeclared means ask the author before anything else.",
   },
   "mr.bot": {
-    what: "Counts of the Claude review bot's findings, and the open high and medium ones.",
+    what: "The Claude review bot: whether its review covers the latest commit, its verdict line, and its open high and medium findings.",
     why: "Shows what the AI review still flags.",
     source: "The bot's GitLab notes and discussions, with their resolved state.",
     use: "Open the thread in GitLab to read or resolve it.",
   },
   "mr.bots": {
-    what: "What GitLab and the team's existing bots say about this MR: size, approvals, review effort, change-management score and checklist, and the code review.",
+    what: "What GitLab and the team's existing bots say about this MR: size, approvals, review effort, and the change-management score and checklist. The code review is in its own card.",
     why: "A reset approval, an old review or an outdated check is easy to miss.",
     source: "GitLab approvals, commits and diff stats; the bots' labels and hidden markers. Bot text is shown as a quote only.",
     use: "Follow the reason lines first; open the bot's note in GitLab for the full text.",

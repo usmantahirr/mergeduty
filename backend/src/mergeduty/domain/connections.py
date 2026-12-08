@@ -98,9 +98,13 @@ def reviewer_picking(taken_over: int, watched: int, two_systems: Sequence[str], 
 
 def review_bot(reviewed: int, last_n: int, median_minutes: float | None, parsed: int, unknown_refs: Sequence[str],
                when: str) -> Health:
-    lines = [Line(f"Reviewed {reviewed} of the last {last_n} MRs"
-                  + (f", median {round(median_minutes)} min after opening" if median_minutes is not None else ""),
-                  reviewed == last_n),
+    missing = last_n - reviewed
+    med = f", median {round(median_minutes)} min after opening" if median_minutes is not None else ""
+    lines = [Line(f"{missing} of the last {last_n} MRs had no review. Check the bot runs on every MR in these repos"
+                  if missing else f"Reviewed all of the last {last_n} MRs{med}", missing == 0)]
+    if missing:
+        lines.append(Line(f"Reviewed {reviewed} of the last {last_n} MRs{med}", True))
+    lines += [
              Line(f"{parsed} of {reviewed} reviews parsed into severities"
                   + (f"; unknown layout on {', '.join(unknown_refs)}, counted as comments. Update the parser rule "
                      "if the layout stays" if unknown_refs else ""), not unknown_refs)]
@@ -160,14 +164,18 @@ def banner(items: Sequence[Health]) -> list[str]:
     return [f"{h.name}: {h.problems[-1]}" for h in items if h.status == "warn" and h.problems]
 
 
-def bot_notes(cm_unreadable: int, cm_total: int, review_unreadable: int, review_total: int, kept: int,
-              when: str) -> Health:
-    """Addendum 267af06: count notes we couldn't read, so a bot's format change shows up within a day."""
-    lines = [Line(f"Change-management notes: {cm_unreadable} of {cm_total} unreadable this week"
+def change_management(last_seen: str | None, scored: int, from_note: int, last_n: int, unreadable: int,
+                      week_total: int, kept: int, when: str) -> Health:
+    """The change-management bot (EXISTING-BOTS §3, addendum 267af06): last note, scores read, unreadable notes.
+    Counting "couldn't read" makes a format change show up within a day."""
+    lines = [Line(f"Last note seen {last_seen}" if last_seen else "No change-management note seen yet",
+                  last_seen is not None),
+             Line(f"Score read on {scored} of the last {last_n} MRs"
+                  + (f" ({from_note} from the note because the label was missing)" if from_note else ""),
+                  scored == last_n or scored + 1 >= last_n),
+             Line(f"{unreadable} of {week_total} notes unreadable this week"
                   + (". Shown as \"couldn't read\" on the MR; check the bot's format, then run make reparse-bots"
-                     if cm_unreadable else ""), cm_unreadable == 0),
-             Line(f"Code-review notes: {review_unreadable} of {review_total} without a commit marker this week",
-                  review_unreadable == 0),
+                     if unreadable else ""), unreadable == 0),
              Line(f"Latest raw note kept for {kept} MRs, deleted 30 days after an MR closes", True)]
-    return Health("bots", "Existing bots", "Change-management and code-review notes, read best-effort; never a gate",
-                  _status(lines), when, "Test now", tuple(lines))
+    return Health("cm_bot", "Change-management bot", "Score, checklist, tickets and risk, read best-effort from its "
+                  "label and note; never a gate", _status(lines), when, "Test now", tuple(lines))

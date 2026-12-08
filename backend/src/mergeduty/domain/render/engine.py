@@ -106,6 +106,17 @@ def referenced_fields(body: str) -> set[str]:
     return {n for n in names if not any(o != n and o.startswith(n + ".") for o in names)}
 
 
+_TOKENS = re.compile(r"\{\{[^{}%]*\}\}|\{%[^{}]*%\}")
+
+
+def syntax_problem(body: str, e: TemplateSyntaxError) -> str:
+    """Say what is wrong in the user's words: a stray brace is the usual cause, not the '%' Jinja points at."""
+    rest = _TOKENS.sub("", body)
+    if "{" in rest or "}" in rest:
+        return "A { on its own can't be used. Pick a field or remove it."
+    return f"Line {e.lineno}: {e.message}"
+
+
 @dataclass(frozen=True)
 class Check:
     key: str
@@ -127,7 +138,7 @@ def validate(t: Template, fields_slack: Mapping[str, Any], fields_email: Mapping
     except TemplateSyntaxError as e:
         used = set()
         syntax_ok = False
-        checks.append(Check("syntax", "The template reads", False, f"Line {e.lineno}: {e.message}"))
+        checks.append(Check("syntax", "The template reads", False, syntax_problem(t.body, e)))
     unknown = sorted(u for u in used if u not in FIELD_NAMES and not any(f.startswith(u + ".") for f in FIELD_NAMES))
     checks.append(Check("fields", "Every field exists", syntax_ok and not unknown,
                         f"Unknown: {', '.join(unknown)}" if unknown else ""))

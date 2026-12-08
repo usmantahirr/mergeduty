@@ -183,6 +183,15 @@ export const PillEditor = forwardRef<
           onBrace();
         }
       }}
+      onBeforeInput={(e) => {
+        // Some keyboards and input methods skip keydown: catch the { as it is about to be inserted.
+        const data = (e as unknown as { data?: string }).data;
+        if (data === "{" && onBrace) {
+          e.preventDefault();
+          remember();
+          onBrace();
+        }
+      }}
       onPaste={(e) => {
         e.preventDefault();
         document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
