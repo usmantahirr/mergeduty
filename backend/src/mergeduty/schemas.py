@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -758,9 +759,27 @@ class OwnerTest(BaseModel):
     also_matched: list[OwnerRuleRow]
 
 
+class WebhookUrlView(BaseModel):
+    """A saved Workflow Builder webhook URL, masked (PRD N-12). The full URL never leaves the server."""
+    key: str  # channel | dm
+    label: str
+    masked: str  # "" when none is saved
+    last_delivery: str = ""
+    failures_24h: int = 0
+
+
 class SettingsView(BaseModel):
     rotation: RotationSettings
     repos: list[RepoSettings]
+    slack_webhooks: list[WebhookUrlView] = []
+
+
+class SlackModeBody(BaseModel):
+    mode: Literal["app", "webhook", "off"]
+
+
+class WebhookUrlBody(BaseModel):
+    url: str
 
 
 class RulePreviewRow(BaseModel):
@@ -806,6 +825,7 @@ class SlackButton(BaseModel):
     style: str
     mr_id: str | None
     done: bool
+    url: str | None = None  # webhook and email: the button is a link that opens the confirm (N-13)
 
 
 class SlackMessage(BaseModel):
@@ -820,6 +840,7 @@ class SlackMessage(BaseModel):
     buttons: list[SlackButton]
     thread_of: str | None = None  # a reply in the thread of this message (per-MR post, MESSAGE-TEMPLATES §7)
     edited: bool = False
+    delivery: str = "app"  # app | webhook | email | dashboard (N-11)
 
 
 class SlackPerson(BaseModel):
@@ -835,6 +856,7 @@ class SlackView(BaseModel):
     dms: list[SlackMessage]
     channel: list[SlackMessage]
     emails: list[SlackMessage]
+    mode: str = "app"
 
 
 class Scenario(BaseModel):
@@ -1071,6 +1093,8 @@ class TemplateDetail(BaseModel):
     preview_slack: list[str]
     preview_email: list[str]
     preview_buttons: list[str]
+    slack_mode: str = "app"  # the preview follows Settings › Messages and modes (N-11)
+    mode_note: str = ""
     # Templates redesign (8 Dec)
     when: str
     when_note: str
@@ -1152,12 +1176,29 @@ class ErrorView(BaseModel):
     count: int
 
 
+class DeadLetterView(BaseModel):
+    id: str
+    time: str
+    target: str  # "Team channel" or a person's name
+    preview: str  # the first line of the message
+    error: str
+    attempts: int
+
+
+class SlackDeliveryView(BaseModel):
+    mode: str
+    webhooks: list[WebhookUrlView]
+    dead_letters: list[DeadLetterView]
+    retrying: int
+
+
 class ConnectionsView(BaseModel):
     banner: list[str]
     systems: list[HealthView]
     bot: list[Kpi]
     jobs: list[JobView]
     errors: list[ErrorView]
+    slack: SlackDeliveryView | None = None
 
 
 # ------------------------------------------------------------------ first-run setup (SU-1)

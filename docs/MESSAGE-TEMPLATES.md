@@ -163,3 +163,8 @@ nothing twice), an audit row, and a test. Templates can only list existing actio
 `Merge request by {author}: {mr.title} ({mr.link})` · `Reviewers: {reviewers}` (owner first, A-2) ·
 `{size} · +{additions}/−{deletions} · {files} files | {ticket keys} | {pipeline} | effort {review_effort} | CM {cm_score} | {approvals} approvals | {state}`.
 Watching repos send none of these three; the older bot still posts there.
+
+Slack delivery modes (PRD N-11..N-16) use the same templates. In `webhook` mode buttons become links (`<url|Take>`
+on one line after the text), `mr_post` is sent once and never edited, and each `mr_thread_update` is its own post
+starting "Update on !n:". In `off` mode Slack DMs go by email as plain text and channel posts stay on the dashboard.
+The length check follows the mode: 2500 characters for the app, 2000 for a webhook, none when Slack is off.

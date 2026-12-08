@@ -10,6 +10,7 @@ from datetime import datetime
 from .. import schemas as S
 from ..domain import connections as dc
 from ..domain.checklist import parse_bot_notes
+from . import notify
 from .facts import Ctx
 from .ops import ActionError, send
 
@@ -67,8 +68,16 @@ def systems(ctx: Ctx) -> tuple[list[dc.Health], Stats]:
     bot = dc.review_bot(reviewed, len(last), statistics.median(waits) if waits else None, parsed, unknown,
                         f"last review {_hhmm(last_review.astimezone(ctx.tz))}" if last_review else "no reviews yet")
     signed_in = [p for p in ctx.s.people if p.role in ("engineer", "manager")]
-    sl = dc.slack(True, True, ctx.s.rotation.team_channel, sum(1 for p in signed_in if p.chat_user_id), len(signed_in),
-                  "connected · Socket Mode")
+    mode = ctx.s.rotation.slack_mode
+    if mode == "webhook":
+        hooks = notify.webhook_views(ctx)
+        sl = dc.slack_webhook([(h.label, bool(h.masked), h.last_delivery, h.failures_24h) for h in hooks],
+                              sum(1 for d in ctx.s.deliveries if d.status == "dead"), "webhooks")
+    elif mode == "off":
+        sl = dc.slack_off()
+    else:
+        sl = dc.slack(True, True, ctx.s.rotation.team_channel, sum(1 for p in signed_in if p.chat_user_id),
+                      len(signed_in), "connected · Socket Mode")
     emails = [m for m in ctx.s.messages if m.channel == "email" and m.at.astimezone(ctx.tz).date() == ctx.today]
     em = dc.email(len(emails), 0, f"last sent {_hhmm(emails[-1].at.astimezone(ctx.tz))}" if emails else "none today")
     pool = [p for p in ctx.s.pool if ctx.s.person(p)]
@@ -137,7 +146,7 @@ def connections_view(ctx: Ctx) -> S.ConnectionsView:
                    tone="good" if not st.unknown else "warn"),
              S.Kpi(key="open_high", label="High findings still open on open MRs", value=str(open_high),
                    tone="good" if not open_high else "warn")],
-        jobs=jobs, errors=errors)
+        jobs=jobs, errors=errors, slack=notify.delivery_view(ctx))
 
 
 def test(ctx: Ctx, key: str, actor: str) -> str:
@@ -145,8 +154,13 @@ def test(ctx: Ctx, key: str, actor: str) -> str:
     h = next((x for x in items if x.key == key), None)
     if h is None:
         raise ActionError(404, "No such connection.")
+    if key == "slack" and ctx.s.rotation.slack_mode == "off":
+        raise ActionError(400, "Slack is off. Turn it on in Settings › Messages and modes.")
     if key in ("slack", "email"):
-        send(ctx, actor, "connection_test", ["Test from Connections: MergeDuty can reach you."],
-             channel="dm" if key == "slack" else "email")
+        m = send(ctx, actor, "connection_test", ["Test from Connections: MergeDuty can reach you."],
+                 channel="dm" if key == "slack" else "email")
+        d = next((x for x in ctx.s.deliveries if m and x.message_id == m.id), None)
+        if d is not None and d.status != "sent":
+            return f"Test DM failed: {d.error}. See Failed deliveries."
         return f"Test {'DM' if key == 'slack' else 'email'} sent to you. See Chat (demo)."
     return f"{h.name}: {h.lines[0].text}." if h.status != "warn" else f"{h.name} needs attention: {h.problems[-1]}."

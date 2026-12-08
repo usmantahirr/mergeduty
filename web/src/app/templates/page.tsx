@@ -455,6 +455,8 @@ function SlackPreview({
   channel: boolean;
 }) {
   const time = d.when.match(/\d\d:\d\d/)?.[0] ?? "9:12";
+  const webhook = d.slack_mode === "webhook";
+  const badge = webhook ? "WORKFLOW" : "APP";
   return (
     <div data-words-skip className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-[#35373B] dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
       <div className="flex min-h-12 items-center gap-2 border-b border-[#E8E8E8] px-4 dark:border-white/10">
@@ -472,7 +474,7 @@ function SlackPreview({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/mergeduty-icon.svg" alt="" className="size-6 rounded-[5px] bg-white p-0.5 ring-1 ring-[#E8E8E8]" />
             <span className="text-[17px] font-black">MergeDuty</span>
-            <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">APP</span>
+            <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">{badge}</span>
           </>
         )}
       </div>
@@ -488,11 +490,21 @@ function SlackPreview({
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-baseline gap-1.5">
               <span className="text-[15px] font-black">MergeDuty</span>
-              <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">APP</span>
+              <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">{badge}</span>
               <span className="text-[12px] text-[#616061] dark:text-[#ABABAD]">{time}</span>
             </div>
             <PreviewLines lines={lines} active={active} slack />
-            {buttons.length ? (
+            {buttons.length && webhook ? (
+              /* N-13: a workflow can't send buttons, so they go as links that open MergeDuty to confirm. */
+              <div className="text-[15px] leading-[22px]">
+                {buttons.map((b, i) => (
+                  <span key={b}>
+                    {i ? " · " : ""}
+                    <span className="text-[#1264A3] dark:text-[#1D9BD1]">{buttonLabel(d, b)}</span>
+                  </span>
+                ))}
+              </div>
+            ) : buttons.length ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {buttons.map((b, i) => (
                   <span
@@ -507,7 +519,7 @@ function SlackPreview({
                 ))}
               </div>
             ) : null}
-            {d.id === "mr_post" ? (
+            {d.id === "mr_post" && !webhook ? (
               <div className="mt-2 flex items-center gap-2 text-[13px]">
                 <span className="inline-flex size-5 items-center justify-center rounded bg-[#E7EEF9] text-[9px] font-bold text-[#003580]">DT</span>
                 <span className="font-bold text-[#1264A3] dark:text-[#1D9BD1]">3 replies</span>
@@ -913,6 +925,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
         )}
 
         {sc?.hidden ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{sc.hidden}</span> : null}
+        {d.mode_note && view !== "email" ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{d.mode_note}</span> : null}
 
         {/* The checks, folded into one line */}
         <div className={cn("flex flex-col gap-1.5 rounded-[10px] border px-3 py-2.5", failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>

@@ -7,11 +7,12 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 
 from .. import schemas as S
-from ..domain import metrics, queue, render, rotation
+from ..domain import delivery, metrics, queue, render, rotation
 from ..domain.calendar import week_start
 from ..domain.checklist import label as field_label
 from ..domain.owners import owners_for, parse_codeowners
 from ..domain.plan_facts import RISK_ORDER
+from . import notify
 from .facts import Ctx
 from .ops import fmt_day, open_count, ref
 from .state import MRState, Person
@@ -982,6 +983,8 @@ def profile_view(ctx: Ctx, pid: str) -> S.ProfileView:
     accounts = [
         # Phase 1 (PRD Decisions 8 Dec): MergeDuty's own account; Okta is phase 2.
         S.ProfileAccount(system="Sign-in", value="MergeDuty account · last signed in today at 08:31", status="ok"),
+        S.ProfileAccount(system="Slack", value="Off · your messages come by email", status="off")
+        if ctx.s.rotation.slack_mode == "off" else
         S.ProfileAccount(system="Slack", value=f"@{p.display_name.split()[0].lower()} · DMs reach you"
                          if p.chat_user_id else "Not found in Slack. A manager fixes it in People",
                          status="ok" if p.chat_user_id else "warn",
@@ -996,11 +999,13 @@ def profile_view(ctx: Ctx, pid: str) -> S.ProfileView:
     ]
     mine = ctx.s.prefs.get(pid, {})
     labels = {"dm": "Slack DM", "email": "Email"}
+    shown = delivery.profile_channels(ctx.s.rotation.slack_mode)  # N-16: only channels that exist in this mode
     notifications = [
         S.ProfileNotification(key=k.key, title=k.title, sub=k.sub, locked=k.locked,
                               channels=[S.ProfileChannel(channel=c, label=labels[c], on=dprefs.is_on(mine, k, c))
-                                        for c in k.channels])
-        for k in dprefs.KINDS if not k.managers_only or is_manager]
+                                        for c in k.channels if c in shown])
+        for k in dprefs.KINDS
+        if (not k.managers_only or is_manager) and (not k.channels or any(c in shown for c in k.channels))]
     stats: list[S.Kpi] = []
     if in_pool:
         since = ctx.now - timedelta(days=30)
@@ -1033,9 +1038,11 @@ def slack_message(ctx: Ctx, m) -> S.SlackMessage:  # noqa: ANN001
         id=m.id, at=m.at, time_label=at.strftime("%H:%M"),
         day_label="Today" if at.date() == ctx.today else f"{at.strftime('%A')} {at.day} {at.strftime('%B')}",
         channel=m.channel, to=m.to, kind=m.kind, lines=_mentions(ctx, m.lines), thread_of=m.thread_of,
-        edited=m.edited_at is not None,
+        edited=m.edited_at is not None, delivery=m.delivery,
         buttons=[S.SlackButton(label=b.label, action=b.action, style=b.style, mr_id=b.mr_id,
-                               done=f"{b.action}:{b.mr_id}" in m.done or b.action in m.done) for b in m.buttons])
+                               done=f"{b.action}:{b.mr_id}" in m.done or b.action in m.done,
+                               url=url if m.delivery in ("webhook", "email") else None)
+                 for b, (_, url) in zip(m.buttons, notify.links(ctx, m.buttons), strict=True)])
 
 
 def slack_view(ctx: Ctx, person: str) -> S.SlackView:
@@ -1051,7 +1058,8 @@ def slack_view(ctx: Ctx, person: str) -> S.SlackView:
         version=ctx.s.version, people=people, channel_name=ctx.s.rotation.team_channel,
         dms=[slack_message(ctx, m) for m in msgs if m.channel == "dm" and m.to == person],
         channel=[slack_message(ctx, m) for m in msgs if m.channel == "channel"],
-        emails=[slack_message(ctx, m) for m in msgs if m.channel == "email" and m.to == person])
+        emails=[slack_message(ctx, m) for m in msgs if m.channel == "email" and m.to == person],
+        mode=ctx.s.rotation.slack_mode)
 
 
 def demo_view(ctx: Ctx) -> S.DemoView:

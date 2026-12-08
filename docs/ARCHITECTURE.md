@@ -106,11 +106,26 @@ Phase 1 runs on MergeDuty's own accounts (PRD Decisions, 8 Dec). Everything belo
 | File | Real | Notes |
 |---|---|---|
 | `gitlab.py` | python-gitlab, GitLab.com service account or group access token (Developer; `read_api` watching, `api` after take-over) | Poll open MRs updated since the last poll (no webhooks: GitLab.com can't reach the box); read approvals, diff stats, commits, labels (`CM Score n/5`, `review-effort`) and the existing bots' notes per docs/EXISTING-BOTS.md; set `reviewer_ids` and read back (older GitLab versions had bugs here); one sticky comment found by the marker `<!-- mergeduty:summary v1 -->`; read the Claude review bot's notes and inline discussions (by bot username) and their resolved state; read the plan JSON CI artifact if the pipeline produces one; read CODEOWNERS. Never approves. |
-| `slack.py` | slack-bolt, Socket Mode | DMs, channel post with mentions, buttons (hand over, take, request info, escalate). |
+| `slack.py` | slack-bolt, Socket Mode | `slack_mode: app` (phase 2): DMs, channel post with mentions, buttons (hand over, take, request info, escalate), threads. |
+| `slack_webhook.py` | httpx | `slack_mode: webhook` (PRD N-12): one POST of `{text, user, link}` to a Workflow Builder webhook. `HttpWebhookSender` and `FakeWebhookSender` (chosen by `DEMO_MODE`). Routing, links, backoff and the rate limit are in `domain/delivery.py`; sending and retries in `services/notify.py`. |
 | `mail.py` | SMTP or SES | Plain text + simple HTML. |
 | `gcal.py` | Calendar API `events.list` with `eventTypes=outOfOffice` | Credentials and calendar access come from the company. Holidays from an ICS URL. |
 | `jira.py` | REST, read-only | Ticket key regex from config. |
 | `llm.py` | Bedrock or Anthropic API, or off | Writes only summary line 1 and the hint sentence; everything else is computed. Returns None on any failure and the template is used. |
+
+### Slack delivery modes (PRD N-11..N-16)
+
+`slack_mode` is a rotation setting changed in Settings › Messages and modes (not an environment variable), default
+`off`; the demo seeds `app`. Webhook URLs are stored with the state as secrets and only ever returned masked. Each
+message records how it went out (`delivery`: app, webhook, email or dashboard); webhook POSTs are rows in
+`deliveries` with their attempts, next try and error, retried by the scheduler (the demo clock) and listed on
+Connections when they give up.
+
+| Mode | DMs | Team channel posts | Buttons | Per-MR post |
+|---|---|---|---|---|
+| `app` | Slack app DM | Slack app post | Slack buttons | edited in place, updates in its thread |
+| `webhook` | DM workflow (`user` = member ID) | channel workflow | links to `/mr?id=…&action=…` | sent once, updates are new posts |
+| `off` | email, plain text | dashboard only | links in the email | dashboard only |
 
 ## Deployment
 

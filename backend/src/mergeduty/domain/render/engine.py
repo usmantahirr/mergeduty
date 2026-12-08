@@ -126,8 +126,10 @@ class Check:
 
 
 def validate(t: Template, fields_slack: Mapping[str, Any], fields_email: Mapping[str, Any],
-             default: Template | None = None, allow_emoji: bool = False) -> tuple[list[Check], list[str], list[str]]:
-    """The "check before saving" list. Returns (checks, slack lines, email lines)."""
+             default: Template | None = None, allow_emoji: bool = False, char_limit: int = MAX_SECTION_CHARS,
+             where: str = "") -> tuple[list[Check], list[str], list[str]]:
+    """The "check before saving" list. Returns (checks, slack lines, email lines). `char_limit` follows the Slack
+    delivery mode (domain/delivery.CHAR_LIMIT); 0 skips the Slack length check (Slack off)."""
     checks: list[Check] = []
     slack: list[str] = []
     email: list[str] = []
@@ -159,8 +161,9 @@ def validate(t: Template, fields_slack: Mapping[str, Any], fields_email: Mapping
         checks.append(Check("lines", f"At most {t.max_lines} lines in a DM", len(slack) <= t.max_lines,
                             f"{len(slack)} lines" if slack else ""))
     longest = max((len("\n".join(slack)),), default=0)
-    checks.append(Check("length", f"Under {MAX_SECTION_CHARS} characters", longest <= MAX_SECTION_CHARS,
-                        f"{longest} characters"))
+    if char_limit:
+        checks.append(Check("length", f"Under {char_limit} characters{where}", longest <= char_limit,
+                            f"{longest} characters"))
     bad_buttons = [b for b in t.buttons if b not in ACTIONS]
     checks.append(Check("buttons", "Buttons are from the action catalogue", not bad_buttons,
                         f"Unknown: {', '.join(bad_buttons)}" if bad_buttons else ""))

@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from ..domain import render
+from ..domain import delivery, render
 from ..domain.checklist import label as field_label
 from ..domain.render import parts as tparts
 from ..domain.render.engine import ACTIONS, Template, button_label, template_from_dict, validate
@@ -205,8 +205,10 @@ def render_message(ctx: Ctx, tid: str, extra: dict[str, Any] | None = None, mr: 
 
 
 def check(ctx: Ctx, t: Template) -> tuple[list[render.engine.Check], list[str], list[str]]:
+    mode = ctx.s.rotation.slack_mode
     return validate(t, example_fields(ctx, t.id, "slack"), example_fields(ctx, t.id, "email"), defaults()[t.id],
-                    allow_emoji=ctx.s.rotation.tone_emoji)
+                    allow_emoji=ctx.s.rotation.tone_emoji, char_limit=delivery.CHAR_LIMIT[mode],
+                    where=delivery.WHERE[mode])
 
 
 # ------------------------------------------------------------------ example days (Templates redesign, 8 Dec)
@@ -357,7 +359,15 @@ def detail(ctx: Ctx, tid: str, edit: Template | None = None):  # noqa: ANN201
     if tid in ("mr_post", "mr_thread_update", "takeover_notice"):
         meta += " · off for repos MergeDuty only watches"
     scen = scenarios(ctx, t, ps)
+    mode = ctx.s.rotation.slack_mode
+    if tid == "mr_thread_update" and not delivery.threads(mode):
+        slack = delivery.as_new_post(slack, "!624")
+        for sc in scen:  # the example days show the same "Update on !624:" start the post will have
+            first = next((ln for ln in sc.slack if ln.text), None)
+            if first is not None:
+                first.text = delivery.as_new_post([first.text], "!624")[0]
     return S.TemplateDetail(
+        slack_mode=mode, mode_note=delivery.mode_note(mode, tid, t.channels),
         id=t.id, title=t.title, group=t.group, trigger=t.trigger, audience=t.audience, channels=t.channels,
         required_fields=base.required_fields, locked=base.locked, max_lines=t.max_lines, buttons=t.buttons,
         body=t.body, default_body=base.body, edited=bool(versions),

@@ -16,17 +16,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction } from "@/lib/api";
 
-type Kind = "request" | "escalate" | "approve" | null;
+type Kind = "request" | "escalate" | "approve" | "take" | null;
+
+/** N-13: a link from a webhook post or an email opens the confirm with the action ready. Nothing runs on load. */
+const FROM_LINK: Record<string, Kind> = { take: "take", request_info: "request", escalate: "escalate" };
 
 /** Take, Request information, Escalate, Record approval, Pass on, Open in GitLab (E-1..E-5, RK-5, A-7). */
 export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const me = useMe();
-  const [open, setOpen] = useState<Kind>(null);
+  const params = useSearchParams();
+  const [open, setOpen] = useState<Kind>(() => FROM_LINK[params.get("action") ?? ""] ?? null);
   const [note, setNote] = useState("");
   const [checked, setChecked] = useState(false);
   const [passTo, setPassTo] = useState<string>("");
   // Today's "p" shortcut opens the drawer with ?action=pass: the Pass on list opens straight away.
-  const params = useSearchParams();
   const [passOpen, setPassOpen] = useState(params.get("action") === "pass");
   const id = mr.id;
   const path = { params: { path: { mr_id: id } } };
@@ -59,6 +62,11 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
     request: ["Request information", `A comment on ${mr.ref} asks ${mr.author.name} for the missing items. ${mr.author.name} also gets a DM with the template link.`],
     escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's secondary.`],
     approve: ["Record dependents check", "This MR destroys a Critical resource. Record that you checked what depends on it; approve in GitLab as usual. MergeDuty never approves."],
+    take: ["Take", mine
+      ? `You already review ${mr.ref}.`
+      : canTake
+        ? `You become the reviewer of ${mr.ref}${mr.assignee ? ` instead of ${mr.assignee.name}` : ""}. ${mr.author.name} sees the change in GitLab.`
+        : mr.state !== "opened" ? `${mr.ref} is no longer open.` : `You can't take ${mr.ref}: the older bot picks reviewers on this repo, or you're not in the pool.`],
   } as const;
 
   const primary =
@@ -176,7 +184,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 The plan destroys something the MR does not declare. Request information first, never a judgment call.
               </p>
             ) : null}
-            <div className="space-y-1.5">
+            {open === "take" ? null : (<div className="space-y-1.5">
               <Label htmlFor="note" className="text-[13px] font-semibold">
                 {open === "escalate" ? "Note (shown in the post)" : open === "approve" ? "Note (optional)" : "Note for the author (optional)"}
               </Label>
@@ -187,7 +195,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 rows={3}
                 className="min-h-24 focus-visible:border-line focus-visible:ring-2 focus-visible:ring-action"
               />
-            </div>
+            </div>)}
             {open === "approve" && mr.critical ? (
               <label className="flex items-start gap-2.5 rounded-md border border-bad-line bg-bad-soft px-3 py-2.5 text-[13px] text-ink">
                 <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} className="mt-0.5" />
@@ -203,8 +211,12 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 Cancel
               </Button>
               <Button
-                disabled={decide.isPending || (open === "approve" && mr.critical && !checked)}
-                onClick={() => decide.mutate(open, { onSuccess: () => setOpen(null) })}
+                disabled={open === "take" ? take.isPending || !canTake : decide.isPending || (open === "approve" && mr.critical && !checked)}
+                onClick={() =>
+                  open === "take"
+                    ? take.mutate(undefined, { onSuccess: () => setOpen(null) })
+                    : decide.mutate(open, { onSuccess: () => setOpen(null) })
+                }
               >
                 {titles[open][0]}
               </Button>

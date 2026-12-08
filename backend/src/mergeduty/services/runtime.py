@@ -78,6 +78,8 @@ class Runtime:
 def _recipients(ctx: Ctx, before: int) -> list[str]:
     out: list[str] = []
     for m in ctx.s.messages[before:]:
+        if m.delivery == "dashboard":
+            continue  # Slack off: the team post reaches nobody, so don't say it was sent (N-15)
         who = m.to if m.channel == "channel" else ctx.s.name(m.to)
         label = f"{who} (email)" if m.channel == "email" else who
         if label not in out:

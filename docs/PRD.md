@@ -76,6 +76,12 @@ Detail in `ROTATION.md`.
 | N-6 | M | Author coaching: when the minimum-information check fails, the MR author gets one DM listing what is missing, with the template link. Not repeated for the same missing set. | Two pushes with the same missing fields send one DM. |
 | N-7 | M | All message copy lives in templates and is translatable. | Copy changes need no code change outside `render/`. |
 | N-8 | S | App Home (chat home tab) shows today's pair, my queue, and buttons. | Opening the home tab shows the queue count. |
+| N-11 | M | Slack delivery is a setting, `slack.mode`: `app`, `webhook` or `off` (Settings › Messages and modes, one line per mode). Off in a fresh install, app in the demo. Managers only; every change is audit-logged (`slack.mode`). | `test_slack_modes.py::test_mode_switch_is_manager_only_and_audited`, `test_fresh_install_default_is_off`; `test_delivery.py::test_routes_per_mode`. |
+| N-12 | M | Webhook mode: one Slack Workflow Builder webhook URL for team channel posts and one for DMs. Each POST carries `text` (mrkdwn), `user` (Slack member ID, empty for a channel) and `link`. URLs are secrets: validated, never logged or returned, shown masked after saving. No threads or edits: the per-MR post is sent once and later events are new posts starting "Update on !n:". Connections shows the last delivery and failures in 24 h per URL, with Send test. | `test_webhook_payload_and_links`, `test_webhook_urls_are_masked_and_validated`, `test_thread_update_is_a_new_post_in_webhook_mode`, `test_send_test_per_url`. |
+| N-13 | M | In webhook mode (and email) buttons are links: `/mr?id=…&action=take` (or `request_info`, `escalate`). The page opens the confirm with the action ready and never acts on load. | `test_delivery.py::test_buttons_become_links_that_name_the_action`; `test_action_link_opens_without_acting`. |
+| N-14 | M | Webhook posts are rate limited (20 a minute; the rest wait), retried with backoff (30 s doubling, 5 tries; 4xx other than 429 are not retried) and then listed as failed deliveries on Connections with Retry. | `test_delivery.py::test_backoff_doubles_and_caps`, `test_after_attempt_retries_then_dead_letters`, `test_rate_limit_per_minute`; `test_retry_with_backoff_then_dead_letter`. |
+| N-15 | M | Off mode: DMs go by email as plain text (one email when the message also has an email version); team channel posts show on the dashboard only, with a "Slack is off" note; the Connections row reads "Off · messages go by email". | `test_off_mode_sends_dms_by_email_and_posts_stay_on_the_dashboard`. |
+| N-16 | S | Templates preview and checks follow the mode (webhook: links instead of buttons, "Update on" posts, a 2000-character limit; app: 2500; off: no Slack limit). Profile shows only the channels that exist in the mode. | `test_templates_preview_and_checks_follow_the_mode`, `test_profile_shows_only_channels_in_this_mode`. |
 
 ## 6. Approver summary (sticky comment)
 
@@ -254,6 +260,9 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   that already had every required field. Plain approvals and "fill in the template" requests make noisy hints.
 - OPEN: the "missing-rollback" sample MR had its rollback in the linked ticket, which C-5 counts. generate.py now
   strips it for that scenario only.
+- OPEN: webhook limits (N-12, N-14). Slack doesn't publish a size limit for Workflow Builder text variables or a
+  rate for webhook triggers. Phase 1 uses 2000 characters and 20 posts a minute; adjust once the pilot workspace
+  shows real numbers.
 - OPEN: Phase 0 demo starts at 08:52 on Mon 7 Dec, after the 08:45 run (as in the approved design), not at 08:40.
 
 ## Decisions (7 Dec 2026)

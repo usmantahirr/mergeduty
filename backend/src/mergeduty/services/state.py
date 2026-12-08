@@ -197,6 +197,24 @@ class Message(BaseModel):
     dedupe_key: str | None = None
     thread_of: str | None = None  # a reply in the thread of this message id
     edited_at: datetime | None = None  # the per-MR post is edited in place
+    # How it went out (domain/delivery.route): the Slack app, a Workflow Builder webhook, email, or the dashboard
+    # only (Slack off). Webhook and email messages carry buttons as links.
+    delivery: Literal["app", "webhook", "email", "dashboard"] = "app"
+
+
+class Delivery(BaseModel):
+    """One webhook POST and its retries (PRD N-14). Dead ones are listed on Connections."""
+    id: str
+    message_id: str
+    target: Literal["channel", "dm"]
+    to: str
+    payload: dict[str, str]
+    status: Literal["queued", "sent", "retrying", "dead"] = "queued"
+    attempts: int = 0
+    created_at: datetime
+    last_at: datetime | None = None
+    next_at: datetime | None = None
+    error: str = ""
 
 
 class AuditRow(BaseModel):
@@ -314,6 +332,9 @@ class RotationSettings(BaseModel):
     monday_digest: bool = True
     team_groups: list[TeamGroup] = Field(default_factory=list)
     tone_emoji: bool = False  # MESSAGE-TEMPLATES rule 2: emoji and exclamation marks are a per-team choice
+    # PRD N-11: app (Slack app, Socket Mode), webhook (Workflow Builder webhooks) or off (email and dashboard).
+    # Off in a fresh install; the demo seeds app.
+    slack_mode: Literal["app", "webhook", "off"] = "off"
 
 
 class TemplateVersion(BaseModel):
@@ -348,6 +369,9 @@ class State(BaseModel):
     template_versions: dict[str, list[TemplateVersion]] = Field(default_factory=dict)  # dashboard edits
     daily_runs: list[str] = Field(default_factory=list)  # run keys, e.g. daily:platform-infra:2026-12-07
     saved_views: dict[str, list[dict[str, str]]] = Field(default_factory=dict)  # person -> [{name, query}] (/mrs)
+    deliveries: list[Delivery] = Field(default_factory=list)  # webhook mode (N-14)
+    # Workflow Builder webhook URLs by key ("channel", "dm"). Secrets: never returned, only masked (N-12).
+    webhook_urls: dict[str, str] = Field(default_factory=dict)
     prefs: dict[str, dict[str, bool]] = Field(default_factory=dict)  # person -> "morning.email" -> on (Profile)
 
     def next_id(self, prefix: str) -> str:

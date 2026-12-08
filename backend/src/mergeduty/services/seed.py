@@ -86,7 +86,8 @@ def build_state(sample: Sample) -> State:
         launched_on=date.fromisoformat(r["launched_on"]), overflow_max_open=r["overflow"]["max_open"],
         turnaround_target_minutes=r["turnaround_target_minutes"], required_fields=base["required_fields"],
         headings=base.get("headings") or DEFAULT_HEADINGS,
-        risk=RiskRulesModel(protected_types=DEFAULT_PROTECTED_TYPES, stateful_types=DEFAULT_STATEFUL_TYPES))
+        risk=RiskRulesModel(protected_types=DEFAULT_PROTECTED_TYPES, stateful_types=DEFAULT_STATEFUL_TYPES),
+        slack_mode="app")  # the demo shows the Slack app; a fresh install starts with Slack off
     repos = [RepoSettings(
         id=x["id"], host=x["host"], project_path=x["project_path"], token_ref=x["token_ref"], label=x["label"],
         rotation=x["rotation"], bot_usernames=x["review_bot"]["usernames"],

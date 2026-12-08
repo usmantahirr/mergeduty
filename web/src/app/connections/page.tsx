@@ -20,12 +20,16 @@ export default function ConnectionsPage() {
   const q = useApiQuery(["connections"], () => unwrap(api.GET("/api/connections")));
   const [open, setOpen] = useState<string | null>(null);
   const test = useAction((key: string) => unwrap(api.POST("/api/connections/{key}/test", { params: { path: { key } } })));
+  const testHook = useAction((key: string) => unwrap(api.POST("/api/connections/slack/webhooks/{key}/test", { params: { path: { key } } })));
+  const retry = useAction((id: string) => unwrap(api.POST("/api/connections/slack/deliveries/{delivery_id}/retry", { params: { path: { delivery_id: id } } })));
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
   if (!d) return <Loading rows={4} />;
   // Text audit (Connections): systems that need attention first; healthy rows are one line, details on click.
   const systems = [...d.systems].sort((a, b) => Number(b.status === "warn") - Number(a.status === "warn"));
   const highOpen = d.bot.find((k) => k.key === "open_high");
+  const slack = d.slack;
+  const webhook = slack?.mode === "webhook";
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Connections" />
@@ -40,7 +44,7 @@ export default function ConnectionsPage() {
           <ul className="divide-y divide-line-soft">
             {systems.map((s) => {
               const expanded = open === s.key;
-              const fix = s.status === "warn" ? s.lines.find((l) => !l.ok) : undefined;
+              const fix = s.status === "warn" && !(s.key === "slack" && webhook) ? s.lines.find((l) => !l.ok) : undefined;
               const extra = s.key === "review_bot" && highOpen ? [{ text: `${highOpen.label}: ${highOpen.value}`, ok: highOpen.tone !== "warn" }] : [];
               return (
                 <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-2.5">
@@ -51,7 +55,7 @@ export default function ConnectionsPage() {
                       {fix && !expanded ? <span className="text-[13px] font-semibold text-warn">{fix.text}</span> : null}
                     </button>
                     <span className="num t-meta">{s.when}</span>
-                    {s.key === "okta" ? null : s.key === "reviewers" ? (
+                    {s.key === "okta" || !s.action || (s.key === "slack" && webhook) ? null : s.key === "reviewers" ? (
                       <Button size="sm" variant="outline" asChild>
                         <Link href="/people#repos" className="no-underline">{s.action}</Link>
                       </Button>
@@ -59,6 +63,25 @@ export default function ConnectionsPage() {
                       <Button size="sm" variant="outline" onClick={() => test.mutate(s.key)} disabled={test.isPending}>{s.action}</Button>
                     )}
                   </div>
+                  {s.key === "slack" && webhook && slack ? (
+                    <ul className="mt-2 ml-5 flex flex-col gap-1.5 text-[13px]">
+                      {slack.webhooks.map((h) => (
+                        <li key={h.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="min-w-[150px] font-semibold">{h.label}</span>
+                          {h.masked ? (
+                            <>
+                              <span className={cn("num", h.failures_24h ? "font-semibold text-warn" : "text-muted-ink")}>
+                                {h.last_delivery ? `last delivery ${h.last_delivery}` : "nothing sent yet"} · {h.failures_24h} failed in 24 h
+                              </span>
+                              <Button size="sm" variant="outline" className="ml-auto" onClick={() => testHook.mutate(h.key)} disabled={testHook.isPending}>Send test</Button>
+                            </>
+                          ) : (
+                            <Link href="/settings" className="font-semibold text-warn">No URL. Add it in Settings</Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   {expanded ? (
                     <ul className="mt-2 ml-5 space-y-1 text-[13px]">
                       <li className="text-muted-ink">{s.role}</li>
@@ -73,6 +96,30 @@ export default function ConnectionsPage() {
           </ul>
         </Panel>
         <aside className="flex flex-col gap-5">
+          {slack && (webhook || slack.dead_letters.length) ? (
+            <Panel>
+              <PanelHeader help="connections.deliveries" title="Failed deliveries" meta={`· ${slack.dead_letters.length}`} />
+              {slack.dead_letters.length ? (
+                <ul className="divide-y divide-line-soft">
+                  {slack.dead_letters.map((x) => (
+                    <li key={x.id} className="flex flex-col gap-1 px-5 py-2.5 text-[12px] leading-snug">
+                      <div className="flex items-center gap-2">
+                        <span className="num font-mono text-muted-ink">{x.time}</span>
+                        <strong className="truncate">{x.target}</strong>
+                        <Button size="sm" variant="outline" className="ml-auto" onClick={() => retry.mutate(x.id)} disabled={retry.isPending}>Retry</Button>
+                      </div>
+                      <span className="truncate text-muted-ink" title={x.preview}>{x.preview}</span>
+                      <span className="font-semibold text-warn">{x.error}{x.attempts > 1 ? ` after ${x.attempts} tries` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-4 text-[13px] text-muted-ink">
+                  {slack.retrying ? `None. ${slack.retrying} waiting to retry.` : "None. Every webhook post went through."}
+                </p>
+              )}
+            </Panel>
+          ) : null}
           <Panel>
             <PanelHeader help="connections.jobs" title="Scheduled runs" />
             <ul className="divide-y divide-line-soft">

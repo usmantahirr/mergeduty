@@ -55,7 +55,71 @@ function shareAfter(slots: number[], hhmm: string): number | null {
   return Math.round((100 * slots.slice(first).reduce((a, b) => a + b, 0)) / total);
 }
 
-function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced" }) {
+const MODES: { key: Rot["slack_mode"]; label: string; explain: string }[] = [
+  { key: "app", label: "Slack app", explain: "The MergeDuty app posts and sends DMs; buttons work inside Slack. Needs a Slack admin to install the app." },
+  { key: "webhook", label: "Webhooks", explain: "Your Slack workflows post the messages; buttons are links that open MergeDuty to confirm. No app needed." },
+  { key: "off", label: "Off", explain: "DMs go by email. Team posts show on the dashboard only." },
+];
+
+/** N-11, N-12: the Slack delivery mode, saved at once (audited, with undo), and the webhook URLs in webhook mode. */
+function SlackModeRow({ mode, hooks, readOnly }: { mode: Rot["slack_mode"]; hooks: Schemas["WebhookUrlView"][]; readOnly: boolean }) {
+  const setMode = useAction((m: Rot["slack_mode"]) => unwrap(api.PUT("/api/settings/slack", { body: { mode: m ?? "off" } })));
+  const current = MODES.find((m) => m.key === (mode ?? "off")) ?? MODES[2];
+  return (
+    <>
+      <Row id="slack" label="Slack" hint="How messages reach Slack">
+        <div className="flex flex-col gap-2">
+          <div role="radiogroup" aria-labelledby="slack-label" className="inline-flex gap-0.5 self-start rounded-lg bg-subtle p-[3px]">
+            {MODES.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                role="radio"
+                aria-checked={m.key === current.key}
+                disabled={readOnly || setMode.isPending}
+                onClick={() => m.key !== current.key && setMode.mutate(m.key)}
+                className={cn("min-h-[30px] rounded-md px-3 text-[12px] font-semibold", m.key === current.key ? "bg-panel text-ink shadow-xs" : "text-muted-ink")}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[13px] text-muted-ink">{current.explain}</p>
+        </div>
+      </Row>
+      {current.key === "webhook" ? hooks.map((h) => <WebhookRow key={h.key} hook={h} readOnly={readOnly} />) : null}
+    </>
+  );
+}
+
+function WebhookRow({ hook, readOnly }: { hook: Schemas["WebhookUrlView"]; readOnly: boolean }) {
+  const [url, setUrl] = useState("");
+  const save = useAction((u: string) => unwrap(api.PUT("/api/settings/slack/webhooks/{key}", { params: { path: { key: hook.key } }, body: { url: u } })));
+  return (
+    <Row id={`hook-${hook.key}`} label={`Webhook · ${hook.label}`} hint={hook.masked ? `Saved: ${hook.masked}` : "No URL saved yet"}>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(url.trim(), { onSuccess: () => setUrl("") });
+        }}
+      >
+        <Input
+          type="password"
+          autoComplete="off"
+          aria-labelledby={`hook-${hook.key}-label`}
+          className="w-[360px] max-w-full font-mono text-[12px]"
+          placeholder={hook.masked ? "Paste a new URL to replace it" : "https://hooks.slack.com/triggers/…"}
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+        <Button type="submit" variant="outline" disabled={readOnly || !url.trim() || save.isPending}>Save URL</Button>
+      </form>
+    </Row>
+  );
+}
+
+function RotationSection({ rot, readOnly, part, hooks = [] }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced"; hooks?: Schemas["WebhookUrlView"][] }) {
   const [v, setV] = useState(rot);
   const arrivals = useApiQuery(["insights", "12w", "all", "working"], () =>
     unwrap(api.GET("/api/insights", { params: { query: { period: "12w", repo: "all", clock: "working" } } })),
@@ -128,6 +192,7 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
           </div>
         </Row>
         </>) : (<>
+        <SlackModeRow mode={rot.slack_mode} hooks={hooks} readOnly={readOnly} />
         <Row label="Channels" hint="Turn a channel off to stop every message of that kind">
           <div className="flex flex-wrap gap-4 text-[13px]">
             {(["slack_dm", "channel_post", "email"] as const).map((k) => (
@@ -354,10 +419,10 @@ export default function SettingsPage() {
       <details className="group flex flex-col gap-5">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
           <span className="inline-block transition-transform group-open:rotate-90" aria-hidden>›</span>
-          <span title="Channels, summary writer, shadow mode, digest, fields, path and risk rules, teams">Advanced</span>
+          <span title="Slack delivery, channels, summary writer, shadow mode, digest, fields, path and risk rules, teams">Advanced</span>
         </summary>
         <div className="mt-5 flex flex-col gap-5">
-          <RotationSection rot={q.data.rotation} readOnly={readOnly} part="advanced" />
+          <RotationSection rot={q.data.rotation} readOnly={readOnly} part="advanced" hooks={q.data.slack_webhooks ?? []} />
           <RequiredFields rot={q.data.rotation} readOnly={readOnly} />
           <RulesSection repos={q.data.repos} readOnly={readOnly} />
           <RiskSection rot={q.data.rotation} readOnly={readOnly} />

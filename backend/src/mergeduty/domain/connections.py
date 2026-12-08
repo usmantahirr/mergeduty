@@ -125,6 +125,27 @@ def slack(connected: bool, in_channel: bool, channel: str, reachable: int, peopl
                   tuple(lines))
 
 
+def slack_webhook(urls: Sequence[tuple[str, bool, str, int]], dead: int, when: str) -> Health:
+    """Webhook mode (N-12): per URL (label, saved, last delivery HH:MM, failures in 24 h); dead letters listed below."""
+    lines = []
+    for label, saved, last, failed in urls:
+        if not saved:
+            lines.append(Line(f"{label}: no webhook URL. Add it in Settings › Messages and modes", False))
+            continue
+        bits = [f"last delivery {last}" if last else "nothing sent yet",
+                f"{failed} failure{'s' if failed != 1 else ''} in 24 h"]
+        lines.append(Line(f"{label}: {', '.join(bits)}", failed == 0))
+    if dead:
+        lines.append(Line(f"{dead} message{'s' if dead != 1 else ''} not delivered. See Failed deliveries", False))
+    return Health("slack", "Slack", "Webhooks from your Slack workflows; buttons open MergeDuty", _status(lines), when,
+                  "Send test", tuple(lines))
+
+
+def slack_off() -> Health:
+    return Health("slack", "Slack", "Not used", "off", "", "",
+                  (Line("Off · messages go by email", True),))
+
+
 def email(sent_today: int, bounced: int, when: str) -> Health:
     lines = [Line(f"{sent_today} sent today, {bounced} bounced", bounced == 0)]
     return Health("email", "Email", "Morning email to the merge master and secondary", _status(lines), when,

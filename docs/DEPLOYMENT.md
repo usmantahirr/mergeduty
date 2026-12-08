@@ -113,6 +113,26 @@ The company fork adds `envs/company/main.tf` with their VPC, subnet, ALB, domain
 else, and runs the same steps. If they prefer containers on their own platform (ECS or Kubernetes) with RDS,
 the same image runs there with `DATABASE_URL` pointing at RDS; only the Terraform env changes.
 
+## Set up Slack without an app (webhook mode)
+
+Use this when the workspace won't approve a Slack app yet. It needs a paid Slack plan (Workflow Builder webhook
+triggers), and workspace admins can block members from building workflows, so check that first.
+
+1. In Slack, open Workflow Builder and create a workflow that starts **From a webhook**.
+2. Add three variables, all of type text: `text`, `user` and `link`. For the DM workflow make `user` a Slack user
+   (member ID).
+3. Add a **Send a message** step:
+   - Channel posts: send to the team channel; the message is the `text` variable.
+   - DMs: send to the person in `user`; the message is the `text` variable.
+4. Publish each workflow and copy its webhook URL (it starts with `https://hooks.slack.com/triggers/`).
+5. In MergeDuty, open Settings › Messages and modes, pick **Webhooks**, paste each URL and save. The URL is shown
+   masked from then on; paste a new one to replace it.
+6. On Connections, press **Send test** for each URL and check the message arrives.
+
+Buttons can't be sent this way, so they arrive as links to MergeDuty that open the action ready to confirm. The
+per-MR post can't be edited or threaded: later events arrive as new posts that start "Update on !n:". Failed posts
+are retried with backoff and then listed under Failed deliveries on Connections.
+
 ## Exact destroy detection: the mergeduty-plan CI job (decided 7 Dec)
 
 MergeDuty does not depend on a plan job that may or may not exist in a team's CI. It ships its own:

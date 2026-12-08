@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 
-from ..domain import prefs, render, rotation
+from ..domain import delivery, prefs, render, rotation
 from ..domain.calendar import workdays
 from ..domain.checklist import label as field_label
+from . import notify
 from . import templates as tpl
 from .facts import Ctx
 from .state import (
@@ -63,12 +64,23 @@ def send(ctx: Ctx, to: str, kind: str, lines: list[str], *, channel: str = "dm",
         return None
     if dedupe_key and any(m.dedupe_key == dedupe_key for m in s.messages):
         return None
+    via = delivery.route(s.rotation.slack_mode, channel)
+    if channel == "dm" and via == "email":  # Slack off (N-15): the DM goes by email, as plain text
+        channel, lines = "email", delivery.to_plain(lines, notify.names_by_chat_id(ctx))
+        if not ch.email:
+            return None
+    same = next((m for m in s.messages if channel == "email" and m.channel == "email" and m.to == to
+                 and m.kind == kind and m.at == ctx.now), None)
+    if same is not None:  # a DM sent as email, then the email itself: one email, with the email wording
+        same.lines = lines
+        return None
     # Profile: a person's own switches; locked kinds (swaps, handovers, destroy alerts) always go out.
     if channel in ("dm", "email") and not prefs.allowed(s.prefs.get(to, {}), kind, channel):
         return None
     m = Message(id=s.next_id("msg"), at=ctx.now, channel=channel, to=to, kind=kind, lines=lines,  # type: ignore[arg-type]
-                buttons=buttons or [], mr_ids=mr_ids or [], dedupe_key=dedupe_key)
+                buttons=buttons or [], mr_ids=mr_ids or [], dedupe_key=dedupe_key, delivery=via)
     s.messages.append(m)
+    notify.deliver(ctx, m)
     return m
 
 
@@ -142,7 +154,8 @@ def mr_post(ctx: Ctx, mr: MRState) -> None:
     lines = tpl.render_message(ctx, "mr_post", mr=mr)
     post = next((m for m in ctx.s.messages if m.id == mr.post_id), None) if mr.post_id else None
     if post is not None:
-        if post.lines != lines:
+        # Only the Slack app edits a post in place; a webhook post stays as sent and updates come as new posts.
+        if post.lines != lines and post.delivery in ("app", "dashboard"):
             post.lines = lines
             post.edited_at = ctx.now
         return
@@ -163,10 +176,11 @@ def thread_update(ctx: Ctx, mr: MRState, update: dict[str, object]) -> None:
         return
     fields = {"reviewer_changed": False, "reviewer": None, "last_approval": False, "approver": None,
               "reset": False, "merged": False, "time_to_review": None, **update}
+    lines = tpl.render_message(ctx, "mr_thread_update", {"update": fields}, mr=mr)
+    threads = delivery.threads(ctx.s.rotation.slack_mode)
     m = send(ctx, ctx.s.rotation.team_channel, "mr_thread_update",
-             tpl.render_message(ctx, "mr_thread_update", {"update": fields}, mr=mr), channel="channel",
-             mr_ids=[mr.id])
-    if m is not None:
+             lines if threads else delivery.as_new_post(lines, ref(mr)), channel="channel", mr_ids=[mr.id])
+    if m is not None and threads:
         m.thread_of = mr.post_id
     mr_post(ctx, mr)
 
@@ -458,6 +472,7 @@ def advance_clock(ctx: Ctx, to: datetime) -> int:
             runs += 1
         d += timedelta(days=1)
     ctx.s.now = to
+    notify.retry_due(ctx)  # webhook retries and rate-limited posts whose time has come (N-14)
     ctx.invalidate()
     return runs
 

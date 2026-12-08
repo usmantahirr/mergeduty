@@ -398,6 +398,13 @@ export const HELP = {
     source: "MergeDuty's integration logs (no tokens or MR text).",
     use: "Fix the system with the highest count first.",
   },
+  "connections.deliveries": {
+    short: "Webhook posts that failed five times and were given up.",
+    what: "Messages your Slack workflow webhooks refused or never answered, after retries with backoff.",
+    why: "Someone missed a DM or a team post; check the URL and send it again.",
+    source: "MergeDuty's webhook deliveries (the URL itself is never shown).",
+    use: "Fix the URL in Settings if it changed, then press Retry.",
+  },
   "setup.steps": {
     short: "The steps to get MergeDuty running for a team, each checked against the live state.",
     what: "The steps to get MergeDuty running for a team, each checked against the live state.",

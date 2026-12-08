@@ -13,7 +13,7 @@ from .. import schemas as S
 from ..auth import Caller, caller, require
 from ..domain.roles import Role, permissions_for
 from ..services import connections as conn
-from ..services import mr_table, ops, views
+from ..services import mr_table, notify, ops, views
 from ..services import templates as tpl
 from ..services.facts import Ctx
 from ..services.runtime import Runtime
@@ -432,7 +432,20 @@ def delete_owner_rule(rule_id: str, c: Caller = Depends(require("owners.edit")))
 
 @router.get("/settings", response_model=S.SettingsView, tags=["settings"])
 def get_settings(_: Caller = Depends(require("read.settings"))) -> S.SettingsView:
-    return rt().read(lambda ctx: S.SettingsView(rotation=ctx.s.rotation, repos=ctx.s.repos))
+    return rt().read(lambda ctx: S.SettingsView(rotation=ctx.s.rotation, repos=ctx.s.repos,
+                                                slack_webhooks=notify.webhook_views(ctx)))
+
+
+@router.put("/settings/slack", response_model=S.ActionResult, tags=["settings"])
+def set_slack_mode(body: S.SlackModeBody, c: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    """N-11: app, webhook or off. Audit-logged as slack.mode."""
+    return run(lambda ctx: notify.set_mode(ctx, body.mode, c.actor, c.role.value), undoable=True)
+
+
+@router.put("/settings/slack/webhooks/{key}", response_model=S.ActionResult, tags=["settings"])
+def set_webhook_url(key: str, body: S.WebhookUrlBody, c: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    """N-12: saved as a secret; only the masked form is ever returned. An empty url removes it."""
+    return run(lambda ctx: notify.save_url(ctx, key, body.url, c.actor, c.role.value))
 
 
 @router.patch("/settings", response_model=S.ActionResult, tags=["settings"])
@@ -489,6 +502,23 @@ def connections(_: Caller = Depends(require("read.connections"))) -> S.Connectio
 @router.post("/connections/{key}/test", response_model=S.ActionResult, tags=["connections"])
 def test_connection(key: str, c: Caller = Depends(require("read.connections"))) -> S.ActionResult:
     return run(lambda ctx: conn.test(ctx, key, c.actor))
+
+
+@router.post("/connections/slack/webhooks/{key}/test", response_model=S.ActionResult, tags=["connections"])
+def test_webhook(key: str, c: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    if key not in notify.WEBHOOK_KEYS:
+        raise HTTPException(404, "No such webhook.")
+    return run(lambda ctx: notify.test_webhook(ctx, key, c.actor))
+
+
+@router.post("/connections/slack/deliveries/{delivery_id}/retry", response_model=S.ActionResult, tags=["connections"])
+def retry_delivery(delivery_id: str, _: Caller = Depends(require("settings.edit"))) -> S.ActionResult:
+    def fn(ctx: Ctx) -> str:
+        try:
+            return notify.retry_dead(ctx, delivery_id)
+        except LookupError as e:
+            raise ops.ActionError(404, str(e)) from e
+    return run(fn)
 
 
 # ------------------------------------------------------------------ message templates

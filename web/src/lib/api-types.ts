@@ -918,6 +918,46 @@ export interface paths {
         patch: operations["patch_settings_api_settings_patch"];
         trace?: never;
     };
+    "/api/settings/slack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Slack Mode
+         * @description N-11: app, webhook or off. Audit-logged as slack.mode.
+         */
+        put: operations["set_slack_mode_api_settings_slack_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/slack/webhooks/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Webhook Url
+         * @description N-12: saved as a secret; only the masked form is ever returned. An empty url removes it.
+         */
+        put: operations["set_webhook_url_api_settings_slack_webhooks__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/target": {
         parameters: {
             query?: never;
@@ -1034,6 +1074,40 @@ export interface paths {
         put?: never;
         /** Test Connection */
         post: operations["test_connection_api_connections__key__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/slack/webhooks/{key}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Webhook */
+        post: operations["test_webhook_api_connections_slack_webhooks__key__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/slack/deliveries/{delivery_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Delivery */
+        post: operations["retry_delivery_api_connections_slack_deliveries__delivery_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1955,6 +2029,7 @@ export interface components {
             jobs: components["schemas"]["JobView"][];
             /** Errors */
             errors: components["schemas"]["ErrorView"][];
+            slack?: components["schemas"]["SlackDeliveryView"] | null;
         };
         /** DeactivateBody */
         DeactivateBody: {
@@ -1965,6 +2040,21 @@ export interface components {
              * @default false
              */
             preview?: boolean;
+        };
+        /** DeadLetterView */
+        DeadLetterView: {
+            /** Id */
+            id: string;
+            /** Time */
+            time: string;
+            /** Target */
+            target: string;
+            /** Preview */
+            preview: string;
+            /** Error */
+            error: string;
+            /** Attempts */
+            attempts: number;
         };
         /** DecisionView */
         DecisionView: {
@@ -3491,6 +3581,12 @@ export interface components {
              * @default false
              */
             tone_emoji?: boolean;
+            /**
+             * Slack Mode
+             * @default off
+             * @enum {string}
+             */
+            slack_mode?: "app" | "webhook" | "off";
         };
         /** RotationView */
         RotationView: {
@@ -3609,6 +3705,11 @@ export interface components {
             rotation: components["schemas"]["RotationSettings"];
             /** Repos */
             repos: components["schemas"]["RepoSettings"][];
+            /**
+             * Slack Webhooks
+             * @default []
+             */
+            slack_webhooks?: components["schemas"]["WebhookUrlView"][];
         };
         /** SetupStep */
         SetupStep: {
@@ -3659,6 +3760,19 @@ export interface components {
             mr_id: string | null;
             /** Done */
             done: boolean;
+            /** Url */
+            url?: string | null;
+        };
+        /** SlackDeliveryView */
+        SlackDeliveryView: {
+            /** Mode */
+            mode: string;
+            /** Webhooks */
+            webhooks: components["schemas"]["WebhookUrlView"][];
+            /** Dead Letters */
+            dead_letters: components["schemas"]["DeadLetterView"][];
+            /** Retrying */
+            retrying: number;
         };
         /** SlackMessage */
         SlackMessage: {
@@ -3690,6 +3804,19 @@ export interface components {
              * @default false
              */
             edited?: boolean;
+            /**
+             * Delivery
+             * @default app
+             */
+            delivery?: string;
+        };
+        /** SlackModeBody */
+        SlackModeBody: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "app" | "webhook" | "off";
         };
         /** SlackPerson */
         SlackPerson: {
@@ -3713,6 +3840,11 @@ export interface components {
             channel: components["schemas"]["SlackMessage"][];
             /** Emails */
             emails: components["schemas"]["SlackMessage"][];
+            /**
+             * Mode
+             * @default app
+             */
+            mode?: string;
         };
         /** SplitBarView */
         SplitBarView: {
@@ -3905,6 +4037,16 @@ export interface components {
             preview_email: string[];
             /** Preview Buttons */
             preview_buttons: string[];
+            /**
+             * Slack Mode
+             * @default app
+             */
+            slack_mode?: string;
+            /**
+             * Mode Note
+             * @default
+             */
+            mode_note?: string;
             /** When */
             when: string;
             /** When Note */
@@ -4178,6 +4320,33 @@ export interface components {
             outcome: string;
             /** Open */
             open: boolean;
+        };
+        /** WebhookUrlBody */
+        WebhookUrlBody: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * WebhookUrlView
+         * @description A saved Workflow Builder webhook URL, masked (PRD N-12). The full URL never leaves the server.
+         */
+        WebhookUrlView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Masked */
+            masked: string;
+            /**
+             * Last Delivery
+             * @default
+             */
+            last_delivery?: string;
+            /**
+             * Failures 24H
+             * @default 0
+             */
+            failures_24h?: number;
         };
     };
     responses: never;
@@ -6221,6 +6390,80 @@ export interface operations {
             };
         };
     };
+    set_slack_mode_api_settings_slack_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlackModeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_webhook_url_api_settings_slack_webhooks__key__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookUrlBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_target_api_settings_target_put: {
         parameters: {
             query?: never;
@@ -6438,6 +6681,74 @@ export interface operations {
             };
             path: {
                 key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_webhook_api_connections_slack_webhooks__key__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_delivery_api_connections_slack_deliveries__delivery_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                delivery_id: string;
             };
             cookie?: never;
         };

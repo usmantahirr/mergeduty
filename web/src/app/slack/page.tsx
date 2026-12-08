@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -13,6 +14,18 @@ import { HelpButton } from "@/components/md/help";
 type Msg = Schemas["SlackMessage"];
 type View = "dm" | "channel" | "email";
 
+const VIA: Record<string, string> = { app: "App", webhook: "Workflow", email: "Email", dashboard: "Dashboard only" };
+const MODE_NOTE: Record<string, string> = {
+  webhook: "Webhook mode: your Slack workflows post these. Buttons are links that open MergeDuty to confirm; updates are new posts, not thread replies.",
+  off: "Slack is off: DMs go by email, and team posts show here and on the dashboard only.",
+};
+
+/** A link button points at the public URL; in the demo, open the same path here. It never acts on load (N-13). */
+function localPath(url: string): string {
+  const u = new URL(url);
+  return `${u.pathname}${u.search}`;
+}
+
 /** A neutral chat look (no third-party logos): the demo's stand-in for Slack DMs, the team channel and email. */
 function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: string) => void }) {
   const act = useAction((action: string) => unwrap(api.POST("/api/slack/actions", { body: { message_id: m.id, action, person } })));
@@ -23,7 +36,7 @@ function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: s
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="text-[14px] font-bold">MergeDuty</span>
-          <span className="rounded-sm bg-subtle px-1 text-[10px] font-semibold text-muted-ink uppercase">App</span>
+          <span className="rounded-sm bg-subtle px-1 text-[10px] font-semibold text-muted-ink uppercase">{VIA[m.delivery ?? "app"] ?? "App"}</span>
           <span className="num text-[12px] text-muted-ink">{m.time_label}</span>
           {m.thread_of ? <span className="text-[12px] text-muted-ink">reply in thread</span> : null}
           {m.edited ? <span className="text-[12px] text-muted-ink">(edited)</span> : null}
@@ -37,7 +50,16 @@ function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: s
             </div>
           ))}
         </div>
-        {m.buttons.length ? (
+        {m.buttons.length && m.buttons.every((b) => b.url) ? (
+          <div className="mt-1 text-[14px]">
+            {m.buttons.map((b, i) => (
+              <span key={`${b.action}-${b.mr_id}`}>
+                {i ? " · " : ""}
+                <Link href={localPath(b.url!)} className="font-semibold">{b.label}</Link>
+              </span>
+            ))}
+          </div>
+        ) : m.buttons.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {m.buttons.map((b) => (
               <button
@@ -167,6 +189,11 @@ export default function SlackPage() {
               ) : null}
               <HelpButton id="demo.chat" />
             </div>
+            {MODE_NOTE[d.mode ?? "app"] ? (
+              <p role="status" className="border-b border-line bg-tint px-5 py-2 text-[13px] text-pill-ink">
+                {MODE_NOTE[d.mode ?? "app"]} <Link href="/settings" className="font-semibold">Settings</Link>
+              </p>
+            ) : null}
             <div className="max-h-[680px] flex-1 overflow-y-auto">
               {view === "channel" ? (
                 <Thread msgs={d.channel} person={person} empty="No channel posts yet." onOpen={open} />
