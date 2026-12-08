@@ -9,6 +9,7 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 
+import { BentoGrid, BentoItem } from "@/components/md/bento";
 import { ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -73,6 +74,15 @@ export default function ProfilePage() {
                 {r}
               </span>
             ))}
+            {!p.in_pool ? (
+              // Bento round: outside the rotation, duty days fold into a header chip instead of a near-empty card.
+              <span className="rounded bg-subtle px-2 py-0.5 text-[12px] font-semibold text-muted-ink">
+                Not in a rotation ·{" "}
+                <Link href="/people" className="md-hit">
+                  Add yourself in People
+                </Link>
+              </span>
+            ) : null}
           </span>
         </div>
         <Button variant="outline" size="lg" asChild>
@@ -82,67 +92,8 @@ export default function ProfilePage() {
         </Button>
       </header>
 
-      <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))]">
-        <Card title="Your duty days" help="profile.days">
-          {p.in_pool ? (
-            <>
-              <div className="flex flex-col">
-                {p.days.map((d) => (
-                  <div
-                    key={d.date_label}
-                    className={cn("-mx-2.5 flex min-h-[46px] flex-wrap items-center gap-2.5 rounded-lg px-2.5", d.today ? "bg-duty/15" : "border-t border-line-soft")}
-                  >
-                    <span className={cn("min-w-[140px] text-[14px]", d.today && "font-semibold")}>{d.date_label}</span>
-                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink")}>
-                      {d.role}
-                    </span>
-                    {d.note ? <span className="text-[13px] text-muted-ink">{d.note}</span> : null}
-                  </div>
-                ))}
-                {!p.days.length ? <span className="text-muted-ink">No duty days in the next 45 days.</span> : null}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" asChild>
-                  <Link href="/rotation" className="no-underline">
-                    Swap a day
-                  </Link>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href="/rotation?action=mark-out" className="no-underline">
-                    Mark time off
-                  </Link>
-                </Button>
-              </div>
-              <span className="text-[12px] text-muted-ink">{p.ooo_line}</span>
-            </>
-          ) : (
-            <span className="text-muted-ink">
-              You&apos;re not in a rotation. Managers see every queue without duty days. To take duty days,{" "}
-              <Link href="/people" className="md-hit">
-                add yourself in People
-              </Link>
-              .
-            </span>
-          )}
-        </Card>
-
-        <Card title="Connected accounts" help="profile.accounts">
-          <ul className="flex flex-col">
-            {p.accounts.map((a) => (
-              <li key={a.system} className="flex min-h-11 flex-wrap items-center gap-2.5 border-t border-line-soft first:border-0">
-                <span aria-hidden className={cn("size-2 rounded-full", DOT[a.status])} />
-                <span className="min-w-[72px] font-semibold">{a.system}</span>
-                <span className={cn("min-w-0 flex-1 text-[13px]", a.status === "off" ? "text-muted-ink" : a.status === "warn" ? "text-warn" : "text-ink")}>{a.value}</span>
-                {a.action ? (
-                  <Button size="sm" variant="outline" onClick={() => testDm.mutate(undefined)} disabled={testDm.isPending}>
-                    {a.action}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
-
+      <BentoGrid>
+        <BentoItem priority span={2} spanAt={3}>
         <Card title="What MergeDuty sends you" help="profile.notifications">
           <ul className="flex flex-col">
             {p.notifications.map((n) => (
@@ -176,7 +127,65 @@ export default function ProfilePage() {
           </ul>
         </Card>
 
+        </BentoItem>
         {p.in_pool ? (
+          <BentoItem>
+        <Card title="Your duty days" help="profile.days">
+            <>
+              <div className="flex flex-col">
+                {p.days.map((d) => (
+                  <div
+                    key={d.date_label}
+                    className={cn("-mx-2.5 flex min-h-[46px] flex-wrap items-center gap-2.5 rounded-lg px-2.5", d.today ? "bg-duty/15" : "border-t border-line-soft")}
+                  >
+                    <span className={cn("min-w-[140px] text-[14px]", d.today && "font-semibold")}>{d.date_label}</span>
+                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink")}>
+                      {d.role}
+                    </span>
+                    {d.note ? <span className="text-[13px] text-muted-ink">{d.note}</span> : null}
+                  </div>
+                ))}
+                {!p.days.length ? <span className="text-muted-ink">No duty days in the next 45 days.</span> : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <Link href="/rotation" className="no-underline">
+                    Swap a day
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/rotation?action=mark-out" className="no-underline">
+                    Mark time off
+                  </Link>
+                </Button>
+              </div>
+              <span className="text-[12px] text-muted-ink">{p.ooo_line}</span>
+            </>
+        </Card>
+          </BentoItem>
+        ) : null}
+        <BentoItem>
+        <Card title="Connected accounts" help="profile.accounts">
+          <ul className="flex flex-col">
+            {p.accounts.map((a) => (
+              <li key={a.system} className="flex min-h-11 flex-wrap items-center gap-2.5 border-t border-line-soft first:border-0">
+                <span aria-hidden className={cn("size-2 rounded-full", DOT[a.status])} />
+                <span className="min-w-[72px] font-semibold">{a.system}</span>
+                <span className={cn("min-w-0 flex-1 text-[13px]", a.status === "off" ? "text-muted-ink" : a.status === "warn" ? "text-warn" : "text-ink")}>{a.value}</span>
+                {a.action ? (
+                  <Button size="sm" variant="outline" onClick={() => testDm.mutate(undefined)} disabled={testDm.isPending}>
+                    {a.action}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        </BentoItem>
+
+        {p.in_pool ? (
+          <BentoItem>
           <Card title="Your last 30 days" help="profile.stats">
             <div className="grid grid-cols-3 gap-3">
               {p.stats.map((s) => (
@@ -188,8 +197,10 @@ export default function ProfilePage() {
             </div>
             <span className="text-[12px] text-muted-ink">Only you see this. It isn&apos;t compared with anyone.</span>
           </Card>
+          </BentoItem>
         ) : null}
 
+        <BentoItem>
         <Card title="Appearance" help="profile.appearance">
           <Segmented label="Theme" options={["System", "Light", "Dark"]} value={themeLabel} onPick={(v) => setTheme(v.toLowerCase())} />
           <Segmented
@@ -200,7 +211,8 @@ export default function ProfilePage() {
           />
           <span className="text-[12px] text-muted-ink">Times are shown in {p.time_zone}, the rotation&apos;s time zone.</span>
         </Card>
-      </div>
+        </BentoItem>
+      </BentoGrid>
     </div>
   );
 }

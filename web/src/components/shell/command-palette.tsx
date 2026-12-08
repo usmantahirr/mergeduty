@@ -57,7 +57,14 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
   };
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen} title="Jump to" description="Search MRs, pages and actions">
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Jump to"
+      description="Search MRs, pages and actions"
+      // Research 8 Dec: 560 px wide, centred, a third of the way down; MR titles get the room.
+      className="w-[560px] max-w-[calc(100vw-2rem)] sm:max-w-[560px]"
+    >
       {/* QA 8 Dec #1: shadcn's CommandDialog no longer adds the cmdk root; without it typing crashed. */}
       <Command>
       <CommandInput placeholder="MR number or title, a page, an action" value={q} onValueChange={setQ} />
@@ -66,9 +73,9 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
         <CommandGroup heading="Merge requests">
           {(mrs.data ?? []).slice(0, 8).map((m) => (
             <CommandItem key={m.id} value={`${m.ref} ${m.title}`} onSelect={() => go(`/?mr=${m.id}`)}>
-              <span className="num font-mono text-[12px] text-muted-ink">{m.ref}</span>
-              <span className="truncate">{m.title}</span>
-              <span className="ml-auto text-[12px] text-muted-ink">{m.state === "opened" ? "open" : m.state}</span>
+              <span className="num w-12 shrink-0 font-mono text-[12px] text-muted-ink">{m.ref}</span>
+              <span className="min-w-0 flex-1 truncate">{m.title}</span>
+              <span className="t-meta w-14 shrink-0 text-right">{m.state === "opened" ? "open" : m.state}</span>
             </CommandItem>
           ))}
         </CommandGroup>
