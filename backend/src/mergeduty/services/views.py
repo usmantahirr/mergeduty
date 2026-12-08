@@ -860,6 +860,77 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
                 "Calendar": p.calendar_id or "not linked", "Okta": p.email})
 
 
+# ------------------------------------------------------------------ profile (design round 8 Dec)
+
+def profile_view(ctx: Ctx, pid: str) -> S.ProfileView:
+    import statistics
+
+    from ..domain import prefs as dprefs
+
+    p = ctx.s.person(pid)
+    if p is None:
+        raise ValueError(pid)
+    is_manager = p.role == "manager"
+    in_pool = pid in ctx.s.pool
+    roles = (["Manager"] if is_manager else ["Engineer"]) + (["Admin"] if p.admin else [])
+    if in_pool:
+        roles.append(f"{ctx.s.rotation.name} · in the pool")
+    rv = rotation_view(ctx, ctx.today, ctx.today + timedelta(days=45))
+    days: list[S.ProfileDay] = []
+    for d in rv.days:
+        role = "Merge master" if d.master and d.master.id == pid else (
+            "Secondary" if d.secondary and d.secondary.id == pid else None)
+        if not role:
+            continue
+        today = d.date == ctx.today
+        n = sum(1 for m in ctx.open_mrs() if m.assignee == pid) if today and role == "Merge master" else 0
+        label = f"{'Today, ' if today else ''}{fmt_day(d.date)}"
+        days.append(S.ProfileDay(date_label=label, role=role, note=f"{n} MRs assigned" if n else "", today=today))
+        if len(days) == 3:
+            break
+    horizon = ctx.today + timedelta(days=30)
+    soon = [o for o in ctx.s.ooo if o.person == pid and o.end >= ctx.today and o.start <= horizon]
+    ooo = (f"Out of office {fmt_day(soon[0].start)} to {fmt_day(soon[0].end)}, from your calendar." if soon else
+           "Time off also comes from your calendar's out-of-office events. None in the next 30 days.")
+    unreadable = pid in ctx.s.calendar_unreadable
+    accounts = [
+        S.ProfileAccount(system="Okta", value="Signed in today at 08:31", status="ok"),
+        S.ProfileAccount(system="Slack", value=f"@{p.display_name.split()[0].lower()} · DMs reach you"
+                         if p.chat_user_id else "Not found in Slack. A manager fixes it in People",
+                         status="ok" if p.chat_user_id else "warn",
+                         action="Send me a test DM" if p.chat_user_id else None),
+        S.ProfileAccount(system="GitLab", value=f"{p.git_username} · matched by email" if in_pool or not is_manager
+                         else "Not matched · not needed for managers",
+                         status="ok" if in_pool or not is_manager else "off"),
+        S.ProfileAccount(system="Calendar", value=("Can't read your calendar. Share it with the MergeDuty account"
+                                                   if unreadable else "Out-of-office read at 08:30") if in_pool
+                         else "Not read · you're not in a rotation",
+                         status=("warn" if unreadable else "ok") if in_pool else "off"),
+    ]
+    mine = ctx.s.prefs.get(pid, {})
+    labels = {"dm": "Slack DM", "email": "Email"}
+    notifications = [
+        S.ProfileNotification(key=k.key, title=k.title, sub=k.sub, locked=k.locked,
+                              channels=[S.ProfileChannel(channel=c, label=labels[c], on=dprefs.is_on(mine, k, c))
+                                        for c in k.channels])
+        for k in dprefs.KINDS if not k.managers_only or is_manager]
+    stats: list[S.Kpi] = []
+    if in_pool:
+        since = ctx.now - timedelta(days=30)
+        firsts = [(m, fr) for m in ctx.s.mrs.values() if (fr := ctx.first_review(m)) and fr.actor == pid
+                  and fr.at >= since]
+        waits = [ctx.bm(m.ready_at, fr.at) for m, fr in firsts]
+        held = sum(1 for k, r in ctx.s.days.items() if pid in (r.master, r.secondary)
+                   and since.date() <= date.fromisoformat(k) <= ctx.today)
+        stats = [S.Kpi(key="reviews", label="MRs reviewed", value=str(len(firsts))),
+                 S.Kpi(key="median", label="median to first review, working hours",
+                       value=f"{statistics.median(waits) / 60:.1f} h" if waits else "none"),
+                 S.Kpi(key="days", label="duty days", value=str(held))]
+    return S.ProfileView(id=pid, name=p.display_name, initials=initials(p.display_name), email=p.email, roles=roles,
+                         in_pool=in_pool, days=days, ooo_line=ooo, accounts=accounts, notifications=notifications,
+                         stats=stats, time_zone=ctx.s.rotation.time_zone)
+
+
 # ------------------------------------------------------------------ fake Slack
 
 def _mentions(ctx: Ctx, lines: list[str]) -> list[str]:

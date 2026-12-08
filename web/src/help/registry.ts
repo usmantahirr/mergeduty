@@ -6,6 +6,41 @@
 export type HelpEntry = { short: string; what: string; why: string; source: string; use: string };
 
 export const HELP = {
+  "profile.days": {
+    short: "Your next duty days, from the rotation.",
+    what: "Your next days as merge master or secondary, from the rotation.",
+    why: "So you know when you hold the queue.",
+    source: "The rotation plan, with swaps and time off already applied.",
+    use: "Swap a day or mark time off in Rotation.",
+  },
+  "profile.accounts": {
+    short: "How MergeDuty finds you in each system.",
+    what: "How MergeDuty finds you in Okta, Slack, GitLab and your calendar.",
+    why: "A wrong match means missed messages or wrong assignments.",
+    source: "Okta sign-in, Slack and GitLab looked up by your work email, your calendar's out-of-office events.",
+    use: "If one is wrong, a manager fixes it in People.",
+  },
+  "profile.notifications": {
+    short: "Turn messages on or off for yourself.",
+    what: "Each message MergeDuty can send you, with a switch per channel.",
+    why: "Fewer, wanted messages get read.",
+    source: "Your own settings. Messages someone is waiting on can't be turned off.",
+    use: "Switch off what you don't need; swaps, handovers and destroy alerts always arrive.",
+  },
+  "profile.stats": {
+    short: "Only you see this. It isn't compared with anyone.",
+    what: "Your MRs reviewed, median time to first review and duty days in the last 30 days.",
+    why: "To see your own load at a glance.",
+    source: "GitLab first reviews and the rotation, working hours only.",
+    use: "Only you see it; there's no ranking.",
+  },
+  "profile.appearance": {
+    short: "Only changes how the dashboard looks for you.",
+    what: "The colour theme and the sidebar width.",
+    why: "Comfort only; nothing about your data changes.",
+    source: "Stored in this browser for you.",
+    use: "Pick what suits you; ⌘\\ also collapses the sidebar.",
+  },
   "today.duty": {
     short: "Today's merge master and secondary, who is out, and tomorrow's pair.",
     what: "Today's merge master and secondary, who is out, and tomorrow's pair.",

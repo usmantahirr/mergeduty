@@ -197,6 +197,32 @@ def team_overview(period: str = Query("launch", pattern="^(launch|week|month)$")
 
 # ------------------------------------------------------------------ my duty, people, repos
 
+@router.get("/profile", response_model=S.ProfileView, tags=["people"])
+def profile(c: Caller = Depends(require("read.today"))) -> S.ProfileView:
+    """Your own profile (design round 8 Dec). Always the signed-in person; nobody reads someone else's."""
+    if not c.person:
+        raise HTTPException(404, "No person for this session.")
+    return rt().read(lambda ctx: views.profile_view(ctx, c.person))  # type: ignore[arg-type]
+
+
+@router.put("/profile/notifications", response_model=S.ActionResult, tags=["people"])
+def profile_pref(body: S.PrefBody, c: Caller = Depends(require("read.today"))) -> S.ActionResult:
+    if not c.person:
+        raise HTTPException(404, "No person for this session.")
+    return run(lambda ctx: ops.set_pref(ctx, c.person, body.kind, body.channel, body.on))  # type: ignore[arg-type]
+
+
+@router.post("/profile/test-dm", response_model=S.ActionResult, tags=["people"])
+def profile_test_dm(c: Caller = Depends(require("read.today"))) -> S.ActionResult:
+    if not c.person:
+        raise HTTPException(404, "No person for this session.")
+
+    def fn(ctx: Ctx) -> str:
+        ops.send(ctx, c.person, "connection_test", ["Test from your profile: MergeDuty can reach you."])  # type: ignore[arg-type]
+        return "Test DM sent. See Chat (demo)."
+    return run(fn)
+
+
 @router.get("/my-duty", response_model=S.MyDuty, tags=["people"])
 def my_duty(c: Caller = Depends(require("read.my_duty"))) -> S.MyDuty:
     return rt().read(lambda ctx: views.my_duty(ctx, c.person))

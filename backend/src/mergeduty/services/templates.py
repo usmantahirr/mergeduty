@@ -375,8 +375,20 @@ def detail(ctx: Ctx, tid: str, edit: Template | None = None):  # noqa: ANN201
         parts=[S.TemplatePart(id=p.id, kind=p.kind, tag=p.tag, head=p.head, text=p.text, mid=p.mid,
                               else_text=p.else_text, tail=p.tail, repeat=p.repeat, locked=p.locked) for p in ps],
         loop_labels={f"item.{k}": v for labels in LOOP_LABELS.values() for k, v in labels.items()},
-        scenarios=scen, subject=EMAIL_SUBJECTS.get(tid, t.title), lines_used=len(slack),
+        scenarios=scen, subject=EMAIL_SUBJECTS.get(tid, t.title), recipient=recipient(ctx, base),
+        channel_name=ctx.s.rotation.team_channel,
+        channel_members=sum(1 for p in ctx.s.people if p.chat_user_id), lines_used=len(slack),
         chars_used=len("\n".join(slack)))
+
+
+def recipient(ctx: Ctx, t: Template) -> str:
+    """Whose copy the preview shows (design round 8 Dec: "as Dee sees it")."""
+    master, secondary = ctx.pair_today()
+    who = {"merge_master": master, "secondary": secondary, "assignee": master, "people_affected": secondary,
+           "other_engineer": secondary, "mr_author": "pia", "manager": "max", "admins": "max"}
+    if t.audience in who:
+        return ctx.s.name(who[t.audience])
+    return ctx.s.rotation.team_channel
 
 
 EMAIL_SUBJECTS = {"morning_dm_master": "You're merge master today", "morning_dm_secondary": "You're secondary today",

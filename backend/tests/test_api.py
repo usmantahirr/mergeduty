@@ -493,3 +493,26 @@ def test_queue_redesign_groups_tiles_and_next_steps(client: TestClient) -> None:
     assert by["!150"]["group"] == "merge" and by["!150"]["next_step"] == "Merge in GitLab"
     assert [t["key"] for t in q["tiles"]] == ["attention", "review", "merge", "oldest"]
     assert q["tiles"][3]["value"] == by["!624"]["age_label"]
+
+
+def test_profile_for_an_engineer_and_a_manager(client: TestClient) -> None:
+    """Design round 8 Dec: Profile shows your duty days, accounts, switches and private 30-day numbers."""
+    dee = client.get("/api/profile", headers=DEE).json()
+    assert dee["name"] == "Dee Tanaka" and dee["in_pool"] and dee["days"][0]["today"]
+    assert dee["days"][0]["role"] == "Merge master" and len(dee["stats"]) == 3
+    assert [n["key"] for n in dee["notifications"]] == ["morning", "new_mr", "swaps", "destroy"]
+    mx = client.get("/api/profile", headers=MAX).json()
+    assert not mx["in_pool"] and mx["stats"] == [] and "digest" in [n["key"] for n in mx["notifications"]]
+    assert next(a for a in mx["accounts"] if a["system"] == "GitLab")["status"] == "off"
+
+
+def test_profile_switches_are_respected_and_locked_ones_refused(client: TestClient) -> None:
+    r = client.put("/api/profile/notifications", json={"kind": "morning", "channel": "email", "on": False}, headers=ELI)
+    assert r.status_code == 200
+    assert client.put("/api/profile/notifications", json={"kind": "swaps", "channel": "dm", "on": False},
+                      headers=ELI).status_code == 400
+    client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
+    emails = client.get("/api/slack?person=eli", headers=VIEW).json()["emails"]
+    dms = client.get("/api/slack?person=eli", headers=VIEW).json()["dms"]
+    tue = [m for m in emails if m["kind"].startswith("morning") and m["day_label"] != "Monday 7 December"]
+    assert tue == [] and any(m["kind"].startswith("morning") for m in dms)

@@ -1,25 +1,42 @@
 "use client";
 
 /**
- * Message templates (T-1..T-4; redesign approved 8 Dec 2026, design canvas "Templates").
+ * Message templates (T-1..T-4; redesign approved 8 Dec 2026, design canvas "Templates", second round the same day).
  *
- * A message is a stack of parts: "Always" lines and fixed conditions with their "Otherwise". Managers change the
- * words; fields are pills with readable names; the conditions, the field list, the buttons catalogue and every check
- * come from the API. The body string stays the single source: parts are joined back exactly as the API split them.
+ * Three columns: the list (272 px), the editor, and a sticky preview (about 480 px) that looks like Slack or like an
+ * email. A message is a stack of parts: "Always" lines and fixed conditions with their "Otherwise". Managers change
+ * the words, drag fields in, and reorder parts and buttons by their handles (keyboard too). The conditions, the
+ * fields, the buttons catalogue and every check come from the API; the body string is joined back exactly as the
+ * API split it.
  */
-import { DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, GripVertical, Lock, MoreHorizontal, Plus, X } from "lucide-react";
+import { Check, GripVertical, History, Lock, MoreHorizontal, Plus, RotateCcw, User, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ErrorState, Loading, PageHeader, Panel, Why } from "@/components/md/bits";
 import { HelpButton } from "@/components/md/help";
 import { can, useMe } from "@/components/shell/providers";
-import { type FieldDescriber, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
+import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,9 +47,42 @@ import { cn } from "@/lib/utils";
 
 type Detail = Schemas["TemplateDetail"];
 type Part = Schemas["TemplatePart"];
-const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", email: "Email", slack_channel: "Team channel" };
+const CHANNEL_LABEL: Record<string, string> = { slack_dm: "Slack DM", slack_channel: "Team channel", email: "Email" };
+const CHANNEL_ORDER = ["slack_dm", "slack_channel", "email"];
 
 const join = (ps: Part[]) => ps.map((p) => p.head + p.text + p.mid + (p.else_text ?? "") + p.tail).join("");
+
+/** A visible part with the blank-line parts after it, so a reorder moves them together. */
+type Block = { id: string; parts: Part[]; locked: boolean };
+
+function toBlocks(ps: Part[]): Block[] {
+  const out: Block[] = [];
+  for (const p of ps) {
+    if (p.kind === "fixed" && out.length) out[out.length - 1].parts.push(p);
+    else out.push({ id: p.id, parts: [p], locked: p.locked });
+  }
+  return out;
+}
+
+function fromBlocks(bs: Block[]): Part[] {
+  // Every block must end on a line break before another block follows it, or two parts would merge.
+  return bs.flatMap((b, i) => {
+    const ps = [...b.parts];
+    const last = ps[ps.length - 1];
+    if (i < bs.length - 1 && !(last.head + last.text + last.mid + (last.else_text ?? "") + last.tail).endsWith("\n")) {
+      ps[ps.length - 1] = { ...last, tail: last.tail + "\n" };
+    }
+    return ps;
+  });
+}
+
+/** Pointer (after 4 px) and keyboard (space to pick up, arrows to move) for every reorder on this page. */
+function useReorderSensors() {
+  return useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+}
 
 /* ------------------------------------------------------------------ insert a field */
 
@@ -60,24 +110,31 @@ function FieldPicker({
     <button
       key={f.name}
       type="button"
+      draggable
+      title="Click to insert at the cursor, or drag into the text"
+      onDragStart={(e) => {
+        e.dataTransfer.setData(FIELD_DRAG, f.name);
+        e.dataTransfer.setData("text/plain", `{{ ${f.name} }}`);
+        e.dataTransfer.effectAllowed = "copy";
+      }}
       onClick={() => {
         onPick(f.name);
         onOpenChange(false);
         setQ("");
       }}
-      className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-md px-2 py-1.5 text-left hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none"
+      className="flex w-full cursor-grab items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none active:cursor-grabbing"
     >
-      <span className="inline-flex h-[22px] items-center rounded-md border border-tint-2 bg-tint px-1.5 text-[12.5px] font-semibold text-navy dark:text-ink">
+      <span className="inline-flex h-[22px] shrink-0 items-center rounded-md border border-tint-2 bg-tint px-1.5 text-[12.5px] font-semibold whitespace-nowrap text-navy dark:text-ink">
         {f.label}
       </span>
-      <span className="num text-[13px] text-ink">{f.value ?? f.example}</span>
-      <span className="ml-auto text-[12px] text-muted-ink">from {f.source}</span>
+      <span className="num min-w-0 flex-1 truncate text-[13px] text-ink">{f.value ?? f.example}</span>
+      <span className="shrink-0 text-[12px] whitespace-nowrap text-muted-ink">{f.source}</span>
     </button>
   );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(460px,calc(100vw-32px))] p-2">
+      <PopoverContent align="end" sideOffset={8} className="w-[min(520px,calc(100vw-32px))] p-2">
         <Input
           type="search"
           autoFocus
@@ -87,7 +144,7 @@ function FieldPicker({
           onChange={(e) => setQ(e.target.value)}
           className="mb-2"
         />
-        <div className="max-h-[320px] overflow-y-auto">
+        <div className="max-h-[340px] overflow-y-auto">
           {mine.length ? (
             <>
               <div className="px-2 pt-1 pb-0.5 text-[11px] font-bold tracking-[0.06em] text-muted-ink uppercase">Used in this message</div>
@@ -110,7 +167,7 @@ function FieldPicker({
 /* ------------------------------------------------------------------ a part of the message */
 
 function PartCard({
-  p,
+  block,
   active,
   onActivate,
   onChange,
@@ -120,7 +177,7 @@ function PartCard({
   elseRef,
   onBrace,
 }: {
-  p: Part;
+  block: Block;
   active: boolean;
   onActivate: (slot: "text" | "else") => void;
   onChange: (next: Part) => void;
@@ -130,20 +187,38 @@ function PartCard({
   elseRef: (h: PillEditorHandle | null) => void;
   onBrace: () => void;
 }) {
+  const p = block.parts[0];
+  const sortable = useSortable({ id: block.id, disabled: readOnly || block.locked });
   const tagCls = (always: boolean) =>
     cn("inline-flex rounded px-1.5 py-0.5 text-[11px] font-bold", always ? "bg-subtle text-ink" : "bg-duty/25 text-ink");
   const always = p.kind === "always";
   return (
     <div
+      ref={sortable.setNodeRef}
+      style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
       role="group"
       aria-label={p.tag}
       onClick={() => onActivate("text")}
       className={cn(
-        "flex cursor-text flex-col gap-1.5 rounded-[10px] border px-3.5 py-3 transition-colors duration-[var(--md-dur-fast)]",
-        active ? "border-action bg-tint/40 shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_14%,transparent)]" : "border-line bg-panel hover:border-muted-ink/40",
+        "relative flex cursor-text flex-col gap-1.5 rounded-[10px] border bg-panel px-3.5 py-3 transition-colors duration-[var(--md-dur-fast)]",
+        active ? "border-action bg-tint/40 shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_14%,transparent)]" : "border-line hover:border-muted-ink/40",
+        sortable.isDragging && "z-10 shadow-lg",
       )}
     >
       <span className="flex flex-wrap items-center gap-1.5">
+        {!readOnly && !block.locked ? (
+          <button
+            type="button"
+            aria-label={`Move the part "${p.tag}"`}
+            title="Drag to reorder this part (or press space, then the arrow keys)"
+            className="md-hit -ml-1 inline-flex h-[22px] w-[18px] cursor-grab items-center justify-center text-muted-ink active:cursor-grabbing"
+            {...sortable.attributes}
+            {...sortable.listeners}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <GripVertical className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
         <span className={tagCls(always)}>{p.tag}</span>
         {p.repeat ? <span className="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-ink">One line per MR</span> : null}
         {p.locked ? (
@@ -164,7 +239,13 @@ function PartCard({
         onChange={(text) => onChange({ ...p, text })}
       />
       {p.else_text != null ? (
-        <div className="mt-1 border-t border-dashed border-line pt-2" onClick={(e) => { e.stopPropagation(); onActivate("else"); }}>
+        <div
+          className="mt-1 border-t border-dashed border-line pt-2"
+          onClick={(e) => {
+            e.stopPropagation();
+            onActivate("else");
+          }}
+        >
           <span className={tagCls(false)}>Otherwise</span>
           <PillEditor
             ref={elseRef}
@@ -184,23 +265,31 @@ function PartCard({
 
 /* ------------------------------------------------------------------ buttons */
 
+function buttonLabel(d: Detail, id: string) {
+  const i = d.buttons.indexOf(id);
+  return (i >= 0 ? d.preview_buttons[i] : null) ?? d.actions.find((a) => a.id === id)?.label.replace(/, hand to \{secondary\}/, "") ?? id;
+}
+
 function ButtonChip({ id, label, onRemove, readOnly }: { id: string; label: string; onRemove: () => void; readOnly: boolean }) {
   const s = useSortable({ id, disabled: readOnly });
   return (
     <span
       ref={s.setNodeRef}
       style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }}
-      className={cn(
-        "inline-flex min-h-9 items-center gap-0.5 rounded-lg border border-muted-ink/40 bg-panel pr-0.5 pl-1 text-[13px] font-semibold",
-        s.isDragging && "z-10 shadow-lg",
-      )}
+      className={cn("inline-flex min-h-9 items-center gap-0.5 rounded-lg border border-muted-ink/40 bg-panel pr-0.5 pl-1 text-[13px] font-semibold", s.isDragging && "z-10 shadow-lg")}
     >
       {!readOnly ? (
-        <button type="button" aria-label={`Drag ${label} to reorder`} className="md-hit inline-flex h-8 w-6 cursor-grab items-center justify-center text-muted-ink" {...s.attributes} {...s.listeners}>
+        <button
+          type="button"
+          aria-label={`Move the button "${label}"`}
+          className="md-hit inline-flex h-8 w-6 cursor-grab items-center justify-center text-muted-ink"
+          {...s.attributes}
+          {...s.listeners}
+        >
           <GripVertical className="size-3.5" aria-hidden />
         </button>
       ) : null}
-      <span className="px-1">{label}</span>
+      <span className="px-1 whitespace-nowrap">{label}</span>
       {!readOnly ? (
         <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="inline-flex size-8 items-center justify-center rounded-md text-muted-ink hover:bg-subtle hover:text-ink">
           <X className="size-3" aria-hidden />
@@ -211,11 +300,7 @@ function ButtonChip({ id, label, onRemove, readOnly }: { id: string; label: stri
 }
 
 function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: string[]; setButtons: (b: string[]) => void; readOnly: boolean }) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor));
-  const label = (id: string) => {
-    const i = d.buttons.indexOf(id);
-    return (i >= 0 ? d.preview_buttons[i] : null) ?? d.actions.find((a) => a.id === id)?.label.replace(/, hand to \{secondary\}/, "") ?? id;
-  };
+  const sensors = useReorderSensors();
   const onDragEnd = (e: DragEndEvent) => {
     if (e.over && e.active.id !== e.over.id) {
       setButtons(arrayMove(buttons, buttons.indexOf(String(e.active.id)), buttons.indexOf(String(e.over.id))));
@@ -226,10 +311,22 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
     <div className="flex flex-col gap-2">
       <h3 className="text-[14px] font-bold">Buttons</h3>
       <div className="flex flex-wrap items-center gap-2">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+          accessibility={{
+            announcements: {
+              onDragStart: ({ active }) => `Picked up the button ${buttonLabel(d, String(active.id))}.`,
+              onDragOver: ({ over }) => (over ? `Over the position of ${buttonLabel(d, String(over.id))}.` : "Not over a button."),
+              onDragEnd: ({ active, over }) => (over ? `Moved ${buttonLabel(d, String(active.id))}. Save to keep it.` : "Dropped where it was."),
+              onDragCancel: () => "Move cancelled.",
+            },
+          }}
+        >
           <SortableContext items={buttons} strategy={horizontalListSortingStrategy}>
             {buttons.map((b) => (
-              <ButtonChip key={b} id={b} label={label(b)} readOnly={readOnly} onRemove={() => setButtons(buttons.filter((x) => x !== b))} />
+              <ButtonChip key={b} id={b} label={buttonLabel(d, b)} readOnly={readOnly} onRemove={() => setButtons(buttons.filter((x) => x !== b))} />
             ))}
           </SortableContext>
         </DndContext>
@@ -243,10 +340,7 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {free.map((a) => (
-                <DropdownMenuItem key={a.id} onSelect={() => setButtons([...buttons, a.id])}>
-                  <span className="font-semibold">{a.label.replace(/, hand to \{secondary\}/, "")}</span>
-                  <span className="ml-auto pl-4 text-[12px] text-muted-ink">{a.who}</span>
-                </DropdownMenuItem>
+                <MenuItem key={a.id} label={a.label.replace(/, hand to \{secondary\}/, "")} reason={`Who can press it: ${a.who}`} onSelect={() => setButtons([...buttons, a.id])} />
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -254,6 +348,164 @@ function ButtonsRow({ d, buttons, setButtons, readOnly }: { d: Detail; buttons: 
         {!buttons.length && readOnly ? <span className="text-[13px] text-muted-ink">No buttons.</span> : null}
       </div>
       <span className="text-[12px] text-muted-ink">Buttons come from a fixed list, so each one does exactly what it says.</span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ preview */
+
+/** A preview line as Slack shows it: mentions on a light blue tint, MR refs as links, `code` as code. */
+function Line({ text, slack }: { text: string; slack: boolean }) {
+  const parts = text.split(/(`[^`]+`|@[A-Z][\w-]*|![0-9]+)/g).filter(Boolean);
+  return (
+    <>
+      {parts.map((p, j) =>
+        p.startsWith("`") ? (
+          <code key={j} className="rounded bg-[#F7F7F9] px-1 font-mono text-[12.5px] text-[#E01E5A] dark:bg-white/10">
+            {p.slice(1, -1)}
+          </code>
+        ) : slack && p.startsWith("@") ? (
+          <span key={j} className="rounded-[3px] bg-[rgba(29,155,209,.1)] px-0.5 text-[#1264A3]">
+            {p}
+          </span>
+        ) : slack && /^![0-9]+$/.test(p) ? (
+          <span key={j} className="text-[#1264A3]">
+            {p}
+          </span>
+        ) : (
+          <span key={j}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function PreviewLines({ lines, active, slack }: { lines: Schemas["TemplateScenarioLine"][]; active: string | null; slack: boolean }) {
+  if (!lines.length) return <span className="text-[14px] text-bad">Nothing renders on this day. See the checks.</span>;
+  return (
+    <>
+      {lines.map((l, i) => (
+        <span
+          key={i}
+          className={cn(
+            "-mx-1 block rounded px-1 leading-relaxed break-words transition-colors duration-[var(--md-dur-fast)]",
+            slack ? "text-[15px]" : "text-[14px]",
+            l.text.startsWith("  ") && "pl-5",
+            active && l.part === active && "bg-[#FFE8A3] dark:bg-duty/30",
+            !l.text && "h-3",
+          )}
+        >
+          <Line text={l.text} slack={slack} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+function SlackPreview({
+  d,
+  lines,
+  active,
+  buttons,
+  channel,
+}: {
+  d: Detail;
+  lines: Schemas["TemplateScenarioLine"][];
+  active: string | null;
+  buttons: string[];
+  channel: boolean;
+}) {
+  const time = d.when.match(/\d\d:\d\d/)?.[0] ?? "9:12";
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-[#DDDDDD] bg-white text-[#1D1C1D] shadow-[0_1px_3px_rgba(0,0,0,.06)] dark:border-white/15 dark:bg-[#1A1D21] dark:text-[#D1D2D3]" style={{ fontFamily: "var(--font-lato), 'Helvetica Neue', Arial, sans-serif" }}>
+      <div className="flex min-h-12 items-center gap-2 border-b border-[#E8E8E8] px-4 dark:border-white/10">
+        {channel ? (
+          <>
+            <span className="text-[17px] font-black">{d.channel_name.replace(/^#/, "#\u200a")}</span>
+            <span className="ml-auto inline-flex items-center gap-1 text-[13px] text-[#616061] dark:text-[#ABABAD]">
+              <User className="size-3.5" aria-hidden />
+              {d.channel_members}
+              <span className="sr-only">members</span>
+            </span>
+          </>
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/mergeduty-icon.svg" alt="" className="size-6 rounded-[5px] bg-white p-0.5 ring-1 ring-[#E8E8E8]" />
+            <span className="text-[17px] font-black">MergeDuty</span>
+            <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">APP</span>
+          </>
+        )}
+      </div>
+      <div className="flex flex-col pt-3 pb-1.5">
+        <div className="mb-1.5 flex items-center px-4">
+          <span className="h-px flex-1 bg-[#E8E8E8] dark:bg-white/10" />
+          <span className="rounded-3xl border border-[#DDDDDD] bg-white px-3.5 py-0.5 text-[13px] font-bold dark:border-white/15 dark:bg-[#1A1D21]">Today</span>
+          <span className="h-px flex-1 bg-[#E8E8E8] dark:bg-white/10" />
+        </div>
+        <div className="flex gap-2.5 px-5 py-2 hover:bg-[#F8F8F8] dark:hover:bg-white/5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mergeduty-icon.svg" alt="" className="size-9 shrink-0 rounded-md bg-white p-0.5 ring-1 ring-[#E8E8E8]" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[15px] font-black">MergeDuty</span>
+              <span className="rounded-[3px] bg-[#E8E8E8] px-1 text-[10px] font-bold text-[#616061] dark:bg-white/15 dark:text-[#ABABAD]">APP</span>
+              <span className="text-[12px] text-[#616061] dark:text-[#ABABAD]">{time}</span>
+            </div>
+            <PreviewLines lines={lines} active={active} slack />
+            {buttons.length ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {buttons.map((b, i) => (
+                  <span
+                    key={b}
+                    className={cn(
+                      "inline-block rounded px-3 py-[5px] text-[13px] font-bold",
+                      i === 0 ? "border border-[#007A5A] bg-[#007A5A] text-white" : "border border-[rgba(29,28,29,.3)] bg-white text-[#1D1C1D] dark:border-white/30 dark:bg-transparent dark:text-[#D1D2D3]",
+                    )}
+                  >
+                    {buttonLabel(d, b)}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {d.id === "mr_post" ? (
+              <div className="mt-2 flex items-center gap-2 text-[13px]">
+                <span className="inline-flex size-5 items-center justify-center rounded bg-[#E7EEF9] text-[9px] font-bold text-[#003580]">DT</span>
+                <span className="font-bold text-[#1264A3]">3 replies</span>
+                <span className="text-[#616061] dark:text-[#ABABAD]">Last reply today at 9:12</span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <div aria-hidden className="mx-4 mt-1.5 mb-4 rounded-lg border border-[#BBBBBB] px-3 py-2.5 text-[15px] text-[#9A9A9A] dark:border-white/20">
+        {channel ? `Message ${d.channel_name}` : "Message MergeDuty"}
+      </div>
+    </div>
+  );
+}
+
+function EmailPreview({ d, lines, active, buttons }: { d: Detail; lines: Schemas["TemplateScenarioLine"][]; active: string | null; buttons: string[] }) {
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-line bg-panel">
+      <div className="flex flex-col gap-1 border-b border-line px-[18px] py-3.5 text-[13px] text-muted-ink">
+        <span className="text-[17px] font-bold text-ink">{d.subject}</span>
+        <span>
+          <span className="font-semibold text-ink">MergeDuty</span> · to {d.recipient}
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5 p-[18px]">
+        <PreviewLines lines={lines} active={active} slack={false} />
+        {buttons.length ? (
+          <div className="mt-3 flex flex-wrap gap-4">
+            {buttons.map((b) => (
+              <span key={b} className="text-[14px] font-semibold text-action underline">
+                {buttonLabel(d, b)}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -268,13 +520,15 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   const [note, setNote] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [slot, setSlot] = useState<"text" | "else">("text");
-  const [view, setView] = useState<"slack" | "email">("slack");
+  const [view, setView] = useState<string>(CHANNEL_ORDER.find((c) => d.channels.includes(c)) ?? "slack_dm");
   const [scenario, setScenario] = useState(0);
   const [picker, setPicker] = useState(false);
   const [checksOpen, setChecksOpen] = useState(false);
   const [history, setHistory] = useState(false);
   const [resync, setResync] = useState(false);
+  const [announce, setAnnounce] = useState("");
   const editors = useRef<Record<string, PillEditorHandle | null>>({});
+  const sensors = useReorderSensors();
 
   const body = code ?? join(parts);
   const key = JSON.stringify({ body, buttons, channels });
@@ -286,7 +540,7 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   const checked = useApiQuery(["template-check", d.id, debounced], () =>
     unwrap(api.POST("/api/templates/{tid}/check", { params: { path: { tid: d.id } }, body: { ...JSON.parse(debounced), note: "" } })),
   );
-  const live = checked.data && JSON.parse(debounced).body === body ? checked.data : checked.data ?? d;
+  const live = checked.data ?? d;
   // Back from "Edit as code": take the API's split of the new body once it has answered for it.
   useEffect(() => {
     if (resync && checked.data && checked.data.body === body) {
@@ -295,6 +549,11 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
       setResync(false);
     }
   }, [resync, checked.data, body]);
+  // The preview tab follows the channels the message is sent on.
+  const tabs = CHANNEL_ORDER.filter((c) => channels.includes(c));
+  useEffect(() => {
+    if (!channels.includes(view)) setView(tabs[0] ?? "slack_dm");
+  }, [channels, view, tabs]);
 
   const dirty = body !== d.body || JSON.stringify(buttons) !== JSON.stringify(d.buttons) || JSON.stringify(channels) !== JSON.stringify(d.channels);
   const path = { params: { path: { tid: d.id } } };
@@ -322,19 +581,31 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
     [byName, d.loop_labels],
   );
   const used = useMemo(() => new Set(Array.from(body.matchAll(/\{\{\s*([\w.]+)/g)).map((m) => m[1])), [body]);
-  const visible = parts.filter((p) => p.kind !== "fixed");
+  const blocks = toBlocks(parts);
+  const tagOf = (id: string) => blocks.find((b) => b.id === id)?.parts[0].tag ?? "part";
   const insertField = (name: string) => {
     if (code != null) {
       setCode(code + `{{ ${name} }}`);
       return;
     }
-    const target = active ?? visible.find((p) => !p.locked)?.id ?? visible[0]?.id;
-    if (!target) return;
-    editors.current[`${target}:${slot}`]?.insertField(name);
+    const target = active ?? blocks.find((b) => !b.locked)?.id ?? blocks[0]?.id;
+    if (target) editors.current[`${target}:${slot}`]?.insertField(name);
+  };
+  const onPartsDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const from = blocks.findIndex((b) => b.id === e.active.id);
+    const to = blocks.findIndex((b) => b.id === e.over!.id);
+    const next = arrayMove(blocks, from, to);
+    // Required parts stay where they are: a move that shifts one is refused.
+    if (next.some((b, i) => b.locked && blocks[i].id !== b.id)) {
+      setAnnounce("Required parts stay in place. The order didn't change.");
+      return;
+    }
+    setParts(fromBlocks(next));
   };
 
   const sc = live.scenarios[Math.min(scenario, live.scenarios.length - 1)];
-  const lines = sc ? (view === "slack" ? sc.slack : sc.email) : [];
+  const lines = sc ? (view === "email" ? sc.email : sc.slack) : [];
   const failed = live.checks.filter((c) => !c.ok);
   const limit = live.max_lines ?? 8;
   const toggleChannel = (c: string) => {
@@ -343,75 +614,83 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
   };
 
   return (
-    <section aria-label={d.title} className="flex min-w-0 flex-col rounded-xl border border-line bg-panel">
-      {/* Header: what, when, to whom, how */}
-      <div className="flex flex-col gap-3 border-b border-line px-6 pt-5 pb-4">
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="mr-auto flex min-w-0 flex-col gap-1">
-            <h2 className="text-[19px] font-bold text-ink">{d.title}</h2>
-            <span className="text-[12px] text-muted-ink">{d.meta}</span>
-          </div>
-          {!readOnly ? (
-            <Button variant="outline" size="lg" onClick={() => test.mutate(undefined)} disabled={test.isPending || !live.ok}>
-              Send me a test
-            </Button>
-          ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="lg" className="w-10 px-0" aria-label="More: history, reset to default">
-                <MoreHorizontal className="size-4" aria-hidden />
+    <>
+      <section aria-label={d.title} className="flex min-w-0 flex-[2_1_400px] flex-col rounded-xl border border-line bg-panel">
+        {/* Header: what, when, to whom, how */}
+        <div className="flex flex-col gap-3 border-b border-line px-6 pt-5 pb-4">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="mr-auto flex min-w-0 flex-col gap-1">
+              <h2 className="text-[19px] font-bold text-ink">{d.title}</h2>
+              <span className="text-[12px] text-muted-ink">{d.meta}</span>
+            </div>
+            {!readOnly ? (
+              <Button variant="outline" size="lg" onClick={() => test.mutate(undefined)} disabled={test.isPending || !live.ok}>
+                Send me a test
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={!d.versions.length} onSelect={() => setHistory(true)}>
-                History{!d.versions.length ? <span className="ml-auto pl-3 text-[12px] text-muted-ink">no saved versions yet</span> : null}
-              </DropdownMenuItem>
-              {!readOnly ? (
-                <DropdownMenuItem disabled={!d.edited || reset.isPending} onSelect={() => reset.mutate(undefined)}>
-                  Reset to default{!d.edited ? <span className="ml-auto pl-3 text-[12px] text-muted-ink">already the default</span> : null}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <HelpButton id="templates.editor" />
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="lg" className="w-10 px-0" aria-label="More: history, reset to default">
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <MenuItem
+                  icon={<History className="size-4" />}
+                  label="History"
+                  reason={d.versions.length ? `${d.versions.length} saved version${d.versions.length === 1 ? "" : "s"}` : "No saved versions yet"}
+                  disabled={!d.versions.length}
+                  onSelect={() => setHistory(true)}
+                />
+                {!readOnly ? (
+                  <MenuItem
+                    icon={<RotateCcw className="size-4" />}
+                    label="Reset to default"
+                    reason={d.edited ? "Back to the text in the repo; this is a new version" : "Already the default text"}
+                    disabled={!d.edited || reset.isPending}
+                    onSelect={() => reset.mutate(undefined)}
+                  />
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <HelpButton id="templates.editor" />
+          </div>
+          <p className="text-[15px] leading-[2] text-ink">
+            Sent{" "}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0} className="border-b border-dashed border-muted-ink font-semibold">
+                  {d.when}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{d.when_note}</TooltipContent>
+            </Tooltip>{" "}
+            to <span className="font-semibold">{d.who}</span> by{" "}
+            {d.allowed_channels.map((c) => {
+              const on = channels.includes(c);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={readOnly || (on && channels.length === 1)}
+                  title={on && channels.length === 1 ? "A message needs at least one channel" : undefined}
+                  onClick={() => toggleChannel(c)}
+                  className={cn(
+                    "mx-0.5 inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 align-middle text-[13px] font-semibold whitespace-nowrap",
+                    on ? "border-tint-2 bg-tint text-navy dark:text-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
+                  )}
+                >
+                  {on ? <Check className="size-3" aria-hidden /> : null}
+                  {CHANNEL_LABEL[c] ?? c}
+                </button>
+              );
+            })}
+          </p>
         </div>
-        <p className="text-[15px] leading-[2] text-ink">
-          Sent{" "}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="border-b border-dashed border-muted-ink font-semibold text-ink">
-                {d.when}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{d.when_note}</TooltipContent>
-          </Tooltip>{" "}
-          to <span className="font-semibold text-ink">{d.who}</span> by{" "}
-          {d.allowed_channels.map((c) => {
-            const on = channels.includes(c);
-            return (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={on}
-                disabled={readOnly || (on && channels.length === 1)}
-                title={on && channels.length === 1 ? "A message needs at least one channel" : undefined}
-                onClick={() => toggleChannel(c)}
-                className={cn(
-                  "mx-0.5 inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 align-middle text-[13px] font-semibold",
-                  on ? "border-tint-2 bg-tint text-navy dark:text-ink" : "border-dashed border-muted-ink/40 bg-panel text-muted-ink",
-                )}
-              >
-                {on ? <Check className="size-3" aria-hidden /> : null}
-                {CHANNEL_LABEL[c] ?? c}
-              </button>
-            );
-          })}
-        </p>
-      </div>
 
-      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* Message */}
-        <div className="flex min-w-0 flex-col gap-3.5 border-line p-6 lg:border-r">
+        <div className="flex min-w-0 flex-col gap-3.5 p-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="mr-auto text-[14px] font-bold">Message</h3>
             {!readOnly ? (
@@ -430,42 +709,54 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </div>
 
           {code != null ? (
-            <Textarea
-              aria-label="Template code"
-              rows={10}
-              className="font-mono text-[12.5px] leading-relaxed"
-              value={code}
-              disabled={readOnly}
-              onChange={(e) => setCode(e.target.value)}
-            />
+            <Textarea aria-label="Template code" rows={10} className="font-mono text-[12.5px] leading-relaxed" value={code} disabled={readOnly} onChange={(e) => setCode(e.target.value)} />
           ) : (
             <div className="flex flex-col gap-2">
-              {visible.map((p) => (
-                <PartCard
-                  key={p.id}
-                  p={p}
-                  active={active === p.id}
-                  readOnly={readOnly}
-                  describe={describe}
-                  onActivate={(s) => {
-                    setActive(p.id);
-                    setSlot(s);
-                  }}
-                  onBrace={() => {
-                    setActive(p.id);
-                    setPicker(true);
-                  }}
-                  editorRef={(h) => {
-                    editors.current[`${p.id}:text`] = h;
-                  }}
-                  elseRef={(h) => {
-                    editors.current[`${p.id}:else`] = h;
-                  }}
-                  onChange={(next) => setParts(parts.map((x) => (x.id === p.id ? next : x)))}
-                />
-              ))}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={onPartsDragEnd}
+                accessibility={{
+                  announcements: {
+                    onDragStart: ({ active: a }) => `Picked up the part "${tagOf(String(a.id))}". Use the arrow keys to move it, space to drop it.`,
+                    onDragOver: ({ active: a, over }) => (over ? `"${tagOf(String(a.id))}" is over "${tagOf(String(over.id))}".` : "Not over a part."),
+                    onDragEnd: ({ active: a, over }) => (over ? `Moved "${tagOf(String(a.id))}". It keeps its condition. Save to keep the new order.` : "Dropped where it was."),
+                    onDragCancel: () => "Move cancelled.",
+                  },
+                }}
+              >
+                <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                  {blocks.map((b) => (
+                    <PartCard
+                      key={b.id}
+                      block={b}
+                      active={active === b.id}
+                      readOnly={readOnly}
+                      describe={describe}
+                      onActivate={(s) => {
+                        setActive(b.id);
+                        setSlot(s);
+                      }}
+                      onBrace={() => {
+                        setActive(b.id);
+                        setPicker(true);
+                      }}
+                      editorRef={(h) => {
+                        editors.current[`${b.id}:text`] = h;
+                      }}
+                      elseRef={(h) => {
+                        editors.current[`${b.id}:else`] = h;
+                      }}
+                      onChange={(next) => setParts(parts.map((x) => (x.id === b.id ? next : x)))}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              <span aria-live="polite" className="sr-only">
+                {announce}
+              </span>
               <span className="text-[12px] leading-normal text-muted-ink">
-                Click a part to see it in the preview. The conditions are fixed for each message; you change the words inside them.
+                Click a part to see it in the preview. Drag parts by their handle to change the order, and drag a field from &ldquo;Insert a field&rdquo; into the text. Each part keeps its condition; required parts stay in place.
               </span>
             </div>
           )}
@@ -486,158 +777,97 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </button>
         </div>
 
-        {/* Preview */}
-        <div className="flex min-w-0 flex-col gap-3 bg-ground/50 p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-auto text-[14px] font-bold">Preview</h3>
-            <div role="tablist" aria-label="Preview as" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
-              {(["slack", "email"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  onClick={() => setView(v)}
-                  className={cn("min-h-[30px] rounded-md px-3 text-[12px] font-semibold", view === v ? "bg-panel text-ink shadow-xs" : "text-muted-ink")}
-                >
-                  {v === "slack" ? "Slack" : "Email"}
-                </button>
-              ))}
-            </div>
-            <HelpButton id="templates.preview" />
+        {/* The save bar appears only after a change. */}
+        {dirty && !readOnly ? (
+          <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-6 py-3">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-duty" />
+            <span className="text-[13px] font-semibold">You changed the message</span>
+            <Input aria-label="What changed" placeholder="What changed? (optional, shown in history)" value={note} onChange={(e) => setNote(e.target.value)} className="min-w-[200px] flex-1" />
+            <Button variant="ghost" size="lg" onClick={discard}>
+              Discard
+            </Button>
+            <Button size="lg" disabled={!live.ok || save.isPending} onClick={() => save.mutate(undefined)}>
+              Save
+            </Button>
+            {!live.ok ? <Why>Save turns on when every check passes</Why> : null}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-muted-ink">Example day</span>
-            <div className="flex flex-wrap gap-1.5">
-              {live.scenarios.map((s, i) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  aria-pressed={i === scenario}
-                  onClick={() => setScenario(i)}
-                  className={cn(
-                    "min-h-8 rounded-full border px-3 text-[12px] font-semibold",
-                    i === scenario ? "border-navy bg-navy text-white dark:border-action dark:bg-action dark:text-on-blue" : "border-muted-ink/40 bg-panel text-ink",
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
+        ) : null}
+      </section>
+
+      {/* Preview: sticky beside the editor; wraps below it on narrow screens. */}
+      <aside aria-label="Preview" className="flex max-w-[480px] min-w-[340px] flex-[1_1_400px] flex-col gap-2.5 self-start lg:sticky lg:top-[73px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Preview as" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
+            {tabs.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={view === c}
+                onClick={() => setView(c)}
+                className={cn("min-h-[30px] rounded-md px-3 text-[12px] font-semibold whitespace-nowrap", view === c ? "bg-panel text-ink shadow-xs" : "text-muted-ink")}
+              >
+                {CHANNEL_LABEL[c]}
+              </button>
+            ))}
           </div>
-
-          {view === "slack" ? (
-            <div className="flex gap-3 rounded-xl border border-line bg-panel p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mergeduty-icon.svg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg bg-white p-0.5 ring-1 ring-line" />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[14px] font-bold">MergeDuty</span>
-                  <span className="rounded border border-line px-1 text-[11px] text-muted-ink">APP</span>
-                </div>
-                <PreviewLines lines={lines} active={active} />
-                {live.preview_buttons.length ? (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {buttons.map((b) => (
-                      <span key={b} className="inline-block rounded-md border border-muted-ink/40 px-2.5 py-1 text-[13px] font-semibold">
-                        {d.actions.find((a) => a.id === b)?.label.replace(/\{secondary\}/, live.preview_buttons.find((x) => x.startsWith("I'm out"))?.split(" ").pop() ?? "the secondary") ?? b}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-line bg-panel">
-              <div className="flex flex-col gap-0.5 border-b border-line px-4 py-3 text-[12px] text-muted-ink">
-                <span>
-                  <span className="font-semibold text-ink">From</span> MergeDuty
-                </span>
-                <span>
-                  <span className="font-semibold text-ink">Subject</span> {d.subject}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 p-4">
-                <PreviewLines lines={lines} active={active} />
-                {buttons.length ? (
-                  <div className="mt-2.5 flex flex-wrap gap-3.5">
-                    {buttons.map((b) => (
-                      <span key={b} className="text-[14px] font-semibold text-action underline">
-                        {d.actions.find((a) => a.id === b)?.label.replace(/, hand to \{secondary\}/, "") ?? b}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          )}
-
-          {sc?.hidden ? <span className="text-[12px] leading-normal text-muted-ink">{sc.hidden}</span> : null}
-
-          {/* The checks, folded into one line */}
-          <div
-            className={cn(
-              "flex flex-col gap-2 rounded-[10px] border px-3 py-2.5",
-              failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good",
-            )}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span aria-hidden className={cn("inline-flex size-4 items-center justify-center rounded-full text-white", failed.length ? "bg-bad" : "bg-good")}>
-                {failed.length ? <X className="size-2.5" /> : <Check className="size-2.5" />}
-              </span>
-              <span className="mr-auto text-[13px] font-semibold">
-                {failed.length ? `Not ready: ${failed[0].label.toLowerCase()}${failed[0].detail ? ` (${failed[0].detail})` : ""}` : "Ready to send"}
-              </span>
-              <span className="num text-[12px]">
-                {sc ? sc.slack.filter((l) => l.text).length : live.lines_used} of {limit} lines ·{" "}
-                {(sc ? sc.chars : live.chars_used).toLocaleString("en-GB")} characters
-              </span>
-            </div>
-            <button type="button" aria-expanded={checksOpen} onClick={() => setChecksOpen(!checksOpen)} className="md-hit self-start text-[12px] font-semibold">
-              {checksOpen
-                ? "Hide the checks"
-                : failed.length
-                  ? `${failed.length} of ${live.checks.length} checks fail · show them`
-                  : `All ${live.checks.length} checks pass · show them`}
+          <span className="ml-auto text-[12px] text-muted-ink">as {view === "slack_channel" ? d.channel_name : d.recipient} sees it</span>
+          <HelpButton id="templates.preview" />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-0.5 text-[12px] font-semibold text-muted-ink">Example day</span>
+          {live.scenarios.map((s, i) => (
+            <button
+              key={s.label}
+              type="button"
+              aria-pressed={i === scenario}
+              onClick={() => setScenario(i)}
+              className={cn(
+                "min-h-8 rounded-full border px-3 text-[12px] font-semibold whitespace-nowrap",
+                i === scenario ? "border-navy bg-navy text-white dark:border-action dark:bg-action dark:text-on-blue" : "border-muted-ink/40 bg-panel text-ink",
+              )}
+            >
+              {s.label}
             </button>
-            {checksOpen ? (
-              <ul className="flex flex-col gap-0.5 text-[12px] leading-normal">
-                {live.checks.map((c) => (
-                  <li key={c.key} className={cn(!c.ok && "font-semibold")}>
-                    {c.ok ? "✓" : "✕"} {c.label}
-                    {c.detail ? ` · ${c.detail}` : ""}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <span className="text-[12px] leading-normal text-muted-ink">
-            Example data from today. Names become real Slack mentions; in email the buttons become links.
-          </span>
+          ))}
         </div>
-      </div>
 
-      {/* The save bar appears only after a change. */}
-      {dirty && !readOnly ? (
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-6 py-3">
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-duty" />
-          <span className="text-[13px] font-semibold">You changed the message</span>
-          <Input
-            aria-label="What changed"
-            placeholder="What changed? (optional, shown in history)"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className="min-w-[200px] flex-1"
-          />
-          <Button variant="ghost" size="lg" onClick={discard}>
-            Discard
-          </Button>
-          <Button size="lg" disabled={!live.ok || save.isPending} onClick={() => save.mutate(undefined)}>
-            Save
-          </Button>
-          {!live.ok ? <Why>Save turns on when every check passes</Why> : null}
+        {view === "email" ? (
+          <EmailPreview d={d} lines={lines} active={active} buttons={buttons} />
+        ) : (
+          <SlackPreview d={d} lines={lines} active={active} buttons={buttons} channel={view === "slack_channel"} />
+        )}
+
+        {sc?.hidden ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{sc.hidden}</span> : null}
+
+        {/* The checks, folded into one line */}
+        <div className={cn("flex flex-col gap-1.5 rounded-[10px] border px-3 py-2.5", failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span aria-hidden className={cn("inline-flex size-4 items-center justify-center rounded-full text-white", failed.length ? "bg-bad" : "bg-good")}>
+              {failed.length ? <X className="size-2.5" /> : <Check className="size-2.5" />}
+            </span>
+            <span className="mr-auto text-[13px] font-semibold">
+              {failed.length ? `Not ready: ${failed[0].detail || failed[0].label.toLowerCase()}` : "Ready to send"}
+            </span>
+            <span className="num text-[12px]">
+              {sc ? sc.slack.filter((l) => l.text).length : live.lines_used} of {limit} lines · {(sc ? sc.chars : live.chars_used).toLocaleString("en-GB")} characters
+            </span>
+          </div>
+          <button type="button" aria-expanded={checksOpen} onClick={() => setChecksOpen(!checksOpen)} className="md-hit self-start text-[12px] font-semibold">
+            {checksOpen ? "Hide the checks" : failed.length ? `${failed.length} of ${live.checks.length} checks fail · show them` : `All ${live.checks.length} checks pass · show them`}
+          </button>
+          {checksOpen ? (
+            <ul className="flex flex-col gap-0.5 text-[12px] leading-normal">
+              {live.checks.map((c) => (
+                <li key={c.key} className={cn(!c.ok && "font-semibold")}>
+                  {c.ok ? "✓" : "✕"} {c.label}
+                  {c.detail ? ` · ${c.detail}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
-      ) : null}
+      </aside>
 
       <Dialog open={history} onOpenChange={setHistory}>
         <DialogContent className="sm:max-w-lg">
@@ -675,35 +905,6 @@ function Editor({ d, readOnly }: { d: Detail; readOnly: boolean }) {
           </ul>
         </DialogContent>
       </Dialog>
-    </section>
-  );
-}
-
-function PreviewLines({ lines, active }: { lines: Schemas["TemplateScenarioLine"][]; active: string | null }) {
-  if (!lines.length) return <span className="text-[14px] text-bad">Nothing renders on this day. See the checks.</span>;
-  return (
-    <>
-      {lines.map((l, i) => (
-        <span
-          key={i}
-          className={cn(
-            "-mx-1 block rounded px-1 text-[14px] leading-relaxed break-words transition-colors duration-[var(--md-dur-fast)]",
-            l.text.startsWith("  ") && "pl-5",
-            active && l.part === active && "bg-duty/40",
-            !l.text && "h-3",
-          )}
-        >
-          {l.text.split(/(`[^`]+`)/g).map((p, j) =>
-            p.startsWith("`") ? (
-              <code key={j} className="rounded bg-subtle px-1 font-mono text-[12.5px]">
-                {p.slice(1, -1)}
-              </code>
-            ) : (
-              <span key={j}>{p}</span>
-            ),
-          )}
-        </span>
-      ))}
     </>
   );
 }
@@ -717,11 +918,9 @@ export default function TemplatesPage() {
   const editorTop = useRef<HTMLDivElement>(null);
   const pick = (id: string) => {
     setSel(id);
-    // Interaction QA: picking from low in the list must show the template's header, not the middle of the page.
+    // Picking from low in the list shows the template's header, not the middle of the page.
     const el = editorTop.current;
-    if (el && el.getBoundingClientRect().top < 64) {
-      el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-    }
+    if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
   };
   const detail = useApiQuery(["template", sel], () => unwrap(api.GET("/api/templates/{tid}", { params: { path: { tid: sel } } })));
   if (list.error) return <ErrorState error={list.error} />;
@@ -730,11 +929,11 @@ export default function TemplatesPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Message templates" sub="What MergeDuty sends, when, and to whom. You change the words; MergeDuty fills in the names and numbers." />
-      <div className="flex flex-wrap items-start gap-4">
-        <Panel className="max-w-[300px] min-w-0 flex-[1_1_250px] p-2">
-          <nav aria-label="Templates" className="flex flex-col gap-0.5">
+      <div ref={editorTop} className="flex scroll-mt-20 flex-wrap items-start gap-4">
+        <Panel className="min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]">
+          <nav aria-label="Templates" className="flex flex-col gap-px">
             {groups.map((g) => (
-              <div key={g} className="flex flex-col gap-0.5">
+              <div key={g} className="flex flex-col gap-px">
                 <span className="px-2.5 pt-3 pb-1 text-[11px] font-bold tracking-[0.06em] text-muted-ink uppercase">{g}</span>
                 {items
                   .filter((t) => t.group === g)
@@ -760,15 +959,17 @@ export default function TemplatesPage() {
             ))}
           </nav>
         </Panel>
-        <div ref={editorTop} className="min-w-0 flex-[999_1_720px] scroll-mt-20">
-          {detail.error ? (
+        {detail.error ? (
+          <div className="min-w-0 flex-1">
             <ErrorState error={detail.error} />
-          ) : !detail.data ? (
+          </div>
+        ) : !detail.data ? (
+          <div className="min-w-0 flex-1">
             <Loading rows={3} />
-          ) : (
-            <Editor key={`${detail.data.id}-${detail.data.versions.length}`} d={detail.data} readOnly={!can(me, "templates.edit")} />
-          )}
-        </div>
+          </div>
+        ) : (
+          <Editor key={`${detail.data.id}-${detail.data.versions.length}`} d={detail.data} readOnly={!can(me, "templates.edit")} />
+        )}
       </div>
     </div>
   );

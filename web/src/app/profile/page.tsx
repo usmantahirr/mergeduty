@@ -1,0 +1,206 @@
+"use client";
+
+/**
+ * Profile (design round 8 Dec, board "Profile"): who you are, your next duty days, how MergeDuty finds you, what it
+ * sends you (per-message switches the notifier respects), your own last 30 days, and appearance. Everything shown
+ * comes from /api/profile for the signed-in person; the switches are stored server-side, appearance in this browser.
+ */
+import { Lock } from "lucide-react";
+import Link from "next/link";
+import { useTheme } from "next-themes";
+
+import { ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import type { HelpId } from "@/help/registry";
+import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { useSidebarMode } from "@/lib/sidebar";
+import { cn } from "@/lib/utils";
+
+function Card({ title, help, children }: { title: string; help: HelpId; children: React.ReactNode }) {
+  return (
+    <Panel>
+      <PanelHeader help={help} title={title} />
+      <div className="flex flex-col gap-3 px-5 py-4 text-[14px]">{children}</div>
+    </Panel>
+  );
+}
+
+function Segmented({ label, options, value, onPick }: { label: string; options: string[]; value: string; onPick: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="min-w-[72px] text-[13px] font-semibold">{label}</span>
+      <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={o === value}
+            onClick={() => onPick(o)}
+            className={cn("min-h-[30px] rounded-md px-3 text-[12px] font-semibold", o === value ? "bg-panel text-ink shadow-xs" : "text-muted-ink")}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const DOT: Record<string, string> = { ok: "bg-good", warn: "bg-warn-strong", off: "bg-muted-ink/50" };
+
+export default function ProfilePage() {
+  const q = useApiQuery(["profile"], () => unwrap(api.GET("/api/profile")));
+  const pref = useAction((b: Schemas["PrefBody"]) => unwrap(api.PUT("/api/profile/notifications", { body: b })));
+  const testDm = useAction(() => unwrap(api.POST("/api/profile/test-dm")));
+  const { theme, setTheme } = useTheme();
+  const [sidebar, setSidebar] = useSidebarMode();
+  if (q.error) return <ErrorState error={q.error} />;
+  const p = q.data;
+  if (!p) return <Loading rows={4} />;
+  const themeLabel = theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System";
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-center gap-4">
+        <span className="inline-flex size-16 items-center justify-center rounded-full bg-navy text-[22px] font-bold text-white">{p.initials}</span>
+        <div className="mr-auto flex min-w-0 flex-col gap-1">
+          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-ink">{p.name}</h1>
+          <span className="text-[13px] text-muted-ink">{p.email} · signs in with Okta</span>
+          <span className="flex flex-wrap gap-1.5">
+            {p.roles.map((r) => (
+              <span key={r} className="rounded bg-tint px-2 py-0.5 text-[12px] font-semibold text-navy dark:text-ink">
+                {r}
+              </span>
+            ))}
+          </span>
+        </div>
+        <Button variant="outline" size="lg" asChild>
+          <Link href="/sign-in" className="no-underline">
+            Sign out
+          </Link>
+        </Button>
+      </header>
+
+      <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))]">
+        <Card title="Your duty days" help="profile.days">
+          {p.in_pool ? (
+            <>
+              <div className="flex flex-col">
+                {p.days.map((d) => (
+                  <div
+                    key={d.date_label}
+                    className={cn("-mx-2.5 flex min-h-[46px] flex-wrap items-center gap-2.5 rounded-lg px-2.5", d.today ? "bg-duty/15" : "border-t border-line-soft")}
+                  >
+                    <span className={cn("min-w-[140px] text-[14px]", d.today && "font-semibold")}>{d.date_label}</span>
+                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-navy dark:text-ink")}>
+                      {d.role}
+                    </span>
+                    {d.note ? <span className="text-[13px] text-muted-ink">{d.note}</span> : null}
+                  </div>
+                ))}
+                {!p.days.length ? <span className="text-muted-ink">No duty days in the next 45 days.</span> : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <Link href="/rotation" className="no-underline">
+                    Swap a day
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/rotation?action=mark-out" className="no-underline">
+                    Mark time off
+                  </Link>
+                </Button>
+              </div>
+              <span className="text-[12px] text-muted-ink">{p.ooo_line}</span>
+            </>
+          ) : (
+            <span className="text-muted-ink">
+              You&apos;re not in a rotation. Managers see every queue without duty days. To take duty days,{" "}
+              <Link href="/people" className="md-hit">
+                add yourself in People
+              </Link>
+              .
+            </span>
+          )}
+        </Card>
+
+        <Card title="Connected accounts" help="profile.accounts">
+          <ul className="flex flex-col">
+            {p.accounts.map((a) => (
+              <li key={a.system} className="flex min-h-11 flex-wrap items-center gap-2.5 border-t border-line-soft first:border-0">
+                <span aria-hidden className={cn("size-2 rounded-full", DOT[a.status])} />
+                <span className="min-w-[72px] font-semibold">{a.system}</span>
+                <span className={cn("min-w-0 flex-1 text-[13px]", a.status === "off" ? "text-muted-ink" : a.status === "warn" ? "text-warn" : "text-ink")}>{a.value}</span>
+                {a.action ? (
+                  <Button size="sm" variant="outline" onClick={() => testDm.mutate(undefined)} disabled={testDm.isPending}>
+                    {a.action}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="What MergeDuty sends you" help="profile.notifications">
+          <ul className="flex flex-col">
+            {p.notifications.map((n) => (
+              <li key={n.key} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft py-2 first:border-0">
+                <span className="flex min-w-[200px] flex-1 flex-col">
+                  <span className="text-[14px] font-semibold">{n.title}</span>
+                  <span className="text-[12px] text-muted-ink">{n.sub}</span>
+                </span>
+                {n.locked ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-subtle px-2 py-0.5 text-[12px] font-semibold text-ink">
+                    <Lock className="size-3" aria-hidden />
+                    Always on
+                  </span>
+                ) : (
+                  <span className="flex flex-wrap gap-x-4 gap-y-2">
+                  {n.channels.map((c) => (
+                    <label key={c.channel} className="inline-flex items-center gap-2 text-[13px]">
+                      <Switch
+                        checked={c.on}
+                        disabled={pref.isPending}
+                        aria-label={`${n.title}: ${c.label}`}
+                        onCheckedChange={(on) => pref.mutate({ kind: n.key, channel: c.channel, on })}
+                      />
+                      {c.label}
+                    </label>
+                  ))}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        {p.in_pool ? (
+          <Card title="Your last 30 days" help="profile.stats">
+            <div className="grid grid-cols-3 gap-3">
+              {p.stats.map((s) => (
+                <div key={s.key} className="flex flex-col gap-0.5">
+                  <span className="num text-[26px] leading-tight font-bold tracking-[-0.02em] text-ink">{s.value}</span>
+                  <span className="text-[12px] text-muted-ink">{s.label}</span>
+                </div>
+              ))}
+            </div>
+            <span className="text-[12px] text-muted-ink">Only you see this. It isn&apos;t compared with anyone.</span>
+          </Card>
+        ) : null}
+
+        <Card title="Appearance" help="profile.appearance">
+          <Segmented label="Theme" options={["System", "Light", "Dark"]} value={themeLabel} onPick={(v) => setTheme(v.toLowerCase())} />
+          <Segmented
+            label="Sidebar"
+            options={["Expanded", "Icons only"]}
+            value={sidebar === "icons" ? "Icons only" : "Expanded"}
+            onPick={(v) => setSidebar(v === "Icons only" ? "icons" : "expanded")}
+          />
+          <span className="text-[12px] text-muted-ink">Times are shown in {p.time_zone}, the rotation&apos;s time zone.</span>
+        </Card>
+      </div>
+    </div>
+  );
+}

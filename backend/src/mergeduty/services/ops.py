@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 
-from ..domain import render, rotation
+from ..domain import prefs, render, rotation
 from ..domain.calendar import workdays
 from ..domain.checklist import label as field_label
 from . import templates as tpl
@@ -62,6 +62,9 @@ def send(ctx: Ctx, to: str, kind: str, lines: list[str], *, channel: str = "dm",
             channel == "email" and not ch.email):
         return None
     if dedupe_key and any(m.dedupe_key == dedupe_key for m in s.messages):
+        return None
+    # Profile: a person's own switches; locked kinds (swaps, handovers, destroy alerts) always go out.
+    if channel in ("dm", "email") and not prefs.allowed(s.prefs.get(to, {}), kind, channel):
         return None
     m = Message(id=s.next_id("msg"), at=ctx.now, channel=channel, to=to, kind=kind, lines=lines,  # type: ignore[arg-type]
                 buttons=buttons or [], mr_ids=mr_ids or [], dedupe_key=dedupe_key)
@@ -169,6 +172,17 @@ def thread_update(ctx: Ctx, mr: MRState, update: dict[str, object]) -> None:
 
 
 # ------------------------------------------------------------------ repo modes (EXISTING-BOTS §2)
+
+def set_pref(ctx: Ctx, person: str, kind: str, channel: str, on: bool) -> str:
+    k = next((x for x in prefs.KINDS if x.key == kind), None)
+    if k is None or channel not in k.channels:
+        raise ActionError(400, "That message can't be switched on this channel.")
+    if k.locked:
+        raise ActionError(400, f"{k.title} are always on: someone is waiting on them.")
+    ctx.s.prefs.setdefault(person, {})[f"{kind}.{channel}"] = on
+    where = {"dm": "Slack DM", "email": "Email"}[channel]
+    return f"{k.title}: {where} {'on' if on else 'off'}."
+
 
 def take_over_repo(ctx: Ctx, repo_id: str, actor: str, role: str) -> str:
     repo = ctx.repo(repo_id)

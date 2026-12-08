@@ -398,6 +398,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profile
+         * @description Your own profile (design round 8 Dec). Always the signed-in person; nobody reads someone else's.
+         */
+        get: operations["profile_api_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Profile Pref */
+        put: operations["profile_pref_api_profile_notifications_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/test-dm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Profile Test Dm */
+        post: operations["profile_test_dm_api_profile_test_dm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my-duty": {
         parameters: {
             query?: never;
@@ -2236,6 +2290,15 @@ export interface components {
             /** Next Duty */
             next_duty: string | null;
         };
+        /** PrefBody */
+        PrefBody: {
+            /** Kind */
+            kind: string;
+            /** Channel */
+            channel: string;
+            /** On */
+            on: boolean;
+        };
         /** PreviewBody */
         PreviewBody: {
             /**
@@ -2243,6 +2306,77 @@ export interface components {
              * @default false
              */
             preview?: boolean;
+        };
+        /** ProfileAccount */
+        ProfileAccount: {
+            /** System */
+            system: string;
+            /** Value */
+            value: string;
+            /** Status */
+            status: string;
+            /** Action */
+            action?: string | null;
+        };
+        /** ProfileChannel */
+        ProfileChannel: {
+            /** Channel */
+            channel: string;
+            /** Label */
+            label: string;
+            /** On */
+            on: boolean;
+        };
+        /** ProfileDay */
+        ProfileDay: {
+            /** Date Label */
+            date_label: string;
+            /** Role */
+            role: string;
+            /** Note */
+            note: string;
+            /** Today */
+            today: boolean;
+        };
+        /** ProfileNotification */
+        ProfileNotification: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Sub */
+            sub: string;
+            /** Locked */
+            locked: boolean;
+            /** Channels */
+            channels: components["schemas"]["ProfileChannel"][];
+        };
+        /** ProfileView */
+        ProfileView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Initials */
+            initials: string;
+            /** Email */
+            email: string;
+            /** Roles */
+            roles: string[];
+            /** In Pool */
+            in_pool: boolean;
+            /** Days */
+            days: components["schemas"]["ProfileDay"][];
+            /** Ooo Line */
+            ooo_line: string;
+            /** Accounts */
+            accounts: components["schemas"]["ProfileAccount"][];
+            /** Notifications */
+            notifications: components["schemas"]["ProfileNotification"][];
+            /** Stats */
+            stats: components["schemas"]["Kpi"][];
+            /** Time Zone */
+            time_zone: string;
         };
         /** QueueItem */
         QueueItem: {
@@ -3055,6 +3189,12 @@ export interface components {
             scenarios: components["schemas"]["TemplateScenario"][];
             /** Subject */
             subject: string;
+            /** Recipient */
+            recipient: string;
+            /** Channel Name */
+            channel_name: string;
+            /** Channel Members */
+            channel_members: number;
             /** Lines Used */
             lines_used: number;
             /** Chars Used */
@@ -4104,6 +4244,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_api_profile_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_pref_api_profile_notifications_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrefBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_test_dm_api_profile_test_dm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */

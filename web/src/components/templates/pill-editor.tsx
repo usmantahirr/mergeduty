@@ -100,6 +100,21 @@ function serialize(node: Node): string {
 
 export type PillEditorHandle = { insertField: (name: string) => void; focus: () => void };
 
+/** The drag type for a field dragged from "Insert a field" (design round 8 Dec). */
+export const FIELD_DRAG = "application/x-mergeduty-field";
+
+function rangeAt(x: number, y: number): Range | null {
+  const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  if (d.caretPositionFromPoint) {
+    const p = d.caretPositionFromPoint(x, y);
+    if (!p) return null;
+    const r = document.createRange();
+    r.setStart(p.offsetNode, p.offset);
+    return r;
+  }
+  return document.caretRangeFromPoint?.(x, y) ?? null;
+}
+
 export const PillEditor = forwardRef<
   PillEditorHandle,
   {
@@ -132,6 +147,25 @@ export const PillEditor = forwardRef<
   const remember = () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount && el.current?.contains(sel.anchorNode)) caret.current = sel.getRangeAt(0).cloneRange();
+  };
+
+  const insertAt = (name: string, r: Range | null) => {
+    const root = el.current;
+    if (!root) return;
+    const pill = pillEl(`{{ ${name} }}`, describe);
+    if (r && root.contains(r.startContainer)) {
+      r.deleteContents();
+      r.insertNode(pill);
+      r.setStartAfter(pill);
+      r.collapse(true);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(r);
+      caret.current = r.cloneRange();
+    } else {
+      root.appendChild(pill);
+    }
+    emit();
   };
 
   useImperativeHandle(ref, () => ({
@@ -191,6 +225,19 @@ export const PillEditor = forwardRef<
           remember();
           onBrace();
         }
+      }}
+      onDragOver={(e) => {
+        if (!disabled && e.dataTransfer.types.includes(FIELD_DRAG)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        }
+      }}
+      onDrop={(e) => {
+        const name = e.dataTransfer.getData(FIELD_DRAG);
+        if (!name || disabled) return;
+        e.preventDefault();
+        insertAt(name, rangeAt(e.clientX, e.clientY));
+        onFocus?.();
       }}
       onPaste={(e) => {
         e.preventDefault();

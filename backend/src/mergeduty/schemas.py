@@ -972,6 +972,9 @@ class TemplateDetail(BaseModel):
     loop_labels: dict[str, str]  # loop item fields shown inside "One line per MR" parts, e.g. item.ref -> MR
     scenarios: list[TemplateScenario]
     subject: str
+    recipient: str  # whose view the preview shows: "Dee", "Pia", "#platform-infra"
+    channel_name: str  # the team channel, e.g. "#platform-infra"
+    channel_members: int
     lines_used: int
     chars_used: int
 
@@ -1069,3 +1072,54 @@ TemplateDetail.model_rebuild()
 QueueItem.model_rebuild()
 BotsBlock.model_rebuild()
 MRDetail.model_rebuild()
+
+
+# ------------------------------------------------------------------ profile (design round 8 Dec)
+
+class ProfileDay(BaseModel):
+    date_label: str
+    role: str  # Merge master | Secondary
+    note: str
+    today: bool
+
+
+class ProfileAccount(BaseModel):
+    system: str
+    value: str
+    status: str  # ok | warn | off
+    action: str | None = None
+
+
+class ProfileChannel(BaseModel):
+    channel: str  # dm | email
+    label: str
+    on: bool
+
+
+class ProfileNotification(BaseModel):
+    key: str
+    title: str
+    sub: str
+    locked: bool
+    channels: list[ProfileChannel]
+
+
+class ProfileView(BaseModel):
+    id: str
+    name: str
+    initials: str
+    email: str
+    roles: list[str]
+    in_pool: bool
+    days: list[ProfileDay]
+    ooo_line: str
+    accounts: list[ProfileAccount]
+    notifications: list[ProfileNotification]
+    stats: list[Kpi]
+    time_zone: str
+
+
+class PrefBody(BaseModel):
+    kind: str
+    channel: str
+    on: bool
