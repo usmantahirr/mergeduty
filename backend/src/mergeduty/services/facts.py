@@ -211,7 +211,8 @@ class Ctx:
 
     def hint(self, mr: MRState) -> hints.Hint | None:
         suppressed = frozenset(pid for pid in self._suppressed(mr))
-        past = [p for p in self.past_mrs if p.id != mr.id and p.decided_at < mr.ready_at.isoformat()]
+        ready = mr.ready_at.isoformat()  # once, not per past MR (6,000 in the perf sample)
+        past = [p for p in self.past_mrs if p.id != mr.id and p.decided_at < ready]
         return hints.best_hint(self.facts(mr).features, past, suppressed=suppressed)
 
     def _suppressed(self, mr: MRState) -> list[str]:
