@@ -1,0 +1,40 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node and Next.js
+node_modules/
+.next/
+web/out/
+*.tsbuildinfo
+.pnpm-store/
+
+# Local state and secrets (never commit)
+.env
+.env.*
+!.env.example
+!web/.env.development
+backend/demo_state.json
+backend/auth_state.json
+config/company.yaml
+*.pem
+*.key
+
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json
+
+# Logs
+*.log
