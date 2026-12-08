@@ -777,7 +777,8 @@ def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source
           {"owner": owner, "tagged": [mr.author, *f.owners]})
     activity(ctx, "escalation", f"{ctx.s.name(actor)} escalated {ref(mr)} to "
              f"{', '.join(ctx.s.name(o) for o in f.owners) or 'the team channel'}.", mr.id)
-    return f"Escalated. Owner: {ctx.s.name(owner)}. Posted in {ctx.s.rotation.team_channel}."
+    # The toast (Research 8 Dec): "!917 escalated · Eli owns it", with Undo.
+    return f"{ref(mr)} escalated · {ctx.s.name(owner)} owns it"
 
 
 def approve(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", checked: bool = False,

@@ -367,8 +367,9 @@ def main() -> None:
             mr.declared_destroys = []
         if scenario == "escalated":
             mr.events = [{"kind": "comment", "actor": "eli", "at": "2026-12-04T10:15:00+01:00"}]
+            # The note fits the MR it sits on (payments exports; Research 8 Dec).
             mr.decision = {"kind": "escalate", "person": "eli", "at": "2026-12-04T10:15:00+01:00",
-                           "note": "Touches the identity team's role; waiting for their owner."}
+                           "note": "Opens the payments exports endpoint to another team; waiting for the payments owners to confirm."}
         if scenario == "similar-to-past":
             mr.title, mr.module, mr.area = "Add access profile for partners supervisors", "access_profiles", "partners"
             mr.changes = make_changes("access_profiles", "partners", 0, 0)

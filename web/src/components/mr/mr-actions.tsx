@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { ExternalLink, MoreHorizontal } from "lucide-react";
+import { AtSign, ChevronDown, ExternalLink, Hash, MoreHorizontal, UserCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
@@ -128,7 +128,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
             {escalated ? (
               <MenuItem label="Resolve escalation" onSelect={() => resolve.mutate(undefined)} />
             ) : (
-              <MenuItem label="Escalate" reason="Posts in the team channel and tags the area owners" onSelect={() => start("escalate")} />
+              <MenuItem label="Escalate" reason="Ask the area owners to decide" onSelect={() => start("escalate")} />
             )}
             {mr.critical && mr.primary_action !== "dependents" ? (
               <MenuItem label="Record dependents check" onSelect={() => start("approve")} />
@@ -153,36 +153,40 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
         {open ? (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
                 {titles[open][0]} · {mr.ref}
+                {open === "escalate" ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button type="button" aria-label="When to escalate" className="inline-flex size-5 items-center justify-center rounded-full border border-line text-[11px] font-semibold text-muted-ink hover:text-ink focus-visible:ring-2 focus-visible:ring-action focus-visible:outline-none">
+                        ?
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-[280px]">
+                      Escalate when an MR needs a decision from the area owners, not just a review: risky destroys, unclear ownership or a disagreement. It doesn&apos;t block the merge.
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null}
               </DialogTitle>
-              <DialogDescription>{titles[open][1]}</DialogDescription>
+              <DialogDescription className={open === "escalate" ? "sr-only" : undefined}>{titles[open][1]}</DialogDescription>
             </DialogHeader>
-            {open === "escalate" ? (
-              <div className="rounded-md bg-subtle px-3 py-2.5 text-[13px]">
-                <div className="mb-1 font-semibold">Owners who will be tagged</div>
-                {mr.owners.length ? (
-                  <ul className="space-y-0.5">
-                    {mr.owners.map((o) => (
-                      <li key={o.pattern}>
-                        <span className="font-mono text-[12px]">{o.pattern}</span> → {o.owners.map((p) => p.name).join(", ")}{" "}
-                        <span className="text-[12px] text-muted-ink">({o.source === "codeowners" ? "CODEOWNERS" : "portal"})</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span className="text-muted-ink">No owner rule matches; the post goes to the team channel.</span>
-                )}
-              </div>
-            ) : null}
+            {open === "escalate" ? <EscalateWhat mr={mr} /> : null}
             {open === "request" && mr.suggest_request_info ? (
               <p className="rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">
                 The plan destroys something the MR does not declare. Request information first, never a judgment call.
               </p>
             ) : null}
             <div className="space-y-1.5">
-              <Label htmlFor="note">Note {open === "approve" ? "(optional)" : "for the author (optional)"}</Label>
-              <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+              <Label htmlFor="note" className="text-[13px] font-semibold">
+                {open === "escalate" ? "Note (shown in the post)" : open === "approve" ? "Note (optional)" : "Note for the author (optional)"}
+              </Label>
+              <Textarea
+                id="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={3}
+                className="min-h-24 focus-visible:border-line focus-visible:ring-2 focus-visible:ring-action"
+              />
             </div>
             {open === "approve" && mr.critical ? (
               <label className="flex items-start gap-2.5 rounded-md border border-bad-line bg-bad-soft px-3 py-2.5 text-[13px] text-ink">
@@ -193,7 +197,8 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 </span>
               </label>
             ) : null}
-            <DialogFooter>
+            {/* Research 8 Dec: the footer continues the dialog surface (no divider, no tint). */}
+            <DialogFooter className="mx-0 mb-0 border-0 bg-transparent p-0 pt-1">
               <Button variant="outline" onClick={() => setOpen(null)}>
                 Cancel
               </Button>
@@ -207,6 +212,52 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           </DialogContent>
         ) : null}
       </Dialog>
+    </div>
+  );
+}
+
+/** The Escalate dialog's "What happens": three rows with real names from the API (Research 8 Dec). */
+function EscalateWhat({ mr }: { mr: Schemas["MRDetail"] }) {
+  const [why, setWhy] = useState(false);
+  const e = mr.escalate_to;
+  const owners = e.owners.map((p) => p.name);
+  const tagged = owners.length ? `${mr.author.name} (author), ${owners.length > 1 ? `${owners.slice(0, -1).join(", ")} and ${owners.at(-1)}` : owners[0]} (owners)` : `${mr.author.name} (author); no owner rule matches`;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="text-[13px] font-semibold">What happens</div>
+      <ul className="flex flex-col gap-2 text-[14px]">
+        <li className="flex items-center gap-2.5">
+          <Hash className="size-4 shrink-0 text-muted-ink" aria-hidden />
+          Posts in {e.channel}
+        </li>
+        <li className="flex flex-col gap-1">
+          <span className="flex items-center gap-2.5">
+            <AtSign className="size-4 shrink-0 text-muted-ink" aria-hidden />
+            Tags {tagged}
+          </span>
+          {mr.owners.length ? (
+            <>
+              <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className="ml-[26px] inline-flex w-fit items-center gap-1 text-[12px] font-semibold text-action">
+                Why these owners
+                <ChevronDown className={why ? "size-3 rotate-180" : "size-3"} aria-hidden />
+              </button>
+              {why ? (
+                <ul className="ml-[26px] space-y-0.5 text-[12px] text-muted-ink">
+                  {mr.owners.map((o) => (
+                    <li key={o.pattern}>
+                      <span className="font-mono text-ink">{o.pattern}</span> → {o.owners.map((p) => p.name).join(", ")} ({o.source === "codeowners" ? "CODEOWNERS" : "portal"})
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : null}
+        </li>
+        <li className="flex items-center gap-2.5">
+          <UserCheck className="size-4 shrink-0 text-muted-ink" aria-hidden />
+          {e.owner ? `${e.owner.name} (today's secondary) owns it until it's resolved` : "The team channel owns it until it's resolved"}
+        </li>
+      </ul>
     </div>
   );
 }

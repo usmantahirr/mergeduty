@@ -2044,6 +2044,14 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** EscalatePreview */
+        EscalatePreview: {
+            /** Channel */
+            channel: string;
+            /** Owners */
+            owners: components["schemas"]["PersonRef"][];
+            owner: components["schemas"]["PersonRef"] | null;
+        };
         /** EscalationItem */
         EscalationItem: {
             /** Mr Id */
@@ -2487,6 +2495,7 @@ export interface components {
             approvals_given: number;
             /** Approvals Required */
             approvals_required: number;
+            escalate_to: components["schemas"]["EscalatePreview"];
         };
         /** MRFacets */
         MRFacets: {

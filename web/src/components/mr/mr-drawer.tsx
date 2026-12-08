@@ -19,7 +19,7 @@ export function MrDrawerHost() {
   };
   return (
     <Sheet open={!!id} onOpenChange={(o) => !o && close()}>
-      <SheetContent side="right" className="overflow-y-auto border-line bg-ground p-5 w-full sm:max-w-[780px] sm:p-6">
+      <SheetContent side="right" showCloseButton={false} className="overflow-y-auto border-line bg-ground p-5 w-full sm:max-w-[780px] sm:p-6">
         <SheetTitle className="sr-only">Merge request</SheetTitle>
         {id ? <MrDetailView id={id} inDrawer /> : null}
       </SheetContent>

@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronDown, Clock, Maximize2 } from "lucide-react";
+import { ChevronDown, Clock, Maximize2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Avatar, ErrorState, Loading, Panel, PanelHeader, RiskChip, Tag } from "@/components/md/bits";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IconButton, IconLink } from "@/components/md/icon-button";
+import { SheetClose } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
@@ -53,22 +54,23 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
     <div className="flex flex-col gap-5">
       {/* MR drawer readability pass (8 Dec): title, one answer line, chips, one primary action. Nothing is said twice. */}
       <header className="flex flex-col gap-2.5">
-        <div className={cn("flex items-center gap-2", inDrawer && "pr-8")}>
+        <div className="flex items-center gap-2">
           <span className="num t-meta font-mono" title={mr.repo_path}>
             {mr.ref} · {mr.repo}
           </span>
+        </div>
+        {/* Research 8 Dec: expand and close are one IconButton style, centred on the title's first line, 4 px apart. */}
+        <div className="flex items-start gap-3">
+          <h1 className={cn("t-page min-w-0 flex-1", inDrawer && "text-[20px] leading-7")}>{mr.title}</h1>
           {inDrawer ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link href={`/mr?id=${mr.id}`} aria-label="Open the full page" className="md-hit ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-ink hover:bg-hover hover:text-ink">
-                  <Maximize2 className="size-4" aria-hidden />
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent>Open the full page</TooltipContent>
-            </Tooltip>
+            <div className="-mr-1 flex h-7 shrink-0 items-center gap-1">
+              <IconLink icon={Maximize2} label="Open the full page" href={`/mr?id=${mr.id}`} />
+              <SheetClose asChild>
+                <IconButton icon={X} label="Close (Esc)" />
+              </SheetClose>
+            </div>
           ) : null}
         </div>
-        <h1 className={cn("t-page", inDrawer && "text-[20px] leading-7")}>{mr.title}</h1>
         <p className={cn("text-[14px] leading-5 font-semibold", ANSWER_TONE[mr.answer_tone] ?? "text-ink")}>{compactDuration(mr.answer)}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           <Chip title={`${mr.author.full_name}, ${mr.author_team} team`}>

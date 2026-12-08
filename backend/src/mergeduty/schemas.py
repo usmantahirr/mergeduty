@@ -344,6 +344,7 @@ class MRDetail(BaseModel):
     what: str | None  # summary line 1 when it says more than the title
     approvals_given: int
     approvals_required: int
+    escalate_to: EscalatePreview  # who an escalation would reach (the Escalate dialog's "What happens")
 
 
 class MRSearchItem(BaseModel):
@@ -355,6 +356,12 @@ class MRSearchItem(BaseModel):
 
 
 # ------------------------------------------------------------------ rotation
+
+class EscalatePreview(BaseModel):
+    channel: str
+    owners: list[PersonRef]  # area owners from CODEOWNERS or the portal
+    owner: PersonRef | None  # today's secondary, who owns the escalation until it's resolved
+
 
 class SkipNote(BaseModel):
     person: PersonRef

@@ -407,7 +407,11 @@ def _drawer(ctx: Ctx, mr: MRState, qi: S.QueueItem, si: render.SummaryInput) -> 
     return {"answer": answer, "answer_tone": tone, "primary_action": action, "primary_label": label,
             "group": qi.group, "reviewers": qi.reviewers, "areas": list(si.areas), "envs": list(si.envs),
             "what": None if line1.strip().lower() == mr.title.strip().rstrip(".").lower() else line1 + ".",
-            "approvals_given": qi.approvals_given, "approvals_required": qi.approvals_required}
+            "approvals_given": qi.approvals_given, "approvals_required": qi.approvals_required,
+            "escalate_to": S.EscalatePreview(
+                channel=ctx.s.rotation.team_channel,
+                owners=[pref_req(ctx, p) for p in dict.fromkeys(ctx.facts(mr).owners) if p != mr.author],
+                owner=pref(ctx, ctx.pair_today()[1] or ctx.pair_today()[0]))}
 
 
 # ------------------------------------------------------------------ rotation

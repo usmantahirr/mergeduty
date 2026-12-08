@@ -12136,7 +12136,7 @@
       "kind": "escalate",
       "person": "eli",
       "at": "2026-12-04T10:15:00+01:00",
-      "note": "Touches the identity team's role; waiting for their owner."
+      "note": "Opens the payments exports endpoint to another team; waiting for the payments owners to confirm."
     }
   },
   {
