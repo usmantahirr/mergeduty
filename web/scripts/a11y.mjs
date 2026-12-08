@@ -22,7 +22,9 @@ for (const theme of ["light", "dark"]) {
   }, theme);
   const page = await ctx.newPage();
   for (const path of PAGES) {
-    await page.goto(BASE + path, { waitUntil: "networkidle" });
+    // Wait for the page, not for network silence: the Turbopack dev server can hold the favicon request open.
+    await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("main h1", { timeout: 20000 });
     await page.waitForTimeout(800);
     await page.addScriptTag({ content: AXE });
     const result = await page.evaluate(async () => {

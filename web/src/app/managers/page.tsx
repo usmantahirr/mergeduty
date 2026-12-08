@@ -21,7 +21,7 @@ export default function ManagersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Managers"
-        sub="Managers run MergeDuty: rotation, people, repositories, rules, templates. Engineers act on their own work. Access to the app itself is granted in Okta."
+        sub="Managers run MergeDuty: rotation, people, repositories, rules, templates. Engineers act on their own work. Managers create accounts in People."
       />
       <Panel className="max-w-[720px]">
         <PanelHeader help="managers.list" title="Managers" meta={`· ${q.data.managers.length}`} />

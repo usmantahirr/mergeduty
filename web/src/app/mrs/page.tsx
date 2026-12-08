@@ -307,7 +307,7 @@ function AllMrs() {
     set({ sort: (multi ? [...rest, flipped] : [flipped]).join(",") });
   };
   const exportCsv = async () => {
-    const res = await fetch(`${API_BASE}/api/mrs/export.csv?${apiQuery.toString()}`, { headers: sessionHeaders() });
+    const res = await fetch(`${API_BASE}/api/mrs/export.csv?${apiQuery.toString()}`, { headers: sessionHeaders(), credentials: "include" });
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

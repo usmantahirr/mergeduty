@@ -37,7 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     last.current = path;
     setEntered(path);
   }, [path]);
-  if (path === "/sign-in") return <>{children}</>;
+  // Sign-in and invite acceptance are full-page, outside the shell.
+  if (path === "/sign-in" || path === "/invite") return <>{children}</>;
   return (
     <div className="flex min-h-dvh">
       <aside

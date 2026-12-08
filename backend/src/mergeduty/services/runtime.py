@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from ..config import Settings
+from .accounts import AuthStore
 from .facts import Ctx, MRFacts
 from .ops import ActionError
 from .sample import Sample, load_sample
@@ -23,6 +24,7 @@ class Runtime:
         self.sample: Sample = load_sample(str(settings.sample_dir))
         self.facts_cache: dict[str, MRFacts] = {}
         self.store = Store(settings.state_file, lambda: seed(self.sample))
+        self.auth = AuthStore(settings.auth_state_file)
 
     def ctx(self) -> Ctx:
         return Ctx(self.store.state, self.sample, self.facts_cache)

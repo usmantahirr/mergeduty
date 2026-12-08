@@ -22,6 +22,17 @@ Integrations run as their `Fake` classes (DEMO_MODE=true), reading the seeded da
 
 LLM: off by default (template text, fully offline). Set `LLM=anthropic` with your own key to show real summaries.
 
+## Signing in
+
+- `MERGEDUTY_AUTH_MODE=dev` (the default): the sign-in page lists sample people; pick one to act as them. Nothing
+  is checked; demo only.
+- `MERGEDUTY_AUTH_MODE=password`: phase 1 accounts, as in production. With `DEMO_MODE=true` every sample engineer and
+  manager gets the password **`rotation-demo-2026`** (`MERGEDUTY_DEMO_PASSWORD`), for example `max@example.com`
+  (manager and admin) or `dee@example.com` (engineer). This password is written here only; the UI never shows it.
+  Accounts live in `backend/auth_state.json`, so a demo reset doesn't sign anyone out; delete that file to start
+  over. To try invites: People › Add person shows a link to copy; open it in a private window.
+- First start without demo data: set `MERGEDUTY_BOOTSTRAP_ADMIN_EMAIL`; the log prints a one-time setup link.
+
 ## Demo controls (manager-only page, enabled only when `DEMO_MODE=true`)
 
 - **Clock:** pick "now" (simulated date and time); "Jump to 08:45 tomorrow"; "Play a week" (fast-forward).

@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api import auth_routes
 from .api.routes import router, set_runtime
 from .config import Settings, settings
 from .services.runtime import Runtime
@@ -20,9 +21,14 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     cfg = cfg or settings
     app = FastAPI(title="MergeDuty", version="0.1.0",
                   description="Daily merge-request rotation. Phase 0: demo API over sample data.")
-    set_runtime(Runtime(cfg))
-    app.add_middleware(CORSMiddleware, allow_origins=cfg.cors_origins, allow_methods=["*"], allow_headers=["*"])
+    runtime = Runtime(cfg)
+    set_runtime(runtime)
+    auth_routes.wire(runtime)
+    # Credentials: the phase 1 session cookie travels from the dev dashboard (another port) to the API.
+    app.add_middleware(CORSMiddleware, allow_origins=cfg.cors_origins, allow_methods=["*"], allow_headers=["*"],
+                       allow_credentials=True)
     app.include_router(router)
+    app.include_router(auth_routes.router)
 
     @app.get("/health", tags=["session"])
     def health() -> dict[str, str]:

@@ -9,7 +9,12 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+
 import { BentoGrid, BentoItem } from "@/components/md/bento";
+import { AccountCard } from "@/components/profile/account-card";
+import { useAuthMode } from "@/components/shell/providers";
 import { ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -57,6 +62,15 @@ export default function ProfilePage() {
   const testDm = useAction(() => unwrap(api.POST("/api/profile/test-dm")));
   const { theme, setTheme } = useTheme();
   const [sidebar, setSidebar] = useSidebarMode();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const mode = useAuthMode();
+  // Phase 1: end the server session; in the dev demo, go back to the role list.
+  const signOut = async () => {
+    if (mode === "password") await api.POST("/api/auth/logout");
+    qc.clear();
+    router.replace("/sign-in");
+  };
   if (q.error) return <ErrorState error={q.error} />;
   const p = q.data;
   if (!p) return <Loading rows={4} />;
@@ -67,7 +81,7 @@ export default function ProfilePage() {
         <span className="inline-flex size-16 items-center justify-center rounded-full bg-navy text-[22px] font-bold text-white">{p.initials}</span>
         <div className="mr-auto flex min-w-0 flex-col gap-1">
           <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-ink">{p.name}</h1>
-          <span className="text-[13px] text-muted-ink">{p.email} · signs in with Okta</span>
+          <span className="text-[13px] text-muted-ink">{p.email}</span>
           <span className="flex flex-wrap gap-1.5">
             {p.roles.map((r) => (
               <span key={r} className="rounded bg-tint px-2 py-0.5 text-[12px] font-semibold text-pill-ink">
@@ -85,10 +99,8 @@ export default function ProfilePage() {
             ) : null}
           </span>
         </div>
-        <Button variant="outline" size="lg" asChild>
-          <Link href="/sign-in" className="no-underline">
-            Sign out
-          </Link>
+        <Button variant="outline" size="lg" onClick={signOut}>
+          Sign out
         </Button>
       </header>
 
@@ -212,6 +224,11 @@ export default function ProfilePage() {
           <span className="text-[12px] text-muted-ink">Times are shown in {p.time_zone}, the rotation&apos;s time zone.</span>
         </Card>
         </BentoItem>
+        {mode === "password" ? (
+          <BentoItem>
+            <AccountCard />
+          </BentoItem>
+        ) : null}
       </BentoGrid>
     </div>
   );

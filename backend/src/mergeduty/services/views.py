@@ -910,7 +910,7 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
                           other=pref_req(ctx, s.other), other_date=s.other_date, state=s.state)
                for s in ctx.s.swaps if pid in (s.requester, s.other)],
         linked={"GitLab": f"@{p.git_username}", "Slack": p.chat_user_id or "not linked",
-                "Calendar": p.calendar_id or "not linked", "Okta": p.email})
+                "Calendar": p.calendar_id or "not linked", "Sign-in": p.email})
 
 
 # ------------------------------------------------------------------ profile (design round 8 Dec)
@@ -947,7 +947,8 @@ def profile_view(ctx: Ctx, pid: str) -> S.ProfileView:
            "Time off also comes from your calendar's out-of-office events. None in the next 30 days.")
     unreadable = pid in ctx.s.calendar_unreadable
     accounts = [
-        S.ProfileAccount(system="Okta", value="Signed in today at 08:31", status="ok"),
+        # Phase 1 (PRD Decisions 8 Dec): MergeDuty's own account; Okta is phase 2.
+        S.ProfileAccount(system="Sign-in", value="MergeDuty account · last signed in today at 08:31", status="ok"),
         S.ProfileAccount(system="Slack", value=f"@{p.display_name.split()[0].lower()} · DMs reach you"
                          if p.chat_user_id else "Not found in Slack. A manager fixes it in People",
                          status="ok" if p.chat_user_id else "warn",

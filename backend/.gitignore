@@ -6,3 +6,5 @@ __pycache__/
 demo_state.json
 demo_state.tmp
 openapi.json
+auth_state.json
+auth_state.tmp

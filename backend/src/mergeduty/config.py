@@ -16,7 +16,15 @@ class Settings(BaseSettings):
     state_file: Path = ROOT / "backend" / "demo_state.json"
     web_dir: Path = ROOT / "web" / "out"  # static export served at / when present
     demo_mode: bool = True
-    auth_mode: str = "dev"  # dev: role from the X-MergeDuty-Role header (role switcher). Okta comes later.
+    # dev: role from the X-MergeDuty-Role header (role switcher, demo only). password: phase 1 accounts (invite,
+    # argon2id, lockout, optional TOTP) with a server-side session cookie. Okta OIDC is phase 2.
+    auth_mode: str = "dev"
+    auth_state_file: Path = ROOT / "backend" / "auth_state.json"  # accounts, links, sessions (not demo data)
+    bootstrap_admin_email: str = ""  # first start with no admin: a one-time setup link for this email in the logs
+    public_url: str = "http://localhost:3000"  # where invite, reset and setup links point
+    cookie_secure: bool = True  # the session cookie is Secure (browsers allow it on http://localhost)
+    common_passwords_file: str = ""  # a bigger refused-passwords list, one per line; built-in list if empty
+    demo_password: str = "rotation-demo-2026"  # AUTH_MODE=password with DEMO_MODE: every sample person (DEMO.md)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     undo_seconds: int = 30
 

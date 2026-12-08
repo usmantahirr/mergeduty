@@ -15,9 +15,9 @@ export const HELP = {
   },
   "profile.accounts": {
     short: "How MergeDuty finds you in each system.",
-    what: "How MergeDuty finds you in Okta, Slack, GitLab and your calendar.",
+    what: "Your MergeDuty sign-in, and how MergeDuty finds you in Slack, GitLab and your calendar.",
     why: "A wrong match means missed messages or wrong assignments.",
-    source: "Okta sign-in, Slack and GitLab looked up by your work email, your calendar's out-of-office events.",
+    source: "Your MergeDuty account; Slack and GitLab looked up by your work email; your calendar's out-of-office events.",
     use: "If one is wrong, a manager fixes it in People.",
   },
   "profile.notifications": {
@@ -248,7 +248,7 @@ export const HELP = {
     short: "Everyone in the rotation, in duty order, with problems and status.",
     what: "Everyone in the rotation, in duty order, with problems and status.",
     why: "Order is the order people take duty in. Each day's secondary is the next day's merge master, so people next to each other are paired.",
-    source: "People table; problems (the amber icon) from Slack and Google Calendar checks. People get access through the company's Okta access request and start as engineers, outside the rotation until a manager adds them here.",
+    source: "People table; problems (the amber icon) from Slack and Google Calendar checks. A manager adds people here (Add person) and sends an invite link; they start as engineers, outside the rotation until a manager adds them to the pool order.",
     use: "Click a row to edit the person or move their MRs. Drag to reorder: future days move; past, pinned and the next 3 days stay. Put a new joiner after an experienced person so their first days are paired with them.",
   },
   "people.self": {
@@ -409,7 +409,7 @@ export const HELP = {
     short: "Who can run MergeDuty for this team.",
     what: "Who can run MergeDuty for this team.",
     why: "Managers change the rotation, people, repos, rules and templates; admins only choose managers.",
-    source: "Roles stored in MergeDuty. Access to the app itself comes from Okta.",
+    source: "Roles stored in MergeDuty. Accounts are created by managers in People.",
     use: "Admins add or remove a manager; at least one must stay.",
   },
   "myduty.notinpool": {

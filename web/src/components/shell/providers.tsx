@@ -2,12 +2,13 @@
 
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
 import { ThemeProvider } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
+import { ApiError, api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { usePrefetchRoute } from "@/lib/prefetch";
 import { SessionProvider } from "@/lib/session";
 
@@ -44,8 +45,22 @@ function LiveUpdates({ children }: { children: React.ReactNode }) {
 const MeContext = createContext<Schemas["Me"] | null>(null);
 export const useMe = () => useContext(MeContext);
 
+/** dev: the role switcher; password: phase 1 accounts (session cookie). From GET /api/auth/config. */
+const AuthModeContext = createContext<"dev" | "password">("dev");
+export const useAuthMode = () => useContext(AuthModeContext);
+const PUBLIC_PATHS = ["/sign-in", "/invite"];
+
 function MeLoader({ children }: { children: React.ReactNode }) {
-  const me = useApiQuery(["me"], () => unwrap(api.GET("/api/me")));
+  const config = useQuery({ queryKey: ["auth-config"], queryFn: () => unwrap(api.GET("/api/auth/config")), staleTime: Infinity });
+  const mode = config.data?.mode === "password" ? "password" : "dev";
+  const path = usePathname();
+  const router = useRouter();
+  const me = useApiQuery(["me"], () => unwrap(api.GET("/api/me")), { enabled: !!config.data && !(mode === "password" && PUBLIC_PATHS.includes(path)) });
+  const unauthorised = me.error instanceof ApiError && me.error.status === 401;
+  useEffect(() => {
+    // Phase 1: no session means the sign-in page (the API refuses everything else anyway).
+    if (mode === "password" && unauthorised && !PUBLIC_PATHS.includes(path)) router.replace("/sign-in");
+  }, [mode, unauthorised, path, router]);
   const prefetch = usePrefetchRoute();
   const signedIn = !!me.data;
   useEffect(() => {
@@ -55,7 +70,11 @@ function MeLoader({ children }: { children: React.ReactNode }) {
       prefetch("/my-duty");
     }
   }, [signedIn, prefetch]);
-  return <MeContext.Provider value={me.data ?? null}>{children}</MeContext.Provider>;
+  return (
+    <AuthModeContext.Provider value={mode}>
+      <MeContext.Provider value={me.data ?? null}>{children}</MeContext.Provider>
+    </AuthModeContext.Provider>
+  );
 }
 
 export function can(me: Schemas["Me"] | null, perm: string): boolean {

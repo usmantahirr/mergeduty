@@ -156,9 +156,12 @@ def llm(mode: str, fallbacks: int, when: str) -> Health:
 
 
 def okta(last_sign_in: str, when: str) -> Health:
-    return Health("okta", "Okta", "Sign-in for the dashboard", "ok", when or last_sign_in, "Test sign-in",
-                  (Line("Sign-in works. Access is granted by Okta access requests; roles are set in MergeDuty",
-                        True),))
+    """Phase 1 signs in with MergeDuty's own accounts (PRD Decisions 8 Dec); Okta is phase 2, so it shows as off,
+    not as an error."""
+    return Health("okta", "Okta", "Single sign-on for the dashboard (phase 2)", "off", "Phase 2 · not set up",
+                  "Read the plan",
+                  (Line("Phase 1 uses MergeDuty's own accounts: managers invite people from People. Okta comes after "
+                        "the pilot", True),))
 
 
 def banner(items: Sequence[Health]) -> list[str]:

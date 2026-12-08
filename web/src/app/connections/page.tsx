@@ -51,7 +51,7 @@ export default function ConnectionsPage() {
                       {fix && !expanded ? <span className="text-[13px] font-semibold text-warn">{fix.text}</span> : null}
                     </button>
                     <span className="num t-meta">{s.when}</span>
-                    {s.key === "reviewers" ? (
+                    {s.key === "okta" ? null : s.key === "reviewers" ? (
                       <Button size="sm" variant="outline" asChild>
                         <Link href="/people#repos" className="no-underline">{s.action}</Link>
                       </Button>

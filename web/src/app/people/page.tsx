@@ -8,9 +8,10 @@ import { useMemo, useState } from "react";
 
 import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
+import { AccountSection, ACCOUNT_LABEL, AddPersonDialog, useAccounts } from "@/components/people/account-actions";
 import { SelfService } from "@/components/people/self-service";
 import { OwnersPanel } from "@/components/owners/owners-panel";
-import { can, useMe } from "@/components/shell/providers";
+import { can, useAuthMode, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ function shortStatus(label: string): string {
   return label.replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d+ \w{3})/g, "$1").replace(" to ", " – ");
 }
 
-function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onEdit: (r: Row) => void }) {
+function SortableRow({ row, manager, onEdit, account }: { row: Row; manager: boolean; onEdit: (r: Row) => void; account?: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.person.id, disabled: !manager });
   const me = useMe();
   const self = me?.person?.id === row.person.id;
@@ -78,6 +79,12 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
       <td className="px-2 py-2.5">
         <span className="inline-flex items-center gap-1.5">
           <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{shortStatus(row.status_label)}</span>
+          {/* Phase 1 accounts: only the exception shows (invited, expired, deactivated). */}
+          {account && account !== "active" ? (
+            <span className={cn("rounded px-1.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", account === "deactivated" ? "bg-bad-soft text-bad" : "bg-subtle text-muted-ink")}>
+              {ACCOUNT_LABEL[account]}
+            </span>
+          ) : null}
           {row.problems.length ? (
             // Text audit: problems fold into the status as an icon; the words are on hover.
             <span role="img" aria-label={row.problems.join(", ")} title={row.problems.join(", ")} className="text-warn">
@@ -91,7 +98,7 @@ function SortableRow({ row, manager, onEdit }: { row: Row; manager: boolean; onE
   );
 }
 
-function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) {
+function EditPerson({ row, onClose, account }: { row: Row | null; onClose: () => void; account?: string }) {
   const me = useMe();
   const [name, setName] = useState(row?.person.display_name ?? "");
   const [git, setGit] = useState(row?.person.git_username ?? "");
@@ -122,7 +129,7 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
             {!git.trim() ? <p className="text-[12px] text-bad">A GitLab username is required: MergeDuty assigns MRs with it.</p> : null}
           </div>
           <dl className="grid grid-cols-[110px_1fr] gap-y-1.5 text-[13px]">
-            <dt className="text-muted-ink">Okta email</dt><dd>{row.person.email}</dd>
+            <dt className="text-muted-ink">Email</dt><dd>{row.person.email}</dd>
             <dt className="text-muted-ink">Slack user</dt><dd className="font-mono text-[12px]">{row.person.chat_user_id || "not found"}</dd>
             <dt className="text-muted-ink">Calendar</dt><dd>{row.problems.includes("Calendar can't be read") ? <span className="text-warn">Can&apos;t read {row.person.display_name.split(" ")[0]}&apos;s calendar</span> : row.person.calendar_id}</dd>
           </dl>
@@ -155,6 +162,7 @@ function EditPerson({ row, onClose }: { row: Row | null; onClose: () => void }) 
               </div>
             </div>
           ) : null}
+          {account ? <AccountSection person={{ id: row.person.id, display_name: row.person.display_name }} status={account} self={me?.person?.id === row.person.id} /> : null}
           {/* QA 8 Dec #8: pausing is the switch above; removal is the rare, separate step under Danger. */}
           <div className="mt-2 space-y-2 rounded-md border border-bad-line p-4">
             <div className="text-[12px] font-bold tracking-[0.05em] text-bad uppercase">Danger</div>
@@ -428,6 +436,9 @@ export default function PeoplePage() {
   const manager = can(me, "pool.edit");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Row | null>(null);
+  const [adding, setAdding] = useState(false);
+  const passwordMode = useAuthMode() === "password";
+  const accounts = useAccounts(passwordMode && manager);
   const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
   const [confirmOrder, setPendingOrderConfirm] = useState(false);
   const [joining, setJoining] = useState<Row | null>(null);
@@ -449,7 +460,10 @@ export default function PeoplePage() {
   const today = me?.now?.slice(0, 10) ?? "";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="People and repositories" />
+      <PageHeader title="People and repositories">
+        {passwordMode && manager ? <Button onClick={() => setAdding(true)}>Add person</Button> : null}
+      </PageHeader>
+      <AddPersonDialog open={adding} onOpenChange={setAdding} />
       <ManagersStrip people={q.data} />
       <Tabs
         defaultValue={
@@ -483,7 +497,7 @@ export default function PeoplePage() {
                     </thead>
                     <tbody>
                       <SortableContext items={shown.map((r) => r.person.id)} strategy={verticalListSortingStrategy}>
-                        {shown.map((r) => <SortableRow key={r.person.id} row={r} manager={manager && !search} onEdit={setEditing} />)}
+                        {shown.map((r) => <SortableRow key={r.person.id} row={r} manager={manager && !search} onEdit={setEditing} account={passwordMode ? accounts.get(r.person.id) : undefined} />)}
                       </SortableContext>
                       {q.data.waiting.map((w) => (
                         <tr key={w.person.id} className="border-t border-line-soft">
@@ -532,7 +546,7 @@ export default function PeoplePage() {
           <ReposTab canAdd={can(me, "repos.edit")} />
         </TabsContent>
       </Tabs>
-      {editing ? <EditPerson key={editing.person.id} row={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <EditPerson key={editing.person.id} row={editing} onClose={() => setEditing(null)} account={passwordMode ? accounts.get(editing.person.id) : undefined} /> : null}
       {joining ? (
         <ConfirmAction
           open

@@ -13,10 +13,19 @@ export type ActionResult = Schemas["ActionResult"];
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
 
-export const api = createClient<paths>({ baseUrl: API_BASE });
+// Phase 1 sign-in: the session is an HttpOnly cookie, so every call sends credentials; changes also carry the CSRF
+// token from the readable `mergeduty_csrf` cookie. In AUTH_MODE=dev the role-switcher headers are used instead.
+export const api = createClient<paths>({ baseUrl: API_BASE, credentials: "include" });
+
+export function csrfToken(): string {
+  if (typeof document === "undefined") return "";
+  return document.cookie.match(/(?:^|; )mergeduty_csrf=([^;]+)/)?.[1] ?? "";
+}
+
 api.use({
   onRequest({ request }) {
     for (const [k, v] of Object.entries(sessionHeaders())) request.headers.set(k, v);
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) request.headers.set("X-CSRF-Token", csrfToken());
     return request;
   },
 });

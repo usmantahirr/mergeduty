@@ -4,15 +4,79 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { AnimatedContent } from "@/components/md/motion-bits";
-import { useMe } from "@/components/shell/providers";
+import { useState } from "react";
+
+import { useAuthMode, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { api } from "@/lib/api";
 import { type Role, useSession } from "@/lib/session";
 
 /**
- * Sign in. Production: "Sign in with Okta" (access is granted through the company's Okta access request).
- * Phase 0 demo: the dev sign-in replaces the Okta button with "Continue as ..." (PRD D-1, AC-3).
+ * Sign in. Phase 1 (AUTH_MODE=password, PRD Decisions 8 Dec): email and password, then the two-step code if the
+ * person turned it on. Accounts come from a manager's invite; there is no self sign-up and no email reset.
+ * AUTH_MODE=dev keeps the demo's "Continue as ..." list. Okta is phase 2.
  */
+function PasswordForm() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error: err, response } = await api.POST("/api/auth/login", { body: { email, password, code } });
+    setBusy(false);
+    if (response.ok) {
+      qc.clear();
+      router.replace("/");
+      return;
+    }
+    const detail = (err as { detail?: unknown })?.detail;
+    if (detail && typeof detail === "object" && "needs_code" in detail) {
+      setNeedsCode(true);
+      setError(code ? String((detail as { message?: string }).message ?? "") : "");
+    } else {
+      setError(typeof detail === "string" ? detail : "Something went wrong. Try again.");
+    }
+  };
+  return (
+    <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-4" aria-describedby={error ? "signin-error" : undefined}>
+      <div className="space-y-1.5">
+        <Label htmlFor="email">Work email</Label>
+        <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={needsCode} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Password</Label>
+        <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={needsCode} />
+      </div>
+      {needsCode ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="code">Code from your authenticator app</Label>
+          <Input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456 or a recovery code" value={code} onChange={(e) => setCode(e.target.value)} />
+        </div>
+      ) : null}
+      {error ? (
+        <p id="signin-error" role="alert" className="text-[13px] font-semibold text-bad">
+          {error}
+        </p>
+      ) : null}
+      <Button size="lg" type="submit" disabled={busy}>
+        {needsCode ? "Verify and sign in" : "Sign in"}
+      </Button>
+      <p className="text-[13px] text-muted-ink">Forgot your password? Ask a manager for a reset link.</p>
+    </form>
+  );
+}
+
 export default function SignInPage() {
+  const mode = useAuthMode();
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
@@ -49,14 +113,14 @@ export default function SignInPage() {
         <div className="max-w-[480px]">
           <h1 className="text-[34px] leading-tight font-bold tracking-[-0.02em]">One owner for every merge request, every day.</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-muted-ink">
-            Today&apos;s merge master, the queue, and every destroy before it lands. Sign in with your work account.
+            Today&apos;s merge master, the queue, and every destroy before it lands.
           </p>
         </div>
+        {mode === "password" ? (
+          <PasswordForm />
+        ) : (
         <div className="max-w-[420px] space-y-2">
-          <Button size="lg" className="w-full" disabled title="Okta sign-in comes after the UI review (Phase 0 uses the demo sign-in below)">
-            Sign in with Okta
-          </Button>
-          <div className="pt-3 text-[12px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Demo sign-in</div>
+          <div className="text-[12px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Demo sign-in</div>
           <div className="divide-y divide-line-soft rounded-md border border-line">
             {unique.map((o) => (
               <button
@@ -71,8 +135,9 @@ export default function SignInPage() {
             ))}
           </div>
         </div>
+        )}
         <p className="max-w-[420px] text-[13px] leading-relaxed text-muted-ink">
-          No access yet? Request MergeDuty in Okta. Once it&apos;s approved, sign in here; a manager then adds you to a project&apos;s rotation and you&apos;ll get a Slack message.
+          No account yet? A manager adds you in People and sends you an invite link to set your password.
         </p>
       </AnimatedContent>
       {/* Dot grid (static CSS, sign-in only). */}

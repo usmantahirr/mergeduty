@@ -26,7 +26,9 @@ await ctx.addInitScript(() => {
 const page = await ctx.newPage();
 let over = 0;
 for (const [path, target] of Object.entries(TARGETS)) {
-  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  // Wait for the page, not for network silence: the Turbopack dev server can hold the favicon request open.
+  await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("main h1", { timeout: 20000 });
   await page.waitForTimeout(800);
   const words = await page.evaluate(() => {
     // Data is not page copy, so it is skipped: example output (the message previews) and the queue's MR rows.

@@ -337,7 +337,7 @@ def test_cx1_connections_for_managers(client: TestClient) -> None:
     assert gl["lines"][1]["text"].startswith("Token expires in") and "group access token" in gl["lines"][2]["text"]
     assert next(s for s in d["systems"] if s["key"] == "reviewers")["status"] == "ok"
     okta = next(s for s in d["systems"] if s["key"] == "okta")
-    assert okta["lines"][0]["text"].startswith("Sign-in works. Access is granted by Okta access requests")
+    assert okta["status"] == "off" and okta["when"] == "Phase 2 · not set up"  # phase 1: own accounts
     assert client.post("/api/connections/slack/test", headers=MAX).status_code == 200
 
 

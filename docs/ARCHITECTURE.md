@@ -67,6 +67,25 @@ Rotation settings that shape the dashboard (stored with the rotation, edited in 
 `timeline_max_people` (default 10): Rotation opens as Timeline up to this many people in the pool and as List
 above it; a person's own choice of view wins, and screens under 1024 px open List.
 
+## Sign-in, phase 1 (own accounts)
+
+`auth/provider.py` is the one sign-in interface: `PasswordProvider` now, `OidcProvider` (Okta) in phase 2. Rules
+(link expiry, lockout, password strength) are in `domain/accounts.py`; hashing (argon2id), link tokens (stored as
+SHA-256), TOTP (RFC 6238) and recovery codes in `auth/secrets.py`; accounts, links and sessions in
+`services/accounts.py`, saved to their own file so a demo reset or an Undo never touches them. The session is a
+server-side record behind an `HttpOnly`, `SameSite=Lax`, `Secure` cookie; changes also need the `X-CSRF-Token` header
+matching the readable `mergeduty_csrf` cookie.
+
+| Setting (`MERGEDUTY_…`) | Default | Meaning |
+|---|---|---|
+| `AUTH_MODE` | `dev` | `dev`: role switcher (demo only). `password`: phase 1 accounts. |
+| `AUTH_STATE_FILE` | `backend/auth_state.json` | Accounts, links, sessions. |
+| `BOOTSTRAP_ADMIN_EMAIL` | empty | With no admin who can sign in, a one-time setup link for this email is logged at start. Ignored once an admin exists. |
+| `PUBLIC_URL` | `http://localhost:3000` | Base of invite, reset and setup links. |
+| `COOKIE_SECURE` | `true` | Secure session cookie (browsers accept it on `http://localhost`). |
+| `COMMON_PASSWORDS_FILE` | empty | A larger refused-password list, one per line; the built-in list otherwise. |
+| `DEMO_PASSWORD` | `rotation-demo-2026` | With `DEMO_MODE` and `AUTH_MODE=password`, every sample person's password (DEMO.md). |
+
 ## Okta (phase 2)
 
 Phase 1 runs on MergeDuty's own accounts (PRD Decisions, 8 Dec). Everything below applies once Okta is added.
