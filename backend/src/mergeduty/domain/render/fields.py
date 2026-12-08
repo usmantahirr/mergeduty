@@ -20,6 +20,25 @@ class FieldDef:
     group: str = ""
 
 
+def field_kind(f: FieldDef) -> str:
+    """What a field holds, for "Swap for" in the template editor (8 Dec): text, person, number, duration, mr, link or
+    list. Swapping keeps to the same kind first; a required field can only be swapped for its own kind."""
+    last = f.name.rsplit(".", 1)[-1]
+    if f.example.startswith("[") or last in ("attention",):
+        return "list"
+    if last in ("name", "first_name", "mention") and not f.name.startswith(("rotation.", "change.")):
+        return "person"
+    if last in ("wait", "age") or f.example.endswith((" h", " m", " d")) or " d " in f.example:
+        return "duration"
+    if last == "link":
+        return "link"
+    if last == "ref" or f.example.startswith("!"):
+        return "mr"
+    if f.example.isdigit():
+        return "number"
+    return "text"
+
+
 FIELDS: list[FieldDef] = [
     FieldDef("rotation.name", "MergeDuty settings", False, "Platform infra", group="Rotation"),
     FieldDef("rotation.overflow", "MergeDuty settings: overflow threshold", False, "8", group="Rotation"),

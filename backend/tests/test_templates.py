@@ -90,3 +90,13 @@ def test_stray_brace_is_named_plainly(ctx: Ctx) -> None:
     checks, _, _ = tpl.check(ctx, replace(tpl.defaults()["morning_dm_master"], body=body))
     syntax = next(c for c in checks if c.key == "syntax")
     assert not syntax.ok and syntax.detail == "A { on its own can't be used. Pick a field or remove it."
+
+
+def test_field_kinds_group_swappable_fields() -> None:
+    """Template editor, 8 Dec: "Swap for" lists same-kind fields first; kinds are computed from the catalogue."""
+    from mergeduty.domain.render.fields import FIELDS, field_kind
+    kinds = {f.name: field_kind(f) for f in FIELDS}
+    assert kinds["master.first_name"] == kinds["secondary.mention"] == "person"
+    assert kinds["queue.count"] == "number" and kinds["queue.oldest.wait"] == "duration"
+    assert kinds["queue.oldest.ref"] == "mr" and kinds["queue.attention"] == "list"
+    assert kinds["rotation.name"] == "text"

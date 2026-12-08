@@ -1696,6 +1696,8 @@ export interface components {
             note: string;
             /** Group */
             group: string;
+            /** Kind */
+            kind: string;
         };
         /** FieldRate */
         FieldRate: {

@@ -338,7 +338,7 @@ def _flat(d: Any, prefix: str = "") -> dict[str, str]:
 
 def detail(ctx: Ctx, tid: str, edit: Template | None = None):  # noqa: ANN201
     from .. import schemas as S
-    from ..domain.render.fields import FIELDS
+    from ..domain.render.fields import FIELDS, field_kind
     from .views import _mentions
 
     base = defaults()[tid]
@@ -364,7 +364,8 @@ def detail(ctx: Ctx, tid: str, edit: Template | None = None):  # noqa: ANN201
         versions=[S.VersionInfo(n=i + 1, author=v.author, at=v.at, note=v.note, body=v.body)
                   for i, v in enumerate(versions)][::-1],
         fields=[S.FieldInfo(name=f.name, label=readable(f.name), source=f.source, nullable=f.nullable,
-                            example=f.example, value=values.get(f.name), note=f.note, group=f.group) for f in FIELDS],
+                            example=f.example, value=values.get(f.name), note=f.note, group=f.group,
+                            kind=field_kind(f)) for f in FIELDS],
         actions=[S.ActionInfo(id=k, label=v[0], who=v[1]) for k, v in ACTIONS.items()],
         checks=[S.CheckView(key=c.key, label=c.label, ok=c.ok, detail=c.detail) for c in checks],
         ok=all(c.ok for c in checks), preview_slack=_mentions(ctx, slack), preview_email=email,

@@ -56,8 +56,20 @@ function pillEl(raw: string, describe: FieldDescriber): HTMLSpanElement {
       : `${PILL} border-line bg-subtle font-medium text-muted-ink`;
   s.textContent = text;
   s.title = title;
+  if (kind === "field") {
+    // Research 8 Dec: a field pill is a button that opens "Swap for" (click, Enter or Space).
+    s.tabIndex = 0;
+    s.setAttribute("role", "button");
+    s.setAttribute("aria-haspopup", "listbox");
+    s.setAttribute("aria-label", `${text}: swap or change this field`);
+    s.dataset.field = raw.match(/\{\{\s*([\w.]+)/)?.[1] ?? "";
+    s.className += " cursor-pointer hover:border-action focus-visible:outline-2 focus-visible:outline-action";
+  }
   return s;
 }
+
+/** What a click on a field pill hands to the editor: the pill, its tag, and a way to swap or remove it. */
+export type PillTarget = { el: HTMLElement; raw: string; name: string; replace: (raw: string | null) => HTMLElement | null };
 
 /** A hidden tag alone on its line takes its line break with it, so the editor has no empty lines. */
 function absorbLines(parts: string[], describe: FieldDescriber): string[] {
@@ -116,6 +128,16 @@ function serialize(node: Node): string {
 
 export type PillEditorHandle = { insertField: (name: string) => void; focus: () => void };
 
+export function fallbackOf(raw: string): string | null {
+  const m = raw.match(/\|\s*default\(\s*["']?([^"')]*)["']?\s*\)/);
+  return m ? m[1] : null;
+}
+
+/** `{{ name }}` or `{{ name | default("x") }}` */
+export function fieldTag(name: string, fallback: string | null): string {
+  return fallback ? `{{ ${name} | default("${fallback.replace(/"/g, "'")}") }}` : `{{ ${name} }}`;
+}
+
 /** The drag type for a field dragged from "Insert a field" (design round 8 Dec). */
 export const FIELD_DRAG = "application/x-mergeduty-field";
 
@@ -141,8 +163,9 @@ export const PillEditor = forwardRef<
     label: string;
     onBrace?: () => void;
     onFocus?: () => void;
+    onPill?: (t: PillTarget) => void;
   }
->(function PillEditor({ value, onChange, describe, disabled, label, onBrace, onFocus }, ref) {
+>(function PillEditor({ value, onChange, describe, disabled, label, onBrace, onFocus, onPill }, ref) {
   const el = useRef<HTMLDivElement>(null);
   const last = useRef<string | null>(null);
   const caret = useRef<Range | null>(null);
@@ -163,6 +186,32 @@ export const PillEditor = forwardRef<
   const remember = () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount && el.current?.contains(sel.anchorNode)) caret.current = sel.getRangeAt(0).cloneRange();
+  };
+
+  const openPill = (target: EventTarget | null): boolean => {
+    const pill = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-field]") : null;
+    if (!pill || !onPill || disabled || !el.current?.contains(pill)) return false;
+    let cur: HTMLElement | null = pill; // follows the pill through successive swaps
+    onPill({
+      el: pill,
+      raw: pill.dataset.raw ?? "",
+      name: pill.dataset.field ?? "",
+      replace: (raw) => {
+        if (!cur) return null;
+        if (raw === null) {
+          cur.remove();
+          cur = null;
+          emit();
+          return null;
+        }
+        const next = pillEl(raw, describe);
+        cur.replaceWith(next);
+        cur = next;
+        emit();
+        return next;
+      },
+    });
+    return true;
   };
 
   const insertAt = (name: string, r: Range | null) => {
@@ -222,7 +271,14 @@ export const PillEditor = forwardRef<
       onKeyUp={remember}
       onMouseUp={remember}
       onBlur={remember}
+      onClick={(e) => {
+        if (openPill(e.target)) e.preventDefault();
+      }}
       onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target !== e.currentTarget && openPill(e.target)) {
+          e.preventDefault();
+          return;
+        }
         if (e.key === "Enter") {
           e.preventDefault();
           document.execCommand("insertText", false, "\n");

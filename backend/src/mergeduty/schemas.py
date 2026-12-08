@@ -924,6 +924,7 @@ class FieldInfo(BaseModel):
     value: str | None = None  # today's value, from the demo data
     note: str
     group: str
+    kind: str  # text | person | number | duration | mr | link | list (render.fields.field_kind)
 
 
 class ActionInfo(BaseModel):

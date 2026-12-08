@@ -51,7 +51,8 @@ import { ListGroup, ListItem } from "@/components/md/list";
 import { ScrollColumn, useFillHeight, useWorkspace } from "@/components/md/scroll-column";
 import { HelpButton } from "@/components/md/help";
 import { can, useMe } from "@/components/shell/providers";
-import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle } from "@/components/templates/pill-editor";
+import { FIELD_DRAG, type FieldDescriber, PillEditor, type PillEditorHandle, type PillTarget } from "@/components/templates/pill-editor";
+import { SwapField } from "@/components/templates/swap-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
@@ -202,6 +203,7 @@ function PartCard({
   editorRef,
   elseRef,
   onBrace,
+  onPill,
 }: {
   block: Block;
   active: boolean;
@@ -212,6 +214,7 @@ function PartCard({
   editorRef: (h: PillEditorHandle | null) => void;
   elseRef: (h: PillEditorHandle | null) => void;
   onBrace: () => void;
+  onPill: (t: PillTarget) => void;
 }) {
   const p = block.parts[0];
   const sortable = useSortable({ id: block.id, disabled: readOnly || block.locked });
@@ -262,6 +265,7 @@ function PartCard({
         disabled={readOnly}
         onFocus={() => onActivate("text")}
         onBrace={onBrace}
+        onPill={onPill}
         onChange={(text) => onChange({ ...p, text })}
       />
       {p.else_text != null ? (
@@ -281,6 +285,7 @@ function PartCard({
             disabled={readOnly}
             onFocus={() => onActivate("else")}
             onBrace={onBrace}
+            onPill={onPill}
             onChange={(else_text) => onChange({ ...p, else_text })}
           />
         </div>
@@ -554,6 +559,8 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   const [picker, setPicker] = useState(false);
   const [checksOpen, setChecksOpen] = useState(false);
   const [history, setHistory] = useState(false);
+  const [swap, setSwap] = useState<PillTarget | null>(null);
+  const [said, setSaid] = useState("");
   const [resync, setResync] = useState(false);
   const [announce, setAnnounce] = useState("");
   const editors = useRef<Record<string, PillEditorHandle | null>>({});
@@ -644,6 +651,10 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
 
   return (
     <>
+      {swap ? <SwapField target={swap} fields={d.fields} required={d.required_fields} onClose={() => setSwap(null)} announce={setSaid} /> : null}
+      <span role="status" aria-live="polite" className="sr-only">
+        {said}
+      </span>
       {/* Research 8 Dec: at 1360 px and up the editor is a fixed-height column; its title block and save bar stay
           pinned and only the parts scroll between them. */}
       <section aria-label={d.title} className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-panel", ws ? "min-h-0" : "flex-[2_1_400px]")}>
@@ -776,6 +787,10 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
                       onBrace={() => {
                         setActive(b.id);
                         setPicker(true);
+                      }}
+                      onPill={(t) => {
+                        setActive(b.id);
+                        setSwap(t);
                       }}
                       editorRef={(h) => {
                         editors.current[`${b.id}:text`] = h;
