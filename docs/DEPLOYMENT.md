@@ -126,6 +126,9 @@ the MR's head SHA, the pipeline succeeded, `format_version` is supported, and it
 (`domain/plan_facts.plan_trust`). Otherwise destroys come from the diff and the review bot and are labelled
 "estimated", with the reason ("no mergeduty-plan job", "plan is from an older commit") on Connections and MR detail.
 
+A team that already runs a plan-summary bot does not need this job: MergeDuty reads that bot's note for the head
+commit (EXISTING-BOTS §8). Source order: this artifact, then the plan-summary note, then the diff ("estimated").
+
 ### GitLab: GitLab.com with SAML SSO (decided 8 Dec 2026, replaces "self-managed")
 
 The target is GitLab.com, with the company's own top-level group behind SAML SSO (an enterprise group, not GitLab

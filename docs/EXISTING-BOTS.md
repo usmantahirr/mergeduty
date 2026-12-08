@@ -4,13 +4,14 @@ Decided 8 Dec 2026. A team that adopts MergeDuty usually has bots on its merge r
 replace them on day one. It **reads** what they produce, **watches** the older reviewer bot, and gives managers a
 **Take over** button per repo, so the older bot can be retired one repo at a time.
 
-## 1. The three bots we expect
+## 1. The bots we expect
 
 | Bot | What it does | What it leaves on the MR | Approves? |
 |---|---|---|---|
 | Older reviewer bot | Picks two reviewers per MR. Posts one message per MR in the team channel and edits it as the MR changes. Thread replies for: reviewer added or released, last approval given, a push reset an approval, merged (with time to review). | Reviewers on the MR; a system note "requested review from …" | No |
 | Change-management bot | Comments a score out of 5 with a checklist: valid description, ticket keys referenced, the approval rule, and a risk level taken from the tickets. Runs on create and on updates (not always visibly). | A note with the score and checklist; a label `CM Score n/5` that replaces the previous one | No |
 | Code-review bot | Comments a summary with a verdict line, a ticket-alignment section, a footer (files reviewed, model), and a collapsed history of earlier reviews. Opens inline threads and resolves its own. Edits its summary in place. | A note with hidden markers (`<!-- <prefix>:summary -->`, `<!-- <prefix>:sha=<commit> -->`); a scoped label `review-effort` low, medium or high that changes between pushes; inline discussions | No |
+| Plan-summary bot (added 8 Dec) | Runs `terraform plan` per environment in the MR pipeline and posts one summary note, replaced on every pipeline. Per environment: a link to the plan job; counts for add, update, replace, destroy, import and forget; a warning when a destroy or replace is "outside expected churn"; a table of action, count and resource (`module.type`); the full addresses collapsed. The header names the pipeline and the commit it planned. | One note per MR, edited or replaced each pipeline; no labels | No |
 
 None of them approves. Only human approvals that meet the approval rule count, and MergeDuty never approves either
 (A-8).
@@ -56,6 +57,8 @@ never used to decide anything.
 | Code-review verdict | The summary note's first line, best-effort | Best-effort | MR page quote; never a gate |
 | Code-review freshness | The `sha=` marker compared with the MR head SHA | Structured | "Review covers the latest commit" or "Review is for an older commit" |
 | Code-review open threads | Discussions API, `resolved` flags, by bot username | Structured | Counts on the queue and MR page (B-3) |
+| Plan per environment | The plan-summary note: per-environment counts, the churn warning, action rows and addresses. A hidden JSON marker when the bot adds one (asked for), else the visible table | Structured (marker), best-effort (table) | MR page Plan block, queue plan column, attention, destroy watch, insights |
+| Plan freshness | The note's planned commit compared with the MR head SHA | Structured | "Plan covers the latest commit" or "Plan is from an older push"; an older plan never clears a warning |
 | Size | MR diff stats (additions, deletions, files) | Structured | Size S, M, L or XL plus `+475 / −177 · 48 files` |
 | Ticket keys | Title and description, configured regex; status from the ticket API | Structured | Queue and MR page |
 | Pipeline | `head_pipeline.status` | Structured | Queue and MR page |
@@ -76,6 +79,10 @@ Size buckets are settings (default: S under 50 changed lines, M under 250, L und
 - Code review: the note by a configured code-review username whose body contains the summary marker. Verdict = first
   line. Reviewed commit = the `sha=` marker; equal to the MR head SHA means current, otherwise "older commit".
 - Change management: the latest note by a configured change-management username.
+- Plan summary: the latest note by a configured plan-summary username (or containing its configured heading). Read
+  the hidden JSON marker if present; otherwise parse each environment section: the heading (environment name and
+  plan-job link), the counts line, the churn warning line, the table rows and the collapsed addresses. A section
+  that doesn't parse shows "couldn't read the plan for PROD" with a link to the note, never zeros.
 - Neither bot has a separate API that we know of. **OPEN:** ask both bot teams, before relying on text parsing, for an
   API or a stable hidden marker (the code-review bot already has markers; the change-management bot has none).
 
@@ -96,6 +103,10 @@ bots:
   change_management:   { usernames: ["<cm-bot-username>"], score_label: "CM Score (\\d)/5" }
   code_review:         { usernames: ["<review-bot-username>"], effort_label_scope: "review-effort",
                          markers: { summary: "<!-- <prefix>:summary -->", sha: "<!-- <prefix>:sha=([0-9a-f]+) -->" } }
+  plan_summary:        { usernames: ["<plan-bot-username>"], heading: "Terraform plan summary",
+                         json_marker: "<!-- <prefix>:json (.+) -->",   # optional, preferred when present
+                         environments: { "<ENV as written in the note>": "<environment in Settings>" },
+                         prod_like: ["<prod environment names>"] }
 ```
 
 Bot usernames, label patterns and marker formats live in settings and the company fork's config, never in the code
@@ -116,9 +127,33 @@ or this repo. Any MR from a listed bot user is ignored for assignment (R-5).
 3. "Change-management check ran before the latest push"
 4. "Code review is for an older commit"
 5. Taken-over repos only: "Two systems are assigning reviewers"
+6. "Destroy outside expected churn in PROD" (or the environment named). Ranked by environment: prod-like first. Comes
+   from the plan-summary bot's own warning; MergeDuty does not second-guess which churn is expected.
+7. "Plan is from an older push": the plan-summary note's commit is not the MR head.
 
 ## 7. Retiring the older bot
 
 The goal is that every repo is taken over and the older bot is switched off. Manager insights shows "Repos taken over:
 2 of 5". After a repo has been taken over for 2 weeks with no "two systems" warnings, the repo row suggests asking for
 the older bot to be switched off for it.
+
+## 8. Plan-summary bot (decided 8 Dec 2026)
+
+A team member added a bot that posts a Terraform plan summary per environment on every pipeline. MergeDuty reads it,
+so a repo gets exact destroys without adding the `mergeduty-plan` job (DEPLOYMENT.md).
+
+**Source order for plan facts**, first that is trusted wins: the `mergeduty-plan.json` artifact, then the
+plan-summary note for the head commit, then the diff and code-review fallback ("estimated"). The MR page names the
+source: "From the plan-summary bot, commit a1b2c3d".
+
+**Where it shows**
+- MR drawer › Checks › Plan: the row reads the worst environment ("PROD: 1 destroy outside expected churn"). Expanded:
+  one block per environment in the configured order; six count chips (add, update, replace, destroy, import, forget,
+  zeros muted); the churn warning first; then the action, count and resource rows, destroys and replaces on top; the
+  full addresses behind "Show addresses"; "Open the plan comment" links to the note in GitLab.
+- Queue: the plan column shows the worst environment ("PROD · 1 destroy"); attention reason 6 above.
+- Destroy watch and Insights count destroys from the plan when the plan-summary note covers the head commit.
+- Connections: a "Plan-summary bot" row (last note read, unreadable sections this week, "View parser").
+
+**OPEN:** ask the bot's author for a hidden JSON marker with the commit, and per environment the counts, the
+outside-churn addresses and the action rows. Parsing the visible table is the fallback until then.

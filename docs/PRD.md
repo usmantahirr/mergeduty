@@ -318,6 +318,13 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
   channel posts and DMs, with buttons sent as links that open MergeDuty with the action ready), and `off` (email and
   the dashboard only). The same templates render in all three; the founder checks whether members can build webhook
   workflows. A Slack app needs admin approval, like Okta, so it moves to phase 2.
-- OPEN (founder asks the repo owners): adding the `mergeduty-plan` CI job to the pilot repo. Until it lands, destroys
-  are "estimated" with the reason shown.
+- Plan-summary bot (8 Dec): a team bot now posts a Terraform plan summary per environment on every pipeline. MergeDuty
+  reads it (EXISTING-BOTS §8): the source order is the `mergeduty-plan` artifact, then that note for the head commit,
+  then the diff ("estimated"). Per-environment counts, the "outside expected churn" warning, action rows and addresses
+  show in the MR drawer's Plan block, the queue's plan column and a new attention reason; destroy watch and insights
+  use it.
+- ~~OPEN (founder asks the repo owners): adding the `mergeduty-plan` CI job to the pilot repo.~~ Not needed where the
+  plan-summary bot runs; the job stays for teams without one.
+- OPEN (founder asks the bot's author): a hidden JSON marker in the plan-summary note. Until then the visible table is
+  parsed, with "couldn't read" per environment instead of zeros.
 - OPEN (founder asks the bot teams): an API or a stable marker for the change-management and code-review bots.
