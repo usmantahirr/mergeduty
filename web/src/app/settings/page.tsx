@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { ArrivalChart } from "@/components/charts/insight-charts";
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 type Rot = Schemas["RotationSettings"];
 type Repo = Schemas["RepoSettings"];
@@ -46,11 +46,21 @@ function Row({ label, hint, id, children }: { label: string; hint?: string; id?:
 const BASIC = ["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes"] as const;
 const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest", "tone_emoji", "timeline_max_people"] as const;
 
+/** Percent of weekday arrivals at or after a time of day: the same rule as domain/metrics.share_after. */
+function shareAfter(slots: number[], hhmm: string): number | null {
+  const total = slots.reduce((a, b) => a + b, 0);
+  const [h, m] = hhmm.split(":").map(Number);
+  if (!total || Number.isNaN(h)) return null;
+  const first = Math.floor((h * 60 + (m || 0) + 14) / 15);
+  return Math.round((100 * slots.slice(first).reduce((a, b) => a + b, 0)) / total);
+}
+
 function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean; part: "basic" | "advanced" }) {
   const [v, setV] = useState(rot);
   const arrivals = useApiQuery(["insights", "12w", "all", "working"], () =>
     unwrap(api.GET("/api/insights", { params: { query: { period: "12w", repo: "all", clock: "working" } } })),
   );
+  const notifyShare = arrivals.data && v.notify_at ? shareAfter(arrivals.data.heatmap.slots, v.notify_at) : null;
   useEffect(() => setV(rot), [rot]);
   const save = useAction((changes: Partial<Rot>) => unwrap(api.PATCH("/api/settings", { body: changes as Record<string, unknown> })));
   const keys: readonly (keyof Rot)[] = part === "basic" ? BASIC : ADVANCED;
@@ -78,12 +88,11 @@ function RotationSection({ rot, readOnly, part }: { rot: Rot; readOnly: boolean;
         <Row label="Morning message time">
           <div className="flex flex-col gap-3">
             <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
-            {/* Arrival chart (8 Dec): the marker follows the time being edited, so the first wave is in view. */}
-            {arrivals.data ? (
-              <div className="max-w-[560px]">
-                <p className="t-meta mb-1">{arrivals.data.answers.heatmap.answer}</p>
-                <ArrivalChart heat={{ ...arrivals.data.heatmap, notify_at: v.notify_at }} />
-              </div>
+            {/* Research 8 Dec: one computed line, following the time being edited; amber at 70% or less. */}
+            {notifyShare != null ? (
+              <p className={cn("text-[13px]", notifyShare <= 70 ? "font-semibold text-warn" : "text-muted-ink")}>
+                Goes out before {notifyShare}% of MRs arrive{notifyShare <= 70 ? ": many arrive before the message, so the master starts late" : ""}.
+              </p>
             ) : null}
           </div>
         </Row>

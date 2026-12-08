@@ -2195,12 +2195,12 @@ export interface components {
             grid: number[][];
             /** Peak */
             peak: string;
-            /** Totals */
-            totals: number[];
-            /** Wave Start */
-            wave_start: number | null;
-            /** Wave Hours */
-            wave_hours: number[];
+            /** Slots */
+            slots: number[];
+            /** Notify Share */
+            notify_share: number | null;
+            /** Busiest */
+            busiest: string;
             /** Notify At */
             notify_at: string;
             /** Weeks */

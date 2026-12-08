@@ -1,5 +1,5 @@
 // `make a11y`: axe-core colour-contrast check of the running dashboard (design round 8 Dec, rule 7).
-// Pages: /templates, /, /mr, /people, /rotation and /mrs, in light and dark. Needs `make dev` running. Uses an installed Chrome
+// Pages: /templates (also with Edit as code open), /, /mr, /people, /rotation, /mrs and /insights, in light and dark. Needs `make dev` running. Uses an installed Chrome
 // (CHROME_PATH, default the macOS location) through playwright-core, so no browser download is needed.
 // Fails with the list of failing elements; prints counts only otherwise.
 import { readFileSync } from "node:fs";
@@ -10,7 +10,8 @@ const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const BASE = process.env.A11Y_BASE ?? "http://localhost:3000";
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const PAGES = ["/templates", "/", "/mr?id=messaging-919", "/people", "/rotation", "/mrs"];
+// "#code" opens Templates' "Edit as code" (CodeMirror) before the check, so its theme is covered too.
+const PAGES = ["/templates", "/templates#code", "/", "/mr?id=messaging-919", "/people", "/rotation", "/mrs", "/insights"];
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 let failures = 0;
@@ -23,9 +24,14 @@ for (const theme of ["light", "dark"]) {
   const page = await ctx.newPage();
   for (const path of PAGES) {
     // Wait for the page, not for network silence: the Turbopack dev server can hold the favicon request open.
-    await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+    await page.goto(BASE + path.replace("#code", ""), { waitUntil: "domcontentloaded" });
     await page.waitForSelector("main h1", { timeout: 20000 });
     await page.waitForTimeout(800);
+    if (path.endsWith("#code")) {
+      await page.getByRole("button", { name: "Edit as code" }).click();
+      await page.waitForSelector(".cm-content", { timeout: 20000 });
+      await page.waitForTimeout(500);
+    }
     await page.addScriptTag({ content: AXE });
     const result = await page.evaluate(async () => {
       // eslint-disable-next-line no-undef

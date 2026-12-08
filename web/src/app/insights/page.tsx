@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
 import dynamic from "next/dynamic";
 
-import { ArrivalChart, FieldBars, arrivalNote, StageBars, TargetGauge } from "@/components/charts/insight-charts";
+import { ArrivalHeatmap, FieldBars, StageBars, TargetGauge } from "@/components/charts/insight-charts";
 
 import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
@@ -169,8 +169,13 @@ export default function InsightsPage() {
             </ChartPanel>
           ) : null}
 
-          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it} note={arrivalNote(d.heatmap)}>
-            <ArrivalChart heat={d.heatmap} />
+          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
+            {d.heatmap.notify_share != null ? (
+              <p className="t-meta -mt-2 mb-1">
+                The {d.heatmap.notify_at} message goes out before {d.heatmap.notify_share}% of MRs arrive.
+              </p>
+            ) : null}
+            <ArrivalHeatmap heat={d.heatmap} period={period === "12w" ? "last 12 weeks" : period === "4w" ? "last 4 weeks" : "last week"} />
           </ChartPanel>
 
           {can(me, "read.team_overview") ? (

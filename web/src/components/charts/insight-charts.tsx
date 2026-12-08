@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Schemas } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { CHART, LegendDot } from "./chart-panel";
 
-type Week = Schemas["WeekRow"];
-
-/** 1. Arrivals (bars, left axis) and median hours to first review (line, right axis), launch marker. */
 const WHO: Record<string, string> = {
   opened_to_assigned: "MergeDuty",
   assigned_to_review: "Our reviewers",
@@ -66,102 +63,119 @@ export function TargetGauge({ share }: { share: number }) {
   );
 }
 
-/** Footnote for the arrival chart's "?" when the weekday rows are hidden. */
-export function arrivalNote(heat: Schemas["Heatmap"]): string | undefined {
-  return heat.weeks < 4 ? "Weekday rows appear after 4 weeks of data; smaller counts make them noisy." : undefined;
+/**
+ * 5. When do MRs arrive (Research 8 Dec: GitHub contribution-graph style). 5 weekdays × 10 hours of fixed 18 px squares,
+ * no numbers; colour in 5 levels (0 = empty, 1–4 = quartiles of the non-zero counts). Tooltip and aria-label per
+ * cell ("Fri 16:00 · 12 MRs · last 12 weeks"); the grid is one tab stop and the arrow keys move between cells. A small
+ * tick above the grid marks the notify time at its true position.
+ */
+const CELL = 18;
+const GAP = 3;
+
+function levels(values: number[]): (v: number) => number {
+  const nz = values.filter((v) => v > 0).sort((a, b) => a - b);
+  if (!nz.length) return () => 0;
+  const q = (p: number) => nz[Math.min(nz.length - 1, Math.floor(p * nz.length))];
+  const [q1, q2, q3] = [q(0.25), q(0.5), q(0.75)];
+  return (v) => (v <= 0 ? 0 : v <= q1 ? 1 : v <= q2 ? 2 : v <= q3 ? 3 : 4);
 }
 
-/**
- * 7. When do MRs arrive (Creative Director spec, 8 Dec; replaces the heatmap). Ten bars for 08–17 summed over the
- * period, no grid or y-axis, a number only on the tallest bar, labels under every second bar. The first wave is full
- * blue, other hours the same blue muted. A thin marker sits at the notify time's true position with a "Notify 08:45"
- * tag: the only accent on the card. Under it five weekday rows on one shared scale, muted except the week's busiest cell.
- */
-export function ArrivalChart({ heat, rows = true }: { heat: Schemas["Heatmap"]; rows?: boolean }) {
-  const totals = heat.totals.length ? heat.totals : heat.hours.map((_, h) => heat.grid.reduce((a, r) => a + r[h], 0));
-  const max = Math.max(1, ...totals);
-  const top = totals.indexOf(max);
-  const first = heat.hours[0];
-  const span = heat.hours.length;
-  const [nh, nm] = heat.notify_at.split(":").map(Number);
-  const notifyPos = heat.notify_at && nh >= first && nh < first + span ? ((nh - first + nm / 60) / span) * 100 : null;
-  const label = "color-mix(in oklab, var(--md-arrival-label) 60%, transparent)";
+export function ArrivalHeatmap({ heat, period }: { heat: Schemas["Heatmap"]; period: string }) {
+  const level = levels(heat.grid.flat());
+  const [focus, setFocus] = useState<[number, number]>([0, 0]);
+  const grid = useRef<HTMLDivElement>(null);
   const hh = (h: number) => String(h).padStart(2, "0");
-  const period = heat.period_label || "the selected period";
-  const cellMax = Math.max(1, ...heat.grid.flat());
-  const peak = heat.grid.flatMap((r, d) => r.map((v, h) => ({ v, d, h }))).reduce((a, b) => (b.v > a.v ? b : a), { v: -1, d: 0, h: 0 });
-  const showRows = rows && heat.weeks >= 4;
-  const bar = (on: boolean) => ({ background: "var(--md-arrival-bar)", opacity: on ? 1 : "var(--md-arrival-muted)" });
+  const label = (d: number, h: number) => `${heat.days[d]} ${hh(heat.hours[h])}:00 · ${heat.grid[d][h]} MRs · ${period}`;
+  const [nh, nm] = heat.notify_at.split(":").map(Number);
+  const first = heat.hours[0];
+  const notifyX = nh >= first && nh < first + heat.hours.length ? (nh - first + nm / 60) * (CELL + GAP) : null;
+  const move = (e: React.KeyboardEvent) => {
+    const d: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (!d[e.key]) return;
+    e.preventDefault();
+    const next: [number, number] = [Math.min(4, Math.max(0, focus[0] + d[e.key][0])), Math.min(heat.hours.length - 1, Math.max(0, focus[1] + d[e.key][1]))];
+    setFocus(next);
+    grid.current?.querySelector<HTMLElement>(`[data-cell="${next[0]}-${next[1]}"]`)?.focus();
+  };
+  const width = heat.hours.length * (CELL + GAP) - GAP;
   return (
-    <div className="flex flex-col gap-4">
-      <div className="relative ml-10 pt-7">
-        {notifyPos !== null ? (
-          <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${notifyPos}%` }} aria-hidden>
-            <span className="absolute top-0 -translate-x-1/2 rounded px-1.5 text-[11px] leading-5 font-semibold whitespace-nowrap" style={{ background: "var(--md-yellow)", color: "var(--md-arrival-tag-ink)" }}>
-              Notify {heat.notify_at}
+    <div className="flex w-fit flex-col gap-2">
+      <div className="flex">
+        <span className="w-9 shrink-0" />
+        <div className="relative" style={{ width, height: 30 }}>
+          {notifyX !== null ? (
+            <span className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: notifyX }} aria-hidden>
+              <span className="t-meta whitespace-nowrap">{heat.notify_at} message</span>
+              <span className="mt-0.5 h-1.5 w-px bg-faint-ink" />
             </span>
-            <span className="absolute top-5 bottom-5 w-px -translate-x-1/2" style={{ background: "var(--md-arrival-marker)" }} />
-          </div>
-        ) : null}
-        <div className="flex h-36 items-end" style={{ borderBottom: "1px solid color-mix(in oklab, var(--md-arrival-label) 25%, transparent)" }}>
-          {totals.map((v, i) => (
-            <div key={i} className="relative flex h-full flex-1 items-end justify-center">
-              <div
-                role="img"
-                aria-label={`${hh(heat.hours[i])}:00: ${v} MRs, ${period}`}
-                title={`${hh(heat.hours[i])}:00–${hh(heat.hours[i] + 1)}:00 · ${v} MRs · ${period}`}
-                className="w-[60%] rounded-t-[2px]"
-                style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0, ...bar(heat.wave_hours.includes(heat.hours[i])) }}
-              />
-              {i === top ? (
-                <span className="num absolute text-[12px] font-semibold text-ink" style={{ bottom: `calc(${(v / max) * 100}% + 4px)` }}>
-                  {v}
-                </span>
-              ) : null}
-            </div>
-          ))}
+          ) : null}
         </div>
-        <div className="flex">
+      </div>
+      <div className="flex">
+        <span className="w-9 shrink-0" />
+        <div className="flex" style={{ gap: GAP }}>
           {heat.hours.map((h, i) => (
-            <span key={h} className="num flex-1 pt-1 text-center text-[11px] font-medium" style={{ color: label }}>
+            <span key={h} className="num t-meta text-left" style={{ width: CELL }}>
               {i % 2 === 0 ? hh(h) : ""}
             </span>
           ))}
         </div>
       </div>
-      {showRows ? (
-        <div className="flex flex-col gap-1.5">
-          {heat.days.map((d, di) => (
-            <div key={d} className="flex items-end">
-              <span className="w-10 shrink-0 text-[11px] font-medium" style={{ color: label }}>
-                {d}
-              </span>
-              <div className="flex h-5 flex-1 items-end">
-                {heat.grid[di].map((v, hi) => {
-                  const isPeak = di === peak.d && hi === peak.h;
-                  return (
-                    <div key={hi} className="relative flex h-full min-w-0 flex-1 items-end justify-center">
-                      <div
-                        role="img"
-                        aria-label={`${d} ${hh(heat.hours[hi])}:00: ${v} MRs, ${period}`}
-                        title={`${d} ${hh(heat.hours[hi])}:00 · ${v} MRs · ${period}`}
-                        className="w-[60%] rounded-t-[2px]"
-                        style={{ height: `${(v / cellMax) * 100}%`, minHeight: v ? 2 : 0, ...bar(isPeak) }}
+      <div className="flex">
+        <div className="flex w-9 shrink-0 flex-col" style={{ gap: GAP }}>
+          {heat.days.map((d, i) => (
+            <span key={d} className="t-meta leading-[18px]" style={{ height: CELL }}>
+              {i % 2 === 0 ? d : ""}
+            </span>
+          ))}
+        </div>
+        <div ref={grid} role="grid" aria-label={`MRs by weekday and hour, ${period}`} onKeyDown={move} className="flex flex-col" style={{ gap: GAP }}>
+          {heat.grid.map((row, d) => (
+            <div key={d} role="row" className="flex" style={{ gap: GAP }}>
+              {row.map((v, h) => {
+                const lv = level(v);
+                const isFocus = focus[0] === d && focus[1] === h;
+                return (
+                  <Tooltip key={h}>
+                    <TooltipTrigger asChild>
+                      <span
+                        role="gridcell"
+                        data-cell={`${d}-${h}`}
+                        tabIndex={isFocus ? 0 : -1}
+                        aria-label={label(d, h)}
+                        onFocus={() => setFocus([d, h])}
+                        className="rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-1"
+                        style={{
+                          width: CELL,
+                          height: CELL,
+                          background: lv ? `var(--md-heat-${lv})` : "var(--md-inset)",
+                          boxShadow: lv ? undefined : "inset 0 0 0 1px var(--md-line)",
+                        }}
                       />
-                      {isPeak ? <span className="num absolute bottom-0 left-[calc(80%+3px)] text-[12px] leading-4 font-semibold text-ink">{v}</span> : null}
-                    </div>
-                  );
-                })}
-              </div>
+                    </TooltipTrigger>
+                    <TooltipContent>{label(d, h)}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
             </div>
           ))}
         </div>
-      ) : null}
+      </div>
+      <div className="t-meta flex items-center justify-end gap-1" aria-hidden>
+        Less
+        {[0, 1, 2, 3, 4].map((lv) => (
+          <span
+            key={lv}
+            className="inline-block rounded-[3px]"
+            style={{ width: 12, height: 12, background: lv ? `var(--md-heat-${lv})` : "var(--md-inset)", boxShadow: lv ? undefined : "inset 0 0 0 1px var(--md-line)" }}
+          />
+        ))}
+        More
+      </div>
     </div>
   );
 }
 
-/** 6. First reviews per engineer with the fair-share band (pool average plus or minus one). */
 /** The load chart's legend and rules, shown in its "?" (text audit). */
 export function loadNote(load: Schemas["LoadView"]): string {
   return `The shaded column is the fair share, ${load.band_low}–${load.band_high} first reviews (within 25% of the average ${load.average}, rounded to whole reviews). Blue: inside it. Amber: above it. Grey: below it. A "wks" tag counts the weeks someone sat outside it; "d out" days explain a low number and are never a problem.`;

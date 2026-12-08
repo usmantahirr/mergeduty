@@ -450,9 +450,9 @@ class Heatmap(BaseModel):
     hours: list[int]
     grid: list[list[int]]
     peak: str
-    totals: list[int]  # per hour, summed over the weekdays
-    wave_start: int | None  # hour (e.g. 9) where the first wave starts
-    wave_hours: list[int]
+    slots: list[int]  # weekday arrivals per 15-minute slot of the day (96), for "goes out before N%"
+    notify_share: int | None  # percent of arrivals at or after the notify time
+    busiest: str  # "Friday 16:00"
     notify_at: str  # "08:45"
     weeks: int  # weeks the period covers; weekday rows show from 4
     period_label: str

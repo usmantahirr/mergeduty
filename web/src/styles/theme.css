@@ -39,12 +39,11 @@
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
   --md-on-yellow: #1c1500;
-  /* Arrival chart (Insights, 8 Dec): blue is MRs, yellow is the notify time; nothing else on the card uses them. */
-  --md-arrival-bar: #006ce4;
-  --md-arrival-muted: 0.25;
-  --md-arrival-marker: #003580;
-  --md-arrival-tag-ink: #003580;
-  --md-arrival-label: #003580;
+  /* Arrival heatmap (Insights, 8 Dec): level 0 is the inset surface; 1-4 are quartiles of the non-zero counts. */
+  --md-heat-1: #cfe1fb;
+  --md-heat-2: #8ebdf5;
+  --md-heat-3: #3d8beb;
+  --md-heat-4: #006ce4;
 
   --md-bad: #b42318;
   --md-bad-soft: #fef3f2;
@@ -88,11 +87,10 @@
   --md-blue-4: #5a9bef;
   --md-yellow: #febb02;
   --md-on-yellow: #1c1500;
-  --md-arrival-bar: #4d9bff;
-  --md-arrival-muted: 0.35;
-  --md-arrival-marker: #febb02;
-  --md-arrival-tag-ink: #0d1b36;
-  --md-arrival-label: #ffffff;
+  --md-heat-1: rgba(90, 162, 255, 0.25);
+  --md-heat-2: rgba(90, 162, 255, 0.45);
+  --md-heat-3: rgba(90, 162, 255, 0.7);
+  --md-heat-4: #5aa2ff;
 
   --md-bad: #f97066;
   --md-bad-soft: #3a1513;

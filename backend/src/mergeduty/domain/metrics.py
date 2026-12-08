@@ -154,14 +154,29 @@ def heatmap(records: Sequence[MRRecord], tz: ZoneInfo, hours: range = range(8, 1
     return grid
 
 
-def first_wave(totals: Sequence[int], share: float = 0.6) -> tuple[int | None, list[int]]:
-    """Arrival chart (Insights, 8 Dec): the first hour whose total is at least 60% of the peak, and every hour that
-    reaches that level (the wave, drawn in full blue). Indexes into `totals`; (None, []) when nothing arrived."""
-    peak = max(totals, default=0)
-    if peak <= 0:
-        return None, []
-    wave = [i for i, v in enumerate(totals) if v >= share * peak]
-    return wave[0], wave
+SLOT_MINUTES = 15
+
+
+def arrival_slots(records: Sequence[MRRecord], tz: ZoneInfo) -> list[int]:
+    """Weekday arrivals per 15-minute slot of the day (96 slots), in the team's time zone. Lets the page say what
+    share arrives after any notify time without asking the server again (Settings, while the time is edited)."""
+    slots = [0] * (24 * 60 // SLOT_MINUTES)
+    for r in records:
+        t = r.ready_at.astimezone(tz)
+        if t.weekday() < 5:
+            slots[(t.hour * 60 + t.minute) // SLOT_MINUTES] += 1
+    return slots
+
+
+def share_after(slots: Sequence[int], hhmm: str) -> int | None:
+    """Percent of weekday arrivals at or after a time of day ("08:45"), i.e. the morning message goes out before
+    them. None when nothing arrived."""
+    total = sum(slots)
+    if not total:
+        return None
+    h, m = (int(x) for x in hhmm.split(":"))
+    first = (h * 60 + m + SLOT_MINUTES - 1) // SLOT_MINUTES  # a slot counts only if it starts at or after the time
+    return round(100 * sum(slots[first:]) / total)
 
 
 # ------------------------------------------------------------------ load per engineer (M-4)

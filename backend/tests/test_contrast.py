@@ -67,3 +67,11 @@ def test_text_reaches_4_5_to_1(theme: str, text: str, surface: str, fill: str | 
     bg = over(t[fill], base) if fill else base
     fg = over(t[text], bg)
     assert ratio(fg, bg) >= 4.5, f"{theme}: {text} on {fill or surface} is {ratio(fg, bg):.2f}:1"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_heatmap_top_level_stands_out_from_the_card(theme: str) -> None:
+    """Arrival heatmap (Research 8 Dec): level 4 is a graphic, so it needs 3:1 against the card (WCAG 1.4.11)."""
+    t = themes()[theme]
+    card = over(t["panel"], (255, 255, 255))
+    assert ratio(over(t["heat-4"], card), card) >= 3.0

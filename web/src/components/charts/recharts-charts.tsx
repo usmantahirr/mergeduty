@@ -4,7 +4,6 @@
  * The recharts charts (Insights waits, Team risk weeks and outcomes). Kept in their own module and loaded with
  * next/dynamic, so recharts stays out of every other page's bundle (performance pass, 8 Dec).
  */
-import { useState } from "react";
 import {
   Bar,
   CartesianGrid,

@@ -199,12 +199,17 @@ def test_personal_token_is_pilot_only() -> None:
     assert "personal read-only token (read_api)" in gl.lines[1].text
 
 
-def test_arrival_first_wave_is_first_hour_at_60_percent_of_peak() -> None:
-    """Insights arrival chart (8 Dec): the title's hour and the full-blue hours are computed, not drawn by hand."""
+def test_arrival_share_after_the_notify_time() -> None:
+    """Insights heatmap and Settings (8 Dec): "the 08:45 message goes out before N% of MRs arrive"."""
     from mergeduty.domain import metrics
-    assert metrics.first_wave([1, 5, 9, 10, 4, 6, 2]) == (2, [2, 3, 5])
-    assert metrics.first_wave([0, 0, 0]) == (None, [])
-    assert metrics.first_wave([5]) == (0, [0])
+    slots = [0] * 96
+    slots[34] = 1  # 08:30-08:45, before the message
+    slots[35] = 2  # 08:45-09:00, at the message
+    slots[64] = 7  # 16:00
+    assert metrics.share_after(slots, "08:45") == 90
+    assert metrics.share_after(slots, "08:40") == 90  # a slot counts only if it starts at or after the time
+    assert metrics.share_after(slots, "08:30") == 100
+    assert metrics.share_after([0] * 96, "08:45") is None
 
 
 def test_drawer_answer_and_primary_action_follow_the_queue_priority() -> None:
