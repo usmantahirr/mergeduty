@@ -153,37 +153,68 @@ export function ArrivalHeatmap({ heat }: { heat: Schemas["Heatmap"] }) {
 }
 
 /** 6. First reviews per engineer with the fair-share band (pool average plus or minus one). */
-/** The load chart's legend, moved into its "?" (text audit). */
+/** The load chart's legend and rules, shown in its "?" (text audit). */
 export function loadNote(load: Schemas["LoadView"]): string {
-  return `Outlined band: fair share ${load.band_low} to ${load.band_high} (within 25% of the average ${load.average}). Orange: outside it for 2 or more weeks. First reviews in the period; visible to each person and managers only.`;
+  return `The shaded column is the fair share, ${load.band_low}–${load.band_high} first reviews (within 25% of the average ${load.average}, rounded to whole reviews). Blue: inside it. Amber: above it. Grey: below it. A "wks" tag counts the weeks someone sat outside it; "d out" days explain a low number and are never a problem.`;
+}
+
+export type FairRow = { id: string; name: string; value: number; outDays?: number; weeksOutside?: number };
+
+/**
+ * Fair-share bars (load redesign 8 Dec), shared by Team overview › Load and Rotation › Next 30 days.
+ * The band is a shaded column behind the bars, labelled at its top. Bar colour follows today's position (inside blue,
+ * above amber, below grey); persistence is a small "2 wks" tag, and out-of-office days a grey "5 d out" tag.
+ */
+export function FairBars({ rows, lo, hi, label = "Fair share" }: { rows: FairRow[]; lo: number; hi: number; label?: string }) {
+  const max = Math.max(hi, ...rows.map((r) => r.value), 1) * 1.12;
+  const pct = (v: number) => `${(v / max) * 100}%`;
+  return (
+    <div className="relative pt-6">
+      <div className="pointer-events-none absolute inset-y-0 right-0 left-12" aria-hidden>
+        <div className="absolute inset-y-0 rounded-sm bg-ink/[0.08]" style={{ left: pct(lo), width: pct(hi - lo) }}>
+          <span className="num t-meta absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap">
+            {label} {lo}–{hi}
+          </span>
+        </div>
+      </div>
+      <ul className="relative" aria-label={`${label} ${lo} to ${hi}`}>
+        {rows.map((r) => {
+          const pos = r.value > hi ? "above" : r.value < lo ? "below" : "inside";
+          const color = pos === "above" ? "var(--md-warn-strong)" : pos === "below" ? "color-mix(in oklab, var(--md-ink) 35%, transparent)" : CHART.action;
+          return (
+            <li key={r.id} className="flex h-7 items-center text-[13px]">
+              <span className="w-12 shrink-0 truncate font-medium text-ink">{r.name}</span>
+              <div className="relative flex h-full flex-1 items-center">
+                <div className="h-2.5 rounded-full" style={{ width: pct(Math.max(r.value, 0.15)), background: color }} />
+                <span className="ml-2 flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="num text-[13px] font-semibold text-ink">{r.value}</span>
+                  {r.outDays ? <span className="num rounded bg-subtle px-1.5 text-[11px] font-semibold text-muted-ink">{r.outDays} d out</span> : null}
+                  {pos !== "inside" && (r.weeksOutside ?? 0) >= 2 ? (
+                    <span className="num rounded bg-subtle px-1.5 text-[11px] font-semibold text-muted-ink" title={`Outside the fair share for ${r.weeksOutside} weeks`}>
+                      {r.weeksOutside} wks
+                    </span>
+                  ) : null}
+                  <span className="sr-only">{pos === "inside" ? "inside the fair share" : `${pos} the fair share`}</span>
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 export function LoadBars({ load }: { load: Schemas["LoadView"] }) {
-  const max = Math.max(load.band_high, ...load.rows.map((r) => r.first_reviews), 1);
-  const pct = (v: number) => `${(v / max) * 100}%`;
   return (
-    <ul className="space-y-2">
-      {load.rows.map((r) => {
-        const inside = !r.needs_attention;
-        return (
-          <li key={r.person.id} className="flex items-center gap-2.5 text-[13px]">
-            <span className="w-9 shrink-0 font-semibold">{r.person.name}</span>
-            <div className="relative h-3 flex-1 rounded-full bg-subtle">
-              <div className="h-3 rounded-full" style={{ width: pct(r.first_reviews), background: inside ? CHART.action : CHART.attention }} />
-              <div
-                className="absolute -inset-y-1 rounded-sm border-x-2 border-navy/60 bg-navy/5 dark:border-blue-4/70"
-                style={{ left: pct(load.band_low), width: pct(load.band_high - load.band_low) }}
-                aria-hidden
-              />
-            </div>
-            <span className="num w-[86px] shrink-0 text-right text-muted-ink">
-              {r.first_reviews}
-              {r.out_days ? ` · ${r.out_days} d out` : ""}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <FairBars
+        lo={load.band_low}
+        hi={load.band_high}
+        rows={load.rows.map((r) => ({ id: r.person.id, name: r.person.name, value: r.first_reviews, outDays: r.out_days, weeksOutside: r.weeks_outside }))}
+      />
+      <p className="t-meta mt-3">Visible to each person and managers only.</p>
+    </>
   );
 }
 

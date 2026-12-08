@@ -445,7 +445,9 @@ def _wlabel(d: date) -> str:
 def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) -> S.LoadView:
     pool = ctx.s.pool
     stats = metrics.load(recs, pool)
-    avg, lo, hi = metrics.fair_band(stats)
+    avg, lo_f, hi_f = metrics.fair_band(stats)
+    # Load redesign (8 Dec): the band edges are whole reviews; "outside" means outside today's band.
+    lo, hi = float(round(lo_f)), float(round(hi_f))
     days = [ctx.day(d) for d in (start + timedelta(days=i) for i in range((end - start).days + 1)) if ctx.is_workday(d)]
     dm = Counter(r.master for r in days if r and r.master)
     od = Counter(p for i in range((end - start).days + 1) for p in ctx.ooo_on(start + timedelta(days=i))
@@ -454,19 +456,21 @@ def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) ->
     outside = metrics.weeks_outside(recs, pool, weeks, ctx.tz)
     rows = []
     for x in stats:
-        off_band = x.first_reviews > hi + 0.01 or x.first_reviews < lo - 0.01
+        off_band = x.first_reviews > hi or x.first_reviews < lo
         rows.append(S.LoadRow(person=pref_req(ctx, x.person), first_reviews=x.first_reviews, decisions=x.decisions,
                               days_master=dm.get(x.person, 0), out_days=od.get(x.person, 0),
                               weeks_outside=outside.get(x.person, 0),
                               needs_attention=off_band and outside.get(x.person, 0) >= 2))
-    flagged = [r for r in rows if r.needs_attention]
+    above = [r for r in rows if r.needs_attention and r.first_reviews > hi]
+    below = [r for r in rows if r.needs_attention and r.first_reviews < lo and not r.out_days]
     if not recs:
         answer = "No reviews in this period."
-    elif flagged:
-        answer = (f"{len(rows) - len(flagged)} of {len(rows)} people are within the fair share ({lo:g} to {hi:g}); "
-                  f"{', '.join(r.person.name for r in flagged)} sat outside it for 2 or more weeks.")
+    elif above or below:
+        grp, verb = (above, "more") if above else (below, "less")
+        answer = (f"{render.join_names([r.person.name for r in grp])} did {verb} than "
+                  f"{'their' if len(grp) > 1 else 'their'} share for {min(r.weeks_outside for r in grp)} weeks")
     else:
-        answer = f"Everyone is within the fair share ({lo:g} to {hi:g} first reviews) or only briefly outside it."
+        answer = f"Everyone is within the fair share ({lo:g}–{hi:g} first reviews)"
     return S.LoadView(rows=rows, average=avg, band_low=lo, band_high=hi, answer=answer)
 
 

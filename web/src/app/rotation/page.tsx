@@ -16,6 +16,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
+import { FairBars } from "@/components/charts/insight-charts";
 import { Avatar, ErrorState, Loading, PageHeader, Panel, PanelHeader, Why } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { MarkOutDialog } from "@/components/rotation/mark-out";
@@ -148,12 +149,6 @@ function DayCell({ day, selected, onSelect, editable }: { day: Day | undefined; 
   );
 }
 
-/** True when a count falls outside the fair share ("2 to 3" or "2"). */
-function outsideFair(n: number, fair: string): boolean {
-  const [lo, hi = lo] = fair.split(" to ").map(Number);
-  return n < lo || n > hi;
-}
-
 /** One striped band per person across the days they are out in this week (not a chip on every day). */
 function OutBands({ row }: { row: (Day | undefined)[] }) {
   const spans: { person: Person; from: number; to: number }[] = [];
@@ -257,7 +252,6 @@ function RotationInner() {
     }
   };
   const fair = data.fairness;
-  const maxDays = Math.max(1, ...fair.map((f) => f.master));
 
   return (
     <div className="flex flex-col gap-6">
@@ -324,17 +318,13 @@ function RotationInner() {
             <DayEditor day={sel} pool={data.pool} editable={editable} onDone={() => router.refresh()} days={data.days} />
             <Panel>
               <PanelHeader help="rotation.fairness" title="Next 30 days per person" />
-              <div className="space-y-2 px-5 py-3">
-                {fair.map((f) => (
-                  <div key={f.person.id} className="flex items-center gap-2.5 text-[13px]" title={`${f.person.full_name}: ${f.master} ${f.master === 1 ? "day" : "days"} as merge master${f.out_days ? `, ${f.out_days} days out` : ""}`}>
-                    <span className="w-9 shrink-0 font-semibold">{f.person.name}</span>
-                    <div className="h-2 flex-1 rounded-full bg-subtle">
-                      <div className="h-2 rounded-full bg-action" style={{ width: `${(f.master / maxDays) * 100}%` }} />
-                    </div>
-                    {/* Text audit: a number only for people outside the fair share. */}
-                    <span className="num w-5 shrink-0 text-right font-semibold text-warn">{outsideFair(f.master, data.fair_share) ? f.master : ""}</span>
-                  </div>
-                ))}
+              <div className="px-5 py-3">
+                <FairBars
+                  label="Fair share"
+                  lo={Number(data.fair_share.split(" to ")[0])}
+                  hi={Number(data.fair_share.split(" to ").at(-1))}
+                  rows={fair.map((f) => ({ id: f.person.id, name: f.person.name, value: f.master, outDays: f.out_days }))}
+                />
               </div>
             </Panel>
           </aside>
