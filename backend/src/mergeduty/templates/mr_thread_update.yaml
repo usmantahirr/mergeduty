@@ -2,7 +2,7 @@ id: mr_thread_update
 title: Thread updates on the MR post
 group: Per MR (taken-over repos)
 when: when the reviewer changes, the last approval is given, a push resets an approval, or the MR is merged
-when_short: Reviewer, approval, reset, merged
+when_short: On review, approval, reset or merge
 who: the MR post's thread in the team channel
 trigger: mr_changed
 audience: team_channel

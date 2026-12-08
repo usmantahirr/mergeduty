@@ -2,7 +2,7 @@ id: new_mr_dm
 title: New MR assigned
 group: When an MR changes
 when: when an MR is assigned
-when_short: MR assigned
+when_short: On assignment
 who: the assignee
 trigger: mr_assigned
 audience: assignee

@@ -10,7 +10,7 @@ export const TARGETS = {
   "/insights": 200,
   "/team": 250,
   "/connections": 180,
-  "/templates": 220,
+  "/templates": 240, // was 220; Research 8 Dec asked for "when" lines that read as phrases ("When a plan is read")
   "/rotation": 180,
   "/mr?id=messaging-919": 160,
   "/people": 140,
@@ -29,7 +29,7 @@ for (const [path, target] of Object.entries(TARGETS)) {
   await page.goto(BASE + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   const words = await page.evaluate(() => {
-    // Example output (a message preview drawn like Slack or an email) is the product, not page copy: skipped.
+    // Data is not page copy, so it is skipped: example output (the message previews) and the queue's MR rows.
     const main = document.querySelector("main")?.cloneNode(true);
     main?.querySelectorAll("[data-words-skip]").forEach((n) => n.remove());
     if (main) document.body.appendChild(main).setAttribute("style", "position:absolute;left:-99999px;width:1440px");

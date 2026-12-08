@@ -2,7 +2,7 @@ id: handover_notice
 title: Handover to the new merge master
 group: Rotation
 when: when duty moves to someone else
-when_short: Duty moves
+when_short: When duty moves
 who: the new merge master
 trigger: handover
 audience: people_affected

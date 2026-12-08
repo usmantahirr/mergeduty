@@ -6,13 +6,13 @@
  * the status flag, the order of the rest and the next step come from the API (domain/queue.py); this only lays out.
  * Under 960 px the rows become cards (audit M2).
  */
-import { Bot } from "lucide-react";
+import { Bot, ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Empty, FlagChip } from "@/components/md/bits";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Schemas } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
@@ -153,39 +153,75 @@ function NextStep({ r, onOpen }: { r: Item; onOpen: () => void }) {
   );
 }
 
-const LIMIT = 5;
+/** Research 8 Dec: every group shows at most 10 rows; more than that links to All MRs, filtered to the group. */
+const GROUP_CAP = 10;
+
+/** "Ready to merge" starts collapsed; the choice is remembered for this browser session. */
+function useGroupOpen(): [Record<string, boolean>, (k: string) => void] {
+  const [open, setOpen] = useState<Record<string, boolean>>({ attention: true, review: true, merge: false });
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("mergeduty.queue.groups");
+      if (saved) setOpen((o) => ({ ...o, ...JSON.parse(saved) }));
+    } catch {
+      // no storage: defaults
+    }
+  }, []);
+  const toggle = (k: string) =>
+    setOpen((o) => {
+      const next = { ...o, [k]: !o[k] };
+      try {
+        sessionStorage.setItem("mergeduty.queue.groups", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  return [open, toggle];
+}
 
 export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: string }) {
   const router = useRouter();
-  const [all, setAll] = useState(false);
+  const [groupOpen, toggleGroup] = useGroupOpen();
   const [cursor, setCursor] = useState(-1);
   const changed = useChanged(items);
   const open = (id: string) => router.push(`?mr=${encodeURIComponent(id)}`, { scroll: false });
+
+  // One fact, one answer: each group's count and rows come from the same filter on the API's `group`, so the
+  // header, the tiles and the answer line agree. Rows are capped per group, never across groups.
+  const groups = GROUPS.map((g) => {
+    const all = items.filter((i) => i.group === g.key);
+    const open = groupOpen[g.key] ?? true;
+    return { ...g, total: all.length, open, rows: open ? all.slice(0, GROUP_CAP) : [] };
+  }).filter((g) => g.total);
+  const shown = groups.flatMap((g) => g.rows);
 
   // j / k / Enter on the queue (DASHBOARD keyboard shortcuts).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.closest("[role=dialog]"))) return;
-      if (e.key === "j") setCursor((c) => Math.min(items.length - 1, c + 1));
+      if (e.key === "j") setCursor((c) => Math.min(shown.length - 1, c + 1));
       else if (e.key === "k") setCursor((c) => Math.max(0, c - 1));
-      else if (e.key === "Enter" && cursor >= 0 && items[cursor]) open(items[cursor].id);
+      else if (e.key === "Enter" && cursor >= 0 && shown[cursor]) open(shown[cursor].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, cursor]);
+  }, [shown, cursor]);
 
   if (!items.length) return <Empty>{emptyText}</Empty>;
-  // Text audit rule 7: five rows, then "Show all". The rows hidden are the least urgent (the list is in order).
-  const shown = all ? items : items.slice(0, LIMIT);
-  const groups = GROUPS.map((g) => ({ ...g, rows: shown.filter((i) => i.group === g.key) })).filter((g) => g.rows.length);
+
   return (
     <div className="@container">
       {/* Phone and narrow panels (audit M2): each MR is a card. */}
-      <ul className="divide-y divide-line-soft @[960px]:hidden">
-        {shown.map((r) => (
-          <motion.li layout="position" transition={rowMove()} key={r.id} className={cn(changed.has(r.id) && "md-changed")}>
+      <div className="@[960px]:hidden">
+      {groups.map((g) => (
+      <div key={g.key} role="group" aria-label={g.name}>
+      <GroupHeader g={g} onToggle={() => toggleGroup(g.key)} />
+      <ul className="divide-y divide-line-soft">
+        {g.rows.map((r) => (
+          <motion.li layout="position" transition={rowMove()} key={r.id} data-words-skip className={cn(changed.has(r.id) && "md-changed")}>
             <div
               role="button"
               tabIndex={0}
@@ -211,6 +247,10 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
           </motion.li>
         ))}
       </ul>
+      <ViewAll g={g} />
+      </div>
+      ))}
+      </div>
 
       <div className="hidden overflow-x-auto @[960px]:block" role="table" aria-label="Open merge requests">
         <div role="rowgroup">
@@ -235,19 +275,17 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
         </div>
         {groups.map((g) => (
           <div key={g.key} role="rowgroup" aria-label={g.name}>
-            <div className="flex items-baseline gap-2 border-b border-line-soft bg-subtle/60 px-[18px] py-2">
-              <span aria-hidden className={cn("size-2 self-center rounded-full", g.dot)} />
-              <span className="text-[13px] font-bold text-ink">{g.name}</span>
-              <span className="num text-[13px] font-semibold text-muted-ink">{g.rows.length}</span>
-            </div>
+            <GroupHeader g={g} onToggle={() => toggleGroup(g.key)} />
             {g.rows.map((r) => {
-              const i = items.indexOf(r);
+              const i = shown.indexOf(r);
               return (
                 <motion.div
                   layout="position"
                   transition={rowMove()}
                   key={r.id}
                   role="row"
+                  // make words: MR rows are data (titles, refs, names), not page copy, like the message previews.
+                  data-words-skip
                   tabIndex={0}
                   onClick={() => open(r.id)}
                   onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && open(r.id)}
@@ -301,16 +339,38 @@ export function QueueTable({ items, emptyText }: { items: Item[]; emptyText: str
                 </motion.div>
               );
             })}
+            <ViewAll g={g} />
           </div>
         ))}
       </div>
-      {items.length > LIMIT ? (
-        <div className="border-t border-line-soft px-[18px] py-2">
-          <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
-            {all ? "Show 5" : `All ${items.length}`}
-          </Button>
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+type GroupView = (typeof GROUPS)[number] & { total: number; open: boolean; rows: Item[] };
+
+function GroupHeader({ g, onToggle }: { g: GroupView; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={g.open}
+      onClick={onToggle}
+      className="flex w-full items-center gap-2 border-b border-line-soft bg-subtle/60 px-[18px] py-2 text-left hover:bg-hover"
+    >
+      <span aria-hidden className={cn("size-2 rounded-full", g.dot)} />
+      <span className="text-[13px] font-bold text-ink">{g.name}</span>
+      <span className="num text-[13px] font-semibold text-muted-ink">{g.total}</span>
+      <ChevronDown aria-hidden className={cn("ml-auto size-4 text-muted-ink transition-transform", !g.open && "-rotate-90")} />
+    </button>
+  );
+}
+
+function ViewAll({ g }: { g: GroupView }) {
+  if (!g.open || g.total <= GROUP_CAP) return null;
+  const verb = g.key === "attention" ? "needing attention" : g.key === "review" ? "to review" : "ready to merge";
+  return (
+    <Link href={`/mrs?state=open&group=${g.key}&sort=priority`} className="block border-b border-line-soft px-[18px] py-2.5 text-[13px] font-semibold">
+      View all {g.total} {verb} →
+    </Link>
   );
 }
