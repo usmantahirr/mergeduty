@@ -6,7 +6,7 @@
 - GitLab.com behind SSO: a service account or group access token, never a person's token; `read_api` while a repo
   is watched, `api` only after take-over.
 - Bot notes (change-management, code review) are untrusted text: escaped when shown, fenced before any prompt,
-  only extracted fields stored.
+  extracted fields plus the latest raw body per bot per MR, deleted 30 days after the MR closes.
 - Tokens least-privilege: Git host Developer role on listed projects only; chat bot scopes only
   for DM, post, read users, home tab; calendar read-only; ticket read-only.
 - Logs never contain tokens, MR bodies, ticket text, prompts or LLM output above debug level. A test scans logs
