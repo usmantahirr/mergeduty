@@ -29,7 +29,7 @@ everything else is an outbound call. The network setup is one HTTPS route.
 | Web framework | FastAPI, Pydantic v2, pydantic-settings |
 | Database | PostgreSQL 16 via SQLAlchemy 2 + Alembic. A container on the same machine by default; RDS if the company prefers (same code, different URL). |
 | Scheduling | APScheduler inside the app, time zone per rotation (Europe/Amsterdam default). A Postgres advisory lock makes each run happen once, even with two app copies or after a restart. |
-| Sign-in | Authlib OIDC (authorization code + PKCE) against Okta; server-side session cookie; roles from the Okta `groups` claim |
+| Sign-in | Phase 1: MergeDuty accounts (invite link, argon2id password, optional TOTP), server-side session cookie, roles in MergeDuty. Phase 2: Authlib OIDC against Okta added behind the same `auth/provider.py` interface, people matched by email |
 | Live updates | Server-Sent Events at `/api/events` (queue changed, day reassigned, new MR) |
 | Integrations | `python-gitlab`, `slack-bolt` (Socket Mode), `google-api-python-client`, `httpx` (Jira), `anthropic` or `boto3` (Bedrock), SMTP or SES |
 | Quality | uv, ruff, pyright, pytest, Hypothesis for the rotation |
@@ -62,7 +62,10 @@ dnd-kit (drag and drop on the calendar and pool), cmdk (command palette), date-f
 from FastAPI's OpenAPI schema with `openapi-typescript`, so types stay in sync. No auth logic in the frontend: an
 API call without a session returns 401 and the page redirects to `/auth/login`. Screens: `DASHBOARD.md`.
 
-## Okta
+## Okta (phase 2)
+
+Phase 1 runs on MergeDuty's own accounts (PRD Decisions, 8 Dec). Everything below applies once Okta is added.
+
 
 - An Okta OIDC Web app: redirect URI `https://<host>/auth/callback`, sign-out redirect `https://<host>/`, scopes
   `openid profile email groups`, a `groups` claim filtered to the tool's groups.
