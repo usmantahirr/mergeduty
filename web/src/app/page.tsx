@@ -68,20 +68,22 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
     : t.in_pool ? <Link href="/my-duty" className="dawn-action">Swap or mark out <ArrowRight size={16} /></Link> : null;
   return (
     <>
-      {/* Dawn decision 3 (14 Dec): one slim band, ~76 px. The founder kept the landscape (14 Dec, later): it fills the
-          band's free space as a strip, so the band stays slim. */}
+      {/* Dawn decision 3 (14 Dec), as amended by the founder: a compact band with the whole landscape at its right end
+          as decoration. The actions sit with the text, after the partner line. */}
       <section className="dawn-band">
         <span className="dawn-sun" aria-hidden />
         <div className="dawn-band-title">
           <p className="dawn-date">{t.date_label}</p>
           <h1>{title}</h1>
-          <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
+          <div className="dawn-band-meta">
+            <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
+            <div className="dawn-band-actions">
+              {action}
+              <button className="dawn-week-toggle" aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
+            </div>
+          </div>
         </div>
         <span className="dawn-band-art" aria-hidden />
-        <div className="dawn-band-actions">
-          <button className="dawn-week-toggle" aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
-          {action}
-        </div>
       </section>
       {week && <ul className="dawn-week">{t.week.map(d => (
         <li key={d.date}><strong>{format(d.date, true)}{d.pinned && " · Pinned"}</strong>

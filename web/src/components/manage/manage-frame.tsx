@@ -67,7 +67,8 @@ export function ManageFrame({ children }: { children: React.ReactNode }) {
   const list = (phone = false) =>
     groups.map((g, n) => (
       <div key={g.label} className={cn("flex flex-col gap-0.5", n > 0 && "pt-4")}>
-        <div className="px-2.5 pb-1 text-[11px] font-bold tracking-[0.08em] text-muted-ink uppercase">{g.label}</div>
+        {/* Founder, 14 Dec: group headings are darker and underlined so they don't read as links. */}
+        <div className="mx-2.5 mb-1 border-b border-line pb-1.5 text-[11px] font-bold tracking-[0.08em] text-ink uppercase">{g.label}</div>
         {g.items.filter((i) => !i.hidden).map((i) => item(i, phone))}
       </div>
     ));

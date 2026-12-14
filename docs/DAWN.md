@@ -25,10 +25,11 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
 3. **Slim Today header.** One band, about 76 px: date label, a small sun mark, the serif headline ("You're on duty,
    Dee."), the partner line ("Eli Novak is your backup"), See week and the one primary action (Hand over / Swap or
    mark out / Edit rotation). No landscape illustration on Today; `dawn.svg` may stay for empty states or sign-in.
-   *Later the same day the founder asked to keep the landscape, whole and clearly visible:* the band is now about
-   132 px with the full illustration (sun included) between the headline and the actions; the partner line sits
-   under the headline. Between 761 and 1100 px the actions take their own row; on phones the landscape is a
-   full-width strip at the bottom of the band.
+   *Later the same day the founder asked to keep the landscape, whole and clearly visible, as decoration:* the band
+   is about 140 px. The full illustration (sun included) sits at the band's right end; the text column holds the
+   date, headline and one row with the partner line, the primary action and See week. On phones the landscape is a
+   full-width strip at the bottom of the band. Manage side-nav group headings are darker and underlined so they
+   don't read as links.
 4. **Wording: "on duty / backup" everywhere.** Replaces "merge master / secondary" and "primary" in the UI, messages,
    templates, help text and docs. Config keys and API fields keep their names (no migration), the UI maps them.
 

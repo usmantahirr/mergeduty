@@ -170,17 +170,18 @@
 .dawn-nav nav > .dawn-nav-divider { width: 1px; height: 22px; padding: 0; margin-inline: 6px; border-radius: 0; background: var(--md-line); }
 .dawn-nav nav > .dawn-nav-divider:hover { background: var(--md-line); }
 
-/* Decision 3 (14 Dec): the slim Today header. One band of about 76 px: date, sun mark, serif headline, partner line,
-   See week and the one primary action. The founder kept the landscape (dawn.svg) and asked for it whole, not cut in
-   half, so the band is about 132 px and shows the full illustration between the partner line and the actions. */
+/* Decision 3 (14 Dec), as amended by the founder: a compact Today band. Date, sun mark, serif headline, then one row
+   with the partner line, the one primary action and See week. The whole landscape (dawn.svg, sun included) sits at
+   the band's right end as decoration; the text keeps clear of it. On phones it is a strip along the bottom. */
 .dawn-band {
+  --art: min(42%, 540px);
   position: relative;
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 10px 24px;
-  min-height: 132px;
-  padding: 16px 24px;
+  gap: 10px 20px;
+  min-height: 140px;
+  padding: 18px calc(var(--art) + 12px) 18px 24px;
   border: 1px solid var(--md-line);
   border-radius: 14px;
   background: linear-gradient(90deg, var(--dawn-cream), var(--md-tint));
@@ -188,6 +189,8 @@
 .dawn-sun {
   position: relative;
   flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 18px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -201,16 +204,14 @@
   background: var(--dawn-cream);
   box-shadow: 0 -5px 0 var(--dawn-cream);
 }
-.dawn-band-title { min-width: 0; }
+.dawn-band-title { flex: 1 1 auto; min-width: 0; }
 .dawn-band-art {
-  /* The whole landscape, sun included: 690 × 174, so 132 px tall needs about 520 px. */
-  flex: 1 1 520px;
-  align-self: stretch;
-  max-width: 560px;
-  min-width: 160px;
-  margin: -16px 0 -16px auto;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--art);
   background: url(/dawn.svg) right bottom / contain no-repeat;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
+  pointer-events: none;
 }
 .dark .dawn-band-art { filter: brightness(.83) saturate(.86); }
 .dawn-band .dawn-date { font-size: 11px; line-height: 1.2; }
@@ -220,26 +221,21 @@
   margin-top: 2px;
   text-wrap: balance;
 }
-.dawn-partner { display: flex; align-items: center; gap: 9px; margin-top: 8px; color: var(--md-muted); font-weight: 520; font-size: 14px; }
-.dawn-band-actions { display: flex; align-items: center; gap: 8px 14px; flex-shrink: 0; }
-.dawn-week-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-inline: 6px; color: var(--md-blue); font-weight: 550; font-size: 14px; border-radius: 8px; }
+.dawn-band-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 12px; }
+.dawn-partner { display: flex; align-items: center; gap: 9px; color: var(--md-muted); font-weight: 520; font-size: 14px; }
+.dawn-band-actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.dawn-week-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-inline: 8px; color: var(--md-blue); font-weight: 550; font-size: 14px; border-radius: 8px; }
 .dawn-week-toggle:hover { background: var(--md-hover); }
 .dawn-band .dawn-action { min-height: 40px; padding: 8px 16px; gap: 12px; }
 .dawn-band + .dawn-week { border: 1px solid var(--md-line); border-top: 0; border-radius: 0 0 14px 14px; margin-top: -8px; padding-top: 22px; }
-@media (min-width: 761px) and (max-width: 1100px) {
-  .dawn-band { flex-wrap: wrap; }
-  .dawn-band-title { flex: 1 1 260px; }
-  .dawn-band-art { flex: 1 1 300px; min-height: 110px; margin-bottom: 0; }
-  .dawn-band-actions { order: 2; flex-basis: 100%; justify-content: flex-end; }
-}
 @media (max-width: 760px) {
-  .dawn-band { padding: 12px 14px; gap: 8px 12px; flex-wrap: wrap; }
-  .dawn-sun { width: 26px; height: 26px; }
+  .dawn-band { padding: 12px 14px; gap: 8px 12px; flex-wrap: wrap; align-items: flex-start; }
+  .dawn-sun { width: 26px; height: 26px; margin-top: 14px; }
   .dawn-band-title { flex: 1 1 0; }
   .dawn-band h1 { font-size: 22px; }
-  .dawn-partner { font-size: 13px; }
-  .dawn-band-actions { margin-left: 0; width: 100%; justify-content: space-between; }
-  .dawn-band-art { order: 1; flex-basis: calc(100% + 28px); max-width: none; min-width: 0; height: auto; aspect-ratio: 690 / 174; margin: 0 -14px -12px; mask-image: none; background-size: 100% auto; }
+  .dawn-partner { font-size: 13px; flex-basis: 100%; }
+  .dawn-band-actions { width: 100%; gap: 8px 16px; }
+  .dawn-band-art { position: static; flex-basis: calc(100% + 28px); width: auto; aspect-ratio: 690 / 174; margin: 0 -14px -12px; mask-image: none; background-size: 100% auto; }
 }
 
 /* Follow-up 14 Dec: Manage tables read as cards on phones (below 640 px), like the Today queue, instead of scrolling
