@@ -43,7 +43,10 @@ export function ReviewQueue({ t }: { t: Today }) {
     { key: "support", label: "Also reviewing", count: t.supporting.length },
     { key: "team", label: "Team", count: t.counts.all },
   ];
-  const tab = admin ? "team" : tabs.find(x => x.key === params.get("tab"))?.key ?? "mine";
+  // Dawn fix (14 Dec): with no ?tab, open the first scope that has something in it (I own counts your own MR
+  // follow-ups too), so a backup with nothing assigned lands on Also reviewing. Same rule for every role.
+  const fallback = [t.owned.length + t.author_tasks.length, t.supporting.length, t.counts.all].findIndex(n => n > 0);
+  const tab = admin ? "team" : tabs.find(x => x.key === params.get("tab"))?.key ?? tabs[Math.max(0, fallback)].key;
   const byId = new Map(t.ranked.map(i => [i.id, i]));
   const select = (ids: string[]) => ids.flatMap(id => byId.get(id) ?? []);
   const rows = tab === "team" ? t.ranked : select(tab === "mine" ? t.owned : t.supporting);

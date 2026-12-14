@@ -2,11 +2,11 @@
 
 /**
  * Rotation › Timeline (redesign 8 Dec, reference layout A): one row per person in pool order, one column per working
- * day of the month. M (merge master, yellow) and S (secondary, blue tint) badges; out of office is a hatched amber
+ * day of the month. D (on duty, yellow) and B (backup, blue tint) badges; out of office is a hatched amber
  * band in the person's own row; on duty while out is a red cell with a warning. Names stay pinned on the left; the
- * right column counts merge-master days and turns amber outside the fair share.
+ * right column counts on-duty days and turns amber outside the fair share.
  *
- * Editing: click a cell to select the day (the side panel opens it). Drag an M or S badge along its row to move that
+ * Editing: click a cell to select the day (the side panel opens it). Drag a D or B badge along its row to move that
  * duty to another day. Keyboard: arrows move between cells, Enter selects the day, Space picks up a badge, arrows
  * move it along the row, Space drops it and Esc cancels.
  */
@@ -33,7 +33,7 @@ function Badge({ role, pinned, warn, title }: { role: "master" | "secondary"; pi
           role === "master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink",
         )}
       >
-        {role === "master" ? "M" : "S"}
+        {role === "master" ? "D" : "B"}
       </span>
       {pinned ? <Pin aria-label="pinned" className="absolute -top-1.5 -right-2 size-3 text-muted-ink" /> : null}
       {warn ? <TriangleAlert aria-label={warn} className="absolute -right-2 -bottom-1.5 size-3 text-warn" /> : null}
@@ -161,8 +161,8 @@ export function Timeline({
               </div>
             );
           })}
-          <div role="columnheader" className="border-b border-line-soft pb-1.5 text-center text-[11px] leading-tight text-faint-ink" title={`Merge-master days this month. Fair share ${fair[0]}–${fair[1]}`}>
-            <span className="block pt-2">M</span>days
+          <div role="columnheader" className="border-b border-line-soft pb-1.5 text-center text-[11px] leading-tight text-faint-ink" title={`On-duty days this month. Fair share ${fair[0]}–${fair[1]}`}>
+            <span className="block pt-2">D</span>days
           </div>
 
           {people.map((p, r) => {
@@ -188,7 +188,7 @@ export function Timeline({
                   const skipWarn = role === "secondary" || (role === "master" && !d.secondary) ? d.skipped.map((s) => `${s.person.name} skipped (${s.why})`).join("; ") : "";
                   const isFocus = focus[0] === r && focus[1] === c;
                   const carrying = carry && carry.person.id === p.id && carry.at === c;
-                  const title = `${dayLabel(d.date)}, ${p.name}${role === "master" ? ", merge master" : role === "secondary" ? ", secondary" : ""}${out ? ", out" : ""}${clash ? ", on duty while out" : ""}${d.holiday ? `, ${d.holiday}` : ""}`;
+                  const title = `${dayLabel(d.date)}, ${p.name}${role === "master" ? ", on duty" : role === "secondary" ? ", backup" : ""}${out ? ", out" : ""}${clash ? ", on duty while out" : ""}${d.holiday ? `, ${d.holiday}` : ""}`;
                   return (
                     <Cell
                       key={d.date}
@@ -238,7 +238,7 @@ export function Timeline({
       </div>
       {carry ? (
         <p role="status" className="border-t border-line-soft px-4 py-2 text-[13px] text-ink">
-          Moving {carry.person.name}&apos;s {carry.role === "master" ? "merge master" : "secondary"} day: left and right arrows to choose, Space to drop, Escape to cancel.
+          Moving {carry.person.name}&apos;s {carry.role === "master" ? "on-duty" : "backup"} day: left and right arrows to choose, Space to drop, Escape to cancel.
         </p>
       ) : null}
     </DndContext>

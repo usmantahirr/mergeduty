@@ -1,9 +1,9 @@
 id: handover_notice
-title: Handover to the new merge master
+title: Handover to the new on-duty reviewer
 group: Rotation
 when: when duty moves to someone else
 when_short: When duty moves
-who: the new merge master
+who: the new on-duty reviewer
 trigger: handover
 audience: people_affected
 channels: [slack_dm]
@@ -12,7 +12,7 @@ locked: false
 limits: { max_lines: 3 }
 buttons: [open_queue]
 body: |
-  {{ handover.from }} handed over: you're today's merge master.
+  {{ handover.from }} handed over: you're on duty today.
   {% if handover.moved %}
   {{ handover.moved }} open MRs moved to you.
   {% endif %}

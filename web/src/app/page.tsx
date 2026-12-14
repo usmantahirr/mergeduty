@@ -41,7 +41,7 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
     if (mayHandOver && params.get("action") === "handover") setHandover(true);
   }, [params, mayHandOver]);
 
-  let title = primary ? primary.name + " is on duty." : t.today ? "No primary assigned." : "No duty today.";
+  let title = primary ? primary.name + " is on duty." : t.today ? "Nobody on duty." : "No duty today.";
   let partner = backup;
   let detail = backup ? backup.full_name + " is the backup" : t.today ? "No backup assigned" : "Next shift · " + (t.tomorrow?.master?.full_name ?? "unassigned");
   if (!manager && me?.role !== "admin") {
@@ -49,32 +49,41 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
       title = "You’re on duty, " + me?.person?.name + ".";
       if (backup) detail = backup.full_name + " is your backup";
     } else if (supporting) {
-      title = primary ? "You’re backing up " + primary.name + "." : "You’re the backup.";
+      // Dawn fix (14 Dec): the partner line names who you back up; the counts live in the queue tabs only.
+      title = "You’re the backup, " + me?.person?.name + ".";
       partner = primary;
-      detail = t.owned.length ? t.owned.length + " assigned to you" : "No requests assigned to you";
+      detail = primary ? primary.full_name + " is on duty" : "Nobody on duty today";
     } else {
       title = next ? "Next shift · " + format(next.date) : t.in_pool ? "You’re off duty." : "You’re outside the rotation.";
-      partner = next ? next.master?.id === id ? next.secondary : next.master : primary;
-      detail = next ? (next.master?.id === id ? "Primary with " : "Backup for ") + (partner?.full_name ?? "no partner yet")
+      partner = next ? next.master?.id === id ? next.secondary : next.master : t.in_pool ? primary : null;
+      detail = next ? (next.master?.id === id ? "On duty with " : "Backup for ") + (partner?.full_name ?? "no partner yet")
         : t.in_pool ? (primary?.full_name ?? "Nobody") + " is on duty today" : "Ask a manager to add you to the rotation";
     }
   }
+  // One primary action per role: Hand over (on duty), Swap or mark out (backup, off duty), Edit rotation (manager),
+  // Managers and access (admin only). Outside the rotation there is none.
+  const action = manager ? <Link className="dawn-action" href="/rotation">Edit rotation <CalendarDays size={16} /></Link>
+    : mayHandOver ? <button className="dawn-action" onClick={() => setHandover(true)}>Hand over <ArrowLeftRight size={16} /></button>
+    : me?.role === "admin" ? <Link className="dawn-action" href="/manage/managers">Managers and access <ArrowRight size={16} /></Link>
+    : t.in_pool ? <Link href="/my-duty" className="dawn-action">Swap or mark out <ArrowRight size={16} /></Link> : null;
   return (
     <>
-      <section className="dawn-hero">
-        <p className="dawn-date">{t.date_label}</p>
-        <h1>{title}</h1>
-        <div className="dawn-controls">
-          <span>{partner && <Avatar person={partner} size={34} />}{detail}</span>
-          {manager ? <Link className="dawn-action" href="/rotation">Edit rotation <CalendarDays size={16} /></Link>
-            : mayHandOver ? <button className="dawn-action" onClick={() => setHandover(true)}>Hand over <ArrowLeftRight size={16} /></button>
-            : me?.role !== "admin" && t.in_pool ? <Link href="/my-duty" className="dawn-action">Swap or mark out <ArrowRight size={16} /></Link> : null}
-          <button aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
+      {/* Dawn decision 3 (14 Dec): one slim band, ~76 px. No landscape on Today. */}
+      <section className="dawn-band">
+        <span className="dawn-sun" aria-hidden />
+        <div className="dawn-band-title">
+          <p className="dawn-date">{t.date_label}</p>
+          <h1>{title}</h1>
+        </div>
+        <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
+        <div className="dawn-band-actions">
+          <button className="dawn-week-toggle" aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
+          {action}
         </div>
       </section>
       {week && <ul className="dawn-week">{t.week.map(d => (
         <li key={d.date}><strong>{format(d.date, true)}{d.pinned && " · Pinned"}</strong>
-          <span>{d.master?.name ?? "No primary"} · {d.secondary?.name ?? "No backup"}</span></li>
+          <span>{d.master?.name ?? "Nobody on duty"} · {d.secondary?.name ?? "No backup"}</span></li>
       ))}</ul>}
       {!!pending && <Link className="dawn-notice" href="/my-duty">{pending} pending swap {pending === 1 ? "request" : "requests"} <ArrowRight size={16} /></Link>}
       {mayHandOver && <ConfirmAction open={handover} onOpenChange={o => {
@@ -127,7 +136,7 @@ function Manager({ t }: { t: Today }) {
           <small>{i.elapsed} {i.clock} <ChevronRight size={15} /></small>
         </Link>
       ))}
-      {t.maintenance && <Link className="dawn-notice" href="/connections"><Plug size={16} />{t.maintenance}<span className="ml-auto">Connections</span><ArrowRight size={16} /></Link>}
+      {t.maintenance && <Link className="dawn-notice" href="/manage/connections"><Plug size={16} />{t.maintenance}<span className="ml-auto">Connections</span><ArrowRight size={16} /></Link>}
       {selected && <ConfirmAction open onOpenChange={o => { if (!o) setSelected(null); }} title={selected.issue.title}
         body={selected.issue.kind === "calendar" ? "Confirm only after checking these shifts with each person. This won’t change the rotation." :
           selected.issue.kind === "risk" ? "Take responsibility for checking the plan with the listed reviewers. The warning stays on the request." : undefined}
@@ -145,7 +154,7 @@ function Home() {
   const router = useRouter();
   const q = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
   const redirect = me?.role === "admin" && !params.has("tab") && !params.has("mr");
-  useEffect(() => { if (redirect) router.replace("/managers"); }, [redirect, router]);
+  useEffect(() => { if (redirect) router.replace("/manage/managers"); }, [redirect, router]);
   if (q.error) return <ErrorState error={q.error} />;
   if (!me || !q.data || redirect) return <Loading rows={4} />;
   const manager = can(me, "read.team_overview") && !params.has("tab") && params.get("action") !== "handover";

@@ -303,7 +303,7 @@ def coach(ctx: Ctx, mr: MRState) -> None:
 
 
 def destroy_alert(ctx: Ctx, mr: MRState) -> None:
-    """RK-4: Critical and High destroys alert at once: assignee and secondary, team channel, label."""
+    """RK-4: Critical and High destroys alert at once: assignee and backup, team channel, label."""
     f = ctx.facts(mr)
     top = [r for r in f.risks if r.level in ("Critical", "High")]
     revision = repr((mr.bot.head_sha if mr.bot else "", f.plan.found,
@@ -352,8 +352,8 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
         person, reason, second = route(ctx, mr)
         if assign(ctx, mr, person, reason, second=second) and person:
             per_person.setdefault(person, []).append((mr, reason))
-            why = {"rotation": "rotation", "overflow": "overflow: master past the limit",
-                   "author_is_master": "author is today's master"}[reason]
+            why = {"rotation": "rotation", "overflow": "overflow: on-duty reviewer past the limit",
+                   "author_is_master": "author is on duty today"}[reason]
             activity(ctx, "assigned", f"{ctx.s.name(mr.author)} opened {ref(mr)}, assigned to "
                      f"{ctx.s.name(person)} ({why}).", mr.id)
         coach(ctx, mr)
@@ -559,8 +559,8 @@ def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | Non
         pin = " · pinned" if d.isoformat() in ctx.s.pins else ""
         ctx.details.append(f"{fmt_day(d)}{pin}: {ctx.s.name(m0)} / {ctx.s.name(s0)} → "
                            f"{ctx.s.name(m1)} / {ctx.s.name(s1)}")
-        for p, now_role in ((m1, "merge master"), (s1, "secondary")):
-            was = "merge master" if p == m0 else "secondary" if p == s0 else None
+        for p, now_role in ((m1, "on duty"), (s1, "backup")):
+            was = "on duty" if p == m0 else "backup" if p == s0 else None
             if p and was != now_role:
                 changes.setdefault(p, []).append(f"{fmt_day(d)}: {now_role}")
         for p in (m0, s0):
@@ -638,7 +638,7 @@ def handover(ctx: Ctx, actor: str, role: str, out_today: bool = False) -> str:
     if rec is None or rec.master is None:
         raise ActionError(400, "Nobody is on duty today.")
     if role == "engineer" and actor != rec.master:
-        raise ActionError(403, "Only today's merge master can hand over.")
+        raise ActionError(403, "Only the person on duty today can hand over.")
     before = plan_snapshot(ctx)
     old = rec.master
     if out_today:
@@ -660,15 +660,15 @@ def handover(ctx: Ctx, actor: str, role: str, out_today: bool = False) -> str:
             send(ctx, pid, "handover", lines, buttons=tpl.buttons_for(ctx, t))
         elif pid:
             send(ctx, pid, "handover", lines)
-    post_channel(ctx, "handover", f"Handover: @{plan.master} is merge master for the rest of today"
-                 f"{f', @{plan.secondary} is secondary' if plan.secondary else ''}.")
+    post_channel(ctx, "handover", f"Handover: @{plan.master} is on duty for the rest of today"
+                 f"{f', @{plan.secondary} is backup' if plan.secondary else ''}.")
     notify_plan_changes(ctx, before, ctx.s.name(actor), skip={old, *(p for p in (plan.master, plan.secondary) if p)})
     audit(ctx, actor, role, "rotation.handover", "day", ctx.today.isoformat(),
           f"{ctx.s.name(old)} handed today to {ctx.s.name(plan.master)}",
           {"master": old, "secondary": rec.secondary}, {"master": plan.master, "secondary": plan.secondary})
-    activity(ctx, "handover", f"{ctx.s.name(old)} handed over: {ctx.s.name(plan.master)} is master, "
-             f"{ctx.s.name(plan.secondary)} is secondary. {moved} MRs moved.")
-    return f"{ctx.s.name(plan.master)} is merge master now, {ctx.s.name(plan.secondary)} secondary."
+    activity(ctx, "handover", f"{ctx.s.name(old)} handed over: {ctx.s.name(plan.master)} is on duty, "
+             f"{ctx.s.name(plan.secondary)} is backup. {moved} MRs moved.")
+    return f"{ctx.s.name(plan.master)} is on duty now, {ctx.s.name(plan.secondary)} is backup."
 
 
 def reassign_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, actor: str, role: str) -> str:
@@ -681,11 +681,11 @@ def reassign_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, a
     new = ctx.day(d)
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
     audit(ctx, actor, role, "rotation.reassign", "day", d.isoformat(),
-          f"{fmt_day(d)}: {ctx.s.name(new.master if new else None)} master, "
-          f"{ctx.s.name(new.secondary if new else None)} secondary",
+          f"{fmt_day(d)}: {ctx.s.name(new.master if new else None)} on duty, "
+          f"{ctx.s.name(new.secondary if new else None)} backup",
           {"master": old.master if old else None, "secondary": old.secondary if old else None},
           {"master": new.master if new else None, "secondary": new.secondary if new else None})
-    activity(ctx, "override", f"{ctx.s.name(actor)} set {fmt_day(d)}: {ctx.s.name(master)} master. "
+    activity(ctx, "override", f"{ctx.s.name(actor)} set {fmt_day(d)}: {ctx.s.name(master)} on duty. "
              f"{len(told)} people told.")
     return f"{fmt_day(d)} saved and pinned. {len(told)} people notified."
 
@@ -1301,10 +1301,10 @@ def flood(ctx: Ctx, count: int = 45) -> str:
 
 
 def move_duty(ctx: Ctx, a: date, b: date, role: str, actor: str, actor_role: str) -> str:
-    """Rotation timeline drag: the merge master (or secondary) of day `a` takes that role on day `b`, and `b`'s holder
+    """Rotation timeline drag: the on-duty person (or backup) of day `a` takes that role on day `b`, and `b`'s holder
     takes it on `a`. Both days are pinned; the people affected are told (ROT-5)."""
     if role not in ("master", "secondary"):
-        raise ActionError(400, "Pick the merge master or the secondary.")
+        raise ActionError(400, "Pick the on-duty person or the backup.")
     ra, rb = ctx.day(a), ctx.day(b)
     if ra is None or rb is None:
         raise ActionError(400, "Both days must be working days.")
@@ -1315,14 +1315,15 @@ def move_duty(ctx: Ctx, a: date, b: date, role: str, actor: str, actor_role: str
     if pa and pa == getattr(rb, other):
         raise ActionError(400, f"{ctx.s.name(pa)} is already on {fmt_day(b)}.")
     before = plan_snapshot(ctx)
-    label = "merge master" if role == "master" else "secondary"
+    label = "on duty" if role == "master" else "backup"
+    slot = "on-duty day" if role == "master" else "backup day"
     new_a = (pb, ra.secondary) if role == "master" else (ra.master, pb)
     new_b = (pa, rb.secondary) if role == "master" else (rb.master, pa)
-    set_day(ctx, a, new_a[0], new_a[1], "swap", f"{label.capitalize()} moved to {fmt_day(b)}", actor)
-    set_day(ctx, b, new_b[0], new_b[1], "swap", f"{label.capitalize()} moved from {fmt_day(a)}", actor)
+    set_day(ctx, a, new_a[0], new_a[1], "swap", f"{slot.capitalize()} moved to {fmt_day(b)}", actor)
+    set_day(ctx, b, new_b[0], new_b[1], "swap", f"{slot.capitalize()} moved from {fmt_day(a)}", actor)
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
     audit(ctx, actor, actor_role, "rotation.move", "day", f"{a}/{b}",
-          f"{ctx.s.name(pa)} moved as {label} from {fmt_day(a)} to {fmt_day(b)}",
+          f"{ctx.s.name(pa)}'s {slot} moved from {fmt_day(a)} to {fmt_day(b)}",
           {a.isoformat(): pa, b.isoformat(): pb}, {a.isoformat(): pb, b.isoformat(): pa})
-    activity(ctx, "override", f"{ctx.s.name(actor)} moved {ctx.s.name(pa)}'s {label} day to {fmt_day(b)}.")
+    activity(ctx, "override", f"{ctx.s.name(actor)} moved {ctx.s.name(pa)}'s {slot} to {fmt_day(b)}.")
     return f"{ctx.s.name(pa)} is {label} on {fmt_day(b)} instead. {len(told)} people notified."

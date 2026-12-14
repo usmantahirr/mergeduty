@@ -82,7 +82,7 @@ export function DayPanel({
       <Panel>
         <PanelHeader help="rotation.day" title={dayLabel(day.date)} />
         <p className="px-5 py-4 text-[14px] text-muted-ink">
-          {day.holiday ? `${day.holiday}: no duty.` : "Weekend: no duty."} MRs that arrive wait for the next working day&apos;s merge master.
+          {day.holiday ? `${day.holiday}: no duty.` : "Weekend: no duty."} MRs that arrive wait for whoever is on duty the next working day.
         </p>
       </Panel>
     );
@@ -92,12 +92,12 @@ export function DayPanel({
       <PanelHeader help="rotation.day" title={`${dayLabel(day.date)}${day.is_today ? " · today" : ""}`} />
       <div className="flex flex-col gap-4 p-5">
         <dl className="grid grid-cols-[100px_1fr] items-center gap-x-3 gap-y-2 text-[14px]">
-          <dt className="t-meta">Merge master</dt>
+          <dt className="t-meta">On duty</dt>
           <dd className="flex items-center gap-2">
             {day.master ? <Avatar person={day.master} size={24} /> : null}
             <span className="font-semibold">{day.master?.full_name ?? "Nobody"}</span>
           </dd>
-          <dt className="t-meta">Secondary</dt>
+          <dt className="t-meta">Backup</dt>
           <dd className="flex items-center gap-2">
             {day.secondary ? <Avatar person={day.secondary} size={24} /> : null}
             {day.secondary?.full_name ?? "Nobody"}
@@ -123,7 +123,7 @@ export function DayPanel({
         {canEdit && editing ? (
           <div className="flex flex-col gap-3 rounded-lg border border-line-soft p-3">
             <div className="space-y-1.5">
-              <Label>Merge master</Label>
+              <Label>On duty</Label>
               <Select value={master} onValueChange={setMaster}>
                 <SelectTrigger className="h-9 w-full">
                   <SelectValue placeholder="Nobody" />
@@ -138,7 +138,7 @@ export function DayPanel({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Secondary</Label>
+              <Label>Backup</Label>
               <Select value={secondary} onValueChange={setSecondary}>
                 <SelectTrigger className="h-9 w-full">
                   <SelectValue placeholder="Nobody" />
@@ -161,7 +161,7 @@ export function DayPanel({
               <Button variant="ghost" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
-              <Why>{!master ? "Pick a merge master first" : !changed ? "Change the master or secondary to save" : null}</Why>
+              <Why>{!master ? "Pick who is on duty first" : !changed ? "Change who is on duty or backup to save" : null}</Why>
             </div>
           </div>
         ) : null}

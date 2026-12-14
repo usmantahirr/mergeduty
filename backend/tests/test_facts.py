@@ -229,7 +229,7 @@ def test_busy_day_answer_and_shared_priority_order() -> None:
     from mergeduty.domain import queue
     assert queue.busy_answer(15, True, "Eli") is None
     assert queue.busy_answer(41, True, "Eli") == "41 open · overflow is on, new MRs go to Eli"
-    assert queue.busy_answer(41, False, None) == "41 open · overflow is off, new MRs go to the merge master"
+    assert queue.busy_answer(41, False, None) == "41 open · overflow is off, new MRs go to the on-duty reviewer"
     assert sorted([("merge", 900), ("attention", 10), ("review", 50), ("attention", 300)],
                   key=lambda g: queue.sort_key(*g)) == [("attention", 300), ("attention", 10), ("review", 50),
                                                          ("merge", 900)]

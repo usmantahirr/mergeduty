@@ -20,10 +20,10 @@ CHANNELS = ("slack_dm", "slack_channel", "email")
 ACTIONS: dict[str, tuple[str, str]] = {
     "open_queue": ("Open queue", "anyone"),
     "open_mr": ("Open MR", "anyone"),
-    "hand_over": ("I'm out today, hand to {secondary}", "today's master only"),
+    "hand_over": ("I'm out today, hand to {secondary}", "today's on-duty reviewer only"),
     "take_mr": ("Take", "pool members"),
-    "request_info": ("Request information", "assignee, secondary, manager"),
-    "escalate": ("Escalate", "assignee, secondary, manager"),
+    "request_info": ("Request information", "assignee, backup, manager"),
+    "escalate": ("Escalate", "assignee, backup, manager"),
     "accept_swap": ("Accept", "the person asked"),
     "decline_swap": ("Decline", "the person asked"),
 }

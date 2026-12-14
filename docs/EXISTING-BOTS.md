@@ -23,11 +23,11 @@ None of them approves. Only human approvals that meet the approval rule count, a
 - It reads the reviewers already on the MR (the GitLab reviewers field is the source of truth, never the chat post)
   and shows them on the queue row and MR page as "Reviewers picked by the older bot: Mo, Dee".
 - Everything new still runs: the morning messages, the queue, attention reasons, destroy watch, insights.
-- Today's merge master sees every open MR of the repo, whoever was picked.
+- Whoever is on duty today sees every open MR of the repo, whoever was picked.
 
 **Taken over.**
 - A manager presses **Take over reviewer picking** on People and repos › Repositories, per repo.
-- The confirm dialog says what changes ("MergeDuty sets the reviewer to today's merge master, posts one message per MR
+- The confirm dialog says what changes ("MergeDuty sets the reviewer to whoever is on duty today, posts one message per MR
   in #team-channel and updates it"), who is told (the team channel gets one notice), and that **the older bot must be
   switched off for this repo by whoever runs it**: MergeDuty can't switch it off.
 - From then on A-1 to A-7 apply, and the per-MR post with thread updates is sent (MESSAGE-TEMPLATES §7).

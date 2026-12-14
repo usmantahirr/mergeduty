@@ -172,7 +172,7 @@ def example_fields(ctx: Ctx, tid: str, mode: str) -> dict[str, Any]:
 
 def buttons_for(ctx: Ctx, t: Template, mr: MRState | None = None, swap_id: str | None = None) -> list[Button]:
     _, secondary = ctx.pair_today()
-    names = {"secondary": ctx.s.name(secondary) if secondary else "the secondary"}
+    names = {"secondary": ctx.s.name(secondary) if secondary else "the backup"}
     action_map = {"open_queue": "open_queue", "open_mr": "open_mr", "hand_over": "handover", "take_mr": "take",
                   "request_info": "request_info", "escalate": "escalate",
                   "accept_swap": f"accept_swap:{swap_id}", "decline_swap": f"decline_swap:{swap_id}"}
@@ -236,11 +236,11 @@ def scenarios_for(tid: str) -> list[tuple[str, dict[str, Any]]]:
     busy = {"secondary": None, "queue": {"count": 12, "oldest": {"ref": "!601", "wait": "3 d 2 h", "link": ""},
                                          "attention": _busy_attention(4)}}
     table: dict[str, list[tuple[str, dict[str, Any]]]] = {
-        "morning_dm_master": [("Today", {}), ("Quiet day", quiet), ("No secondary, busy", busy)],
+        "morning_dm_master": [("Today", {}), ("Quiet day", quiet), ("No backup, busy", busy)],
         "morning_dm_secondary": [("Today", {}), ("Quiet day", quiet), ("Busy", {"queue": busy["queue"]})],
-        "daily_channel_post": [("Today", {}), ("Quiet day", quiet), ("No secondary", {"secondary": None})],
+        "daily_channel_post": [("Today", {}), ("Quiet day", quiet), ("No backup", {"secondary": None})],
         "monday_digest": [("Last week", {}), ("No target set", {"digest": {"breaches": None}})],
-        "new_mr_dm": [("To the master", {}), ("Past the limit", {"assignment": {"overflow": True}})],
+        "new_mr_dm": [("To the on-duty reviewer", {}), ("Past the limit", {"assignment": {"overflow": True}})],
         "missing_info_author": [("Today", {}), ("No template set", {"template": {"link": None}})],
         "critical_destroy_alert": [("Undeclared", {"change": {"declared": "no", "estimated": False}}),
                                    ("Declared, estimated plan", {"change": {"declared": "yes", "estimated": True}})],
@@ -405,7 +405,7 @@ def recipient(ctx: Ctx, t: Template) -> str:
     return ctx.s.rotation.team_channel
 
 
-EMAIL_SUBJECTS = {"morning_dm_master": "You're merge master today", "morning_dm_secondary": "You're secondary today",
+EMAIL_SUBJECTS = {"morning_dm_master": "You're on duty today", "morning_dm_secondary": "You're backup today",
                   "monday_digest": "Last week in merge duty"}
 
 

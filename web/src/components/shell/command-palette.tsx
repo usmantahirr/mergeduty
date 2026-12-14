@@ -16,7 +16,7 @@ import {
 import { api, unwrap } from "@/lib/api";
 import { usePrefetchRoute } from "@/lib/prefetch";
 import { can, useMe } from "./providers";
-import { NAV } from "./nav";
+import { manageGroups, navItems, todayHref } from "./nav";
 
 /** Cmd+K: jump to an MR, a page or a person; run common actions. Also g t / g c / g i shortcuts. */
 export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
@@ -43,10 +43,9 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
       if (typing) return;
       if (g) {
         g = false;
-        const to = { t: "/", c: "/rotation", i: "/insights", p: "/people", a: "/audit", m: "/my-duty" }[e.key];
-        if (to && me && NAV.some(n => n.href === to && n.roles.includes(me.role))) {
-          router.push(me.role === "admin" && to === "/" ? "/?tab=team" : to);
-        }
+        const to = { t: "/", c: "/rotation", i: "/insights", p: "/manage/people", a: "/manage/audit", m: "/my-duty" }[e.key];
+        const pages = [...navItems(me).map(n => n.href), ...manageGroups(me).flatMap(g => g.items.map(i => i.href))];
+        if (to && pages.includes(to)) router.push(to === "/" ? todayHref(me) : to);
         return;
       }
       if (e.key === "g") g = true;
@@ -97,11 +96,21 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
           {can(me, "demo.control") ? <CommandItem onSelect={() => go("/demo")}>Jump the demo clock</CommandItem> : null}
         </CommandGroup>
         <CommandGroup heading="Pages">
-          {NAV.filter((n) => !!me && (n.roles.includes(me.role) || (n.href === "/managers" && me.permissions.includes("managers.edit")))).map((n) => (
-            <CommandItem key={n.href} value={`page ${n.href} ${n.label}`} onSelect={() => go(me?.role === "admin" && n.href === "/" ? "/?tab=team" : n.href)}>
+          {navItems(me).map((n) => (
+            <CommandItem key={n.href} value={`page ${n.href} ${n.label}`} onSelect={() => go(n.href === "/" ? todayHref(me) : n.href)}>
               {n.label}
             </CommandItem>
           ))}
+          {can(me, "read.team_overview") ? (
+            <CommandItem value="page /insights?tab=team Team overview" onSelect={() => go("/insights?tab=team")}>Insights › Team</CommandItem>
+          ) : null}
+          {manageGroups(me).flatMap((g) =>
+            g.items.map((i) => (
+              <CommandItem key={i.href} value={`page ${i.href} Manage ${g.label} ${i.label}`} onSelect={() => go(i.href)}>
+                <span className="text-muted-ink">Manage › {g.label} ›</span> {i.label}
+              </CommandItem>
+            )),
+          )}
         </CommandGroup>
       </CommandList>
       </Command>

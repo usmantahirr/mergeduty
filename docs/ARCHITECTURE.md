@@ -58,12 +58,12 @@ call the domain, then call integrations.
 ## Frontend
 
 Next.js App Router with `output: "export"`, TypeScript strict, Tailwind + shadcn/ui, TanStack Query, Recharts,
-dnd-kit (moving duty along a row on the Rotation timeline, the pool order in People, template parts), cmdk
+dnd-kit (moving duty along a row on the Rotation timeline, the pool order in Manage › People and pool, template parts), cmdk
 (command palette), date-fns-tz. The API client is generated
 from FastAPI's OpenAPI schema with `openapi-typescript`, so types stay in sync. No auth logic in the frontend: an
 API call without a session returns 401 and the page redirects to `/auth/login`. Screens: `DASHBOARD.md`.
 
-Rotation settings that shape the dashboard (stored with the rotation, edited in Settings › Advanced):
+Rotation settings that shape the dashboard (stored with the rotation, edited in Manage › Rotation and hours):
 `timeline_max_people` (default 10): Rotation opens as Timeline up to this many people in the pool and as List
 above it; a person's own choice of view wins, and screens under 1024 px open List.
 
@@ -115,7 +115,7 @@ Phase 1 runs on MergeDuty's own accounts (PRD Decisions, 8 Dec). Everything belo
 
 ### Slack delivery modes (PRD N-11..N-16)
 
-`slack_mode` is a rotation setting changed in Settings › Messages and modes (not an environment variable), default
+`slack_mode` is a rotation setting changed in Manage › Delivery (not an environment variable), default
 `off`; the demo seeds `app`. Webhook URLs are stored with the state as secrets and only ever returned masked. Each
 message records how it went out (`delivery`: app, webhook, email or dashboard); webhook POSTs are rows in
 `deliveries` with their attempts, next try and error, retried by the scheduler (the demo clock) and listed on
@@ -201,4 +201,4 @@ typecheck and tests.
 
 ## Dawn workflow state · DW-1 to DW-5
 
-See [Dawn](DAWN.md) for role boundaries and acceptance scenarios. The demo uses the existing versioned state store and simulated clock. Rotation setting `secondary_max_open` defaults to 8 (1–500). It controls the manager relief proposal independently of primary overflow. The setting is editable in Settings. Existing saved states load with defaults for confirmations, alert revisions, question fingerprints and buffered routine assignments. Previews collect recipients and details on a copy without contacting webhooks. No extra service is required.
+See [Dawn](DAWN.md) for role boundaries and acceptance scenarios. The demo uses the existing versioned state store and simulated clock. Rotation setting `secondary_max_open` defaults to 8 (1–500). It controls the manager relief proposal independently of the on-duty overflow limit. The setting is editable in Manage › Rotation and hours. Existing saved states load with defaults for confirmations, alert revisions, question fingerprints and buffered routine assignments. Previews collect recipients and details on a copy without contacting webhooks. No extra service is required.

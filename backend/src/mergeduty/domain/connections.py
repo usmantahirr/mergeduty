@@ -148,7 +148,7 @@ def slack_off() -> Health:
 
 def email(sent_today: int, bounced: int, when: str) -> Health:
     lines = [Line(f"{sent_today} sent today, {bounced} bounced", bounced == 0)]
-    return Health("email", "Email", "Morning email to the merge master and secondary", _status(lines), when,
+    return Health("email", "Email", "Morning email to the on-duty reviewer and backup", _status(lines), when,
                   "Send test email", tuple(lines))
 
 

@@ -29,7 +29,7 @@ KINDS: tuple[Kind, ...] = (
          ("new_mr", "new_mr_batch")),
     Kind("swaps", "Swaps and handovers", "Someone is waiting on your answer", (),
          ("swap_request", "swap_answer", "handover", "handover_notice"), locked=True),
-    Kind("destroy", "Critical and High destroy alerts", "Sent at once to the reviewer and the secondary", (),
+    Kind("destroy", "Critical and High destroy alerts", "Sent at once to the reviewer and the backup", (),
          ("destroy_alert",), locked=True),
     Kind("digest", "Monday digest", "Mondays 08:30 · the week in numbers", ("email", "dm"), ("monday_digest",),
          managers_only=True, off_by_default=("dm",)),

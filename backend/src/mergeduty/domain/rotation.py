@@ -1,4 +1,5 @@
-"""Rotation: who is merge master and secondary on each working day (ROT-1..10, ROTATION.md).
+"""Rotation: who is on duty and who is backup on each working day (ROT-1..10, ROTATION.md).
+In code, `master` is the person on duty and `secondary` is the backup.
 
 Pure functions. The caller passes the pool, the starting cursor, an availability check and pinned days.
 """
@@ -142,9 +143,10 @@ def review_pair(master: str | None, secondary: str | None, author: str, overflow
                 next_person: Callable[[Sequence[str]], str | None]) -> tuple[str | None, str | None, str]:
     """A-2, A-5 (decided 8 Dec): taken-over repos get two reviewers, an owner and a second.
 
-    The merge master owns the first review and the secondary is the second pair of eyes. On overflow the secondary
-    owns new MRs and the master stays the second reviewer. If the author holds a slot, the next available person
-    in the rotation takes it. `next_person(exclude)` returns that person. Returns (owner, second, reason)."""
+    The on-duty reviewer owns the first review and the backup is the second pair of eyes. On overflow the
+    backup owns new MRs and the on-duty reviewer stays the second reviewer. If the author holds a slot, the next
+    available person in the rotation takes it. `next_person(exclude)` returns that person.
+    Returns (owner, second, reason)."""
     if master is None:
         return None, None, "unassigned"
     owner, second = (secondary, master) if overflow and secondary else (master, secondary)
@@ -170,7 +172,7 @@ def default_view(pool_size: int, timeline_max_people: int) -> str:
 
 
 def fair_band(working_days: int, pool_size: int) -> tuple[int, int]:
-    """Fair share of merge-master days over a stretch: every person gets the floor, some one more."""
+    """Fair share of on-duty days over a stretch: every person gets the floor, some one more."""
     if pool_size <= 0:
         return 0, 0
     lo = working_days // pool_size

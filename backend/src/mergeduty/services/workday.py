@@ -32,7 +32,8 @@ def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Interventio
     failed = sum(d.status == "dead" for d in s.deliveries)
     if failed:
         issues.append(S.Intervention(key="delivery", kind="delivery", title=f"{failed} failed deliveries",
-                                     detail="Check the destination and retry failed messages.", href="/connections"))
+                                     detail="Check the destination and retry failed messages.",
+                                     href="/manage/connections"))
     for i in rows:
         mr = s.mrs[i.id]
         owner = i.owner_followup
@@ -68,7 +69,7 @@ def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Interventio
         for p, role in zip(pair, ("primary", "backup"), strict=True):
             key = f"{d}/{role}/{p}"
             if p in s.calendar_unreadable and key not in s.confirmations:
-                checks[key] = f"{s.name(p)} · {ops.fmt_day(d)} ({role})"
+                checks[key] = f"{s.name(p)} · {ops.fmt_day(d)} ({'on duty' if role == 'primary' else role})"
     if gaps:
         issues.append(S.Intervention(key="gaps", kind="coverage", title="Missing duty coverage",
                                      detail=", ".join(gaps), href="/rotation"))
@@ -82,7 +83,7 @@ def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Interventio
         note = f"GitLab token expires {ops.fmt_day(expiry)}"
         if expiry <= ctx.today:
             issues.append(S.Intervention(key="token", kind="delivery", title="Renew the GitLab token",
-                                         detail=f"Expiry date · {ops.fmt_day(expiry)}", href="/connections"))
+                                         detail=f"Expiry date · {ops.fmt_day(expiry)}", href="/manage/connections"))
             note = ""
     return issues, note
 

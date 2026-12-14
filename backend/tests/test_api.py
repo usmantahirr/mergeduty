@@ -284,10 +284,10 @@ def test_settings_managers_only_and_repo_rules_change_areas(client: TestClient) 
 def test_templates_edit_save_reset(client: TestClient) -> None:
     assert client.get("/api/templates", headers=DEE).status_code == 403
     d = client.get("/api/templates/morning_dm_master", headers=MAX).json()
-    assert d["ok"] and d["preview_slack"][0].startswith("You're today's merge master")
+    assert d["ok"] and d["preview_slack"][0].startswith("You're on duty today")
     bad = {"body": "Hi {{ nope.x }}", "buttons": [], "channels": ["slack_dm"]}
     assert client.put("/api/templates/morning_dm_master", json=bad, headers=MAX).status_code == 422
-    good = {"body": d["body"].replace("You're today's merge master", "Good morning: you're merge master"),
+    good = {"body": d["body"].replace("You're on duty today", "Good morning: you're on duty"),
             "buttons": d["buttons"], "channels": d["channels"], "note": "warmer"}
     assert client.put("/api/templates/morning_dm_master", json=good, headers=MAX).status_code == 200
     client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
@@ -432,7 +432,7 @@ def test_templates_redesign_parts_and_example_days(client: TestClient) -> None:
     assert [p["tag"] for p in shown] == ["Always", "If there are open MRs", "If something needs attention"]
     joined = "".join(p["head"] + p["text"] + p["mid"] + (p["else_text"] or "") + p["tail"] for p in d["parts"])
     assert joined == d["body"]
-    assert [s["label"] for s in d["scenarios"]] == ["Today", "Quiet day", "No secondary, busy"]
+    assert [s["label"] for s in d["scenarios"]] == ["Today", "Quiet day", "No backup, busy"]
     quiet = d["scenarios"][1]
     assert quiet["hidden"] and "nothing needs attention" in quiet["hidden"]
     assert d["meta"] == "Default text · never edited" and "08:45" in d["when"]
@@ -460,7 +460,7 @@ def test_two_systems_guard_shows_on_connections_and_repos(client: TestClient) ->
 
 
 def test_a2_taken_over_mrs_get_two_reviewers(client: TestClient) -> None:
-    """A-2 (decided 8 Dec): the merge master owns, the secondary is the second reviewer."""
+    """A-2 (decided 8 Dec): the on-duty reviewer owns, the backup is the second reviewer."""
     q = {i["ref"]: i for i in client.get("/api/queue", headers=VIEW).json()["items"]}
     assert [p["id"] for p in q["!919"]["reviewers"]] == ["dee", "eli"]
     b = client.get("/api/mrs/messaging-919", headers=VIEW).json()["bots"]
@@ -501,7 +501,7 @@ def test_profile_for_an_engineer_and_a_manager(client: TestClient) -> None:
     """Design round 8 Dec: Profile shows your duty days, accounts, switches and private 30-day numbers."""
     dee = client.get("/api/profile", headers=DEE).json()
     assert dee["name"] == "Dee Tanaka" and dee["in_pool"] and dee["days"][0]["today"]
-    assert dee["days"][0]["role"] == "Merge master" and len(dee["stats"]) == 3
+    assert dee["days"][0]["role"] == "On duty" and len(dee["stats"]) == 3
     assert [n["key"] for n in dee["notifications"]] == ["morning", "new_mr", "swaps", "destroy"]
     mx = client.get("/api/profile", headers=MAX).json()
     assert not mx["in_pool"] and mx["stats"] == [] and "digest" in [n["key"] for n in mx["notifications"]]
@@ -680,3 +680,20 @@ def test_dw1_personal_message_order_and_target(client: TestClient) -> None:
     rows = {i["ref"]: i for i in client.get("/api/today", headers=DEE).json()["ranked"]}
     assert not rows["!919"]["past_target"] and rows["!906"]["past_target"]
     assert rows["!919"]["clock"] == "since request" and rows["!624"]["clock"] == "since escalation"
+
+
+def test_dw1_just_ready_reads_new(client: TestClient) -> None:
+    """Dawn fix (14 Dec): a request ready under a minute ago shows "New", not "0 m since ready"."""
+    rows = {i["ref"]: i for t in (client.get("/api/today", headers=h).json() for h in (DEE, ELI, MAX))
+            for i in t["ranked"]}
+    assert all(i["elapsed"] != "0 m" for i in rows.values())
+    fresh = [i for i in rows.values() if i["elapsed"] == "New"]
+    assert fresh and all(i["clock"] == "" for i in fresh)
+
+
+def test_dw6_links_open_the_manage_area(client: TestClient) -> None:
+    """DW-6 (14 Dec): setup steps and manager decisions link to Manage pages, not the old /settings or /people."""
+    steps = client.get("/api/setup", headers=MAX).json()["steps"]
+    assert steps and all(s["href"].startswith("/manage/") for s in steps)
+    hrefs = [i["href"] for i in client.get("/api/today", headers=MAX).json()["issues"] if i["href"]]
+    assert not [h for h in hrefs if h.split("?")[0] in ("/settings", "/people", "/connections", "/team", "/managers")]

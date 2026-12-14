@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TopBar compact={collapsed} onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
         <main
           key={entered ?? "first-load"}
-          className={`mx-auto w-full flex-1 px-4 pt-6 pb-12 sm:px-7 ${path === "/" ? "max-w-[1368px]" : "max-w-[1680px]"} ${entered ? "md-enter" : ""}`}
+          className={`mx-auto w-full flex-1 px-4 pt-6 pb-12 sm:px-7 ${path === "/" || path.startsWith("/manage") ? "max-w-[1368px]" : "max-w-[1680px]"} ${entered ? "md-enter" : ""}`}
         >
           {children}
         </main>

@@ -28,7 +28,7 @@ CONDITIONS: dict[str, tuple[str, str]] = {
     "template.link": ("If a description template is set", "no template is set"),
     "escalation.note": ("If the reviewer wrote a note", "there's no note"),
     "escalation.owner": ("If someone owns the escalation", "nobody owns it yet"),
-    "assignment.overflow": ("If the master is past the limit", "the master is under the limit"),
+    "assignment.overflow": ("If the on-duty reviewer is past the limit", "the on-duty reviewer is under the limit"),
     "handover.moved": ("If open MRs moved", "no MRs moved"),
     "connection.fix": ("If there's a known fix", "there's no known fix"),
     "update.reviewer_changed": ("If the reviewer changed", "the reviewer didn't change"),
@@ -36,7 +36,7 @@ CONDITIONS: dict[str, tuple[str, str]] = {
     "update.reset": ("If a push reset the approval", "no push reset it"),
     "update.merged": ("If the MR was merged", "it isn't merged"),
     "takeover.taken": ("If MergeDuty takes over", "the repo was handed back"),
-    "secondary": ("If there's a secondary", "there's no secondary"),
+    "secondary": ("If there's a backup", "there's no backup"),
 }
 
 

@@ -39,13 +39,13 @@ LLM: off by default (template text, fully offline). Set `LLM=anthropic` with you
 
 - **Clock:** pick "now" (simulated date and time); "Jump to 08:45 tomorrow"; "Play a week" (fast-forward).
 - **Inject MR:** pick a scenario from the sample library (complete, missing rollback plan, undeclared destroy,
-  author is today's master, similar to a past MR, spike burst of 15).
+  author is on duty today, similar to a past MR, spike burst of 15).
 - **People:** mark someone out today, add a calendar OOO for next week.
 - **Reset:** reload the seed.
 
 ## The 7-minute demo script
 
-1. **Dashboard, Today:** Dee is master, Eli is secondary (Gus is out today, from the calendar), 8 open MRs: 5 on
+1. **Dashboard, Today:** Dee is on duty, Eli is backup (Gus is out today, from the calendar), 8 open MRs: 5 on
    the two taken-over repos and 3 on watched repos, where the older bot picked the reviewers (EXISTING-BOTS).
 2. **Mock chat as Dee:** the 08:45 DM with "Needs attention first". Show the channel post. Open Mailpit: same
    email.
@@ -54,7 +54,7 @@ LLM: off by default (template text, fully offline). Set `LLM=anthropic` with you
 4. **Press "Request info"** in Dee's DM: the MR gets a comment to the author; the author's DM shows the coaching
    message.
 5. **Inject a burst of 9 MRs:** the 9th goes to Eli (overflow); Eli gets one batched DM.
-6. **Dee presses "I'm out today":** Eli becomes master, Fay becomes secondary, everyone is told, dashboard updates.
+6. **Dee presses "I'm out today":** Eli goes on duty, Fay becomes backup, everyone is told, dashboard updates.
 7. **Manager view:** calendar 30 days ahead with Fay's holiday (14 to 18 Dec) from the calendar; metrics for the last 12 weeks
    with the baseline (median time to first review about 5.6 working hours before launch on 9 Nov, about 1.2 after;
    21 h to 1.4 h in clock hours, behind a toggle); reviews per engineer; warnings per MR

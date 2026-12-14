@@ -18,9 +18,9 @@ from .facts import Ctx
 from .ops import fmt_day, ref
 from .state import MRState, Person
 
-REASONS = {"rotation": "by rotation", "author_is_master": "author is today's master", "overflow": "overflow",
+REASONS = {"rotation": "by rotation", "author_is_master": "author is on duty today", "overflow": "overflow",
            "manual": "by hand", "handover": "handover", "carry_over": "carried over from yesterday",
-           "unassigned": "waiting for a master"}
+           "unassigned": "waiting for someone on duty"}
 
 
 def initials(name: str) -> str:
@@ -96,6 +96,7 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     esc = mr.escalation if ctx.open_escalation(mr) else None
     start, clock = ((esc.opened_at, "since escalation") if esc else
                     (question.at, "since request") if question else (mr.ready_at, "since ready"))
+    just_ready = clock == "since ready" and ctx.bm(start, ctx.now) < 1
     risk = next((r for r in f.risks if not r.declared), f.risks[0] if f.risks else None)
     resource = risk.address if risk else ""
     first = ctx.first_review(mr)
@@ -122,7 +123,9 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         if risk and not risk.declared and f.plan.found else "",
         revision=mr.bot.head_sha if mr.bot else "", first_review_pending=first is None,
         owner_followup=ctx.followup(mr), followup=pref(ctx, ctx.followup(mr)),
-        elapsed=render.duration(ctx.bm(start, ctx.now)), clock=clock,
+        # Under a minute since ready reads "New", as before Dawn (not "0 m since ready").
+        elapsed="New" if just_ready else render.duration(ctx.bm(start, ctx.now)),
+        clock="" if just_ready else clock,
         coached=any(m.kind == "coaching" and mr.id in m.mr_ids for m in ctx.s.messages),
         id=mr.id, ref=ref(mr), repo=mr.repo, repo_path=repo_path(ctx, mr.repo), title=mr.title,
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), areas=f.areas, envs=f.envs,
@@ -698,7 +701,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
             change=pts(b.busiest_share, a.busiest_share), sub=f"busiest reviewer, was {share(b.busiest_share)}",
             spark=[w.busiest_share for w in wk12], n=f"{sum(1 for r in after if r.first_reviewer)} first reviews",
             hover="The share of first reviews done by the busiest reviewer. Lower is fairer.", tone="neutral",
-            href="/team"),
+            href="/insights?tab=team"),
     ]
     trend = [S.TrendWeek(week=w.week, label=_wlabel(w.week), median_hours=_h(w.review_median),
                          p90_hours=_h(w.review_p90), count=w.n, still_waiting=w.still_waiting,
@@ -761,7 +764,7 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
             question="When do MRs arrive?",
             answer=f"Busiest: {busiest}" if in_period else "No MRs in this period",
             use_it=f"A typical week: each cell is the average per week over the {period_name}. "
-                   "Pick the notify time so the master starts before most MRs arrive."),
+                   "Pick the notify time so the on-duty reviewer starts before most MRs arrive."),
     }
     lv = None
     if people:
@@ -916,9 +919,9 @@ def people_view(ctx: Ctx) -> S.PeopleView:
         if not p.active:
             st, lab = "paused", "Paused"
         elif pid == master:
-            st, lab = "master", "Merge master today"
+            st, lab = "master", "On duty today"
         elif pid == secondary:
-            st, lab = "secondary", "Secondary today"
+            st, lab = "secondary", "Backup today"
         elif ctx.out_on(pid, ctx.today):
             st, lab = "out", "Out today"
         else:
@@ -1079,12 +1082,12 @@ def profile_view(ctx: Ctx, pid: str) -> S.ProfileView:
     rv = rotation_view(ctx, ctx.today, ctx.today + timedelta(days=45))
     days: list[S.ProfileDay] = []
     for d in rv.days:
-        role = "Merge master" if d.master and d.master.id == pid else (
-            "Secondary" if d.secondary and d.secondary.id == pid else None)
+        role = "On duty" if d.master and d.master.id == pid else (
+            "Backup" if d.secondary and d.secondary.id == pid else None)
         if not role:
             continue
         today = d.date == ctx.today
-        n = sum(1 for m in ctx.open_mrs() if m.assignee == pid) if today and role == "Merge master" else 0
+        n = sum(1 for m in ctx.open_mrs() if m.assignee == pid) if today and role == "On duty" else 0
         label = f"{'Today, ' if today else ''}{fmt_day(d.date)}"
         days.append(S.ProfileDay(date_label=label, role=role, note=f"{n} MRs assigned" if n else "", today=today))
         if len(days) == 3:
@@ -1179,7 +1182,7 @@ def slack_view(ctx: Ctx, person: str) -> S.SlackView:
 def demo_view(ctx: Ctx) -> S.DemoView:
     used = {m.id for m in ctx.s.mrs.values() if m.injected}
     labels = {"complete": "Complete MR", "missing-rollback": "Missing information", "undeclared-destroy":
-              "Undeclared destroy", "author-is-master": "Author is today's master",
+              "Undeclared destroy", "author-is-master": "Author is on duty today",
               "similar-to-past": "Similar to a past MR", "burst": "Burst (several at once)"}
     sc = []
     for key, lab in labels.items():
@@ -1225,27 +1228,27 @@ def setup_view(ctx: Ctx) -> S.SetupView:
     rot = ctx.s.rotation
     live = not rot.shadow_mode and rot.launched_on <= ctx.today
     steps = [
-        S.SetupStep(title="Connect GitLab", done=by["gitlab"].lines[0].ok, href="/connections", action="Check GitLab",
-                    note=by["gitlab"].lines[0].text),
-        S.SetupStep(title="Connect Slack", done=by["slack"].status != "off", href="/connections",
+        S.SetupStep(title="Connect GitLab", done=by["gitlab"].lines[0].ok, href="/manage/connections",
+                    action="Check GitLab", note=by["gitlab"].lines[0].text),
+        S.SetupStep(title="Connect Slack", done=by["slack"].status != "off", href="/manage/connections",
                     action="Send a test DM",
                     note=f"Bot in {rot.team_channel}; DMs reach {by['slack'].lines[-1].text.split('Can DM ')[-1]}"),
         S.SetupStep(title="Connect Jira and Google Calendar", done=by["jira"].status == "ok" and not st.unreadable,
-                    href="/connections",
+                    href="/manage/connections",
                     action="Check calendars",
                     note=f"Jira read OK; {len(pool) - len(st.unreadable)} of {len(pool)} calendars readable"),
-        S.SetupStep(title="Add repositories (projects)", done=bool(ctx.s.repos), href="/people",
+        S.SetupStep(title="Add repositories (projects)", done=bool(ctx.s.repos), href="/manage/repositories",
                     action="Add a repository",
                     note=", ".join(r.project_path.split("/")[-1] for r in ctx.s.repos) + ", CODEOWNERS read"),
-        S.SetupStep(title="Add managers", done=bool(managers), href="/managers", action="Add managers",
+        S.SetupStep(title="Add managers", done=bool(managers), href="/manage/managers", action="Add managers",
                     note=f"{', '.join(p.display_name.split()[0] for p in managers)} can run MergeDuty; engineers join "
                          "by signing in through Okta"),
-        S.SetupStep(title="Add engineers to the rotation and set the order", done=len(pool) >= 2, href="/people",
+        S.SetupStep(title="Add engineers to the rotation and set the order", done=len(pool) >= 2, href="/manage/people",
                     action="Review order",
                     note=f"{len(signed_in)} signed in, {len(pool)} in the rotation; order "
                          f"{ctx.s.name(pool[0]) if pool else '-'} to {ctx.s.name(pool[-1]) if pool else '-'}, "
                          f"{rot.notify_at} {rot.time_zone.split('/')[-1]}"),
-        S.SetupStep(title="Run in shadow mode, then switch on", done=live, href="/settings",
+        S.SetupStep(title="Run in shadow mode, then switch on", done=live, href="/manage/delivery",
                     action="Switch on" if rot.shadow_mode else "Start shadow mode",
                     note=f"Live since {rot.launched_on.day} {rot.launched_on.strftime('%b')}" if live
                     else "Two weeks recommended; messages go to a test channel"),

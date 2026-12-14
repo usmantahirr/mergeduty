@@ -1304,7 +1304,7 @@ MRDetail.model_rebuild()
 
 class ProfileDay(BaseModel):
     date_label: str
-    role: str  # Merge master | Secondary
+    role: str  # On duty | Backup
     note: str
     today: bool
 

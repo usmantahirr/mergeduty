@@ -1,11 +1,11 @@
-You're today's secondary for Platform infra. You cover if the queue grows past 8 or Dee hands over.
+You're today's backup for Platform infra. You cover if the queue grows past 8 or Dee hands over.
 Reviews for you: 10 · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open
   !150 destroy outside expected churn in PROD
   !301 undeclared destroy (1 resource), request information
 --- email ---
-You're today's secondary for Platform infra. You cover if the queue grows past 8 or Dee hands over.
+You're today's backup for Platform infra. You cover if the queue grows past 8 or Dee hands over.
 Reviews for you: 10 · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open

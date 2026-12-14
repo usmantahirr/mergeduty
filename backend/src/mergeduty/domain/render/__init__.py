@@ -140,7 +140,7 @@ def sticky_comment(s: SummaryInput, checklist: Sequence[tuple[str, bool]], chang
     out += ["</details>"]
     if hint:
         out += ["", hint]
-    footer = f"Merge master today: @{master_handle}" if master_handle else "No merge master today"
+    footer = f"On duty today: @{master_handle}" if master_handle else "Nobody on duty today"
     out += ["", f"<sub>{footer} · updated {updated} · MergeDuty</sub>"]
     return "\n".join(out)
 
@@ -159,7 +159,7 @@ class Attention:
 
 def new_mr_dm(items: Sequence[tuple[str, str, str]], overflow: bool = False) -> list[str]:
     """One DM per MR, or one batched DM listing several (N-5). items: (ref, title, facts line)."""
-    lead = "Queue is past the limit, so these come to you as secondary. " if overflow else ""
+    lead = "Queue is past the limit, so these come to you as backup. " if overflow else ""
     if len(items) == 1:
         ref, title, facts = items[0]
         return [f'{lead}New MR for you: {ref} "{title}" · {facts}']
@@ -188,11 +188,11 @@ def request_info_comment(author: str, missing_labels: Sequence[str], undeclared:
 def handover_dms(old: str, new_master: str, new_secondary: str | None, moved: int) -> dict[str, list[str]]:
     moved_txt = f" {moved} open MRs moved to you." if moved else ""
     out = {
-        old: [f"Done. {new_master} is merge master for the rest of today."],
-        new_master: [f"{old} handed over: you're today's merge master.{moved_txt}"],
+        old: [f"Done. {new_master} is on duty for the rest of today."],
+        new_master: [f"{old} handed over: you're on duty today.{moved_txt}"],
     }
     if new_secondary:
-        out[new_secondary] = [f"You're today's secondary now ({old} handed over to {new_master})."]
+        out[new_secondary] = [f"You're today's backup now ({old} handed over to {new_master})."]
     return out
 
 
@@ -203,9 +203,9 @@ def reassign_dms(day: str, old_master: str | None, old_secondary: str | None, ma
         if p:
             out[p] = [f"{by} changed {day}: you're no longer on duty that day."]
     if master and master != old_master:
-        out[master] = [f"{by} set you as merge master on {day} (secondary: {secondary or 'nobody'})."]
+        out[master] = [f"{by} put you on duty on {day} (backup: {secondary or 'nobody'})."]
     if secondary and secondary != old_secondary and secondary != old_master or secondary and secondary != old_secondary:
-        out[secondary] = [f"{by} set you as secondary on {day} (master: {master or 'nobody'})."]
+        out[secondary] = [f"{by} set you as backup on {day} (on duty: {master or 'nobody'})."]
     return out
 
 

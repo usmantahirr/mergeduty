@@ -2,8 +2,8 @@
 
 /**
  * Rotation (redesign 8 Dec): two views behind a switch, Timeline (people × days) and List (one row per day), with one
- * side panel for the selected day. Both views only render GET /api/rotation/days for the month, so a day's master and
- * secondary always match between them and Today. The pool order is edited in People, not here.
+ * side panel for the selected day. Both views only render GET /api/rotation/days for the month, so a day's on-duty person and
+ * backup always match between them and Today. The pool order is edited in Manage › People and pool, not here.
  *
  * Default view: the person's own saved choice (saved only when they click the switch); otherwise List on screens
  * under 1024 px or when the pool has more than `timeline_max_people` (rotation setting, 10), Timeline otherwise.
@@ -260,7 +260,7 @@ function RotationInner() {
         <ConfirmAction
           open
           onOpenChange={(o) => !o && setMove(null)}
-          title={`Move ${move.person.name}'s ${move.role === "master" ? "merge master" : "secondary"} day from ${dayLabel(move.from)} to ${dayLabel(move.to)}?`}
+          title={`Move ${move.person.name}'s ${move.role === "master" ? "on-duty" : "backup"} day from ${dayLabel(move.from)} to ${dayLabel(move.to)}?`}
           body={`Whoever has that role on ${dayLabel(move.to)} takes ${dayLabel(move.from)}. Both days are pinned; the people whose duty changes get a Slack DM.`}
           confirmLabel="Move and notify"
           run={(preview) => unwrap(api.POST("/api/rotation/move", { body: { from_date: move.from, to_date: move.to, role: move.role, preview } }))}

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 import { CHART, ChartPanel, LegendDot, useDrill } from "@/components/charts/chart-panel";
 import dynamic from "next/dynamic";
@@ -16,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { HelpButton } from "@/components/md/help";
+import { TeamOverview } from "@/components/team/team-overview";
 import { cn } from "@/lib/utils";
 
 function TrendSlot() {
@@ -88,7 +91,7 @@ function Tile({ t, launchIndex }: { t: Schemas["InsightTile"]; launchIndex: numb
   );
 }
 
-export default function InsightsPage() {
+function ReviewSpeed({ tabs }: { tabs: React.ReactNode }) {
   const me = useMe();
   const [period, setPeriod] = useState<Period>("12w");
   const [repo, setRepo] = useState("all");
@@ -130,6 +133,7 @@ export default function InsightsPage() {
         ) : null}
         <Button variant="outline" disabled={!d} onClick={() => d && exportCsv(d)}>Export CSV</Button>
       </PageHeader>
+      {tabs}
 
       {!d ? (
         <Loading rows={4} />
@@ -176,5 +180,55 @@ export default function InsightsPage() {
       {drill.node}
       <TargetDialog open={targetOpen} onOpenChange={setTargetOpen} />
     </div>
+  );
+}
+
+/** Insights tabs (14 Dec): Team overview folds in here as a tab, for managers. Links keep ?tab=team shareable. */
+function InsightsTabs({ tab }: { tab: "speed" | "team" }) {
+  const tabs = [
+    { key: "speed", label: "Review speed", href: "/insights" },
+    { key: "team", label: "Team", href: "/insights?tab=team" },
+  ];
+  return (
+    <nav aria-label="Insights" data-words-skip className="-mt-2 flex gap-6 border-b border-line">
+      {tabs.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          scroll={false}
+          aria-current={tab === t.key ? "page" : undefined}
+          className={cn(
+            "-mb-px inline-flex min-h-10 items-center border-b-2 text-[14px] font-semibold no-underline",
+            tab === t.key ? "border-action text-action" : "border-transparent text-muted-ink hover:text-ink",
+          )}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Insights() {
+  const me = useMe();
+  const params = useSearchParams();
+  const team = can(me, "read.team_overview");
+  const tab = team && params.get("tab") === "team" ? "team" : "speed";
+  const tabs = team ? <InsightsTabs tab={tab} /> : null;
+  if (tab === "speed") return <ReviewSpeed tabs={tabs} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Insights" sub="Destroy watch, requesting teams and load" />
+      {tabs}
+      <TeamOverview />
+    </div>
+  );
+}
+
+export default function InsightsPage() {
+  return (
+    <Suspense fallback={<Loading rows={4} />}>
+      <Insights />
+    </Suspense>
   );
 }

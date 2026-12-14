@@ -3,6 +3,8 @@
 Source of truth. Each requirement has an ID, a priority (**M** = v1 must, **S** = v1 should, **L** = later) and an
 acceptance check that becomes a test. Terms: **MR** = merge request (pull request on GitHub). **Repo** = one
 project on the Git host. **Pool** = the engineers in a rotation. **Day** = a working day in the rotation's time zone.
+**On duty** = the day's first reviewer; **backup** = the day's second reviewer and cover (stored as `master` and
+`secondary` in code, config and the API).
 
 ## 0. Goals and non-goals
 
@@ -17,7 +19,7 @@ running the AI code review itself (we consume its output), replacing the ticket 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
 | R-1 | M | An admin adds a repo by host + project path + token reference (secret name, not the value). | Adding a repo with a bad token shows "cannot read project" and saves nothing. |
-| R-2 | M | Each repo belongs to exactly one rotation; one rotation can cover many repos. | Two repos on one rotation share the same merge master on a day. |
+| R-2 | M | Each repo belongs to exactly one rotation; one rotation can cover many repos. | Two repos on one rotation share the same person on duty on a day. |
 | R-3 | M | A rotation has a name, time zone, working days, holiday calendar, notification time, pool and settings. | Changing the time zone moves the next notification to the new local time. |
 | R-4 | S | Per-repo settings override rotation settings (required fields, area mapping, ignore rules). | A repo-level required-field list replaces the rotation's for that repo only. |
 | R-5 | M | Ignore rules: draft MRs, MRs from listed bot users, MRs with listed labels, target branches not in a list. | A draft MR is not assigned until it is marked ready. |
@@ -40,12 +42,12 @@ Detail in `ROTATION.md`.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| ROT-1 | M | Every working day has one merge master and one secondary. | No working day in the next 60 days lacks either. |
-| ROT-2 | M | Round-robin: the secondary becomes the next day's merge master. | Day N's secondary is day N+1's master when nobody is out. |
-| ROT-3 | M | Weekends and holidays (per rotation calendar) are skipped. | A Friday master is followed by Monday's, not Saturday's. |
-| ROT-4 | M | Out-of-office from the calendar integration: an out person is skipped for that day; the next available person fills in. | If the planned master is out, the secondary becomes master and the next available person becomes secondary. |
-| ROT-5 | M | A merge master can hand the day to the secondary with one action (chat button or dashboard). The next available person becomes secondary. Both are notified. | After handover, the dashboard and the next DM show the new pair within 10 s. |
-| ROT-6 | M | Manager overrides: reassign a day, swap the secondary, mark someone out for a date range. Takes effect at once and notifies the people affected. | Override for today sends DMs to old and new holders. |
+| ROT-1 | M | Every working day has one person on duty and one backup. | No working day in the next 60 days lacks either. |
+| ROT-2 | M | Round-robin: the backup is on duty the next day. | Day N's backup is on duty on day N+1 when nobody is out. |
+| ROT-3 | M | Weekends and holidays (per rotation calendar) are skipped. | Friday's on-duty person is followed by Monday's, not Saturday's. |
+| ROT-4 | M | Out-of-office from the calendar integration: an out person is skipped for that day; the next available person fills in. | If the person planned on duty is out, the backup goes on duty and the next available person becomes backup. |
+| ROT-5 | M | The person on duty can hand the day to the backup with one action (chat button or dashboard). The next available person becomes backup. Both are notified. | After handover, the dashboard and the next DM show the new pair within 10 s. |
+| ROT-6 | M | Manager overrides: reassign a day, swap the backup, mark someone out for a date range. Takes effect at once and notifies the people affected. | Override for today sends DMs to old and new holders. |
 | ROT-7 | M | Overrides are pinned: automatic recomputation never changes a pinned day. | Recomputation after a calendar change keeps a manager-set day. |
 | ROT-8 | S | Fairness ledger: count days held and reviews done per person; when someone is skipped, they are owed a day and are placed earlier in the next cycle. | Over 4 simulated weeks with one person out 3 days, the max-min difference in days held is at most 1. |
 | ROT-9 | S | Engineers can request a swap with another engineer from chat; the other accepts; the manager sees it in the audit log. | A swap is applied only after the other person accepts. |
@@ -55,11 +57,11 @@ Detail in `ROTATION.md`.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| A-1 | M | On MR opened or marked ready, set the Git host's reviewer to today's merge master and add a configurable label. | Webhook replay of an opened MR sets the reviewer within 30 s. |
-| A-2 | M | Taken-over repos get **two reviewers: today's merge master and the secondary** (decided 8 Dec, from the original requirements). The merge master owns the first review; the secondary is the second pair of eyes and the cover. If the author is one of them, the next available person in the rotation takes that slot. | MR by the master gets the secondary plus the next person as reviewers. |
-| A-3 | M | MRs that arrive outside working hours or on non-working days are assigned to the next working day's master at that day's start. | A Saturday MR is assigned at Monday's notification time. |
-| A-4 | M | Already-assigned MRs that are still open at day change are re-assigned to the new master, unless the reviewer has already commented or the MR is in "changes requested". The old reviewer is removed only if configured. | An untouched MR from yesterday moves to today's master; one with a review comment stays. |
-| A-5 | M | Overflow: when open MRs owned by the master exceed a threshold (default 8) or the oldest waits past a threshold, the secondary becomes the owner of new MRs (both stay reviewers) and is notified. | The 9th MR of the day is owned by the secondary. |
+| A-1 | M | On MR opened or marked ready, set the Git host's reviewer to today's on-duty person and add a configurable label. | Webhook replay of an opened MR sets the reviewer within 30 s. |
+| A-2 | M | Taken-over repos get **two reviewers: today's on-duty person and the backup** (decided 8 Dec, from the original requirements). The person on duty owns the first review; the backup is the second pair of eyes and the cover. If the author is one of them, the next available person in the rotation takes that slot. | MR by the person on duty gets the backup plus the next person as reviewers. |
+| A-3 | M | MRs that arrive outside working hours or on non-working days are assigned to whoever is on duty the next working day, at that day's start. | A Saturday MR is assigned at Monday's notification time. |
+| A-4 | M | Already-assigned MRs that are still open at day change are re-assigned to the new on-duty person, unless the reviewer has already commented or the MR is in "changes requested". The old reviewer is removed only if configured. | An untouched MR from yesterday moves to today's on-duty person; one with a review comment stays. |
+| A-5 | M | Overflow: when open MRs owned by the person on duty exceed a threshold (default 8) or the oldest waits past a threshold, the backup becomes the owner of new MRs (both stay reviewers) and is notified. | The 9th MR of the day is owned by the backup. |
 | A-6 | M | Every assignment is recorded with reason (rotation, author-is-master, overflow, manual, handover). | Dashboard MR detail shows the reason. |
 | A-7 | S | Manual "take this MR" from chat assigns it to the clicker. | Clicking "Take" sets the reviewer to the clicker. |
 | A-8 | M | MergeDuty never approves, never sets a blocking status and never edits approval rules. | Code search: no call to the approve or approval-rules API exists. |
@@ -68,9 +70,9 @@ Detail in `ROTATION.md`.
 
 | ID | P | Requirement | Acceptance check |
 |---|---|---|---|
-| N-1 | M | At the rotation's notification time (default 08:45) on each working day, the master and secondary each get: a chat DM, a channel post that @-mentions both, and an email. Each channel can be turned off per rotation. | At 08:45 local time the fake Slack has 2 DMs and 1 channel post; the fake mailer has 2 emails. |
-| N-2 | M | The message states the role (master or secondary), the count of open MRs, the oldest waiting MR with its age, what needs attention first (oldest, undeclared destroy, escalations) and links. Nothing else. | Rendered DM text matches the snapshot in `UX.md` and is at most 8 lines. |
-| N-3 | M | DM buttons: "I'm out today, hand to secondary", "Open queue", and per MR "Take". | Pressing "I'm out" performs ROT-5. |
+| N-1 | M | At the rotation's notification time (default 08:45) on each working day, the person on duty and the backup each get: a chat DM, a channel post that @-mentions both, and an email. Each channel can be turned off per rotation. | At 08:45 local time the fake Slack has 2 DMs and 1 channel post; the fake mailer has 2 emails. |
+| N-2 | M | The message states the role (on duty or backup), the count of open MRs, the oldest waiting MR with its age, what needs attention first (oldest, undeclared destroy, escalations) and links. Nothing else. | Rendered DM text matches the snapshot in `UX.md` and is at most 8 lines. |
+| N-3 | M | DM buttons: "I'm out today, hand to {backup}", "Open queue", and per MR "Take". | Pressing "I'm out" performs ROT-5. |
 | N-4 | S | Quiet by default: a midday nudge only when an MR passes the turnaround target or an escalation is open. No message when the queue is healthy. | With a healthy queue, no midday message is sent. |
 | N-5 | M | When a new MR arrives during the day, the assignee gets one DM per MR, batched if more than 3 arrive within 10 minutes. | 5 MRs in 2 minutes produce one DM listing 5. |
 | N-6 | M | Author coaching: when the minimum-information check fails, the MR author gets one DM listing what is missing, with the template link. Not repeated for the same missing set. | Two pushes with the same missing fields send one DM. |
@@ -94,7 +96,7 @@ Detail in `ROTATION.md`.
 | S-5 | M | **Declared-vs-actual check:** if the MR or ticket declares destroys and they differ from the plan, or the plan has destroys not declared, show a top line "Undeclared destroy: request information" (RFC rule: never a judgment call). | Plan deletes a resource not mentioned in the description → the flag shows. |
 | S-6 | M | Areas (LOBs) and environments are derived from changed file paths via per-repo mapping rules (glob → area, glob → environment). | `envs/prod/billing/main.tf` maps to area billing, env prod. |
 | S-7 | M | Below the summary, collapsed: the change table (resource address, action), the checklist, the similar-MR hint, links. | The details section is collapsed by default in the rendered markdown. |
-| S-8 | S | The comment footer shows today's merge master and the time the comment was last updated. | Footer present. |
+| S-8 | S | The comment footer shows who is on duty today and the time the comment was last updated. | Footer present. |
 
 ## 6b. Reading the Claude review bot
 
@@ -142,7 +144,7 @@ MergeDuty reads them; it never runs its own code review.
 | E-1 | M | Three decisions (approve, request information, escalate) are available as chat buttons on the per-MR DM and on the dashboard. Approve here only records the decision note; the real approval is done in the Git host. | Pressing Approve does not call the Git host approve API. |
 | E-2 | M | Request information: posts a comment on the MR mentioning the author, listing the missing items or the approver's note. | Comment appears on the MR. |
 | E-3 | M | Escalate: posts in the team channel tagging the requester and the area owners (P-3/P-4), with the summary block attached; creates an escalation record that shows on the dashboard until resolved. | Escalation post tags the author and the area owners. |
-| E-4 | M | Escalation owner order: the day's secondary, then anyone in the team channel. Shown on the escalation record. | The escalation record lists the secondary as owner. |
+| E-4 | M | Escalation owner order: the day's backup, then anyone in the team channel. Shown on the escalation record. | The escalation record lists the backup as owner. |
 | E-5 | M | An undeclared destroy or replacement always suggests "Request information" first (button highlighted, text explains why). | The DM for a flagged MR highlights Request information. |
 
 ## 10. Dashboard
@@ -152,13 +154,13 @@ MergeDuty reads them; it never runs its own code review.
 | D-1 | M | Sign-in through OIDC (any IdP); access granted in the IdP; roles engineer, manager, admin stored in MergeDuty (section 14). Dev mode has a local login. | A user without a role sees "no access". |
 | D-2 | M | Today: the pair per rotation, the open queue with age, assignee, flags (undeclared destroy, missing info, escalated). | Queue sorted by age, oldest first. |
 | D-3 | M | Calendar: 30 days ahead, 90 days back; pinned days marked; out-of-office shown. | Calendar renders both directions. |
-| D-4 | M | Manager controls: reassign a day, swap secondary, mark out of office (date range), edit pool order, add/remove people, edit owners, edit repos, edit settings. Viewers and engineers are read-only (engineers can hand over their own day and request swaps). | An engineer cannot open the pool editor. |
-| D-5 | M | Metrics for any day or week (see section 11), per rotation and per repo. | Week view shows arrived, resolved, resolved by secondary. |
+| D-4 | M | Manager controls: reassign a day, swap backup, mark out of office (date range), edit pool order, add/remove people, edit owners, edit repos, edit settings. Viewers and engineers are read-only (engineers can hand over their own day and request swaps). | An engineer cannot open the pool editor. |
+| D-5 | M | Metrics for any day or week (see section 11), per rotation and per repo. | Week view shows arrived, resolved, resolved by backup. |
 | D-6 | M | Audit log: every change with who, what, when, before and after. | Reassigning a day creates an audit row. |
 | D-7 | S | MR detail page: assignment history, summary, checklist, decision, hint, timeline. | Page shows all assignment reasons. |
 | D-8 | S | Export metrics as CSV. | CSV download for a week. |
 | H-1 | M | Every widget has a "?" (24 px, aria-label "What is this?") that opens four short lines: what it shows, why it matters, where the data comes from, what to do with it. Copy lives in one registry (`web/src/help/registry.ts`), under 60 words each; opens on click or Enter, closes on Esc; no auto-open, no tour. | A panel header or chart without a registry id fails the typecheck in `make check`. |
-| P-7 | M | People shows the pool order as "Order" with an explanation: each day's secondary is the next day's merge master, so neighbours are paired. Reordering keeps past, pinned and the next 3 days, and its preview lists which future days and pairs change. | Reorder preview lists the changed days; the next 3 days don't move. |
+| P-7 | M | People shows the pool order as "Order" with an explanation: each day's backup is on duty the next day, so neighbours are paired. Reordering keeps past, pinned and the next 3 days, and its preview lists which future days and pairs change. | Reorder preview lists the changed days; the next 3 days don't move. |
 
 ## 10b. Message templates (decided 7 Dec, docs/MESSAGE-TEMPLATES.md)
 
@@ -177,7 +179,7 @@ Definitions are fixed so numbers compare over time.
 |---|---|---|---|
 | M-1 | M | Time to first human review | MR ready (opened non-draft, or marked ready) → first comment, review or approval by a human other than the author. Business hours only, in the rotation's time zone. Median and worst per period. |
 | M-2 | M | Waiting past target | Count of open MRs whose time-to-first-review exceeds the turnaround target. Target is a setting (empty until the team agrees an SLA; then this metric turns on). |
-| M-3 | M | Arrived / resolved / resolved by secondary | Per day and week. Resolved = merged or closed, or first decision recorded (configurable). |
+| M-3 | M | Arrived / resolved / resolved by backup | Per day and week. Resolved = merged or closed, or first decision recorded (configurable). |
 | M-4 | M | Reviews per engineer per week | First reviews done, decisions recorded, days held. |
 | M-5 | M | Warnings per MR | Count of missing fields at MR ready, trend by week. |
 | M-6 | S | Baseline | Backfill job reads the last N days (default 180) of MRs from the Git host to compute M-1, M-3 before launch. |
@@ -209,7 +211,7 @@ MergeDuty finds every destroy or replace before a human reviews, rates it, and p
 | RK-1 | M | Detect every resource delete and replace from the plan JSON (`actions` contains `delete`). | Every fixture plan's deletes and replaces are found. |
 | RK-2 | M | When no plan is available, fall back to the diff: removed `resource` blocks, `removed` blocks, removed `prevent_destroy`, renamed resource addresses without a `moved` block. Then the Claude review bot's comments. The source is shown. | A diff that deletes a `resource` block is flagged without a plan. |
 | RK-3 | M | Rate each change Critical, High, Medium or Low from rules: **protected resource types** (default list: DNS zones, KMS keys, VPCs and subnets, transit gateways, storage buckets, databases and tables, IAM roles used across teams, log archives), address or module patterns, prod vs non-prod, replace vs update, and declared vs undeclared. Rules are editable per repo by admins. | `aws_route53_zone` delete in prod rates Critical. |
-| RK-4 | M | Critical and High destroys alert at once (not at 08:45): DM to the assignee and secondary, a post in the team channel, a `destroy-review` label on the MR, and a top line in the sticky comment. | A Critical fixture sends 2 DMs and 1 channel post within one poll. |
+| RK-4 | M | Critical and High destroys alert at once (not at 08:45): DM to the assignee and backup, a post in the team channel, a `destroy-review` label on the MR, and a top line in the sticky comment. | A Critical fixture sends 2 DMs and 1 channel post within one poll. |
 | RK-5 | M | Never block. For Critical destroys, recording the decision asks the reviewer to tick "I checked what depends on this", stored in the audit log. | Approving a Critical item without the tick is not possible in the dashboard. |
 | RK-6 | S | "Why it matters" text per item: from the rule that matched plus the Claude bot's finding on the same file, when there is one. | Item shows the rule name and the bot finding. |
 | RK-7 | M | Destroy watch list on the Team overview: open items first, then the period's history with outcome. | Matches the Team overview design. |
@@ -251,15 +253,15 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 
 - OPEN: does "resolved" (M-3) mean merged, or first decision? Default: first decision; configurable.
 - OPEN: turnaround target value (team has no SLA yet). M-2 and N-4 stay off until set.
-- OPEN: who receives email: both master and secondary (as in the source requirements) or the master only.
+- OPEN: who receives email: both the person on duty and the backup (as in the source requirements) or only the person on duty.
   Phase 0 sends both.
 - Decided 7 Dec (working hours): M-1 is shown in working hours by default (09:00 to 18:00, working days,
   holidays excluded); clock hours stay as a toggle on Insights.
 - OPEN: M-1 sample numbers: 5.6 working hours before launch, 1.2 after (21.3 h and 1.4 h in clock hours).
-- OPEN: after a pinned day (override, handover, swap) the next day's master is the pinned day's secondary, so ROT-2
+- OPEN: after a pinned day (override, handover, swap) the pinned day's backup is on duty the next day, so ROT-2
   still holds; ROTATION.md said "cursor unchanged". Phase 0 follows ROT-2.
-- OPEN: owed days (ROT-8) are created for everyone the turn passed over that day (out, or the secondary was moved
-  because they are out tomorrow), not only the person due as master; this keeps the 4-week fairness check true.
+- OPEN: owed days (ROT-8) are created for everyone the turn passed over that day (out, or the backup was moved
+  because they are out tomorrow), not only the person due on duty; this keeps the 4-week fairness check true.
 - OPEN: hints (L-3) only learn from decisions that carry a lesson: escalations, and information requested on an MR
   that already had every required field. Plain approvals and "fill in the template" requests make noisy hints.
 - OPEN: the "missing-rollback" sample MR had its rollback in the linked ticket, which C-5 counts. generate.py now
@@ -316,7 +318,7 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 - Tone: emoji and exclamation marks are a per-team setting (`tone.emoji`, default off), because teams' existing
   posts use them.
 - Licence: Apache 2.0 (`LICENSE`), decided 8 Dec 2026.
-- Reviewers after take-over: two, the merge master (owner) and the secondary (A-2).
+- Reviewers after take-over: two, the person on duty (owner) and the backup (A-2).
 - Pilot: one repo in watching mode for 2 weeks, then Take over if the numbers look right.
 - **Sign-in, phase 1: MergeDuty's own accounts; Okta moves to phase 2** (decided 8 Dec 2026). Okta needs more
   access than the pilot should wait for. Managers create the team's accounts in People (name, email, role); each
@@ -355,3 +357,6 @@ See [the workflow audit and implementation notes](DAWN.md). These acceptance cri
 - DW-3 (RK-4, N-5) Alert on new urgent evidence after hours, deduplicate on assignment and group routine arrivals across polls. Test the 18:00 burst and nine separate polls.
 - DW-4 (ROT-5, ROT-9, A-4) Preview changed pairs and transferred work. Test an absence after a question and an open escalation. Preserve watched reviewers.
 - DW-5 (AC-5, SU-1, A-5) Surface actionable manager exceptions, scoped confirmations and previewed relief. Test permissions, stale previews, unreadable calendars and saturated reviewers.
+- DW-6 (decisions 1–2, 14 Dec) Top nav for everyone: Today · My duty · Rotation · All MRs · Insights, then a divider and Manage for managers and admins. Team overview is the Team tab of Insights (`/team` redirects to `/insights?tab=team`). Manage has a side nav grouped by job (Team, Repositories, Messages, Rules, System); old Settings is split into its pages and the old routes redirect. A breadcrumb sits above each title; the only status in the side nav is a dot on Connections. Admin-only accounts land on Manage › Managers and access; engineers never see Manage. Test `test_dw6_links_open_the_manage_area`.
+- DW-7 (decisions 3–4, 14 Dec) Today opens with one slim band (~76 px): date, sun mark, serif headline, partner line, See week and one primary action per role; no landscape. "On duty / backup" replaces "merge master", "secondary" and "primary" in UI, messages, templates, help and docs; config keys and API fields keep their names. Test `test_dw7_on_duty_and_backup_wording`.
+- DW-8 (Dawn fixes, 14 Dec) The queue opens on the first non-empty scope (I own, Also reviewing, Team) for every role, and the header never repeats the queue's empty text. A request ready under a minute ago shows "New", not "0 m since ready". Test `test_dw1_just_ready_reads_new`.

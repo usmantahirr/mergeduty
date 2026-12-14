@@ -65,7 +65,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const titles = {
     resolve: ["Resolve escalation", "Record the outcome and who confirmed it. GitLab approvals stay unchanged."],
     request: ["Request information", `A comment on ${mr.ref} asks ${mr.author.name} for the missing items. ${mr.author.name} also gets a DM with the template link.`],
-    escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's secondary.`],
+    escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's backup.`],
     approve: ["Record dependents check", "Record what you checked. Only GitLab can approve a merge request."],
     take: ["Take", mine
       ? `You already review ${mr.ref}.`
@@ -269,7 +269,7 @@ function EscalateWhat({ mr }: { mr: Schemas["MRDetail"] }) {
         </li>
         <li className="flex items-center gap-2.5">
           <UserCheck className="size-4 shrink-0 text-muted-ink" aria-hidden />
-          {e.owner ? `${e.owner.name} (today's secondary) owns it until it's resolved` : "The team channel owns it until it's resolved"}
+          {e.owner ? `${e.owner.name} (today's backup) owns it until it's resolved` : "The team channel owns it until it's resolved"}
         </li>
       </ul>
     </div>

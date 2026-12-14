@@ -1,9 +1,9 @@
 id: morning_dm_secondary
-title: Morning message to the secondary
+title: Morning message to the backup
 group: Every day
 when: every working day at {notify_at}
 when_short: Working days, {notify_at}
-who: today's secondary
+who: today's backup
 trigger: daily_run
 audience: secondary
 channels: [slack_dm, email]
@@ -12,7 +12,7 @@ locked: false
 limits: { max_lines: 8 }
 buttons: [open_queue]
 body: |
-  You're today's secondary for {{ rotation.name }}. You cover if the queue grows past {{ rotation.overflow }} or {{ master.first_name }} hands over.
+  You're today's backup for {{ rotation.name }}. You cover if the queue grows past {{ rotation.overflow }} or {{ master.first_name }} hands over.
   {% if queue.oldest %}Reviews for you: {{ queue.count }} · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}{% else %}No reviews need you right now.{% endif %}
 
   {% if queue.attention %}

@@ -11,7 +11,7 @@ required_fields: [master.mention, queue.count]
 locked: false
 buttons: []
 body: |
-  Merge duty today: {{ master.mention }} (master) · {{ secondary.mention | default("nobody") }} (secondary).
+  Merge duty today: {{ master.mention }} (on duty) · {{ secondary.mention | default("nobody") }} (backup).
   {% if queue.oldest %}
   {{ queue.count }} open, oldest waiting {{ queue.oldest.wait }}.
   {% else %}

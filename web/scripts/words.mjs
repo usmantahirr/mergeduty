@@ -8,13 +8,13 @@ const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Conte
 export const TARGETS = {
   "/": 150,
   "/insights": 200,
-  "/team": 250,
-  "/connections": 180,
-  "/templates": 240, // was 220; Research 8 Dec asked for "when" lines that read as phrases ("When a plan is read")
+  "/insights?tab=team": 250, // was /team; the Manage side nav and top nav are navigation, not counted
+  "/manage/connections": 180,
+  "/manage/templates": 240, // was 220; Research 8 Dec asked for "when" lines that read as phrases ("When a plan is read")
   "/rotation": 180,
   "/mr?id=messaging-919": 160,
-  "/people": 140,
-  "/settings": 70,
+  "/manage/people": 140,
+  "/manage/hours": 90, // was /settings at 70; the timeline row moved here from Advanced (14 Dec)
 };
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });

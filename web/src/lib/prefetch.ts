@@ -24,15 +24,22 @@ export const ROUTE_QUERIES: Record<string, Q[]> = {
   "/my-duty": [[["my-duty"], () => unwrap(api.GET("/api/my-duty"))]],
   "/rotation": [[["rotation"], () => unwrap(api.GET("/api/rotation/days"))]],
   "/insights": [INSIGHTS],
-  "/team": [[["team", "launch"], () => unwrap(api.GET("/api/team-overview", { params: { query: { period: "launch" } } }))], SETTINGS],
-  "/people": [[["people"], () => unwrap(api.GET("/api/people"))]],
-  "/connections": [[["connections"], () => unwrap(api.GET("/api/connections"))]],
-  "/templates": [
+  "/insights?tab=team": [[["team", "launch"], () => unwrap(api.GET("/api/team-overview", { params: { query: { period: "launch" } } }))], SETTINGS],
+  "/manage/people": [[["people"], () => unwrap(api.GET("/api/people"))]],
+  "/manage/repositories": [[["repos"], () => unwrap(api.GET("/api/repos"))]],
+  "/manage/managers": [[["managers"], () => unwrap(api.GET("/api/managers"))]],
+  "/manage/connections": [[["connections"], () => unwrap(api.GET("/api/connections"))]],
+  "/manage/templates": [
     [["templates"], () => unwrap(api.GET("/api/templates"))],
     [["template", "morning_dm_master"], () => unwrap(api.GET("/api/templates/{tid}", { params: { path: { tid: "morning_dm_master" } } }))],
   ],
-  "/settings": [SETTINGS, INSIGHTS],
-  "/audit": [[["audit", "all", "all", ""], () => unwrap(api.GET("/api/audit", { params: { query: {} } }))]],
+  "/manage/hours": [SETTINGS, INSIGHTS],
+  "/manage/delivery": [SETTINGS],
+  "/manage/fields": [SETTINGS],
+  "/manage/areas": [SETTINGS],
+  "/manage/protected": [SETTINGS],
+  "/manage/teams": [SETTINGS],
+  "/manage/audit": [[["audit", "all", "all", ""], () => unwrap(api.GET("/api/audit", { params: { query: {} } }))]],
   "/profile": [[["profile"], () => unwrap(api.GET("/api/profile"))]],
 };
 

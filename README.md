@@ -3,7 +3,7 @@
 For the current Today experience, see the [Dawn workflow handoff](docs/DAWN.md) and [illustrated usefulness audit](design/usefulness/MergeDuty-Audit.html).
 
 A daily merge-request rotation for teams that review a lot of incoming changes. Each working day one engineer is
-the **merge master** and one is the **secondary**. MergeDuty assigns every new merge request, tells the right
+**on duty** and one is the **backup**. MergeDuty assigns every new merge request, tells the right
 people at the start of the day, writes a short summary on each MR for the approver, warns when an MR is missing
 information, remembers how similar MRs were decided, and gives the manager a dashboard to run the rotation.
 
@@ -23,8 +23,8 @@ silently (nobody notices) or only send reminders (nobody owns the queue). MergeD
 
 | Feature | What it does |
 |---|---|
-| Rotation | Merge master + secondary per working day, round-robin, holidays and out-of-office aware, fair by load |
-| Assignment | New or ready MR gets the merge master as reviewer; author is never their own reviewer |
+| Rotation | One person on duty + one backup per working day, round-robin, holidays and out-of-office aware, fair by load |
+| Assignment | New or ready MR gets the person on duty as reviewer; author is never their own reviewer |
 | Notifications | 08:45 (configurable) chat DM, channel mention and email with the open queue and what needs attention first |
 | Approver summary | One sticky comment per MR, at most 5 lines: what it does, which areas and environments, destroys or replacements |
 | Minimum-information check | Checklist of required fields; warns, never blocks; ticks itself off as the author fixes things |

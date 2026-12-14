@@ -181,7 +181,7 @@ def busy_answer(open_count: int, overflow: bool, secondary: str | None) -> str |
         return None
     if overflow and secondary:
         return f"{open_count} open · overflow is on, new MRs go to {secondary}"
-    return f"{open_count} open · overflow is off, new MRs go to the merge master"
+    return f"{open_count} open · overflow is off, new MRs go to the on-duty reviewer"
 
 
 def author_prompt(resource: str, undeclared: bool, missing: list[str]) -> str:

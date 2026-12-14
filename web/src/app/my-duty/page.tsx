@@ -33,7 +33,7 @@ export default function MyDutyPage() {
           <PanelHeader help="myduty.notinpool" title="Not in the rotation" />
           {me?.role === "manager" ? (
             <p className="px-5 py-4 text-[14px]">
-              You&apos;re not in a rotation. <Link href="/people" className="md-hit">Add yourself in People</Link> if you take duty days too.
+              You&apos;re not in a rotation. <Link href="/manage/people" className="md-hit">Add yourself in People and pool</Link> if you take duty days too.
             </p>
           ) : (
             <p className="px-5 py-4 text-[14px]">You can see the queue and the rotation, but you have no duty days. Ask a manager to add you to a project.</p>
@@ -47,7 +47,7 @@ export default function MyDutyPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="My duty"
-        sub={`${d.person.full_name} · ${d.days_this_month} days as merge master this month · ${d.reviews_this_month} first reviews · ${d.decisions_this_month} decisions`}
+        sub={`${d.person.full_name} · ${d.days_this_month} days on duty this month · ${d.reviews_this_month} first reviews · ${d.decisions_this_month} decisions`}
       >
         {d.open_assigned.length ? (
           <Button variant="outline" asChild>
@@ -94,7 +94,7 @@ export default function MyDutyPage() {
                         {day.is_today ? "Today" : label(day.date)}
                       </span>
                       <span className={cn("rounded-sm px-1.5 py-px text-[11px] font-bold uppercase", master ? "bg-duty text-on-duty" : "bg-subtle text-muted-ink")}>
-                        {master ? "Merge master" : "Secondary"}
+                        {master ? "On duty" : "Backup"}
                       </span>
                       <span className="text-muted-ink">with {master ? day.secondary?.name ?? "nobody" : day.master?.name}</span>
                       {day.pinned ? <span className="ml-auto text-[12px] font-semibold text-pill-ink">Pinned</span> : null}

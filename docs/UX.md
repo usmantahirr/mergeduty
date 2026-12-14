@@ -5,20 +5,20 @@ Principle: the bot speaks rarely, briefly and with a next action. Every message 
 ## Morning DM (N-1, N-2), at most 8 lines
 
 ```
-You're today's merge master for Platform infra (secondary: Bo).
+You're on duty today for Platform infra (backup: Bo).
 4 open MRs · oldest !812, waiting 2 h 10 m
 Needs attention first:
   ⚠ !815 undeclared destroy (1 resource), request information
   ⚠ !809 escalated yesterday, still open
 [Open queue]  [I'm out today → hand to Bo]
 ```
-The secondary gets the same with "You're today's secondary. Bo… covers if the queue grows past 8 or the master
-hands over."
+The backup gets the same with "You're today's backup. You cover if the queue grows past 8 or Ada hands
+over."
 
 ## Channel post
 
 ```
-Merge duty today: @Ada (master) · @Bo (secondary). 4 open, oldest 2 h.
+Merge duty today: @Ada (on duty) · @Bo (backup). 4 open, oldest 2 h.
 ```
 
 ## New MR DM (N-5), batched
@@ -58,17 +58,17 @@ Add them to the description (template: <link>). The reviewer can't decide withou
 
 Similar to !1234: a new security profile was approved after the owner confirmed the permission change.
 
-<sub>Merge master today: @ada · updated 09:12 · MergeDuty</sub>
+<sub>On duty today: @ada · updated 09:12 · MergeDuty</sub>
 ```
 
 ## Dashboard screens
 
 1. **Today** (home): one card per rotation with the pair and the hand-over button; the queue table (MR, repo,
    age, assignee, flags, last action); escalations strip.
-2. **Calendar**: month grid, master/secondary per day, pinned days marked, OOO shaded; click a day → reassign or
+2. **Calendar**: month grid, on duty and backup per day, pinned days marked, OOO shaded; click a day → reassign or
    swap (manager).
 3. **Metrics**: week selector; tiles for median and worst time to first review, waiting past target, arrived /
-   resolved / by secondary; bar chart of reviews per engineer; line of warnings per MR per week; baseline line.
+   resolved / by backup; bar chart of reviews per engineer; line of warnings per MR per week; baseline line.
 4. **MR detail**: timeline of assignments, reviews, decisions; the sticky comment preview; hint and feedback.
 5. **People & pool**: drag to reorder pool, active toggle, identity fields, ledger numbers.
 6. **Owners**: per repo, table of pattern → owners with source (CODEOWNERS / portal), add/edit/override, a "test a

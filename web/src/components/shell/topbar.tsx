@@ -1,18 +1,17 @@
 "use client";
 
-import { ChevronDown, Layers, Menu, Moon, Search, Sun } from "lucide-react";
+import { Layers, Menu, Moon, Search, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/md/bits";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
 import { api, unwrap, useApiQuery } from "@/lib/api";
 import { usePrefetchRoute } from "@/lib/prefetch";
-import { NAV } from "./nav";
+import { manageHome, navItems, todayHref } from "./nav";
 import { DemoPill } from "@/components/demo/demo-pill";
 import { Button } from "@/components/ui/button";
-import { can, useLive, useMe } from "./providers";
+import { useLive, useMe } from "./providers";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -26,38 +25,34 @@ export function ThemeToggle() {
 export function TopBar({ onMenu, onSearch, compact }: { onMenu: () => void; onSearch: () => void; compact: boolean }) {
   const me = useMe();
   const live = useLive();
-  const router = useRouter();
   const path = usePathname();
   const prefetch = usePrefetchRoute();
   const summary = useApiQuery(["today"], () => unwrap(api.GET("/api/today")), { enabled: !!me && path === "/" });
-  const today = me?.role === "admin" ? "/?tab=team" : "/";
-  const items = NAV.filter(n => me && (n.roles.includes(me.role) || (n.href === "/managers" && can(me, "managers.edit"))));
-  const manage = items.filter(n => n.group === "manage");
+  const items = navItems(me);
+  const manage = manageHome(me);
+  const home = me?.role === "admin" ? manage ?? "/" : "/";
+  const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur-md">
       <div className="dawn-nav">
-        <Button variant="ghost" size="icon" className="xl:hidden" onClick={onMenu} aria-label="Open menu"><Menu /></Button>
-        <Link href={me?.role === "admin" ? "/managers" : "/"} className="dawn-logo"><span />MergeDuty</Link>
-        <Link className="dawn-workspace" href={me?.role === "admin" ? "/managers" : "/rotation"}>
+        <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu"><Menu /></Button>
+        <Link href={home} className="dawn-logo"><span />MergeDuty</Link>
+        <Link className="dawn-workspace" href={me?.role === "admin" ? home : "/rotation"}>
           <Layers size={18} /><span className="max-w-32 truncate">{me?.role === "admin" ? "Access" : summary.data?.rotation_name ?? "Workspace"}</span>
         </Link>
-        <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
-          {items.filter(n => n.group === "work").map(n => (
-            <Link key={n.href} href={n.href === "/" ? today : n.href} aria-label={n.label} title={n.label}
-              aria-current={path === n.href ? "page" : undefined}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {items.map(n => (
+            <Link key={n.href} href={n.href === "/" ? todayHref(me) : n.href} aria-label={compact ? n.label : undefined} title={compact ? n.label : undefined}
+              aria-current={active(n.href) ? "page" : undefined}
               onMouseEnter={() => prefetch(n.href)} onFocus={() => prefetch(n.href)}>
-              {compact ? <svg height="19" width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={n.icon} /></svg>
-                : n.href === "/team" ? "Team" : n.label}
+              {compact ? <svg height="19" width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d={n.icon} /></svg> : n.label}
             </Link>
           ))}
-          {manage.length ? <DropdownMenu>
-            <DropdownMenuTrigger aria-current={manage.some(n => n.href === path) ? "page" : undefined}>
-              Manage <ChevronDown size={14} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {manage.map(n => <MenuItem key={n.href} label={n.label} onSelect={() => router.push(n.href)} />)}
-            </DropdownMenuContent>
-          </DropdownMenu> : null}
+          {manage ? <>
+            <span role="separator" aria-orientation="vertical" className="dawn-nav-divider" />
+            <Link href={manage} aria-current={path.startsWith("/manage") ? "page" : undefined}
+              onMouseEnter={() => prefetch(manage)} onFocus={() => prefetch(manage)}>Manage</Link>
+          </> : null}
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button type="button" className="dawn-search" onClick={onSearch} aria-label="Search">

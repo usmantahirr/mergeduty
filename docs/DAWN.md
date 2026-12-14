@@ -2,7 +2,7 @@
 
 **14 December 2026 · Implementation handoff · DW-1 through DW-5**
 
-Read the [original usefulness audit](../design/usefulness/MergeDuty-Audit.html) for the walkthrough, initial measurements and rationale. It opens offline with its illustrations embedded. The [engineer](../design/usefulness/Engineer.png) and [manager](../design/usefulness/Manager.png) images are design references. The running app uses the API, local SVG art and live session permissions. The [direction board](../design/directions/index.html) is historical.
+Read the [original usefulness audit](../design/usefulness/MergeDuty-Audit.html) for the walkthrough, initial measurements and rationale. It opens offline with its illustrations embedded. The engineer and manager reference images and the direction board (Relay, Signal, Daybreak, Dawn) were moved out of the repository on 14 December to keep it small; they are in git history before that date. The running app uses the API, local SVG art and live session permissions.
 
 Start with [PRD acceptance criteria](PRD.md#dawn-workflow-milestone--14-december-2026), then the tests named `test_dw` in [test_api.py](../backend/tests/test_api.py). These notes take precedence over earlier descriptions of Today, its sidebar and its local approval action. Keep the existing rules in [CLAUDE.md](../CLAUDE.md), particularly the boundary around GitLab approvals and watched repositories.
 
@@ -28,6 +28,15 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
 4. **Wording: "on duty / backup" everywhere.** Replaces "merge master / secondary" and "primary" in the UI, messages,
    templates, help text and docs. Config keys and API fields keep their names (no migration), the UI maps them.
 
+Built on 14 Dec (DW-6 to DW-8 in the PRD): routes are `/manage/people`, `/manage/managers`, `/manage/repositories`,
+`/manage/owners`, `/manage/templates`, `/manage/delivery`, `/manage/chat`, `/manage/fields`, `/manage/areas`,
+`/manage/protected`, `/manage/teams`, `/manage/connections`, `/manage/hours`, `/manage/audit` (and `/manage/setup`,
+reached from Connections and Rotation and hours). `/settings`, `/people` (with `#repos`, `#owners`), `/templates`,
+`/connections`, `/audit`, `/managers`, `/owners`, `/setup` and `/team` redirect. `/slack` stays the demo chat for
+engineers and opens Manage › Chat preview for managers. Delivery also holds the summary writer and tone switch
+("Writing"); Requesting teams also holds the authors table. The nav model is `web/src/components/shell/nav.ts`; the
+Manage frame (side nav, breadcrumb, phone section list) is `web/src/components/manage/manage-frame.tsx`.
+
 ## What we learned
 
 We inspected the code and exercised isolated FastAPI demo sessions using the sample Monday, 7 December 2026, 08:52 Amsterdam time. The findings are reproducible product walkthroughs. We have no user-interview or production impact data yet.
@@ -44,13 +53,13 @@ We inspected the code and exercised isolated FastAPI demo sessions using the sam
 
 ## What each role sees
 
-- **Primary** gets the duty pair, Hand over, five upcoming workdays on demand and a five-request preview. The seeded order starts with !919, !624, !906. The feature counts once. Use search and combinable filters for large queues.
+- **On duty** gets the duty pair, Hand over, five upcoming workdays on demand and a five-request preview. The seeded order starts with !919, !624, !906. The feature counts once. Use search and combinable filters for large queues.
 - **Backup** gets an explicit owned count and a separate supporting queue. Urgent support and owned follow-ups surface even with zero assigned. An overflow assignment appears under I own.
 - **Off duty** gets the next shift and partner, swap and absence access through My duty, pending swaps and any direct work. An engineer outside the rotation gets joining guidance. Authors with access see their missing field or declaration. External authors keep the direct notification flow.
 - **Manager** gets decisions, a short team sample and dated maintenance. The seed has two interventions. One is possible deletion on watched !301, with Bo and Fay still the GitLab reviewers. The other covers Hal and Ivy on Thursday and Friday. Acknowledging a watched risk records follow-up against that evidence and reviewer set. A calendar confirmation applies to the listed person, role and day only. It never changes a calendar or pretends the connection recovered.
-- **Admin only** lands on Managers. Today remains available as a read-only team queue. Combined manager/admin accounts get Managers under Manage. Managers with personal responsibilities can open their own queue.
+- **Admin only** lands on Manage › Managers and access. Today remains available as a read-only team queue. Combined manager/admin accounts get Managers and access under Manage. Managers with personal responsibilities can open their own queue.
 
-Dawn combines the compact navigation and review list from Relay with the illustrated skyline from Daybreak. Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. The landscape scrolls away with the page. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
+Dawn combines the compact navigation and review list from Relay with the warmth of Daybreak, now reduced to a slim band with a sun mark (decision 3). Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
 
 ## Implementation map
 
@@ -63,7 +72,7 @@ Dawn combines the compact navigation and review list from Relay with the illustr
 | Capacity | `secondary_max_open` defaults to 8 independently of `overflow_max_open`. When both are full, suggest one available person at a time, limited by their remaining capacity. Skip unreadable calendars, authors, committers, started work, approvals, escalations and watched repositories. This is a soft threshold. Confirm each transfer explicitly. |
 | Notifications | Morning Slack and email use the viewer’s active work. The app edits its first routine assignment message in the ten-minute window. Non-editable transports get the first delivery and a deferred summary. High and Critical alerts bypass that grouping. Delivery errors retain the retry and dead-letter path. |
 | Weekly | Simulated Monday 08:30 sends the manager digest according to channel and user preferences. Compare the two previous full weeks. Report counts, working-time median and p90, still waiting, actual merge elapsed time, the most repeated team/field gap and sustained excess load adjusted for available working days. No public ranking. |
-| UI | `web/src/app/page.tsx`, `components/today/review-queue.tsx`, `components/shell/`, `components/mr/`, `styles/dawn.css`. Link scopes use `?tab=mine`, `?tab=support` or `?tab=team`. A drawer adds `mr` and optional `action`. Opening a link never executes a mutation. |
+| UI | `web/src/app/page.tsx`, `components/today/review-queue.tsx`, `components/shell/`, `components/manage/`, `components/mr/`, `styles/dawn.css`. With no `tab`, the queue opens on the first non-empty scope. Link scopes use `?tab=mine`, `?tab=support` or `?tab=team`. A drawer adds `mr` and optional `action`. Opening a link never executes a mutation. |
 
 ## Reproduce and validate
 
@@ -81,5 +90,5 @@ Use `make dev` and open the dashboard served on port 3000. The HTML audit is sta
 
 - This repository runs against a persisted demo and simulated time. Real GitLab polling, plan ingestion, calendar verification, live delivery guarantees and concurrent production workers still need adapter-level validation. Recompute facts and evaluate alerts on each relevant inbound update. The included author simulation handles a missing declaration on a trusted plan.
 - Approval state is authoritative in GitLab. Historical events are retained. The demo cannot reconstruct previously closed escalations or recall messages that a real provider has already delivered. Preview and undo operate on local state.
-- The ten-minute grouping, secondary threshold and ranking are product defaults. Measure duplicate contacts, messages per assignment, alert latency, uncovered follow-ups and p90 first review against comparable weekdays during a two-week watching period. Check whether a reviewer can name their next action within ten seconds and a manager can explain uncertain coverage in thirty. These are pilot goals.
+- The ten-minute grouping, backup capacity threshold and ranking are product defaults. Measure duplicate contacts, messages per assignment, alert latency, uncovered follow-ups and p90 first review against comparable weekdays during a two-week watching period. Check whether a reviewer can name their next action within ten seconds and a manager can explain uncertain coverage in thirty. These are pilot goals.
 - The digest links to a weekly list and team overview. The list filter uses opening date, while the review cohort uses ready date. A dedicated ready-date drill-down would make draft-heavy weeks easier to reconcile. The available-day comparison uses the current pool and recorded absences.

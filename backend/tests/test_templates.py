@@ -47,8 +47,8 @@ def test_empty_field_without_guard_fails_render(ctx: Ctx) -> None:
     fields = tpl.example_fields(ctx, "morning_dm_master", "slack")
     fields["secondary"] = None
     with pytest.raises(Exception):  # noqa: B017 - StrictUndefined
-        engine.render("Secondary: {{ secondary.first_name }}", fields)
-    assert engine.render("Secondary: {{ secondary.first_name | default('nobody') }}", fields) == ["Secondary: nobody"]
+        engine.render("Backup: {{ secondary.first_name }}", fields)
+    assert engine.render("Backup: {{ secondary.first_name | default('nobody') }}", fields) == ["Backup: nobody"]
 
 
 def test_locked_template_keeps_required_fields(ctx: Ctx) -> None:
@@ -101,3 +101,12 @@ def test_field_kinds_group_swappable_fields() -> None:
     assert kinds["queue.count"] == "number" and kinds["queue.oldest.wait"] == "duration"
     assert kinds["queue.oldest.ref"] == "mr" and kinds["queue.attention"] == "list"
     assert kinds["rotation.name"] == "text"
+
+
+def test_dw7_on_duty_and_backup_wording() -> None:
+    """DW-7 (14 Dec): messages say "on duty" and "backup"; no "merge master", "secondary" or "primary" left."""
+    import re
+
+    for snap in SNAP.glob("*.txt"):
+        text = snap.read_text()
+        assert not re.search(r"merge master|\bsecondary\b|\bprimary\b", text, re.I), snap.name

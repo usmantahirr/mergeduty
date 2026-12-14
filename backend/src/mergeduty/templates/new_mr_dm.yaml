@@ -13,6 +13,6 @@ limits: { max_lines: 4 }
 buttons: [open_mr, take_mr, request_info, escalate]
 body: |
   {% if assignment.overflow %}
-  The queue is past the limit, so this comes to you as secondary.
+  The queue is past the limit, so this comes to you as backup.
   {% endif %}
   New MR for you: {{ mr.ref }} "{{ mr.title }}" · {{ mr.facts }}

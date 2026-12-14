@@ -67,8 +67,8 @@ def test_rate_limit_per_minute() -> None:  # N-14
 
 
 def test_off_mode_text_is_plain() -> None:  # N-15
-    lines = ["*Merge master today* <@UDEMODEE000>", "Open <https://md.example.com/mr?id=x|!624> now"]
-    assert D.to_plain(lines, {"UDEMODEE000": "Dee"}) == ["Merge master today Dee",
+    lines = ["*On duty today* <@UDEMODEE000>", "Open <https://md.example.com/mr?id=x|!624> now"]
+    assert D.to_plain(lines, {"UDEMODEE000": "Dee"}) == ["On duty today Dee",
                                                          "Open !624 (https://md.example.com/mr?id=x) now"]
 
 

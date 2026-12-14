@@ -72,7 +72,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
           {scenario === "burst" ? <Input type="number" min={1} max={sc?.remaining ?? 15} className="h-9 w-[70px]" value={count} onChange={(e) => setCount(e.target.value)} aria-label="How many" /> : null}
           <Button size="sm" disabled={!sc?.remaining || inject.isPending} onClick={() => inject.mutate(undefined)}>Open MR</Button>
         </div>
-        <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the master holds 8, the rest go to the secondary in one batched DM.</p>
+        <p className="text-[12px] text-muted-ink">A burst of 9 shows overflow: the person on duty holds 8, the rest go to the backup in one batched DM.</p>
       </div>
       <div className={section}>
         <span className="text-[13px] font-semibold">A busy day</span>

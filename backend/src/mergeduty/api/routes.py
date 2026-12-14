@@ -391,7 +391,8 @@ def hand_back_repo(repo_id: str, body: S.PreviewBody, c: Caller = Depends(requir
 @router.post("/repos/test", response_model=S.RepoTest, tags=["repos"])
 def test_repo(body: S.RepoTestBody, _: Caller = Depends(require("repos.edit"))) -> S.RepoTest:
     ok, msg = ops.test_repo(body.project_path, body.token_ref)
-    preview = ["!101 would go to today's merge master (rotation)", "!102 would go to the secondary (author is master)"]
+    preview = ["!101 would go to today's on-duty reviewer (rotation)",
+               "!102 would go to the backup (author is on duty)"]
     return S.RepoTest(ok=ok, message=msg, codeowners_rules=6 if ok else 0, recent_mrs=20 if ok else 0,
                       preview=preview if ok else [])
 

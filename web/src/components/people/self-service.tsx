@@ -27,7 +27,7 @@ export function SelfService({ today }: { today: string }) {
   const isMaster = !!me?.person && t?.master?.id === me.person.id;
   const items = [
     { title: "Mark me out of office", note: "Usually read from Google Calendar; add a range here if it isn't there", btn: "Add dates", on: () => setOut(true), show: true },
-    { title: "Hand over today", note: t?.secondary ? `${t.secondary.name} becomes merge master; both are told` : "Only today's merge master can hand over", btn: "Hand over", on: () => setHandover(true), show: isMaster },
+    { title: "Hand over today", note: t?.secondary ? `${t.secondary.name} goes on duty; both are told` : "Only the person on duty today can hand over", btn: "Hand over", on: () => setHandover(true), show: isMaster },
     { title: "Swap one of my days", note: "The other person accepts in Slack", btn: "Request swap", on: () => setSwap(true), show: !!d?.next_days.length },
     { title: "Pass an MR to someone else", note: "They get a DM with the summary", btn: "Reassign", on: () => setPass(true), show: !!d?.open_assigned.length },
     { title: "My accounts", note: "GitLab, Slack and calendar, found from your email", btn: "Check", on: () => setAccounts(true), show: true },
@@ -52,7 +52,7 @@ export function SelfService({ today }: { today: string }) {
       <ConfirmAction
         open={handover}
         onOpenChange={setHandover}
-        title={`Hand today over to ${t?.secondary?.name ?? "the secondary"}?`}
+        title={`Hand today over to ${t?.secondary?.name ?? "the backup"}?`}
         confirmLabel="Hand over"
         run={(preview) => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))}
       />
@@ -109,7 +109,7 @@ export function SwapDialog({ open, onOpenChange, mine }: { open: boolean; onOpen
             <SelectContent>
               {mine.map((d) => (
                 <SelectItem key={d.date} value={d.date}>
-                  {label(d.date)} · {d.master?.id === me?.person?.id ? "merge master" : "secondary"}
+                  {label(d.date)} · {d.master?.id === me?.person?.id ? "on duty" : "backup"}
                 </SelectItem>
               ))}
             </SelectContent>

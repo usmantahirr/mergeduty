@@ -110,7 +110,7 @@ function PathTester({ repo }: { repo: string }) {
   );
 }
 
-/** Owners rules and the path tester; also the fourth tab of People and repos (audit C4). */
+/** Owners rules and the path tester; also Manage › Owners. */
 export function OwnersPanel() {
   const me = useMe();
   const [repo, setRepo] = useState("messaging");

@@ -1,9 +1,9 @@
 id: morning_dm_master
-title: Morning message to the merge master
+title: Morning message to the on-duty reviewer
 group: Every day
 when: every working day at {notify_at}
 when_short: Working days, {notify_at}
-who: today's merge master
+who: today's on-duty reviewer
 trigger: daily_run
 audience: merge_master
 channels: [slack_dm, email]
@@ -12,7 +12,7 @@ locked: false
 limits: { max_lines: 8 }
 buttons: [open_queue, hand_over]
 body: |
-  You're today's merge master for {{ rotation.name }} (secondary: {{ secondary.first_name | default("nobody") }}).
+  You're on duty today for {{ rotation.name }} (backup: {{ secondary.first_name | default("nobody") }}).
   {% if queue.oldest %}Reviews for you: {{ queue.count }} · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}{% else %}No reviews need you right now.{% endif %}
 
   {% if queue.attention %}

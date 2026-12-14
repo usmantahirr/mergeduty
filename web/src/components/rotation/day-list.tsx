@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Rotation › List (redesign 8 Dec, reference layout C): one row per working day with the merge master, the secondary
+ * Rotation › List (redesign 8 Dec, reference layout C): one row per working day with who is on duty, the backup
  * and the notes (pinned by whom, skipped, on duty while out, calendar can't be read, who's out). Week separator rows,
  * today tinted, holidays as "Christmas Day · no duty". The default on phones and for large teams.
  */
@@ -47,7 +47,7 @@ export function DayList({
         <p className="flex items-center gap-1.5 border-b border-line-soft bg-warn-soft px-4 py-2 text-[13px] text-warn">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
           {unreadableNames.join(" and ")}&apos;s {unreadableNames.length > 1 ? "calendars" : "calendar"} can&apos;t be read, so their time off may be missing ·{" "}
-          <Link href="/connections" className="font-semibold">
+          <Link href="/manage/connections" className="font-semibold">
             Fix in Connections
           </Link>
         </p>
@@ -55,8 +55,8 @@ export function DayList({
       <table className="w-full text-[14px] sm:min-w-[560px]">
         <thead>
           <tr className="text-left">
-            {["Day", "Merge master", "Secondary", "Notes"].map((h) => (
-              <th key={h} scope="col" className={cn("t-group border-b border-line-soft px-4 py-2.5 whitespace-nowrap", h === "Merge master" && "min-w-[140px]", h === "Notes" && "max-sm:hidden")}>
+            {["Day", "On duty", "Backup", "Notes"].map((h) => (
+              <th key={h} scope="col" className={cn("t-group border-b border-line-soft px-4 py-2.5 whitespace-nowrap", h === "On duty" && "min-w-[140px]", h === "Notes" && "max-sm:hidden")}>
                 {h}
               </th>
             ))}

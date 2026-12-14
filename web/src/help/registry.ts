@@ -8,7 +8,7 @@ export type HelpEntry = { short: string; what: string; why: string; source: stri
 export const HELP = {
   "profile.days": {
     short: "Your next duty days, from the rotation.",
-    what: "Your next days as merge master or secondary, from the rotation.",
+    what: "Your next days on duty or as backup, from the rotation.",
     why: "So you know when you hold the queue.",
     source: "The rotation plan, with swaps and time off already applied.",
     use: "Swap a day or mark time off in Rotation.",
@@ -18,7 +18,7 @@ export const HELP = {
     what: "Your MergeDuty sign-in, and how MergeDuty finds you in Slack, GitLab and your calendar.",
     why: "A wrong match means missed messages or wrong assignments.",
     source: "Your MergeDuty account; Slack and GitLab looked up by your work email; your calendar's out-of-office events.",
-    use: "If one is wrong, a manager fixes it in People.",
+    use: "If one is wrong, a manager fixes it in Manage › People and pool.",
   },
   "profile.notifications": {
     short: "Turn messages on or off for yourself.",
@@ -42,11 +42,11 @@ export const HELP = {
     use: "Pick what suits you; ⌘\\ toggles navigation labels.",
   },
   "today.duty": {
-    short: "Today's merge master and secondary, who is out, and tomorrow's pair.",
-    what: "Today's merge master and secondary, who is out, and tomorrow's pair.",
+    short: "Who is on duty and who is backup today, who is out, and tomorrow's pair.",
+    what: "Who is on duty and who is backup today, who is out, and tomorrow's pair.",
     why: "Every MR needs one named owner today.",
     source: "Rotation plan; out-of-office from Google Calendar or set here. Updated on every change.",
-    use: "The master hands over if they can't do it; a manager reassigns the day.",
+    use: "The person on duty hands over if they can't do it; a manager reassigns the day.",
   },
   "today.figures": {
     short: "Open MRs, the oldest wait, and what is assigned to you.",
@@ -108,7 +108,7 @@ export const HELP = {
     short: "Required fields missing from the MR description or its ticket.",
     what: "Required fields missing from the MR description or its ticket.",
     why: "The reviewer can't decide without them.",
-    source: "The MR description's headings, then the Jira ticket. Rules set in Settings.",
+    source: "The MR description's headings, then the Jira ticket. Rules set in Manage › Required fields.",
     use: "The author already got a DM; request information if it stays missing.",
   },
   "mr.hint": {
@@ -133,32 +133,32 @@ export const HELP = {
     use: "Follow up in GitLab if the author hasn't answered.",
   },
   "rotation.calendar": {
-    short: "Who is merge master (M) and secondary (S) each working day of the month.",
-    what: "Who is merge master (M) and secondary (S) each working day of the month, who is out, what was pinned by hand and what needs a look.",
+    short: "Who is on duty (D) and backup (B) each working day of the month.",
+    what: "Who is on duty (D) and backup (B) each working day of the month, who is out, what was pinned by hand and what needs a look.",
     why: "Plans cover and keeps duty fair.",
     source: "Rotation plan from the pool order; out-of-office from Google Calendar or set here.",
-    use: "M: merge master. S: secondary. Hatched amber: out of office (calendar or set here). Red with a warning: on duty while out. Pin: set by hand, never recomputed. Warning on a badge: someone was skipped; hover for who. \"cal\" by a name: their calendar can't be read. Timeline: click a cell to open the day, drag an M or S along its row to move it (or Space, arrows, Space). List: click a row. The pool order is changed in People.",
+    use: "D: on duty. B: backup. Hatched amber: out of office (calendar or set here). Red with a warning: on duty while out. Pin: set by hand, never recomputed. Warning on a badge: someone was skipped; hover for who. \"cal\" by a name: their calendar can't be read. Timeline: click a cell to open the day, drag a D or B along its row to move it (or Space, arrows, Space). List: click a row. The pool order is changed in Manage › People and pool.",
   },
   "rotation.day": {
     short: "The selected day's pair and how it was set.",
     what: "The selected day's pair and how it was set.",
     why: "Changes here pin the day: recomputing never moves it.",
     source: "Rotation plan and manager overrides.",
-    use: "Pick people and save. On save the day is pinned, the old and new holders get a Slack DM, today's open MRs move with the master, and the audit log records the change. Undo for 30 seconds.",
+    use: "Pick people and save. On save the day is pinned, the old and new holders get a Slack DM, today's open MRs move with the person on duty, and the audit log records the change. Undo for 30 seconds.",
   },
   "rotation.fairness": {
-    short: "Days as merge master per person over the next 30 days.",
-    what: "Days as merge master per person over the next 30 days.",
+    short: "Days on duty per person over the next 30 days.",
+    what: "Days on duty per person over the next 30 days.",
     why: "Duty should be shared evenly.",
     source: "Rotation plan; out-of-office days in brackets.",
-    use: "The number is days as merge master; hover a row for days out. If someone is far above the fair share (about 2 to 3), change the pool order or a day.",
+    use: "The number is days on duty; hover a row for days out. If someone is far above the fair share (about 2 to 3), change the pool order or a day.",
   },
   "rotation.pool": {
     short: "The people in the rotation, ready to drag onto a day.",
     what: "The people in the rotation, ready to drag onto a day.",
     why: "Reassigning by drag is faster than editing each day.",
     source: "People and pool.",
-    use: "Drag a person onto the master or secondary slot of a future day.",
+    use: "Drag a person onto the on-duty or backup slot of a future day.",
   },
   "insights.figures": {
     short: "Four numbers: first review, ready to merged, approved first time, fair load.",
@@ -200,13 +200,13 @@ export const HELP = {
     what: "When MRs arrive, by weekday and hour.",
     why: "The morning message should come before the first wave.",
     source: "GitLab MR ready times, rotation time zone.",
-    use: "Move the notify time in Settings if the waves shift.",
+    use: "Move the morning message time in Manage › Rotation and hours if the waves shift.",
   },
   "team.tiles": {
     short: "Undeclared destroys, protected infrastructure hit, and open MRs with a destroy.",
     what: "Undeclared destroys, protected infrastructure hit, and open MRs with a destroy.",
     why: "The risk the owning team carries.",
-    source: "Plan artifacts and the risk rules in Settings.",
+    source: "Plan artifacts and the rules in Manage › Protected resources.",
     use: "Open the destroy watch for the MRs behind each number.",
   },
   "team.watch": {
@@ -227,15 +227,15 @@ export const HELP = {
     short: "Each requesting team's MRs by first decision: approved, information requested, escalated.",
     what: "Each requesting team's MRs by first decision: approved, information requested, escalated.",
     why: "Shows which teams send work that needs more back and forth.",
-    source: "Decisions recorded in GitLab and MergeDuty; team from GitLab groups or People.",
+    source: "Decisions recorded in GitLab and MergeDuty; team from GitLab groups or Manage › Requesting teams.",
     use: "Talk to that team's lead.",
   },
   "team.teams": {
     short: "MRs, destroys, undeclared destroys, missing fields and waits per requesting team.",
     what: "MRs, destroys, undeclared destroys, missing fields and waits per requesting team.",
     why: "For coaching other teams, not blame.",
-    source: "GitLab MRs; team from GitLab group or set in People.",
-    use: "Click a row to see its MRs. Team comes from the author's GitLab group, or is set by hand in People, Authors and teams.",
+    source: "GitLab MRs; team from GitLab group or set in Manage › Requesting teams.",
+    use: "Click a row to see its MRs. Team comes from the author's GitLab group, or is set by hand in Manage › Requesting teams.",
   },
   "team.load": {
     short: "First reviews per engineer, against a fair-share band.",
@@ -247,7 +247,7 @@ export const HELP = {
   "people.pool": {
     short: "Everyone in the rotation, in duty order, with problems and status.",
     what: "Everyone in the rotation, in duty order, with problems and status.",
-    why: "Order is the order people take duty in. Each day's secondary is the next day's merge master, so people next to each other are paired.",
+    why: "Order is the order people take duty in. Each day's backup is on duty the next day, so people next to each other are paired.",
     source: "People table; problems (the amber icon) from Slack and Google Calendar checks. A manager adds people here (Add person) and sends an invite link; they start as engineers, outside the rotation until a manager adds them to the pool order.",
     use: "Click a row to edit the person or move their MRs. Drag to reorder: future days move; past, pinned and the next 3 days stay. Put a new joiner after an experienced person so their first days are paired with them.",
   },
@@ -262,7 +262,7 @@ export const HELP = {
     short: "People from other teams who open MRs, and their team.",
     what: "People from other teams who open MRs, and their team.",
     why: "Team views and coaching need each author's team.",
-    source: "GitLab group membership mapped in Settings, or set here.",
+    source: "GitLab group membership mapped above, or set here.",
     use: "Set a team for anyone Unassigned.",
   },
   "people.repos": {
@@ -288,10 +288,10 @@ export const HELP = {
   },
   "settings.rotation": {
     short: "Time zone, morning message time, working days, thresholds, channels.",
-    what: "Time zone, morning message time, working days, thresholds, channels. All times, the 08:45 run and working hours use the time zone. At the morning message time the master and secondary get a DM and the channel a post.",
+    what: "Time zone, morning message time, working days and thresholds. All times, the 08:45 run and working hours use the time zone. At the morning message time the people on duty and backup get a DM and the channel a post.",
     why: "Decides when and how everyone is told.",
     source: "MergeDuty settings.",
-    use: "Admins change them. Every change is in the audit log and can be undone for 30 seconds. The turnaround target stays empty until the team agrees one. Advanced holds channels, summary writer, shadow mode, digest, fields, path and risk rules and teams.",
+    use: "Managers change them. Every change is in the audit log and can be undone for 30 seconds. The turnaround target stays empty until the team agrees one. Delivery, fields, areas, protected resources and teams have their own pages in Manage.",
   },
   "settings.fields": {
     short: "The fields every MR description must have.",
@@ -403,7 +403,7 @@ export const HELP = {
     what: "Messages your Slack workflow webhooks refused or never answered, after retries with backoff.",
     why: "Someone missed a DM or a team post; check the URL and send it again.",
     source: "MergeDuty's webhook deliveries (the URL itself is never shown).",
-    use: "Fix the URL in Settings if it changed, then press Retry.",
+    use: "Fix the URL in Manage › Delivery if it changed, then press Retry.",
   },
   "setup.steps": {
     short: "The steps to get MergeDuty running for a team, each checked against the live state.",
@@ -416,7 +416,7 @@ export const HELP = {
     short: "Who can run MergeDuty for this team.",
     what: "Who can run MergeDuty for this team.",
     why: "Managers change the rotation, people, repos, rules and templates; admins only choose managers.",
-    source: "Roles stored in MergeDuty. Accounts are created by managers in People.",
+    source: "Roles stored in MergeDuty. Accounts are created by managers in People and pool.",
     use: "Admins add or remove a manager; at least one must stay.",
   },
   "myduty.notinpool": {
@@ -439,6 +439,20 @@ export const HELP = {
     why: "Shows the product where people actually use it.",
     source: "Fake Slack and mail fed by the same message templates.",
     use: "Press the buttons: they run the real handlers.",
+  },
+  "manage.delivery": {
+    short: "How messages reach people: Slack, webhooks and email.",
+    what: "The Slack mode, webhook URLs, which channels are on, the Monday digest and shadow mode.",
+    why: "Messages only help if they arrive where people look.",
+    source: "Settings stored in MergeDuty. The Slack mode and webhook URLs save at once and are audited.",
+    use: "Pick the Slack mode first; turn a channel off to stop every message of that kind.",
+  },
+  "manage.writing": {
+    short: "Who writes summary line 1, and the tone of messages.",
+    what: "The summary writer (off, Bedrock or the Anthropic API) and whether emoji and exclamation marks are allowed.",
+    why: "Facts are always computed; only one line and the hint sentence are written by the model.",
+    source: "Settings stored in MergeDuty. Templates render without the model if it's off or fails.",
+    use: "Leave the writer off to use templates only; the template check follows the tone switch.",
   },
 } satisfies Record<string, HelpEntry>;
 

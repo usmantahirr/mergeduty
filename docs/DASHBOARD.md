@@ -2,6 +2,14 @@
 
 **14 December update.** [Dawn](DAWN.md) supersedes the older navigation, Today and approval instructions below. Keep the older sections as historical context for the other screens.
 
+**Navigation (14 Dec, DW-6).** A top nav for everyone: Today · My duty · Rotation · All MRs · Insights (Team overview is
+Insights › Team). After a divider, Manage (managers and admins) opens the Manage area with a side nav grouped by job:
+Team (People and pool, Managers and access), Repositories (Repositories, Owners), Messages (Templates, Delivery, Chat
+preview), Rules (Required fields, Areas and environments, Protected resources, Requesting teams), System
+(Connections, Rotation and hours, Audit log). A breadcrumb ("Manage › Team") sits above each title; the only status
+in the side nav is a dot on Connections. Below 1024 px the top nav is a menu; below 768 px the side nav is a section
+list at the top of the page. Sections 6 to 9 below now live in Manage.
+
 Visual design (four core screens, clickable, built on the sample data): https://claude.ai/artifact/9Evgi4Bu7CnxSYUS86Uiv5
 Look: Inter, neutral grey ground, white cards, one indigo accent (#4F46E5); red only for undeclared destroys and
 escalations, amber for missing information and long waits, green for healthy.
@@ -24,7 +32,7 @@ Linear or Vercel), not an internal admin page: fast, calm, dense where it matter
 ## Screens
 
 ### 1. Today (home)
-- **Duty card:** today's merge master and secondary with avatars, since when, and "Hand over" (master) or
+- **Duty card:** who is on duty and who is backup today, with avatars, since when, and "Hand over" (on duty) or
   "Reassign" (manager). Below it, tomorrow's pair.
 - **Queue health:** open MRs, oldest waiting (with a ring that fills toward the turnaround target), MRs waiting
   past target, MRs flagged.
@@ -44,7 +52,7 @@ Linear or Vercel), not an internal admin page: fast, calm, dense where it matter
 - Actions: Take, Request info, Escalate, Open in GitLab.
 
 ### 3. Rotation calendar
-- Month and week views. Each day shows master and secondary avatars; holidays greyed; out-of-office shown as a
+- Month and week views. Each day shows on-duty and backup avatars; holidays greyed; out-of-office shown as a
   striped band on the person; pinned (manual) days marked with a pin.
 - **Drag and drop** (manager): drag a person onto a day to reassign, drag between days to swap; preview of who
   will be notified before saving.
@@ -55,7 +63,7 @@ Linear or Vercel), not an internal admin page: fast, calm, dense where it matter
 - **Time to first review** line chart (median and worst), with a vertical "MergeDuty launched" marker and the
   before/after numbers called out. This is the headline chart for the demo.
 - Waiting past target (bar per week; off until a target is set).
-- Arrived vs resolved per day, with resolved-by-secondary stacked.
+- Arrived vs resolved per day, with resolved-by-backup stacked.
 - Arrival heatmap by weekday and hour (shows when MRs land, helps pick the notify time).
 - Reviews per engineer per week (bars) and days on duty.
 - Missing-information warnings per MR, trend by week, with the most-missed fields.
@@ -72,7 +80,7 @@ Linear or Vercel), not an internal admin page: fast, calm, dense where it matter
 - Per repo: pattern → owners table, source badge (CODEOWNERS file or portal), add, edit, override.
 - "Test a path" box: type a path, see who owns it and which rule matched.
 
-### 8. Settings (admin)
+### 8. Settings (now split across Manage, 14 Dec)
 - Repos (add with token reference; "test connection"), required fields, area and environment rules with a live
   preview against the last 20 MRs, notify time and time zone, overflow threshold, turnaround target, channels on
   or off, LLM on or off, shadow mode.

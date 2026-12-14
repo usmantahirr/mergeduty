@@ -1,7 +1,7 @@
 // `make dev-warm` (dev only, performance pass 8 Dec): once the dashboard answers, request every route once so the
 // first click in the browser isn't a compile. Production is a static export and needs none of this.
 const BASE = process.env.WARM_BASE ?? "http://localhost:3000";
-const ROUTES = ["/", "/my-duty", "/rotation", "/insights", "/team", "/people", "/connections", "/templates", "/settings", "/audit", "/profile", "/mr", "/setup", "/demo"];
+const ROUTES = ["/", "/my-duty", "/rotation", "/mrs", "/insights", "/manage/people", "/manage/managers", "/manage/repositories", "/manage/owners", "/manage/templates", "/manage/delivery", "/manage/chat", "/manage/fields", "/manage/areas", "/manage/protected", "/manage/teams", "/manage/connections", "/manage/hours", "/manage/audit", "/manage/setup", "/profile", "/mr", "/demo"];
 
 for (let i = 0; i < 120; i++) {
   try {

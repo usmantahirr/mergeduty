@@ -2,7 +2,7 @@
  * MergeDuty theme: the only place colours live. A company fork swaps these values; nothing else.
  * Rules: one action colour (blue) for primary actions, selection and links. Red only for undeclared
  * destroys and escalations; amber for missing information and long waits; green for healthy.
- * Yellow marks the merge master and today, never errors.
+ * Yellow marks who is on duty and today, never errors.
  *
  * Readability (design round 8 Dec): three text colours (text-1 ink, text-2 muted, text-3 faint), each at least
  * 4.5:1 on every surface it is used on (checked by backend/tests/test_contrast.py and `make a11y`). Dark mode has

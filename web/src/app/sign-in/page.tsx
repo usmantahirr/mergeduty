@@ -113,7 +113,7 @@ export default function SignInPage() {
         <div className="max-w-[480px]">
           <h1 className="text-[34px] leading-tight font-bold tracking-[-0.02em]">One owner for every merge request, every day.</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-muted-ink">
-            Today&apos;s merge master, the queue, and every destroy before it lands.
+            Who is on duty today, the queue, and every destroy before it lands.
           </p>
         </div>
         {mode === "password" ? (
@@ -137,7 +137,7 @@ export default function SignInPage() {
         </div>
         )}
         <p className="max-w-[420px] text-[13px] leading-relaxed text-muted-ink">
-          No account yet? A manager adds you in People and sends you an invite link to set your password.
+          No account yet? A manager adds you in People and pool and sends you an invite link to set your password.
         </p>
       </AnimatedContent>
       {/* Dot grid (static CSS, sign-in only). */}

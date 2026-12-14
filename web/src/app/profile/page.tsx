@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 
 import { BentoGrid, BentoItem } from "@/components/md/bento";
 import { AccountCard } from "@/components/profile/account-card";
-import { useAuthMode } from "@/components/shell/providers";
+import { can, useAuthMode, useMe } from "@/components/shell/providers";
 import { ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -57,6 +57,7 @@ function Segmented({ label, options, value, onPick }: { label: string; options: 
 const DOT: Record<string, string> = { ok: "bg-good", warn: "bg-warn-strong", off: "bg-muted-ink/50" };
 
 export default function ProfilePage() {
+  const me = useMe();
   const q = useApiQuery(["profile"], () => unwrap(api.GET("/api/profile")));
   const pref = useAction((b: Schemas["PrefBody"]) => unwrap(api.PUT("/api/profile/notifications", { body: b })));
   const testDm = useAction(() => unwrap(api.POST("/api/profile/test-dm")));
@@ -92,9 +93,13 @@ export default function ProfilePage() {
               // Bento round: outside the rotation, duty days fold into a header chip instead of a near-empty card.
               <span className="rounded bg-subtle px-2 py-0.5 text-[12px] font-semibold text-muted-ink">
                 Not in a rotation ·{" "}
-                <Link href="/people" className="md-hit">
-                  Add yourself in People
-                </Link>
+                {can(me, "pool.edit") ? (
+                  <Link href="/manage/people" className="md-hit">
+                    Add yourself in People and pool
+                  </Link>
+                ) : (
+                  "Ask a manager to add you"
+                )}
               </span>
             ) : null}
           </span>
@@ -151,7 +156,7 @@ export default function ProfilePage() {
                     className={cn("-mx-2.5 flex min-h-[46px] flex-wrap items-center gap-2.5 rounded-lg px-2.5", d.today ? "bg-duty/15" : "border-t border-line-soft")}
                   >
                     <span className={cn("min-w-[140px] text-[14px]", d.today && "font-semibold")}>{d.date_label}</span>
-                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "Merge master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink")}>
+                    <span className={cn("rounded px-2 py-0.5 text-[12px] font-bold", d.role === "On duty" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink")}>
                       {d.role}
                     </span>
                     {d.note ? <span className="text-[13px] text-muted-ink">{d.note}</span> : null}

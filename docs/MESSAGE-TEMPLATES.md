@@ -25,7 +25,7 @@ dashboard is stored as a newer version in the database and wins until "Reset to 
 
 ```yaml
 id: morning_dm_master            # stable, never renamed
-title: Morning DM, merge master
+title: Morning message to the on-duty reviewer
 trigger: daily_run               # one of the planner's events
 audience: merge_master           # resolved by the planner, never by the template
 channels: [slack_dm, email]      # slack_dm | slack_channel | email
@@ -34,7 +34,7 @@ locked: false                    # true = admins can edit words but not remove r
 limits: { max_lines: 8 }
 buttons: [open_queue, hand_over] # from the action catalogue (section 5) only
 body: |
-  You're today's merge master for {{ rotation.name }} (secondary: {{ secondary.first_name }}).
+  You're on duty today for {{ rotation.name }} (backup: {{ secondary.first_name }}).
   {{ queue.count }} open MRs · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}
   {% if queue.attention %}Needs attention first:
   {% for item in queue.attention %}• {{ item.ref }} {{ item.reason }}
@@ -59,8 +59,8 @@ Every field is defined once in `domain/render/fields.py` with its type, whether 
 | Field | Source | Can be empty | Notes |
 |---|---|---|---|
 | `rotation.name` | MergeDuty settings | no | |
-| `master.name`, `.first_name`, `.mention` | People table; Slack ID from `users.lookupByEmail` | `.mention` yes | `.mention` renders `<@U…>` in Slack and the plain name in email. Never type names to mention. |
-| `secondary.*` | same as master | yes (understaffed day) | |
+| `master.name`, `.first_name`, `.mention` (the person on duty) | People table; Slack ID from `users.lookupByEmail` | `.mention` yes | `.mention` renders `<@U…>` in Slack and the plain name in email. Never type names to mention. |
+| `secondary.*` (the backup) | same as master | yes (understaffed day) | |
 | `tomorrow.master.first_name` | rotation plan | yes | |
 | `queue.count` | GitLab open MRs (polled with `updated_after`) | no | |
 | `queue.oldest.ref`, `.wait`, `.link` | GitLab MRs + MergeDuty clock | yes (empty queue) | `wait` in working hours, formatted "1 d 7 h". |
@@ -77,7 +77,7 @@ Every field is defined once in `domain/render/fields.py` with its type, whether 
 | `summary.line1` | LLM, from facts | no | Falls back to `mr.title` when the LLM is off or fails. |
 | `template.link` | settings: link to the MR description template | yes | |
 | `rotation.overflow` | settings: overflow threshold | no | |
-| `assignment.overflow` | assignment: the master was past the threshold | no | true / false |
+| `assignment.overflow` | assignment: the on-duty reviewer was past the threshold | no | true / false |
 | `mr.facts` | computed: areas · envs · destroys · findings | no | One line, e.g. "partners · prod · 1 destroy · 0 findings". |
 | `handover.from`, `.to`, `.moved` | rotation change (ROT-5) | yes | `moved` = open MRs that moved. |
 | `swap.requester`, `.their_day`, `.your_day` | swap request (ROT-9) | yes | |
@@ -116,10 +116,10 @@ buttons become links.
 |---|---|---|---|
 | `open_queue` | Open queue | anyone | link to Today |
 | `open_mr` | Open MR | anyone | link to the MR in GitLab |
-| `hand_over` | I'm out today, hand to {name} | today's master only | ROT-5 handover |
+| `hand_over` | I'm out today, hand to {name} | today's on-duty reviewer only | ROT-5 handover |
 | `take_mr` | Take | pool members | assigns the MR to the presser |
-| `request_info` | Request information | assignee, secondary, manager | posts the request comment on the MR |
-| `escalate` | Escalate | assignee, secondary, manager | E-3 escalation |
+| `request_info` | Request information | assignee, backup, manager | posts the request comment on the MR |
+| `escalate` | Escalate | assignee, backup, manager | E-3 escalation |
 | `accept_swap` / `decline_swap` | Accept / Decline | the person asked | ROT-9 |
 
 A new button needs: an action id here, a handler with a server-side role check, idempotency (pressing twice does
@@ -144,11 +144,11 @@ nothing twice), an audit row, and a test. Templates can only list existing actio
 
 | id | Trigger | Audience | Channels | Locked |
 |---|---|---|---|---|
-| `morning_dm_master` | daily run | merge master | Slack DM, email | no |
-| `morning_dm_secondary` | daily run | secondary | Slack DM, email | no |
+| `morning_dm_master` | daily run | on-duty reviewer | Slack DM, email | no |
+| `morning_dm_secondary` | daily run | backup | Slack DM, email | no |
 | `daily_channel_post` | daily run | team channel | Slack channel | no |
 | `new_mr_dm` | MR assigned (batched) | assignee | Slack DM | no |
-| `critical_destroy_alert` | Critical or High destroy found | assignee, secondary, team channel | Slack DM, channel | yes |
+| `critical_destroy_alert` | Critical or High destroy found | assignee, backup, team channel | Slack DM, channel | yes |
 | `missing_info_author` | checklist fails (once per missing set) | MR author | Slack DM | no |
 | `handover_notice` | handover or reassignment | people affected | Slack DM | no |
 | `swap_request` | swap asked | the other engineer | Slack DM | no |
