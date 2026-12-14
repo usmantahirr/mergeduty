@@ -180,6 +180,8 @@ class MRState(BaseModel):
     labels: list[str] = Field(default_factory=list)
     hint_feedback: dict[str, bool] = Field(default_factory=dict)  # person -> useful
     coached: list[str] = Field(default_factory=list)  # missing-set keys already sent (N-6)
+    alert_revision: str | None = None
+    question_revision: str | None = None
     alerted: bool = False  # destroy alert sent (RK-4)
     injected: bool = False
     reviewers: list[str] = Field(default_factory=list)  # GitLab reviewers field, set by the older bot (watching)
@@ -356,6 +358,7 @@ class RotationSettings(BaseModel):
     holiday_calendar: str
     launched_on: date
     overflow_max_open: int = 8
+    secondary_max_open: int = Field(default=8, ge=1, le=500)
     timeline_max_people: int = 10  # Rotation opens as List above this many people in the pool (8 Dec)
     turnaround_target_minutes: int | None = None
     long_wait_minutes: int = 540  # amber "waiting long" while no target is set (one working day)
@@ -384,6 +387,9 @@ class TemplateVersion(BaseModel):
 
 
 class State(BaseModel):
+    confirmations: dict[str, str] = Field(default_factory=dict)
+    pending_arrivals: dict[str, list[str]] = Field(default_factory=dict)
+    batch_started: dict[str, datetime] = Field(default_factory=dict)
     version: int = 0
     seq: int = 0
     now: datetime

@@ -13,7 +13,7 @@ limits: { max_lines: 8 }
 buttons: [open_queue, hand_over]
 body: |
   You're today's merge master for {{ rotation.name }} (secondary: {{ secondary.first_name | default("nobody") }}).
-  {% if queue.oldest %}{{ queue.count }} open MRs · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}{% else %}No open MRs right now.{% endif %}
+  {% if queue.oldest %}Reviews for you: {{ queue.count }} · oldest {{ queue.oldest.ref }}, waiting {{ queue.oldest.wait }}{% else %}No reviews need you right now.{% endif %}
 
   {% if queue.attention %}
   Needs attention first:

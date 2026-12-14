@@ -57,9 +57,11 @@ export function ConfirmAction({
     }
     setPreview(null);
     setPreviewError(null);
+    let current = true;
     run(true)
-      .then(setPreview)
-      .catch((e: Error) => setPreviewError(e.message));
+      .then(result => { if (current) setPreview(result); })
+      .catch((e: Error) => { if (current) setPreviewError(e.message); });
+    return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ready, inputsKey]);
 

@@ -46,6 +46,7 @@ class Ctx:
         self.sample = sample
         self._facts = cache
         self.tz = ZoneInfo(state.rotation.time_zone)
+        self.preview = False
         self.details: list[str] = []  # extra lines an action wants to show in its preview
         self.holidays = set(sample.holidays)
 
@@ -249,14 +250,47 @@ class Ctx:
         for k in ("future", "past_mrs"):
             self.__dict__.pop(k, None)
 
+    def refresh(self, mr: MRState) -> None:
+        self._facts.pop(mr.id, None)
+        self.invalidate()
+
+    def evidence(self, mr: MRState) -> str:
+        from hashlib import sha256
+        f = self.facts(mr)
+        data = (mr.bot.head_sha if mr.bot else "", mr.description, mr.ticket, f.ticket,
+                f.plan.found, [(r.address, r.level) for r in f.risks], sorted(f.check.missing),
+                sorted(c.address for c in f.plan.undeclared))
+        return sha256(repr(data).encode()).hexdigest()
+
+    def risk_key(self, mr: MRState) -> str:
+        return f"risk:{mr.id}:{self.evidence(mr)}:{','.join(mr.reviewers)}"
+
+    def followup(self, mr: MRState) -> str | None:
+        if self.open_escalation(mr) and mr.escalation:
+            return mr.escalation.owner
+        if not self.taken_over(mr):
+            return self.s.confirmations.get(self.risk_key(mr))
+        return None
+
+    def question(self, mr: MRState):
+        last = next((d for d in reversed(mr.decisions) if d.kind == "request_info"), None)
+        if not last or (mr.question_revision and mr.question_revision != self.evidence(mr)):
+            return None
+        if mr.bot and mr.bot.last_push and mr.bot.last_push > last.at:
+            return None
+        return last
+
     def first_review(self, mr: MRState):
         """Insights review (8 Dec): the first approval or request for information by a human who isn't the author.
         A drive-by comment doesn't count. Decisions made in MergeDuty count like the same action in GitLab."""
         bots = set(b for r in self.s.repos for b in r.bot_usernames)
         found = [e for e in mr.events if e.kind in ("approval", "changes_requested") and e.actor != mr.author
-                 and e.actor not in bots]
+                 and e.actor not in bots and not any(d.kind == "approve" and d.source != "git"
+                        and d.person == e.actor
+                        and d.at == e.at and d.note == e.note for d in mr.decisions)]
         found += [Event(kind="approval" if d.kind == "approve" else "changes_requested", actor=d.person, at=d.at)
-                  for d in mr.decisions if d.kind in ("approve", "request_info") and d.person != mr.author]
+                  for d in mr.decisions if (d.kind == "request_info" or d.kind == "approve" and d.source == "git")
+                  and d.person != mr.author]
         return min(found, key=lambda e: e.at) if found else None
 
     def reviewed_by(self, mr: MRState, person: str) -> bool:

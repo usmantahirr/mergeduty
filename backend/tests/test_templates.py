@@ -86,7 +86,8 @@ def test_every_field_in_the_catalogue_is_documented() -> None:
 
 def test_stray_brace_is_named_plainly(ctx: Ctx) -> None:
     """Interaction QA 8 Dec: a lone { gets a message in the user's words, not Jinja's."""
-    body = tpl.defaults()["morning_dm_master"].body.replace("No open MRs right now.", "No open MRs right now.{")
+    body = tpl.defaults()["morning_dm_master"].body.replace(
+        "No reviews need you right now.", "No reviews need you right now.{")
     checks, _, _ = tpl.check(ctx, replace(tpl.defaults()["morning_dm_master"], body=body))
     syntax = next(c for c in checks if c.key == "syntax")
     assert not syntax.ok and syntax.detail == "A { on its own can't be used. Pick a field or remove it."

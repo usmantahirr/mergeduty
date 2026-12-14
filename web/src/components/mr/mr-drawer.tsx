@@ -14,6 +14,7 @@ export function MrDrawerHost() {
   const close = () => {
     const next = new URLSearchParams(params.toString());
     next.delete("mr");
+    next.delete("action");
     const qs = next.toString();
     router.push(qs ? `${path}?${qs}` : path, { scroll: false });
   };

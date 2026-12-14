@@ -26,7 +26,7 @@ def test_morning_master_parts_match_the_design() -> None:
     t = bodies()["morning_dm_master"]
     ps = [p for p in parts.split(t["body"]) if p.kind != "fixed"]
     assert [p.tag for p in ps] == ["Always", "If there are open MRs", "If something needs attention"]
-    assert ps[1].else_text == "No open MRs right now."
+    assert ps[1].else_text == "No reviews need you right now."
     assert ps[2].repeat
     assert "{% if" not in ps[1].text and "{% else" not in (ps[1].else_text or "")
 

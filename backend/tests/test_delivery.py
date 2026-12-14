@@ -34,7 +34,7 @@ def test_buttons_become_links_that_name_the_action() -> None:  # N-13
     assert D.action_link(base, "take", "infra-624") == "https://md.example.com/mr?id=infra-624&action=take"
     assert D.action_link(base, "open_mr", "infra-624") == "https://md.example.com/mr?id=infra-624"
     assert D.action_link(base, "open_queue") == "https://md.example.com/"
-    assert D.action_link(base, "handover") == "https://md.example.com/my-duty?action=handover"
+    assert D.action_link(base, "handover") == "https://md.example.com/?action=handover"
     assert D.action_link(base, "accept_swap", ref="swap-1") == \
         "https://md.example.com/my-duty?action=accept_swap&ref=swap-1"
 

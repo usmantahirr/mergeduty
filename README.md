@@ -1,5 +1,7 @@
 # MergeDuty (working name)
 
+For the current Today experience, see the [Dawn workflow handoff](docs/DAWN.md) and [illustrated usefulness audit](design/usefulness/MergeDuty-Audit.html).
+
 A daily merge-request rotation for teams that review a lot of incoming changes. Each working day one engineer is
 the **merge master** and one is the **secondary**. MergeDuty assigns every new merge request, tells the right
 people at the start of the day, writes a short summary on each MR for the approver, warns when an MR is missing

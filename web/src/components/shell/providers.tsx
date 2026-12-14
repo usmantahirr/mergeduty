@@ -67,9 +67,9 @@ function MeLoader({ children }: { children: React.ReactNode }) {
     // Right after sign-in: Today and My duty are the pages people open first.
     if (signedIn) {
       prefetch("/");
-      prefetch("/my-duty");
+      if (me.data?.role !== "admin") prefetch("/my-duty");
     }
-  }, [signedIn, prefetch]);
+  }, [signedIn, prefetch, me.data?.role]);
   return (
     <AuthModeContext.Provider value={mode}>
       <MeContext.Provider value={me.data ?? null}>{children}</MeContext.Provider>

@@ -76,6 +76,8 @@ def _short(address: str) -> str:
 
 
 def top_line(s: SummaryInput) -> str | None:
+    if not s.plan_found and (s.undeclared or s.critical):
+        return "**Possible deletion.** The diff is an estimate. Verify the plan for the latest commit."
     if s.undeclared:
         names = ", ".join(f"`{_short(a)}`" for a in s.undeclared[:3])
         return (f"**Undeclared destroy: request information.** The plan deletes {names}; "

@@ -305,3 +305,10 @@ def findings_totals(records: Sequence[MRRecord]) -> dict[str, int]:
 
 def most_missed(records: Sequence[MRRecord], n: int = 4) -> list[tuple[str, int]]:
     return Counter(f for r in records for f in r.missing).most_common(n)
+
+
+def overloaded(records: Sequence[MRRecord], days: dict[str, int]) -> set[str]:
+    """MI-2. Compare first reviews against available days, preserving the existing fair-band tolerance."""
+    reviewed = Counter(r.first_reviewer for r in records if r.first_reviewer in days)
+    per_day = sum(reviewed.values()) / max(1, sum(days.values()))
+    return {p for p, n in days.items() if n and reviewed[p] > band(n * per_day)[1]}

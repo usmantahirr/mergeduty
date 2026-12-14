@@ -216,7 +216,7 @@ export default function ProfilePage() {
         <Card title="Appearance" help="profile.appearance">
           <Segmented label="Theme" options={["System", "Light", "Dark"]} value={themeLabel} onPick={(v) => setTheme(v.toLowerCase())} />
           <Segmented
-            label="Sidebar"
+            label="Navigation"
             options={["Expanded", "Icons only"]}
             value={sidebar === "icons" ? "Icons only" : "Expanded"}
             onPick={(v) => setSidebar(v === "Icons only" ? "icons" : "expanded")}

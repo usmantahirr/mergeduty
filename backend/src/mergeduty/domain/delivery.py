@@ -61,7 +61,7 @@ def threads(mode: Mode) -> bool:
 
 # ------------------------------------------------------------------ buttons as links (webhook and email)
 
-_PAGE = {"open_queue": "/", "handover": "/my-duty", "accept_swap": "/my-duty", "decline_swap": "/my-duty"}
+_PAGE = {"open_queue": "/", "handover": "/", "accept_swap": "/my-duty", "decline_swap": "/my-duty"}
 
 
 def action_link(base_url: str, action: str, mr_id: str | None = None, ref: str | None = None) -> str:

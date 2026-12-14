@@ -1,5 +1,7 @@
 # Demo (stage 1)
 
+Start with the [Dawn walkthrough](DAWN.md#reproduce-and-validate) for current Today, manager interventions, approvals and handovers.
+
 Goal: show the whole product on a laptop with no company systems, no internet and no secrets. The company team
 later replaces the mock adapters with real ones; the logic does not change.
 

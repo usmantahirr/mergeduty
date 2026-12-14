@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { can, useMe } from "@/components/shell/providers";
 import { api, type Schemas, unwrap, useAction } from "@/lib/api";
 
-type Kind = "request" | "escalate" | "approve" | "take" | null;
+type Kind = "resolve" | "request" | "escalate" | "approve" | "take" | null;
 
 /** N-13: a link from a webhook post or an email opens the confirm with the action ready. Nothing runs on load. */
 const FROM_LINK: Record<string, Kind> = { take: "take", request_info: "request", escalate: "escalate" };
@@ -25,7 +25,8 @@ const FROM_LINK: Record<string, Kind> = { take: "take", request_info: "request",
 export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const me = useMe();
   const params = useSearchParams();
-  const [open, setOpen] = useState<Kind>(() => FROM_LINK[params.get("action") ?? ""] ?? null);
+  const waiting = mr.flags.some(f => f.kind === "info_requested");
+  const [open, setOpen] = useState<Kind>(() => waiting && params.get("action") === "request_info" ? null : FROM_LINK[params.get("action") ?? ""] ?? null);
   const [note, setNote] = useState("");
   const [checked, setChecked] = useState(false);
   const [passTo, setPassTo] = useState<string>("");
@@ -34,34 +35,38 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const id = mr.id;
   const path = { params: { path: { mr_id: id } } };
 
+  const update = useAction(() => unwrap(api.POST("/api/demo/author-update/{mr_id}", path)));
   const take = useAction(() => unwrap(api.POST("/api/mrs/{mr_id}/take", { ...path, body: { preview: false } })));
   const pass = useAction((to: string) => unwrap(api.POST("/api/mrs/{mr_id}/pass", { ...path, body: { to } })));
   const decide = useAction(async (k: Exclude<Kind, null>) => {
+    if (k === "resolve") return unwrap(api.POST("/api/mrs/{mr_id}/resolve-escalation", { ...path, body: { note } }));
     if (k === "request") return unwrap(api.POST("/api/mrs/{mr_id}/request-info", { ...path, body: { note } }));
     if (k === "escalate") return unwrap(api.POST("/api/mrs/{mr_id}/escalate", { ...path, body: { note } }));
     return unwrap(api.POST("/api/mrs/{mr_id}/record-approval", { ...path, body: { note, checked_dependents: checked } }));
   });
-  const resolve = useAction(() => unwrap(api.POST("/api/mrs/{mr_id}/resolve-escalation", path)));
 
-  const canDecide = can(me, "mr.decide") && mr.state === "opened";
+  const canDecide = mr.author.id !== me?.person?.id && can(me, "mr.decide") && mr.state === "opened";
   const mine = me?.person && mr.assignee?.id === me.person.id;
   const escalated = mr.escalation?.state === "open";
   const pool = me?.personas?.engineer ?? [];
 
-  const canTake = can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching";
+  const canTake = mr.author.id !== me?.person?.id && can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching";
   // EXISTING-BOTS §2: on a watched repo the older bot picks reviewers, so no Take or Pass on.
   const canPass = can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") && mr.bots.repo_mode !== "watching";
 
   const start = (k: Kind) => {
-    setNote("");
+    const change = mr.changes.find(c => c.declared === false && (c.action === "delete" || c.action === "replace"));
+    setNote(k === "request" && mr.plan_exact && mr.suggest_request_info && change
+      ? "Can you confirm the impact of changing " + change.address + " and how you’ll protect its dependents?" : "");
     setChecked(false);
     setOpen(k);
   };
 
   const titles = {
+    resolve: ["Resolve escalation", "Record the outcome and who confirmed it. GitLab approvals stay unchanged."],
     request: ["Request information", `A comment on ${mr.ref} asks ${mr.author.name} for the missing items. ${mr.author.name} also gets a DM with the template link.`],
     escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's secondary.`],
-    approve: ["Record dependents check", "This MR destroys a Critical resource. Record that you checked what depends on it; approve in GitLab as usual. MergeDuty never approves."],
+    approve: ["Record dependents check", "Record what you checked. Only GitLab can approve a merge request."],
     take: ["Take", mine
       ? `You already review ${mr.ref}.`
       : canTake
@@ -70,11 +75,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   } as const;
 
   const primary =
-    mr.primary_action === "resolve" && canDecide ? (
-      <Button onClick={() => resolve.mutate(undefined)} disabled={resolve.isPending}>
-        {mr.primary_label}
-      </Button>
-    ) : mr.primary_action === "request" && canDecide ? (
+    mr.primary_action === "request" && canDecide ? (
       <Button onClick={() => start("request")}>{mr.primary_label}</Button>
     ) : mr.primary_action === "dependents" && canDecide ? (
       <Button onClick={() => start("approve")}>{mr.primary_label}</Button>
@@ -91,7 +92,9 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
     <div className="flex flex-wrap items-center gap-2">
       {/* Readability pass (8 Dec): one primary button, the next step from domain/queue.py; the rest secondary. */}
       {primary}
-      {canDecide && mr.primary_action !== "request" ? (
+      {waiting && me?.demo_mode && can(me, "demo.control") && mr.plan_exact && mr.flags.some(f => f.kind === "undeclared_destroy") &&
+        <Button variant="outline" disabled={update.isPending} onClick={() => update.mutate(undefined)}>Simulate author update</Button>}
+      {canDecide && !waiting && mr.primary_action !== "request" ? (
         <Button variant="outline" onClick={() => start("request")}>
           Request information
         </Button>
@@ -116,7 +119,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           </SelectTrigger>
           <SelectContent>
             {pool
-              .filter((p) => p.id !== mr.assignee?.id)
+              .filter((p) => p.id !== mr.assignee?.id && p.id !== mr.author.id)
               .map((p) => (
                 <SelectItem key={p.id} value={p.id}>
                   {p.full_name}
@@ -125,7 +128,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           </SelectContent>
         </Select>
       ) : null}
-      {canDecide && (!escalated || mr.primary_action !== "resolve") && (mr.critical || !escalated) ? (
+      {canDecide ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="w-9 px-0" aria-label="More actions">
@@ -134,7 +137,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             {escalated ? (
-              <MenuItem label="Resolve escalation" onSelect={() => resolve.mutate(undefined)} />
+              <MenuItem label="Resolve escalation" onSelect={() => start("resolve")} />
             ) : (
               <MenuItem label="Escalate" reason="Ask the area owners to decide" onSelect={() => start("escalate")} />
             )}
@@ -179,14 +182,14 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
               <DialogDescription className={open === "escalate" ? "sr-only" : undefined}>{titles[open][1]}</DialogDescription>
             </DialogHeader>
             {open === "escalate" ? <EscalateWhat mr={mr} /> : null}
-            {open === "request" && mr.suggest_request_info ? (
+            {open === "request" && mr.plan_exact && mr.suggest_request_info ? (
               <p className="rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">
                 The plan destroys something the MR does not declare. Request information first, never a judgment call.
               </p>
             ) : null}
             {open === "take" ? null : (<div className="space-y-1.5">
               <Label htmlFor="note" className="text-[13px] font-semibold">
-                {open === "escalate" ? "Note (shown in the post)" : open === "approve" ? "Note (optional)" : "Note for the author (optional)"}
+                {open === "resolve" ? "Outcome (required)" : open === "escalate" ? "Note (shown in the post)" : open === "approve" ? "Note (optional)" : "Note for the author (optional)"}
               </Label>
               <Textarea
                 id="note"
@@ -200,8 +203,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
               <label className="flex items-start gap-2.5 rounded-md border border-bad-line bg-bad-soft px-3 py-2.5 text-[13px] text-ink">
                 <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} className="mt-0.5" />
                 <span>
-                  <strong className="font-semibold">I checked what depends on this.</strong> This MR destroys a Critical
-                  resource. Your tick is stored in the audit log.
+                  <strong className="font-semibold">I checked what depends on this.</strong> This change carries Critical risk. Your tick is stored in the audit log.
                 </span>
               </label>
             ) : null}
@@ -211,7 +213,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 Cancel
               </Button>
               <Button
-                disabled={open === "take" ? take.isPending || !canTake : decide.isPending || (open === "approve" && mr.critical && !checked)}
+                disabled={open === "take" ? take.isPending || !canTake : decide.isPending || (open === "resolve" && !note.trim()) || (open === "approve" && mr.critical && !checked)}
                 onClick={() =>
                   open === "take"
                     ? take.mutate(undefined, { onSuccess: () => setOpen(null) })

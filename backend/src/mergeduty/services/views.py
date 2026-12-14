@@ -15,7 +15,7 @@ from ..domain.owners import owners_for, parse_codeowners
 from ..domain.plan_facts import RISK_ORDER
 from . import notify
 from .facts import Ctx
-from .ops import fmt_day, open_count, ref
+from .ops import fmt_day, ref
 from .state import MRState, Person
 
 REASONS = {"rotation": "by rotation", "author_is_master": "author is today's master", "overflow": "overflow",
@@ -69,7 +69,7 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     f = ctx.facts(mr)
     wait = ctx.wait_minutes(mr)
     h = ctx.hint(mr)
-    decided = mr.decisions[-1].kind if mr.decisions else None
+    decided = next((d.kind for d in reversed(mr.decisions) if d.kind == "escalate" or d.source == "git"), None)
     bf = ctx.bot_facts(mr)
     flags = queue.flags_for(escalated=ctx.open_escalation(mr), undeclared=len(f.plan.undeclared),
                             max_risk=f.max_risk, missing_labels=[field_label(m) for m in f.check.missing],
@@ -79,9 +79,9 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
             and all(x.kind in ("ready", "long_wait", "similar") for x in flags)):
         # GitLab approvals are met (EXISTING-BOTS §3): nothing left to review.
         flags = [queue.Flag("approved", "Approvals met, merge in GitLab", "green")]
-    if decided == "approve" and not ctx.open_escalation(mr):
-        flags = [S.Flag(kind="approved", label="Approved, merge in GitLab", tone="green")]  # type: ignore[list-item]
-    elif decided == "request_info" and not ctx.open_escalation(mr):
+    question = ctx.question(mr)
+    if question and not ctx.open_escalation(mr):
+        decided = "request_info"
         flags = [queue.Flag("info_requested", "Waiting on author", "amber"),
                  *[x for x in flags if x.kind not in ("ready", "missing")]]
     a = next((x for x in reversed(mr.assignments) if x.removed_at is None), None)
@@ -93,17 +93,47 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
             last_at = d.at
             last = {"approve": "Approval noted", "request_info": "Information requested",
                     "escalate": "Escalated"}.get(d.kind, d.kind) + f" by {ctx.s.name(d.person)}"
+    esc = mr.escalation if ctx.open_escalation(mr) else None
+    start, clock = ((esc.opened_at, "since escalation") if esc else
+                    (question.at, "since request") if question else (mr.ready_at, "since ready"))
+    risk = next((r for r in f.risks if not r.declared), f.risks[0] if f.risks else None)
+    resource = risk.address if risk else ""
+    first = ctx.first_review(mr)
+    row = _row(ctx, mr, flags, bf, decided, wait, f.areas, f.envs)
+    kind = row["status"].kind
+    reason = queue.reason(kind, row["status"].label, f.plan.found, resource, first is None, ctx.s.name(mr.author))
+    if risk and f.plan.found and kind in ("undeclared_destroy", "destroy"):
+        change = "replacement" if risk.action == "replace" else "deletion"
+        reason = ("Undeclared " if not risk.declared else "") + change
+        if kind == "undeclared_destroy":
+            row["next_step"] = "Review plan"
+        else:
+            reason = reason.capitalize() + " · " + risk.type
+    if esc and kind == "escalated" and f.areas:
+        reason = f"Waiting for the {f.areas[0]} owners"
+    if resource and not f.plan.found and not esc and not question:
+        row["next_step"] = "Verify plan"
+        row["status"].label = "Possible deletion · verify plan"
     return S.QueueItem(
+        plan_exact=f.plan.found, resource=resource, web_url=mr.web_url, reason=reason,
+        author_prompt=queue.author_prompt(resource, f.plan.found and bool(f.plan.undeclared),
+                                          [field_label(m) for m in f.check.missing]),
+        risk_summary=queue.risk_summary(risk.type, risk.action, ctx.s.name(mr.author))
+        if risk and not risk.declared and f.plan.found else "",
+        revision=mr.bot.head_sha if mr.bot else "", first_review_pending=first is None,
+        owner_followup=ctx.followup(mr), followup=pref(ctx, ctx.followup(mr)),
+        elapsed=render.duration(ctx.bm(start, ctx.now)), clock=clock,
+        coached=any(m.kind == "coaching" and mr.id in m.mr_ids for m in ctx.s.messages),
         id=mr.id, ref=ref(mr), repo=mr.repo, repo_path=repo_path(ctx, mr.repo), title=mr.title,
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), areas=f.areas, envs=f.envs,
         age_minutes=wait, age_label="New" if wait < 5 else render.duration(wait),
         age_pct=min(100, round(100 * wait / target_minutes(ctx))),
         assignee=pref(ctx, mr.assignee), assignment_reason=a.reason if a else None,
         flags=[S.Flag(kind=x.kind, label=x.label, tone=x.tone) for x in flags],
-        flagged=queue.is_flagged(flags) and decided != "approve", escalated=ctx.open_escalation(mr),  # type: ignore[arg-type]
+        flagged=queue.is_flagged(flags), escalated=ctx.open_escalation(mr),  # type: ignore[arg-type]
         max_risk=f.max_risk, missing_count=len(f.check.missing), decision=decided, last_action=last,
         last_action_at=last_at, repo_mode=ctx.repo(mr.repo).mode,
-        **_row(ctx, mr, flags, bf, decided, wait, f.areas, f.envs),
+        **row,
         reviewers=[pref_req(ctx, p) for p in ctx.reviewers(mr)], size=bf.size, size_text=bf.size_text,
         approvals=f"{bf.approvals_given} / {bf.approvals_required or 1}",
         approvals_met=bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required,
@@ -172,13 +202,14 @@ def _row(ctx: Ctx, mr: MRState, flags: list, bf, decided: str | None, wait: int,
          areas: list[str], envs: list[str]) -> dict:
     """Queue redesign: group, status, the rest behind "+N", and the next step (decided in domain/queue.py)."""
     fl = [queue.Flag(x.kind, x.label, x.tone) for x in flags]
-    approved = decided == "approve" or (bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required)
+    approved = (bool(bf.approvals_required) and bf.approvals_given >= bf.approvals_required)
     group = queue.group_of(fl, approved)
-    past = wait >= target_minutes(ctx)
+    target = ctx.s.rotation.turnaround_target_minutes
+    past = bool(target and wait >= target and ctx.first_review(mr) is None)
     step, urgent = queue.next_step(fl, group, past)
     real = [x for x in queue.ordered(fl) if x.kind not in ("ready", "approved")]
     if group == "merge":
-        status = S.Flag(kind="approved", label="Approved" if decided == "approve" else "Approvals met", tone="green")
+        status = S.Flag(kind="approved", label="Approvals met", tone="green")
         more = [x.label for x in real if x.kind != "long_wait"]
     elif group == "review":
         status = S.Flag(kind="new" if wait < 5 else "to_review", label="New" if wait < 5 else "To review", tone="blue")
@@ -206,9 +237,14 @@ def queue_tiles(ctx: Ctx, items: list[S.QueueItem]) -> list[S.QueueTile]:
     prod = sum(1 for i in att if i.env == "prod")
     esc = sum(1 for i in att if i.escalated)
     att_sub = " · ".join(x for x in (f"{prod} in prod" if prod else "", f"{esc} escalated" if esc else "") if x)
-    oldest = max(items, key=lambda i: i.age_minutes, default=None)
+    oldest = max((i for i in items if i.first_review_pending), key=lambda i: i.age_minutes, default=None)
     tgt = target_minutes(ctx)
-    tgt_label = "1-day" if tgt == 540 else f"{round(tgt / 60)} h"
+    oldest_sub = "No outstanding first reviews"
+    if oldest:
+        label = "waiting over a working day" if oldest.age_minutes >= tgt else "since ready"
+        if ctx.s.rotation.turnaround_target_minutes:
+            label = f"{'past' if oldest.past_target else 'within'} the {render.duration(tgt)} target"
+        oldest_sub = f"{oldest.ref} · {label}"
     return [
         S.QueueTile(key="attention", label="Needs attention", value=str(len(att)), sub=att_sub or "nothing risky",
                     tone="red" if att else "green"),
@@ -218,8 +254,7 @@ def queue_tiles(ctx: Ctx, items: list[S.QueueItem]) -> list[S.QueueTile]:
         S.QueueTile(key="merge", label="Ready to merge", value=str(len(mrg)),
                     sub=(", ".join(i.ref for i in mrg[:3]) + ", approved") if mrg else "none yet", tone="green"),
         S.QueueTile(key="oldest", label="Oldest waiting", value=oldest.age_label if oldest else "none",
-                    sub=(f"{oldest.ref}, past the {tgt_label} target" if oldest.past_target else
-                         f"{oldest.ref}, within the {tgt_label} target") if oldest else "the queue is empty",
+                    sub=oldest_sub,
                     tone="red" if oldest and oldest.past_target else "blue"),
     ]
 
@@ -275,8 +310,9 @@ def records(ctx: Ctx, mrs: list[MRState]) -> list[metrics.MRRecord]:
     for m in mrs:
         f = ctx.facts(m)
         fr = ctx.first_review(m)
-        first = m.decisions[0] if m.decisions else None
-        final = next((d for d in m.decisions[1:] if d.kind == "approve"), None)
+        decisions = [d for d in m.decisions if d.kind != "approve" or d.source == "git"]
+        first = decisions[0] if decisions else None
+        final = next((d for d in decisions[1:] if d.kind == "approve"), None)
         assigned = m.assignments[0].at if m.assignments else None
         out.append(metrics.MRRecord(
             id=m.id, ref=ref(m), repo=m.repo, title=m.title, author=m.author, author_team=team_of(ctx, m.author),
@@ -291,17 +327,16 @@ def records(ctx: Ctx, mrs: list[MRState]) -> list[metrics.MRRecord]:
     return out
 
 
-def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
+def today_view(ctx: Ctx, viewer: str | None = None, manager: bool = False) -> S.TodayView:
     now = ctx.now
     open_ = ctx.open_mrs()
     q = [queue_item(ctx, m) for m in open_]
-    master, _ = ctx.pair_today()
-    oldest = max(q, key=lambda i: i.age_minutes, default=None)
+    oldest = max((i for i in q if i.first_review_pending), key=lambda i: i.age_minutes, default=None)
     flagged = sum(1 for i in q if i.flagged)
     escalated = sum(1 for i in q if i.escalated)
     past_target = None
     if ctx.s.rotation.turnaround_target_minutes:
-        past_target = sum(1 for i in q if i.age_minutes > ctx.s.rotation.turnaround_target_minutes and
+        past_target = sum(1 for i in q if i.age_minutes >= ctx.s.rotation.turnaround_target_minutes and
                           ctx.first_review(ctx.s.mrs[i.id]) is None)
     kpis = [
         S.Kpi(key="open", label="Open MRs", value=str(len(q)), numeric=len(q),
@@ -336,24 +371,28 @@ def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
         "today" if nxt_run.date() == ctx.today else ("tomorrow" if (nxt_run.date() - ctx.today).days == 1
                                                      else fmt_day(nxt_run.date())))
     out = [p for p in ctx.ooo_on(ctx.today) if p in ctx.s.pool]
-    # Text audit rule 1: answer first. Computed from the queue's own groups and order.
-    att = sorted((i for i in q if i.group == "attention"), key=lambda i: -i.age_minutes)
-    rev = [i for i in q if i.group == "review"]
-    if att:
-        top = att[0]
-        answer = (f"{len(att)} MR{'s' if len(att) != 1 else ''} need{'' if len(att) != 1 else 's'} attention. "
-                  f"Start with {top.ref}: {top.status.label.lower()}, waiting {top.age_label}.")
-    elif rev:
-        old = max(rev, key=lambda i: i.age_minutes)
-        answer = (f"{len(rev)} MR{'s' if len(rev) != 1 else ''} to review. "
-                  f"The oldest, {old.ref}, has waited {old.age_label}.")
-    else:
-        answer = "Nothing waits for a review. The queue is clear."
-    # Busy day (A-5): above 15 open MRs the count and the overflow state come first.
-    master, secondary = ctx.pair_today()
-    overflow = bool(secondary) and master is not None and open_count(ctx, master) >= ctx.s.rotation.overflow_max_open
-    answer = queue.busy_answer(len(q), overflow, ctx.s.name(secondary) if secondary else None) or answer
+    from .workday import interventions
+    owned, supporting, urgent, author_tasks = queue.responsibilities(q, viewer)
+    active = queue.ranked([x for x in owned + urgent if x.status.kind != "info_requested" and x.group != "merge"])
+    answer = f"Start with {active[0].ref} · {active[0].reason}" if active else "No reviews need you right now."
+    if author_tasks:
+        answer = f"Update {author_tasks[0].ref} · {author_tasks[0].reason}"
+    issues, maintenance = interventions(ctx, q) if manager else ([], "")
+    if manager:
+        answer = issues[0].title if issues else "No intervention needed."
+    days = []
+    day = ctx.today if ctx.is_workday(ctx.today) else tomorrow_d
+    for _ in range(5):
+        if pair := duty_pair(ctx, day):
+            days.append(pair)
+        day = ctx.next_workday(day)
+    # Preserve the complete personal view even if the team has more than QUEUE_CAP open requests.
+    personal_ids = {i.id for i in owned + supporting + author_tasks}
+    ranked = [i for pos, i in enumerate(queue.ranked(q)) if pos < queue.QUEUE_CAP or i.id in personal_ids]
     return S.TodayView(
+        owned=[i.id for i in owned], supporting=[i.id for i in supporting], urgent_support=[i.id for i in urgent],
+        author_tasks=[i.id for i in author_tasks], ranked=ranked,
+        issues=issues, maintenance=maintenance, week=days, in_pool=viewer in ctx.active_pool(),
         answer=answer, version=ctx.s.version, now=now,
         date_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
         time_label=f"{now.strftime('%H:%M')} {ctx.s.rotation.time_zone.split('/')[-1]}", next_run_label=run_label,
@@ -362,7 +401,7 @@ def today_view(ctx: Ctx, viewer: str | None = None) -> S.TodayView:
         tomorrow=duty_pair(ctx, tomorrow_d), out_today=[pref_req(ctx, p) for p in out], kpis=kpis, escalations=esc,
         activity=[S.ActivityItem(id=a.id, at=a.at, time_label=time_label(ctx, a.at), kind=a.kind, text=a.text,
                                  mr_id=a.mr_id) for a in acts],
-        counts={"all": len(q), "flagged": flagged, "mine": sum(1 for i in q if i.assignee and i.assignee.id == master)},
+        counts={"all": len(q), "flagged": flagged, "mine": len(owned)},
         overflow_max_open=ctx.s.rotation.overflow_max_open,
         turnaround_target_minutes=ctx.s.rotation.turnaround_target_minutes)
 
@@ -409,6 +448,11 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
     for a in mr.assignments:
         add(a.at, "assigned", f"Assigned to {ctx.s.name(a.person)} ({REASONS.get(a.reason, a.reason)}).")
     for e in mr.events:
+        if e.kind == "author_update":
+            add(e.at, "comment", e.note)
+        if e.kind in ("dependency_check", "resolution"):
+            label = "Dependency check" if e.kind == "dependency_check" else "Escalation resolved"
+            add(e.at, "decision", f"{label} · {ctx.s.name(e.actor)} · {e.note}")
         if e.kind in ("comment", "changes_requested") and not any(d.at == e.at for d in mr.decisions):
             add(e.at, "comment", f"{ctx.s.name(e.actor)} commented.")
     for d in mr.decisions:
@@ -425,6 +469,7 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
     tl.sort(key=lambda x: x.at)
     t = f.ticket
     return S.MRDetail(
+        followup=qi.followup,
         id=mr.id, ref=ref(mr), repo=mr.repo, repo_path=repo_path(ctx, mr.repo), title=mr.title,
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), state=mr.state, web_url=mr.web_url,
         ready_at=mr.ready_at, age_label=qi.age_label, assignee=qi.assignee, assignment_reason=qi.assignment_reason,
@@ -456,7 +501,8 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
                                     note=mr.escalation.note) if mr.escalation else None,
         comments=[S.CommentView(at=c.at, author=c.author, body=c.body) for c in mr.comments],
         ticket=S.TicketView(key=t["key"], title=t["title"], status=t["status"], url=t["url"]) if t else None,
-        critical=f.critical, suggest_request_info=bool(f.plan.undeclared), description=mr.description,
+        critical=f.critical, suggest_request_info=bool(f.plan.found and f.plan.undeclared and not ctx.question(mr)),
+        description=mr.description,
         bots=bots_block(ctx, mr), **_drawer(ctx, mr, qi, si))
 
 
@@ -467,6 +513,11 @@ def _drawer(ctx: Ctx, mr: MRState, qi: S.QueueItem, si: render.SummaryInput) -> 
            else qi.age_label)
     answer, tone = queue.drawer_answer(top, qi.group, age, qi.status.tone)
     action, label = queue.primary_action(top, qi.group)
+    if top == "info_requested":
+        answer = f"Waiting on {ctx.s.name(mr.author)} · asked {qi.elapsed} ago"
+    elif qi.resource and not qi.plan_exact and not qi.escalated:
+        answer, tone = "Possible deletion · verify the current plan before deciding", "red"
+        action, label = "gitlab", "Verify plan in GitLab"
     line1 = render.summary_lines(si)[0].rstrip(".")
     return {"answer": answer, "answer_tone": tone, "primary_action": action, "primary_label": label,
             "group": qi.group, "reviewers": qi.reviewers, "areas": list(si.areas), "envs": list(si.envs),
@@ -732,8 +783,10 @@ def outcome(ctx: Ctx, mr: MRState) -> str:
     if mr.state == "opened":
         if ctx.open_escalation(mr):
             return "Escalated, waiting on the owners"
-        if mr.decisions and mr.decisions[-1].kind == "request_info":
+        if ctx.question(mr):
             return f"Waiting on {ctx.s.name(mr.author)} (information requested)"
+        if not ctx.taken_over(mr):
+            return "GitLab reviewers · " + (", ".join(ctx.s.name(p) for p in mr.reviewers) or "none listed")
         return f"Open, with {ctx.s.name(mr.assignee)}"
     first = mr.decisions[0] if mr.decisions else None
     if not first:
@@ -1177,7 +1230,8 @@ def setup_view(ctx: Ctx) -> S.SetupView:
         S.SetupStep(title="Connect Slack", done=by["slack"].status != "off", href="/connections",
                     action="Send a test DM",
                     note=f"Bot in {rot.team_channel}; DMs reach {by['slack'].lines[-1].text.split('Can DM ')[-1]}"),
-        S.SetupStep(title="Connect Jira and Google Calendar", done=by["jira"].status == "ok", href="/connections",
+        S.SetupStep(title="Connect Jira and Google Calendar", done=by["jira"].status == "ok" and not st.unreadable,
+                    href="/connections",
                     action="Check calendars",
                     note=f"Jira read OK; {len(pool) - len(st.unreadable)} of {len(pool)} calendars readable"),
         S.SetupStep(title="Add repositories (projects)", done=bool(ctx.s.repos), href="/people",

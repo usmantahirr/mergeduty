@@ -25,7 +25,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
   const me = useMe();
   const [q, setQ] = useState("");
   const mrs = useQuery({
-    queryKey: ["search", q],
+    queryKey: ["search", me?.role, me?.person?.id, q],
     queryFn: () => unwrap(api.GET("/api/mrs/search", { params: { query: { q } } })),
     enabled: open,
   });
@@ -44,14 +44,16 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
       if (g) {
         g = false;
         const to = { t: "/", c: "/rotation", i: "/insights", p: "/people", a: "/audit", m: "/my-duty" }[e.key];
-        if (to) router.push(to);
+        if (to && me && NAV.some(n => n.href === to && n.roles.includes(me.role))) {
+          router.push(me.role === "admin" && to === "/" ? "/?tab=team" : to);
+        }
         return;
       }
       if (e.key === "g") g = true;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, router, setOpen]);
+  }, [open, router, setOpen, me]);
 
   const go = (href: string) => {
     setOpen(false);
@@ -95,8 +97,8 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
           {can(me, "demo.control") ? <CommandItem onSelect={() => go("/demo")}>Jump the demo clock</CommandItem> : null}
         </CommandGroup>
         <CommandGroup heading="Pages">
-          {NAV.filter((n) => !!me && n.roles.includes(me.role)).map((n) => (
-            <CommandItem key={n.href} value={`page ${n.href} ${n.label}`} onSelect={() => go(n.href)}>
+          {NAV.filter((n) => !!me && (n.roles.includes(me.role) || (n.href === "/managers" && me.permissions.includes("managers.edit")))).map((n) => (
+            <CommandItem key={n.href} value={`page ${n.href} ${n.label}`} onSelect={() => go(me?.role === "admin" && n.href === "/" ? "/?tab=team" : n.href)}>
               {n.label}
             </CommandItem>
           ))}

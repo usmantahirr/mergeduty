@@ -9,6 +9,12 @@
  * visible surface steps: page < inset < card < raised, with the sidebar a deeper, bluer navy.
  */
 :root {
+  --font-inter: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-jetbrains: "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-lato: Lato, Arial, sans-serif;
+  --dawn-cream: #fcf9f0;
+  --dawn-sky: #d6e7ff;
+  --dawn-alert: #fff6f3;
   /* surfaces */
   --md-ground: #f6f7f9; /* page */
   --md-panel: #ffffff; /* card */
@@ -20,14 +26,14 @@
   --md-subtle: #f2f4f7; /* neutral fills: chips, the "Always" tag */
 
   /* text */
-  --md-ink: #0f172a; /* text-1 */
-  --md-muted: #475467; /* text-2 */
+  --md-ink: #10254a; /* text-1 */
+  --md-muted: #465c80; /* text-2 */
   --md-faint: #667085; /* text-3 */
 
-  --md-navy: #003580;
+  --md-navy: #102c60;
   --md-navy-ink: #ffffff;
   --md-navy-muted: #bbd6fa;
-  --md-blue: #006ce4;
+  --md-blue: #104edf;
   --md-blue-hover: #00224f;
   --md-on-blue: #ffffff;
   --md-tint: #ebf3ff; /* selection and field pills */
@@ -59,6 +65,9 @@
 }
 
 .dark {
+  --dawn-cream: #162237;
+  --dawn-sky: #1d3763;
+  --dawn-alert: #301f29;
   --md-ground: #0a101c;
   --md-panel: #121a2b;
   --md-inset: #0e1524;

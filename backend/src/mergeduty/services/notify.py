@@ -34,7 +34,7 @@ def names_by_chat_id(ctx: Ctx) -> dict[str, str]:
 def deliver(ctx: Ctx, m: Message) -> None:
     """Called for every message once it is recorded. Only webhook mode sends from here; the app is the fake Slack
     in the demo, email is the fake mailer, and the dashboard reads the messages list."""
-    if m.delivery != "webhook":
+    if ctx.preview or m.delivery != "webhook":
         return
     target = "dm" if m.channel == "dm" else "channel"
     person = ctx.s.person(m.to) if target == "dm" else None
@@ -53,7 +53,8 @@ def _sent_times(ctx: Ctx) -> list:  # noqa: ANN401
 
 def attempt(ctx: Ctx, d: Delivery) -> None:
     sent = _sent_times(ctx)
-    if not D.rate_ok(sent, ctx.now):
+    urgent = any(m.id == d.message_id and m.kind == "destroy_alert" for m in ctx.s.messages)
+    if not urgent and not D.rate_ok(sent, ctx.now):
         d.status, d.next_at = "queued", D.next_free_slot(sent, ctx.now)
         return
     url = ctx.s.webhook_urls.get(d.target, "")

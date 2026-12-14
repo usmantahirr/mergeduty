@@ -73,8 +73,8 @@ def is_flagged(flags: Sequence[Flag]) -> bool:
 # ------------------------------------------------------------------ queue redesign (design round 8 Dec)
 
 # Flag priority, most important first. The first one is the row's status; the rest sit behind "+N".
-PRIORITY = ("critical_destroy", "escalated", "undeclared_destroy", "churn_destroy", "approval_reset",
-            "reviewer_committed", "destroy", "missing", "info_requested", "cm_outdated", "review_outdated",
+PRIORITY = ("info_requested", "critical_destroy", "escalated", "undeclared_destroy", "churn_destroy", "approval_reset",
+            "reviewer_committed", "destroy", "missing", "cm_outdated", "review_outdated",
             "plan_outdated", "two_systems", "long_wait", "similar")
 _ATTENTION = set(PRIORITY) - {"long_wait", "similar"}
 
@@ -101,10 +101,10 @@ def group_of(flags: Sequence[Flag], approved: bool) -> str:
     return "review"
 
 
-_NEXT = {"critical_destroy": "Check the destroy", "escalated": "Review now", "undeclared_destroy": "Ask the author",
+_NEXT = {"critical_destroy": "Check the destroy", "escalated": "Follow up", "undeclared_destroy": "Ask the author",
          "approval_reset": "Review again", "reviewer_committed": "Pick another reviewer",
          "destroy": "Check the destroy",
-         "missing": "Ask the author", "info_requested": "Remind the author", "cm_outdated": "Review now",
+         "missing": "Ask the author", "info_requested": "View request", "cm_outdated": "Review now",
          "review_outdated": "Review now", "two_systems": "Pick another reviewer",
          "churn_destroy": "Check the destroy", "plan_outdated": "Review now"}
 
@@ -124,13 +124,13 @@ def next_step(flags: Sequence[Flag], group: str, past_target: bool) -> tuple[str
 # One answer per top flag: what is going on, then what to do. {age} is the wait (or the escalation's age).
 _ANSWER = {
     "critical_destroy": "Destroys a Critical resource · check what depends on it",
-    "escalated": "Escalated {age} ago · resolve it or pass it on",
+    "escalated": "Escalated {age} ago · follow up with the owner",
     "undeclared_destroy": "Destroys something it doesn't declare · request information",
     "approval_reset": "A push reset the approval · review again",
     "reviewer_committed": "The reviewer committed to it · pass it to someone else",
     "destroy": "Destroys or replaces infrastructure · check the destroy",
     "missing": "Information is missing · request it from the author",
-    "info_requested": "Waiting on the author · remind them if it stalls",
+    "info_requested": "Waiting on the author · question sent {age} ago",
     "cm_outdated": "The CM score is from before the last push · review now",
     "review_outdated": "The code review is older than the last push · review now",
     "two_systems": "Two systems picked reviewers · pass it to one reviewer",
@@ -141,10 +141,10 @@ _ANSWER = {
 # The drawer's one primary button: an action id the dashboard knows, and its label.
 _PRIMARY = {
     "critical_destroy": ("dependents", "Record dependents check"),
-    "escalated": ("resolve", "Resolve escalation"),
+    "escalated": ("gitlab", "Follow up in GitLab"),
     "undeclared_destroy": ("request", "Request information"),
     "missing": ("request", "Request information"),
-    "info_requested": ("request", "Remind the author"),
+    "info_requested": ("gitlab", "View request in GitLab"),
     "reviewer_committed": ("pass", "Pass on"),
     "two_systems": ("pass", "Pass on"),
 }
@@ -182,3 +182,76 @@ def busy_answer(open_count: int, overflow: bool, secondary: str | None) -> str |
     if overflow and secondary:
         return f"{open_count} open · overflow is on, new MRs go to {secondary}"
     return f"{open_count} open · overflow is off, new MRs go to the merge master"
+
+
+def author_prompt(resource: str, undeclared: bool, missing: list[str]) -> str:
+    if resource and undeclared:
+        return f"List {resource} under Expected destroys or replacements"
+    return f"Complete {missing[0]}" if missing else "Answer the reviewer’s question"
+
+
+def risk_summary(resource_type: str, action: str, author: str) -> str:
+    subject = {"aws_sqs_queue": "a queue", "aws_s3_bucket": "a bucket",
+               "aws_iam_role_policy": "an IAM policy"}.get(resource_type, "a resource")
+    verb = "replaces" if action == "replace" else "deletes"
+    return f"The plan {verb} {subject} that {author.split()[0]} didn’t list."
+
+
+def reason(kind: str, label: str, exact: bool, resource: str, pending: bool, author: str) -> str:
+    if kind == "escalated":
+        return "Waiting for owner confirmation"
+    if kind == "info_requested":
+        return f"Waiting on {author.split()[0]}"
+    if resource and not exact:
+        return "Possible deletion · verify the current plan"
+    if kind == "undeclared_destroy":
+        return "Undeclared deletion or replacement"
+    if kind == "reviewer_committed":
+        return "A reviewer pushed a commit"
+    if kind in ("new", "to_review"):
+        return "No first review yet" if pending else "Review in progress"
+    return label
+
+
+def ranked(items: Sequence) -> list:
+    """DW-1. Reserve space near the top for escalation and oldest untouched work even during a flood."""
+    def priority(item) -> int:
+        kind = item.status.kind
+        if kind == "info_requested" or item.group == "merge":
+            return 9
+        if item.plan_exact and item.max_risk in ("High", "Critical") and item.env == "prod":
+            return 0
+        if item.escalated:
+            return 1
+        if item.max_risk in ("High", "Critical"):
+            return 2
+        if item.past_target:
+            return 3
+        return {"reviewer_committed": 4, "destroy": 5, "undeclared_destroy": 5,
+                "approval_reset": 6}.get(kind, 7 if item.group == "attention" else 8)
+
+    rows = sorted(items, key=lambda x: (priority(x), x.max_risk != "Critical", -x.age_minutes, x.id))
+    active = [x for x in rows if priority(x) < 9]
+    oldest = max((x for x in active if x.first_review_pending and not x.escalated),
+                 key=lambda x: x.age_minutes, default=None)
+    picks = [rows[0] if active else None, next((x for x in active if x.escalated), None), oldest]
+    head = {x.id: x for x in picks if x}
+    return [*head.values(), *(x for x in rows if x.id not in head)]
+
+
+def responsibilities(items: Sequence, viewer: str | None) -> tuple[list, list, list, list]:
+    mine, support, urgent, author = [], [], [], []
+    for item in ranked(items):
+        if not viewer:
+            break
+        if item.author.id == viewer:
+            if item.missing_count or item.status.kind in ("info_requested", "undeclared_destroy"):
+                author.append(item)
+        elif item.assignee and item.assignee.id == viewer:
+            mine.append(item)
+        elif viewer == item.owner_followup or any(p.id == viewer for p in item.reviewers):
+            support.append(item)
+            if (item.owner_followup == viewer or item.max_risk in ("Critical", "High")) and (
+                    item.status.kind != "info_requested" and item.group != "merge"):
+                urgent.append(item)
+    return ranked(mine), ranked(support), ranked(urgent), author

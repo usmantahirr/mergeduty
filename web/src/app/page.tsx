@@ -1,337 +1,162 @@
 "use client";
 
+import { ArrowLeftRight, ArrowRight, CalendarCheck, CalendarDays, ChevronRight, Plug, ShieldAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LayoutGroup, motion } from "motion/react";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
-import { Avatar, ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
-import { AnimatedList, SpotlightCard } from "@/components/md/motion-bits";
 import { can, useMe } from "@/components/shell/providers";
-import { QueueTable } from "@/components/today/queue-table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { HelpButton } from "@/components/md/help";
-import { cn, compactDuration } from "@/lib/utils";
+import { ReviewQueue } from "@/components/today/review-queue";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
-import { EASE_OUT, dur } from "@/lib/motion";
 
-function DutyPanel({ t }: { t: Schemas["TodayView"] }) {
+type Today = Schemas["TodayView"];
+type Issue = Schemas["Intervention"];
+
+function format(date: string, short = false) {
+  return new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
+    weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", timeZone: "UTC",
+  });
+}
+
+function Duty({ t, manager }: { t: Today; manager: boolean }) {
   const me = useMe();
   const router = useRouter();
   const params = useSearchParams();
+  const [week, setWeek] = useState(false);
   const [handover, setHandover] = useState(false);
-  const d = t.today;
+  const personal = useApiQuery(["my-duty"], () => unwrap(api.GET("/api/my-duty")), {
+    enabled: !!me && me.role !== "admin" && !manager,
+  });
+  const primary = t.today?.master;
+  const backup = t.today?.secondary;
+  const id = me?.person?.id;
+  const leading = !!id && primary?.id === id;
+  const supporting = !!id && backup?.id === id;
+  const mayHandOver = leading && can(me, "rotation.handover");
+  const next = personal.data?.next_days.find(d => !d.is_today);
+  const pending = personal.data?.swaps.filter(s => s.state === "pending").length;
   useEffect(() => {
-    if (params.get("action") === "handover") setHandover(true);
-  }, [params]);
-  if (!d) {
-    return (
-      <Panel className="p-5">
-        <h2 className="text-[15px] font-semibold">No duty today</h2>
-        <p className="mt-1 text-[13px] text-muted-ink">
-          {t.date_label} is not a working day. Next duty: {t.tomorrow?.master?.name ?? "nobody"}.
-        </p>
-      </Panel>
-    );
+    if (mayHandOver && params.get("action") === "handover") setHandover(true);
+  }, [params, mayHandOver]);
+
+  let title = primary ? primary.name + " is on duty." : t.today ? "No primary assigned." : "No duty today.";
+  let partner = backup;
+  let detail = backup ? backup.full_name + " is the backup" : t.today ? "No backup assigned" : "Next shift · " + (t.tomorrow?.master?.full_name ?? "unassigned");
+  if (!manager && me?.role !== "admin") {
+    if (leading) {
+      title = "You’re on duty, " + me?.person?.name + ".";
+      if (backup) detail = backup.full_name + " is your backup";
+    } else if (supporting) {
+      title = primary ? "You’re backing up " + primary.name + "." : "You’re the backup.";
+      partner = primary;
+      detail = t.owned.length ? t.owned.length + " assigned to you" : "No requests assigned to you";
+    } else {
+      title = next ? "Next shift · " + format(next.date) : t.in_pool ? "You’re off duty." : "You’re outside the rotation.";
+      partner = next ? next.master?.id === id ? next.secondary : next.master : primary;
+      detail = next ? (next.master?.id === id ? "Primary with " : "Backup for ") + (partner?.full_name ?? "no partner yet")
+        : t.in_pool ? (primary?.full_name ?? "Nobody") + " is on duty today" : "Ask a manager to add you to the rotation";
+    }
   }
-  // Audit 7 Dec: Hand over only for today's master; Reassign only for managers.
-  const mayHandOver = can(me, "rotation.handover") && me?.person?.id === d.master?.id;
-  // Text audit (Today): one strip. Counts and coverage are tooltips; the badge still travels on handover.
-  const who = (p: Schemas["PersonRef"] | null | undefined, role: "master" | "secondary", tip: string) => (
-    <motion.div
-      key={`${role}-${p?.id ?? "none"}`}
-      layout="position"
-      layoutId={`duty-${p?.id ?? `none-${role}`}`}
-      transition={{ duration: dur.panel(), ease: EASE_OUT }}
-      className="flex items-center gap-2.5"
-    >
-      <Avatar person={p ?? null} size={36} variant={role === "master" ? "master" : "default"} />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span tabIndex={0} className="flex flex-col gap-0.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
-            {role === "master" ? (
-              <motion.span
-                layoutId="merge-master-badge"
-                transition={{ duration: dur.panel(), ease: EASE_OUT }}
-                className="w-fit rounded-sm bg-duty px-1.5 text-[11px] leading-4 font-bold tracking-[0.05em] text-on-duty uppercase"
-              >
-                Merge master
-              </motion.span>
-            ) : (
-              <span className="t-group leading-4">Secondary</span>
-            )}
-            <span className="text-[15px] leading-5 font-semibold text-ink">{p?.full_name ?? (role === "master" ? "Nobody" : "Nobody (understaffed)")}</span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{tip}</TooltipContent>
-      </Tooltip>
-    </motion.div>
-  );
   return (
-    <Panel>
-      <SpotlightCard className="rounded-[inherit]">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
-      <LayoutGroup id="duty">
-        {who(d.master, "master", `${d.master_open} assigned · ${d.master_reviewed} reviewed${d.source !== "auto" ? ` · ${d.reason}` : ""}`)}
-        {who(d.secondary, "secondary", `Covers above ${t.overflow_max_open} open MRs and takes over on a handover`)}
-      </LayoutGroup>
-      {t.out_today.length ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span tabIndex={0} className="t-helper inline-flex items-center gap-1.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-action">
-              <span aria-hidden className="size-1.5 rounded-full bg-warn-strong" />
-              {t.out_today.map((p) => p.name).join(", ")} out
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>Out today (calendar), skipped in the rotation</TooltipContent>
-        </Tooltip>
-      ) : null}
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <span className="num t-helper mr-1">
-          Next: {t.tomorrow?.master?.name ?? "nobody"}, {t.tomorrow?.secondary?.name ?? "nobody"}
-        </span>
-        {mayHandOver && d.secondary ? <Button onClick={() => setHandover(true)}>Hand over to {d.secondary.name}</Button> : null}
-        {can(me, "rotation.reassign") ? (
-          <Button variant="outline" asChild>
-            <Link href={`/rotation?date=${d.date}`} className="no-underline">
-              Reassign
-            </Link>
-          </Button>
-        ) : null}
-        <HelpButton id="today.duty" />
-      </div>
-      <ConfirmAction
-        open={handover}
-        onOpenChange={(o) => {
-          setHandover(o);
-          if (!o && params.get("action")) router.replace("/", { scroll: false });
-        }}
-        title={`Hand today over to ${d.secondary?.name ?? "the secondary"}?`}
-        body={`${d.secondary?.name} becomes merge master for the rest of today and the next available person becomes secondary. Open MRs ${d.master?.name} has not reviewed move with the duty.`}
-        confirmLabel="Hand over"
-        run={(preview) => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))}
-      />
-      </div>
-      </SpotlightCard>
-    </Panel>
+    <>
+      <section className="dawn-hero">
+        <p className="dawn-date">{t.date_label}</p>
+        <h1>{title}</h1>
+        <div className="dawn-controls">
+          <span>{partner && <Avatar person={partner} size={34} />}{detail}</span>
+          {manager ? <Link className="dawn-action" href="/rotation">Edit rotation <CalendarDays size={16} /></Link>
+            : mayHandOver ? <button className="dawn-action" onClick={() => setHandover(true)}>Hand over <ArrowLeftRight size={16} /></button>
+            : me?.role !== "admin" && t.in_pool ? <Link href="/my-duty" className="dawn-action">Swap or mark out <ArrowRight size={16} /></Link> : null}
+          <button aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
+        </div>
+      </section>
+      {week && <ul className="dawn-week">{t.week.map(d => (
+        <li key={d.date}><strong>{format(d.date, true)}{d.pinned && " · Pinned"}</strong>
+          <span>{d.master?.name ?? "No primary"} · {d.secondary?.name ?? "No backup"}</span></li>
+      ))}</ul>}
+      {!!pending && <Link className="dawn-notice" href="/my-duty">{pending} pending swap {pending === 1 ? "request" : "requests"} <ArrowRight size={16} /></Link>}
+      {mayHandOver && <ConfirmAction open={handover} onOpenChange={o => {
+        setHandover(o);
+        if (!o && params.has("action")) router.replace("/?tab=mine", { scroll: false });
+      }} title="Hand over today?" body="Untouched requests and escalation follow-up move with duty. Reviews already started stay with you."
+        confirmLabel="Hand over" inputsKey={String(t.version)}
+        run={preview => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))} />}
+    </>
   );
 }
 
-function Tiles({ tiles, filter, setFilter }: { tiles: Schemas["QueueTile"][]; filter: string | null; setFilter: (f: string | null) => void }) {
-  const tone: Record<string, string> = { red: "text-bad", blue: "text-pill-ink", green: "text-good" };
+function Manager({ t }: { t: Today }) {
+  const [selected, setSelected] = useState<{ issue: Issue; version: number } | null>(null);
+  const watched = t.ranked.filter(i => i.repo_mode === "watching").length;
+  const monitor = t.ranked.filter(i => !t.issues.some(issue => issue.mr_id === i.id)).slice(0, 3);
   return (
-    <div className="flex flex-wrap gap-3">
-      {tiles.map((t) => {
-        const on = filter === t.key;
+    <>
+      <div className="dawn-heading"><h2>Needs your decision</h2>
+        {(t.in_pool || !!t.owned.length || !!t.supporting.length || !!t.author_tasks.length) &&
+          <Link href="/?tab=mine">My queue · {t.owned.length}</Link>}
+        <span className="ml-auto">{t.issues.length} {t.issues.length === 1 ? "item" : "items"}</span>
+      </div>
+      {!t.issues.length && <p className="dawn-empty">No intervention needed. Coverage and delivery look good.</p>}
+      {t.issues.map((issue, index) => {
+        const Icon = issue.kind === "calendar" ? CalendarCheck : issue.kind === "capacity" ? Users : ShieldAlert;
         return (
-          <button
-            key={t.key}
-            type="button"
-            aria-pressed={t.key === "oldest" ? undefined : on}
-            onClick={() => setFilter(t.key === "oldest" || on ? null : t.key)}
-            className={cn(
-              "flex min-h-[72px] min-w-[220px] flex-[1_1_220px] items-center gap-3 rounded-xl border bg-panel px-4 py-2.5 text-left",
-              on ? "border-action shadow-[0_0_0_3px_color-mix(in_oklab,var(--md-blue)_14%,transparent)]" : "border-line hover:border-muted-ink/40",
-            )}
-          >
-            <span
-              className={cn(
-                "num leading-none font-bold tracking-[-0.02em] whitespace-nowrap",
-                t.value.length > 3 ? "text-[22px]" : "text-[28px]",
-                tone[t.tone] ?? "text-ink",
-              )}
-            >
-              {compactDuration(t.value)}
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-[14px] font-semibold text-ink">{t.label}</span>
-              {t.key === "oldest" ? <span className="t-meta truncate">{t.sub.split(",")[0]}</span> : null}
-            </span>
-          </button>
+          <section className="dawn-issue" key={issue.key}>
+            <span className="dawn-symbol" data-warm={issue.kind === "calendar"}><Icon size={21} /></span>
+            <div className="min-w-0">
+              <h3>{issue.mr_id ? <Link href={"?mr=" + issue.mr_id}>{issue.title}</Link> : issue.title}</h3>
+              <p>{issue.detail}</p>
+            </div>
+            {issue.confirm ? <button className={index === 0 ? "dawn-action" : "dawn-link"} onClick={() => setSelected({ issue, version: t.version })}>
+              {issue.kind === "risk" ? "Check ownership" : issue.kind === "calendar" ? "Check availability" : "Review proposal"} <ArrowRight size={16} />
+            </button> : <Link className="dawn-link" href={issue.href || "/rotation"}>Review <ArrowRight size={16} /></Link>}
+          </section>
         );
       })}
-    </div>
-  );
-}
-
-/** Text audit: Latest is one line ("3 changes since 08:45 · Show") until opened. */
-function Latest({ t }: { t: Schemas["TodayView"] }) {
-  const [open, setOpen] = useState(false);
-  const day = t.now.slice(0, 10);
-  const today = t.activity.filter((a) => a.at.slice(0, 10) === day);
-  const since = today.length ? today[today.length - 1].time_label : null;
-  return (
-    <Panel>
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
-        <span className="t-card">Latest</span>
-        {t.activity.length ? (
-          <Button variant="ghost" size="sm" className="num" aria-expanded={open} title={since ? `Since ${since}` : undefined} onClick={() => setOpen(!open)}>
-            {today.length ? `${today.length} change${today.length === 1 ? "" : "s"} today` : "Earlier changes"}
-          </Button>
-        ) : (
-          <span className="t-helper">No changes yet</span>
-        )}
-        <div className="ml-auto flex items-center gap-2">
-          <HelpButton id="today.latest" />
-        </div>
+      <div className="dawn-heading">
+        <h2>With the team</h2>
+        <span>{t.ranked.length < t.counts.all ? t.counts.all + " open" : (t.ranked.length - watched) + " managed · " + watched + " watched"}</span>
+        <Link className="ml-auto" href="/?tab=team">View all {t.counts.all} <ArrowRight size={16} /></Link>
       </div>
-      {open ? (
-        <AnimatedList
-          className="space-y-1.5 border-t border-line-soft px-5 py-3"
-          itemClassName="flex gap-3 text-[13px] leading-snug"
-          items={t.activity.slice(0, 5)}
-          getKey={(a) => a.id}
-          render={(a) => (
-            <>
-              <span className="num w-[44px] shrink-0 font-mono text-[12px] text-muted-ink">{a.time_label}</span>
-              <span className="min-w-0">
-                {a.mr_id ? (
-                  <MrLink id={a.mr_id} className="md-hit text-ink no-underline hover:underline">
-                    {a.text}
-                  </MrLink>
-                ) : (
-                  a.text
-                )}
-              </span>
-            </>
-          )}
-        />
-      ) : null}
-    </Panel>
+      {monitor.map(i => (
+        <Link className="dawn-monitor" href={"?mr=" + i.id} key={i.id} scroll={false}>
+          <span><code>{i.ref}</code>{i.title}</span><span>{i.reason}</span>
+          <span>{i.followup ? <>Follow-up · {i.followup.name}</> : i.assignee ? <><Avatar person={i.assignee} size={28} />{i.assignee.name}</> :
+            i.repo_mode === "watching" ? "GitLab · " + i.reviewers.map(p => p.name).join(", ") : "Unassigned"}</span>
+          <small>{i.elapsed} {i.clock} <ChevronRight size={15} /></small>
+        </Link>
+      ))}
+      {t.maintenance && <Link className="dawn-notice" href="/connections"><Plug size={16} />{t.maintenance}<span className="ml-auto">Connections</span><ArrowRight size={16} /></Link>}
+      {selected && <ConfirmAction open onOpenChange={o => { if (!o) setSelected(null); }} title={selected.issue.title}
+        body={selected.issue.kind === "calendar" ? "Confirm only after checking these shifts with each person. This won’t change the rotation." :
+          selected.issue.kind === "risk" ? "Take responsibility for checking the plan with the listed reviewers. The warning stays on the request." : undefined}
+        confirmLabel={selected.issue.confirm ?? "Confirm"}
+        run={preview => unwrap(api.POST("/api/today/confirm", { body: { key: selected.issue.key, version: selected.version, preview } }))}>
+        {selected.issue.mr_id && <Link href={"?mr=" + selected.issue.mr_id} onClick={() => setSelected(null)}>Inspect request and evidence →</Link>}
+      </ConfirmAction>}
+    </>
   );
 }
 
-const CHIPS = [
-  ["mine", "Mine"],
-  ["prod", "Prod only"],
-  ["taken", "Taken-over repos"],
-  ["large", "Large (L/XL)"],
-] as const;
-type ChipKey = (typeof CHIPS)[number][0];
-
-/** Queue round: the filter chips, remembered per person in this browser. */
-function useQueueChips(person: string | null): [Record<ChipKey, boolean>, (k: ChipKey) => void] {
-  const empty = { mine: false, prod: false, taken: false, large: false };
-  const [chips, setChips] = useState<Record<ChipKey, boolean>>(empty);
-  const key = `mergeduty.queue.chips.${person ?? "anon"}`;
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      setChips(saved ? { ...empty, ...JSON.parse(saved) } : empty);
-    } catch {
-      setChips(empty);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const toggle = (k: ChipKey) =>
-    setChips((c) => {
-      const next = { ...c, [k]: !c[k] };
-      try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  return [chips, toggle];
-}
-
-function TodayInner() {
-  const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
-  const queue = useApiQuery(["queue"], () => unwrap(api.GET("/api/queue")));
+function Home() {
   const me = useMe();
-  const [filter, setFilter] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-  const [chips, toggleChip] = useQueueChips(me?.person?.id ?? null);
-  const t = today.data;
-
-  const items = useMemo(() => {
-    const needle = q.trim().toLowerCase().replace(/^!/, "");
-    const meId = me?.person?.id;
-    return (queue.data?.items ?? []).filter(
-      (i) =>
-        (!filter || i.group === filter) &&
-        (!needle || `${i.title} ${i.ref.slice(1)} ${i.author.name} ${i.author.full_name}`.toLowerCase().includes(needle)) &&
-        // Queue round: the chips combine with the tiles and the search.
-        (!chips.mine || i.assignee?.id === meId || i.reviewers.some((r) => r.id === meId)) &&
-        (!chips.prod || i.env === "prod") &&
-        (!chips.taken || i.repo_mode === "taken_over") &&
-        (!chips.large || i.size === "L" || i.size === "XL"),
-    );
-  }, [queue.data, filter, q, chips, me]);
-
-  if (today.error) return <ErrorState error={today.error} />;
-  if (!t) return <Loading rows={4} />;
-  const next = t.tomorrow?.master?.name;
-  const total = queue.data?.total ?? 0;
-  const capped = queue.data && queue.data.total > queue.data.items.length;
+  const params = useSearchParams();
+  const router = useRouter();
+  const q = useApiQuery(["today"], () => unwrap(api.GET("/api/today")));
+  const redirect = me?.role === "admin" && !params.has("tab") && !params.has("mr");
+  useEffect(() => { if (redirect) router.replace("/managers"); }, [redirect, router]);
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!me || !q.data || redirect) return <Loading rows={4} />;
+  const manager = can(me, "read.team_overview") && !params.has("tab") && params.get("action") !== "handover";
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Today" sub={compactDuration(t.answer)} />
-
-      <DutyPanel t={t} />
-
-      {queue.data ? <Tiles tiles={queue.data.tiles} filter={filter} setFilter={setFilter} /> : null}
-
-      {/* overflow-clip, not hidden: hidden would make the panel a scroll box and stop the sticky headers. */}
-      <Panel className="overflow-clip" id="queue">
-        <PanelHeader help="today.queue" title="Open queue" meta={String(total)}>
-          <Input
-            type="search"
-            aria-label="Filter the queue"
-            placeholder="Filter by title, !number or author"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="w-[260px]"
-          />
-        </PanelHeader>
-        <div role="group" aria-label="Filter the queue" className="flex flex-wrap items-center gap-1.5 border-b border-line-soft px-5 py-2">
-          {CHIPS.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={chips[k]}
-              onClick={() => toggleChip(k)}
-              className={cn(
-                "min-h-7 rounded-full border px-3 text-[12px] font-semibold",
-                chips[k] ? "border-action bg-tint text-pill-ink" : "border-line bg-panel text-muted-ink hover:text-ink",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-          {capped ? (
-            <span className="num ml-auto text-[12px] font-semibold text-warn">
-              Showing {queue.data!.items.length} of {queue.data!.total}: filter to narrow
-            </span>
-          ) : null}
-        </div>
-        {queue.error ? (
-          <ErrorState error={queue.error} />
-        ) : (
-          <QueueTable
-            items={items}
-            emptyText={
-              filter || q
-                ? "Nothing matches. Clear the filter to see every open MR."
-                : `Queue clear. Next duty: ${next ?? "nobody"} ${t.next_run_label.includes("tomorrow") ? "tomorrow" : "next"}.`
-            }
-          />
-        )}
-      </Panel>
-
-      <Latest t={t} />
+    <div className="dawn" key={me.role + me.person?.id}>
+      <Duty t={q.data} manager={manager || (me.role === "manager" && params.get("tab") === "team")} />
+      {manager ? <Manager t={q.data} /> : <ReviewQueue t={q.data} />}
     </div>
   );
 }
 
 export default function TodayPage() {
-  return (
-    <Suspense>
-      <TodayInner />
-    </Suspense>
-  );
+  return <Suspense fallback={<Loading rows={4} />}><Home /></Suspense>;
 }

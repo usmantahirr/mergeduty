@@ -341,3 +341,13 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 - OPEN (founder asks the bot's author): a hidden JSON marker in the plan-summary note. Until then the visible table is
   parsed, with "couldn't read" per environment instead of zeros.
 - OPEN (founder asks the bot teams): an API or a stable marker for the change-management and code-review bots.
+
+## Dawn workflow milestone · 14 December 2026
+
+See [the workflow audit and implementation notes](DAWN.md). These acceptance criteria supersede older Today grouping and local approval copy.
+
+- DW-1 (D-2, A-2, N-2) Personal responsibility and priority. Dee owns seven, Eli backs up seven and Ada has no first task. Start Dee with !919, !624 and the oldest untouched review. Share ordering with morning messages.
+- DW-2 (E-1, RK-5, D-6) GitLab alone establishes approval. Keep evidence, dependency notes, escalation and unresolved questions independent. Test !301 at 0/1 and duplicate asks on !919 through tomorrow.
+- DW-3 (RK-4, N-5) Alert on new urgent evidence after hours, deduplicate on assignment and group routine arrivals across polls. Test the 18:00 burst and nine separate polls.
+- DW-4 (ROT-5, ROT-9, A-4) Preview changed pairs and transferred work. Test an absence after a question and an open escalation. Preserve watched reviewers.
+- DW-5 (AC-5, SU-1, A-5) Surface actionable manager exceptions, scoped confirmations and previewed relief. Test permissions, stale previews, unreadable calendars and saturated reviewers.

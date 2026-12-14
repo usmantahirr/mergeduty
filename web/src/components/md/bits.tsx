@@ -78,6 +78,11 @@ export function Avatar({ person, size = 28, variant = "default" }: { person: Per
       </span>
     );
   }
+  const portrait = ["dee", "eli", "fay", "gus", "hal", "ivy", "bo", "cy"].indexOf(person.id);
+  if (portrait >= 0) return (
+    <span role="img" aria-label={person.full_name} title={person.full_name} className="inline-block shrink-0 rounded-full"
+      style={{width: size, height: size, background: "url(/crew.svg) " + (portrait * 100 / 7) + "% center / 800% 100%"}} />
+  );
   // An avatar is a picture: the initials are drawn (CSS content), the name is its accessible label and tooltip.
   return (
     <span

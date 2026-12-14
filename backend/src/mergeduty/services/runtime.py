@@ -41,6 +41,7 @@ class Runtime:
                 state = copy.deepcopy(self.store.state)
                 cache = {} if clears_facts else dict(self.facts_cache)
                 ctx = Ctx(state, self.sample, cache)
+                ctx.preview = True
                 before = len(state.messages)
                 msg = fn(ctx)
                 return msg, _recipients(ctx, before), None, ctx.details

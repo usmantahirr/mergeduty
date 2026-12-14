@@ -11,8 +11,7 @@ import { ErrorState, Loading, MrLink, PageHeader, Panel, PanelHeader, RiskChip }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
-import { drawIn } from "@/lib/motion";
+import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
 import { cn, shortOutcome, whyTag } from "@/lib/utils";
 
 // Performance pass: recharts loads only when a chart renders; the placeholder keeps the height so nothing jumps.

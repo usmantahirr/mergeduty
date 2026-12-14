@@ -635,7 +635,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   // The preview tab follows the channels the message is sent on. Slack off (N-15): a DM is previewed as the email it
   // becomes, and a team post as the dashboard card it stays.
   const off = d.slack_mode === "off";
-  const tabs = [...new Set(CHANNEL_ORDER.filter((c) => channels.includes(c)).map((c) => (!off ? c : c === "slack_dm" ? "email" : c === "slack_channel" ? "dashboard" : c)))];
+  const tabs = useMemo(() => [...new Set(CHANNEL_ORDER.filter((c) => channels.includes(c)).map((c) => (!off ? c : c === "slack_dm" ? "email" : c === "slack_channel" ? "dashboard" : c)))], [channels, off]);
   useEffect(() => {
     if (!tabs.includes(view)) setView(tabs[0] ?? "slack_dm");
   }, [view, tabs]);

@@ -107,11 +107,14 @@ def mr_state_text(ctx: Ctx, mr: MRState) -> str:
         return "Closed"
     if ctx.open_escalation(mr):
         return "Escalated"
-    if mr.decisions and mr.decisions[-1].kind == "request_info":
+    if ctx.question(mr):
         return "Waiting on author"
     if bf.reset_by_push:
         return "Needs a new review"
     if bf.approvals_required and bf.approvals_given >= bf.approvals_required:
+        from .views import queue_item
+        if queue_item(ctx, mr).group != "merge":
+            return "Approvals met · check remaining warnings"
         return "Ready to merge"
     return "Ready to review"
 

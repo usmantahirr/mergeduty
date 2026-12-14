@@ -58,6 +58,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/today/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Issue */
+        post: operations["confirm_issue_api_today_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queue": {
         parameters: {
             query?: never;
@@ -1254,6 +1271,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/author-update/{mr_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Author Update */
+        post: operations["author_update_api_demo_author_update__mr_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/clock": {
         parameters: {
             query?: never;
@@ -2017,6 +2051,18 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** ConfirmIssue */
+        ConfirmIssue: {
+            /** Key */
+            key: string;
+            /** Version */
+            version: number;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+        };
         /** ConnectionsView */
         ConnectionsView: {
             /** Banner */
@@ -2405,6 +2451,32 @@ export interface components {
                 [key: string]: string;
             }[];
         };
+        /** Intervention */
+        Intervention: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Href
+             * @default
+             */
+            href?: string;
+            /**
+             * Mr Id
+             * @default
+             */
+            mr_id?: string;
+            /**
+             * Confirm
+             * @default
+             */
+            confirm?: string;
+        };
         /** JobView */
         JobView: {
             /** Name */
@@ -2520,6 +2592,7 @@ export interface components {
         };
         /** MRDetail */
         MRDetail: {
+            followup: components["schemas"]["PersonRef"] | null;
             /** Id */
             id: string;
             /** Ref */
@@ -3227,6 +3300,31 @@ export interface components {
         };
         /** QueueItem */
         QueueItem: {
+            /** Plan Exact */
+            plan_exact: boolean;
+            /** Resource */
+            resource: string;
+            /** Author Prompt */
+            author_prompt: string;
+            /** Risk Summary */
+            risk_summary: string;
+            /** Coached */
+            coached: boolean;
+            /** Elapsed */
+            elapsed: string;
+            /** Clock */
+            clock: string;
+            /** Owner Followup */
+            owner_followup: string | null;
+            followup: components["schemas"]["PersonRef"] | null;
+            /** First Review Pending */
+            first_review_pending: boolean;
+            /** Reason */
+            reason: string;
+            /** Revision */
+            revision: string;
+            /** Web Url */
+            web_url: string;
             /** Id */
             id: string;
             /** Ref */
@@ -3608,6 +3706,11 @@ export interface components {
              * @default 8
              */
             overflow_max_open?: number;
+            /**
+             * Secondary Max Open
+             * @default 8
+             */
+            secondary_max_open?: number;
             /**
              * Timeline Max People
              * @default 10
@@ -4254,6 +4357,24 @@ export interface components {
         };
         /** TodayView */
         TodayView: {
+            /** Owned */
+            owned: string[];
+            /** Supporting */
+            supporting: string[];
+            /** Urgent Support */
+            urgent_support: string[];
+            /** Author Tasks */
+            author_tasks: string[];
+            /** Ranked */
+            ranked: components["schemas"]["QueueItem"][];
+            /** Week */
+            week: components["schemas"]["DutyPair"][];
+            /** Issues */
+            issues: components["schemas"]["Intervention"][];
+            /** Maintenance */
+            maintenance: string;
+            /** In Pool */
+            in_pool: boolean;
             /** Version */
             version: number;
             /**
@@ -4503,6 +4624,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_issue_api_today_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIssue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */
@@ -4984,7 +5141,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -7152,6 +7313,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    author_update_api_demo_author_update__mr_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path: {
+                mr_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
                 };
             };
             /** @description Validation Error */

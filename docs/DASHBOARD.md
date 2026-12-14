@@ -1,5 +1,7 @@
 # Dashboard
 
+**14 December update.** [Dawn](DAWN.md) supersedes the older navigation, Today and approval instructions below. Keep the older sections as historical context for the other screens.
+
 Visual design (four core screens, clickable, built on the sample data): https://claude.ai/artifact/9Evgi4Bu7CnxSYUS86Uiv5
 Look: Inter, neutral grey ground, white cards, one indigo accent (#4F46E5); red only for undeclared destroys and
 escalations, amber for missing information and long waits, green for healthy.

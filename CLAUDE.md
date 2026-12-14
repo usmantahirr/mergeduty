@@ -1,5 +1,7 @@
 # Rules for the coding agent
 
+For Today, role-specific queues, reviewer workflows or notifications, read [docs/DAWN.md](docs/DAWN.md) first. It records DW-1 through DW-5, the audit evidence, decisions, regression scenarios and remaining integration boundaries.
+
 This repo is a generic, open-source product. It will be copied into a company's private cloud, where another
 model (often Sonnet) extends it. Keep it simple enough that a mid-size model can change it safely.
 

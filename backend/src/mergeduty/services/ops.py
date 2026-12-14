@@ -70,7 +70,7 @@ def send(ctx: Ctx, to: str, kind: str, lines: list[str], *, channel: str = "dm",
         if not ch.email:
             return None
     same = next((m for m in s.messages if channel == "email" and m.channel == "email" and m.to == to
-                 and m.kind == kind and m.at == ctx.now), None)
+                 and m.kind == kind and m.at == ctx.now and m.mr_ids == (mr_ids or [])), None)
     if same is not None:  # a DM sent as email, then the email itself: one email, with the email wording
         same.lines = lines
         return None
@@ -306,17 +306,24 @@ def destroy_alert(ctx: Ctx, mr: MRState) -> None:
     """RK-4: Critical and High destroys alert at once: assignee and secondary, team channel, label."""
     f = ctx.facts(mr)
     top = [r for r in f.risks if r.level in ("Critical", "High")]
-    if not top or mr.alerted:
+    revision = repr((mr.bot.head_sha if mr.bot else "", f.plan.found,
+                     sorted((r.address, r.level) for r in top)))
+    if not top or mr.alert_revision == revision:
         return
+    mr.alert_revision = revision
     mr.alerted = True
     if "destroy-review" not in mr.labels:
         mr.labels.append("destroy-review")
     item = top[0]
     t = tpl.effective(ctx, "critical_destroy_alert")
     lines = tpl.render_message(ctx, "critical_destroy_alert", mr=mr)
-    _, secondary = ctx.pair_today()
+    primary, secondary = ctx.pair_today()
+    if not primary:
+        nxt = ctx.day(ctx.next_workday(ctx.today))
+        if nxt:
+            primary, secondary = nxt.master, nxt.secondary
     if "slack_dm" in t.channels:
-        for p in dict.fromkeys(x for x in (mr.assignee, secondary) if x):
+        for p in dict.fromkeys(x for x in (mr.assignee or primary, secondary) if x and x != mr.author):
             send(ctx, p, "destroy_alert", lines, buttons=tpl.buttons_for(ctx, t, mr), mr_ids=[mr.id])
     if "slack_channel" in t.channels:
         send(ctx, ctx.s.rotation.team_channel, "destroy_alert", lines, channel="channel", mr_ids=[mr.id])
@@ -330,7 +337,9 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
             activity(ctx, "queued", f"{ctx.s.name(mr.author)} opened {ref(mr)} after hours: queued for "
                      f"{fmt_day(ctx.next_workday(ctx.today) if ctx.now >= ctx.notify_time(ctx.today) else ctx.today)}.",
                      mr.id)
-            coach(ctx, mr)
+            destroy_alert(ctx, mr)
+            if ctx.taken_over(mr):
+                coach(ctx, mr)
         return
     per_person: dict[str, list[tuple[MRState, str]]] = {}
     for mr in mrs:
@@ -351,9 +360,25 @@ def process_new(ctx: Ctx, mrs: list[MRState]) -> None:
         destroy_alert(ctx, mr)
         mr_post(ctx, mr)
     for person, items in per_person.items():
+        started = ctx.s.batch_started.get(person)
+        if started and ctx.now - started < timedelta(minutes=10):
+            previous = next((msg for msg in reversed(ctx.s.messages) if msg.to == person and msg.at == started
+                             and msg.kind in ("new_mr", "new_mr_batch") and msg.delivery == "app"), None)
+            if previous:
+                ids = set(previous.mr_ids) | {m.id for m, _ in items}
+                assigned = [m for m in ctx.open_mrs() if m.id in ids and m.assignee == person]
+                previous.lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m in assigned])
+                previous.kind, previous.edited_at = "new_mr_batch", ctx.now
+                previous.mr_ids = [m.id for m in assigned]
+                previous.buttons = [Button(label="Open queue", action="open_queue")]
+            else:
+                ctx.s.pending_arrivals.setdefault(person, []).extend(m.id for m, _ in items)
+            continue
+        flush_arrivals(ctx)
+        ctx.s.batch_started[person] = ctx.now
         overflow = any(r == "overflow" for _, r in items)
         lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m, _ in items], overflow)
-        if len(items) <= 3:
+        if len(items) == 1:
             t = tpl.effective(ctx, "new_mr_dm")
             for m, _ in items:
                 send(ctx, person, "new_mr",
@@ -393,22 +418,26 @@ def oldest(ctx: Ctx) -> tuple[MRState | None, str | None]:
 def morning_messages(ctx: Ctx, d: date) -> None:
     rec = ctx.s.days[d.isoformat()]
     master, secondary = rec.master, rec.secondary
-    o, age = oldest(ctx)
-    n = len(ctx.open_mrs())
-    attn = attention_items(ctx)
-    name = ctx.s.rotation.name
-    mx = ctx.s.rotation.overflow_max_open
-    del o, n, attn, name, mx, age
+    from ..domain import queue
+    from .views import queue_item
+    rows = [queue_item(ctx, mr) for mr in ctx.open_mrs()]
     for person, role in ((master, "master"), (secondary, "secondary")):
         if not person:
             continue
         t = tpl.effective(ctx, f"morning_dm_{role}")
-        lines = tpl.render_message(ctx, t.id)
+        own, _, urgent, _ = queue.responsibilities(rows, person)
+        active = queue.ranked([x for x in own + urgent if x.status.kind != "info_requested" and x.group != "merge"])
+        oldest_active = max(active, key=lambda x: x.age_minutes, default=None)
+        extra = {"queue": {"count": len(active),
+                 "oldest": {"ref": oldest_active.ref, "wait": oldest_active.age_label,
+                            "link": oldest_active.web_url} if oldest_active else None,
+                 "attention": [{"ref": x.ref, "reason": x.reason, "link": x.web_url} for x in active[:3]]}}
+        lines = tpl.render_message(ctx, t.id, extra)
         buttons = [b for b in tpl.buttons_for(ctx, t) if b.action != "handover" or secondary]
         if "slack_dm" in t.channels:
             send(ctx, person, f"morning_{role}", lines, buttons=buttons, dedupe_key=f"morning:{d}:{person}")
         if "email" in t.channels:
-            send(ctx, person, f"morning_{role}", tpl.render_message(ctx, t.id, mode="email"), channel="email",
+            send(ctx, person, f"morning_{role}", tpl.render_message(ctx, t.id, extra, mode="email"), channel="email",
                  dedupe_key=f"email:{d}:{person}")
     send(ctx, ctx.s.rotation.team_channel, "morning", tpl.render_message(ctx, "daily_channel_post"),
          channel="channel")
@@ -432,6 +461,9 @@ def daily_run(ctx: Ctx, d: date) -> None:
         if p in ctx.active_pool():
             activity(ctx, "skipped", f"{ctx.s.name(p)} is out today (calendar), skipped.")
     master, secondary = rec.master, rec.secondary
+    for absent in ctx.ooo_on(d):
+        if any(m.assignee == absent or ctx.followup(m) == absent or absent in m.reviewers for m in ctx.open_mrs()):
+            move_open_mrs(ctx, absent, master, "handover")
     fresh: list[MRState] = []
     for mr in sorted(ctx.open_mrs(), key=lambda m: m.ready_at):
         if not ctx.taken_over(mr):
@@ -457,14 +489,37 @@ def daily_run(ctx: Ctx, d: date) -> None:
     purge_bodies(list(ctx.s.mrs.values()), ctx.now)  # raw bot notes: 30 days after the MR closes
 
 
+def flush_arrivals(ctx: Ctx) -> None:
+    """N-5. Send the first poll immediately, then one summary per recipient for the next ten minutes."""
+    for person, start in list(ctx.s.batch_started.items()):
+        if ctx.now < start + timedelta(minutes=10):
+            continue
+        del ctx.s.batch_started[person]
+        ids = ctx.s.pending_arrivals.pop(person, [])
+        items = [m for m in ctx.open_mrs() if m.id in ids and m.assignee == person and not ctx.reviewed_by(m, person)]
+        if items:
+            lines = render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m in items])
+            send(ctx, person, "new_mr_batch", lines, buttons=[Button(label="Open queue", action="open_queue")],
+                 mr_ids=[m.id for m in items])
+
+
 def advance_clock(ctx: Ctx, to: datetime) -> int:
     """Move the simulated clock forward, running each 08:45 that passes. Returns runs done."""
     to = to.astimezone(ctx.tz)
     if to < ctx.now:
         raise ActionError(400, "The demo clock only moves forward. Use Reset to start over.")
+    for due in sorted(set(start + timedelta(minutes=10) for start in ctx.s.batch_started.values())):
+        if ctx.now <= due <= to:
+            ctx.s.now = due
+            flush_arrivals(ctx)
     runs = 0
     d = ctx.today
     while d <= to.date():
+        digest_at = datetime.combine(d, datetime.min.time(), ctx.tz).replace(hour=8, minute=30)
+        if d.weekday() == 0 and ctx.now <= digest_at <= to and ctx.s.rotation.monday_digest:
+            from .workday import monday_digest
+            ctx.s.now = digest_at
+            monday_digest(ctx)
         t = ctx.notify_time(d)
         if ctx.is_workday(d) and ctx.now <= t <= to and f"daily:{ctx.s.rotation.id}:{d}" not in ctx.s.daily_runs:
             ctx.s.now = t
@@ -501,6 +556,9 @@ def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | Non
         m0, s0 = before.get(d, (None, None))
         if (m0, s0) == (m1, s1):
             continue
+        pin = " · pinned" if d.isoformat() in ctx.s.pins else ""
+        ctx.details.append(f"{fmt_day(d)}{pin}: {ctx.s.name(m0)} / {ctx.s.name(s0)} → "
+                           f"{ctx.s.name(m1)} / {ctx.s.name(s1)}")
         for p, now_role in ((m1, "merge master"), (s1, "secondary")):
             was = "merge master" if p == m0 else "secondary" if p == s0 else None
             if p and was != now_role:
@@ -516,12 +574,44 @@ def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | Non
 
 
 def move_open_mrs(ctx: Ctx, old: str | None, new: str | None, reason: str) -> int:
-    if not old or not new or old == new:
+    if not old or old == new:
         return 0
     moved = 0
+    covered: dict[str, list[str]] = {}
+    absent = ctx.out_on(old, ctx.today)
+    candidates = list(dict.fromkeys([new, *ctx.pair_today(), *ctx.active_pool()]))
     for mr in ctx.open_mrs():
-        if mr.assignee == old and not ctx.reviewed_by(mr, old) and assign(ctx, mr, new, reason):
-            moved += 1
+        eligible = [p for p in candidates if p and p not in (old, mr.author) and ctx.available(p, ctx.today)]
+        cover = eligible[0] if eligible else None
+        if mr.escalation and ctx.open_escalation(mr) and mr.escalation.owner == old:
+            mr.escalation.owner = cover
+            ctx.details.append(f"{ref(mr)} follow-up → {ctx.s.name(cover)}")
+            if cover:
+                send(ctx, cover, "escalation", [f"You now own follow-up for {ref(mr)}.", mr.escalation.note],
+                     mr_ids=[mr.id])
+        if not ctx.taken_over(mr):
+            continue
+        if mr.assignee == old:
+            if not absent and ctx.reviewed_by(mr, old):
+                ctx.details.append(f"{ref(mr)} stays with {ctx.s.name(old)} · already started")
+                continue
+            if not cover:
+                ctx.details.append(f"{ref(mr)} has no eligible cover")
+                continue
+            if assign(ctx, mr, cover, reason):
+                mr.reviewers = eligible[:2]
+                moved += 1
+                if absent:
+                    covered.setdefault(cover, []).append(mr.id)
+                ctx.details.append(f"{ref(mr)} → {ctx.s.name(cover)}")
+                mr_post(ctx, mr)
+        elif mr.assignee and old in mr.reviewers and absent:
+            mr.reviewers = [mr.assignee, *[p for p in eligible if p != mr.assignee][:1]]
+            ctx.details.append(f"{ref(mr)} reviewers → {reviewers_text(ctx, mr)}")
+            mr_post(ctx, mr)
+    for person, ids in covered.items():
+        refs = ", ".join(ref(ctx.s.mrs[i]) for i in ids)
+        send(ctx, person, "handover", [f"You cover {ctx.s.name(old)} on {refs}."], mr_ids=ids)
     return moved
 
 
@@ -632,7 +722,8 @@ def mark_out(ctx: Ctx, person: str, start: date, end: date, actor: str, role: st
         ctx.s.days[ctx.today.isoformat()] = DayRecord(date=ctx.today, master=plan.master, secondary=plan.secondary,
                                                       source=plan.source, pinned=True, reason=plan.reason,
                                                       updated_by=actor, updated_at=ctx.now)
-        move_open_mrs(ctx, person, plan.master, "handover")
+    if start <= ctx.today <= end:
+        move_open_mrs(ctx, person, ctx.pair_today()[0], "handover")
     for k, pin in list(ctx.s.pins.items()):
         d = date.fromisoformat(k)
         if start <= d <= end and person in (pin.master, pin.secondary):
@@ -714,6 +805,8 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
     if mr.state != "opened":
         raise ActionError(400, "This MR is closed.")
     require_taken_over(ctx, mr)
+    if actor == mr.author:
+        raise ActionError(400, "Authors cannot review their own work.")
     if not assign(ctx, mr, actor, "manual", by=actor):
         return f"{ref(mr)} is already yours."
     activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
@@ -727,6 +820,8 @@ def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
     require_taken_over(ctx, mr)
     if role == "engineer" and mr.assignee != actor:
         raise ActionError(403, "You can only pass on MRs assigned to you.")
+    if to == mr.author or not ctx.available(to, ctx.today):
+        raise ActionError(400, "Choose an available reviewer other than the author.")
     prev = mr.assignee
     if not assign(ctx, mr, to, "manual", by=actor):
         return f"{ref(mr)} is already with {ctx.s.name(to)}."
@@ -753,10 +848,16 @@ def request_info(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", so
     mr = get_mr(ctx, mr_id)
     f = ctx.facts(mr)
     missing = [field_label(m) for m in f.check.missing]
-    undeclared = [c.address for c in f.plan.undeclared]
+    undeclared = [c.address for c in f.plan.undeclared] if f.plan.found else []
+    if mr.author == actor:
+        raise ActionError(400, "Authors cannot request information from themselves.")
+    if ctx.question(mr):
+        return f"Already waiting for {ctx.s.name(mr.author)} on {ref(mr)}. No reminder sent."
+    mr.question_revision = ctx.evidence(mr)
     body = render.request_info_comment(mr.author, missing, undeclared, note or None)
     mr.comments.append(MRComment(at=ctx.now, author=MERGEDUTY, body=body))
     _decision(ctx, mr, "request_info", actor, note or "Information requested.", source)
+    mr_post(ctx, mr)
     items = missing + [f"confirm the destroy of {a.split('.')[-2]}.{a.split('.')[-1]}" for a in undeclared]
     send(ctx, mr.author, "info_requested",
          [f"{ctx.s.name(actor)} asked for more on {ref(mr)} \"{mr.title}\":"] +
@@ -779,6 +880,7 @@ def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source
     mr.escalation = Escalation(owner=owner, opened_by=actor, opened_at=ctx.now, tagged=[mr.author, *f.owners],
                                note=note)
     _decision(ctx, mr, "escalate", actor, note or "Escalated to the area owners.", source)
+    mr_post(ctx, mr)
     tags = " ".join(f"@{p}" for p in [mr.author, *f.owners])
     send(ctx, ctx.s.rotation.team_channel, "escalation",
          tpl.render_message(ctx, "escalation_post", {"escalation": {"owner": ctx.s.name(owner) if owner else None,
@@ -801,25 +903,27 @@ def approve(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", checked
     """Records the decision note only; the real approval happens in GitLab (E-1, A-8)."""
     mr = get_mr(ctx, mr_id)
     if ctx.facts(mr).critical and not checked:
-        raise ActionError(422, "This MR destroys a Critical resource. Tick \"I checked what depends on this\" first.")
-    _decision(ctx, mr, "approve", actor, note or "Approved.", source, checked)
-    if mr.escalation and mr.escalation.state == "open":
-        mr.escalation.state = "resolved"
-        mr.escalation.resolved_at = ctx.now
-    audit(ctx, actor, role, "mr.approve", "mr", mr.id, f"Approval note recorded on {ref(mr)}", None,
-          {"note": note, "checked_dependents": checked})
-    activity(ctx, "decision", f"{ctx.s.name(actor)} recorded approval on {ref(mr)}"
-             f"{' (dependents checked)' if checked else ''}.", mr.id)
-    return f"Decision recorded for {ref(mr)}. Approve in GitLab to merge."
+        raise ActionError(422, "This change carries Critical risk. Tick \"I checked what depends on this\" first.")
+    msg = note.strip() or "Dependencies checked."
+    mr.events.append(Event(kind="dependency_check", actor=actor, at=ctx.now, note=msg))
+    audit(ctx, actor, role, "mr.dependency_check", "mr", mr.id, f"Dependency note on {ref(mr)}", None,
+          {"note": msg, "checked_dependents": checked, "source": source, "revision": ctx.evidence(mr)})
+    activity(ctx, "decision", f"{ctx.s.name(actor)} recorded a dependency check on {ref(mr)}.", mr.id)
+    return f"Check recorded on {ref(mr)}. GitLab approvals are unchanged."
 
 
-def resolve_escalation(ctx: Ctx, mr_id: str, actor: str, role: str) -> str:
+def resolve_escalation(ctx: Ctx, mr_id: str, actor: str, role: str, outcome: str) -> str:
     mr = get_mr(ctx, mr_id)
     if not mr.escalation or mr.escalation.state != "open":
         raise ActionError(400, "No open escalation.")
+    if not outcome.strip():
+        raise ActionError(422, "Describe how the escalation was resolved.")
+    mr.events.append(Event(kind="resolution", actor=actor, at=ctx.now, note=outcome.strip()))
     mr.escalation.state = "resolved"
     mr.escalation.resolved_at = ctx.now
-    audit(ctx, actor, role, "mr.resolve_escalation", "mr", mr.id, f"Escalation on {ref(mr)} resolved")
+    mr_post(ctx, mr)
+    audit(ctx, actor, role, "mr.resolve_escalation", "mr", mr.id, f"Escalation on {ref(mr)} resolved",
+          None, {"outcome": outcome})
     activity(ctx, "escalation", f"{ctx.s.name(actor)} resolved the escalation on {ref(mr)}.", mr.id)
     return "Escalation resolved."
 
@@ -1101,7 +1205,10 @@ def update_settings(ctx: Ctx, changes: dict[str, object], actor: str, role: str)
     before = {k: getattr(rot, k) for k in changes if hasattr(rot, k)}
     data = rot.model_dump()
     data.update(changes)
-    ctx.s.rotation = type(rot).model_validate(data)
+    try:
+        ctx.s.rotation = type(rot).model_validate(data)
+    except ValueError as exc:
+        raise ActionError(422, "Invalid rotation settings. Check the capacity and working hours.") from exc
     audit(ctx, actor, role, "settings.edit", "rotation", rot.id, f"Settings changed: {', '.join(changes)}",
           {k: _jsonable(v) for k, v in before.items()}, {k: _jsonable(v) for k, v in changes.items()})
     return "Settings saved."
@@ -1114,6 +1221,26 @@ def _jsonable(v: object) -> object:
 
 
 # ------------------------------------------------------------------ demo injection
+
+def author_update(ctx: Ctx, mr_id: str, actor: str) -> str:
+    """Demo an inbound description change. Never write the source repository."""
+    from ..domain.plan_facts import parse_declared
+    mr = get_mr(ctx, mr_id)
+    question = ctx.question(mr)
+    plan = ctx.facts(mr).plan
+    if not question or not plan.found or not plan.undeclared or mr.state != "opened":
+        raise ActionError(409, "No outstanding request about an undeclared plan change.")
+    addresses = parse_declared(mr.description) + [c.address for c in plan.undeclared]
+    mr.description += "\n## Expected destroys or replacements\n" + "\n".join(addresses)
+    ctx.refresh(mr)
+    text = f"{ctx.s.name(mr.author)} updated {ref(mr)} · declared {', '.join(addresses)}. Review the plan again."
+    mr.events.append(Event(kind="author_update", actor=mr.author, at=ctx.now, note=text))
+    send(ctx, mr.assignee or question.person, "author_update", [text], mr_ids=[mr.id],
+         buttons=[Button(label="Open", action="open_mr", mr_id=mr.id)], dedupe_key=f"update:{mr.id}:{ctx.evidence(mr)}")
+    mr_post(ctx, mr)
+    audit(ctx, actor, "manager", "demo.author_update", "mr", mr.id, text)
+    return text
+
 
 def inject(ctx: Ctx, scenario: str, count: int) -> str:
     pool = [m for m in ctx.sample.inject_scenarios if m["scenario"] == scenario]
@@ -1161,6 +1288,12 @@ def flood(ctx: Ctx, count: int = 45) -> str:
         # Spread over the last working day, so waits range from minutes to a full day of working hours.
         mr.ready_at = last_day + timedelta(minutes=11 * i)
         mr.assignments, mr.decisions, mr.escalation, mr.comments = [], [], None, []
+        # DW-5. A new review cycle cannot inherit a merged revision’s approval or alert receipt.
+        mr.alert_revision = mr.question_revision = None
+        mr.alerted = False
+        if mr.bot:
+            mr.bot.approvals = []
+            mr.bot.closed_at = None
         mr.events = [Event(kind="opened", actor=mr.author, at=mr.ready_at)]
     ctx.invalidate()
     process_new(ctx, picked)

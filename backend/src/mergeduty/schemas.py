@@ -71,6 +71,19 @@ class DutyPair(BaseModel):
 
 
 class QueueItem(BaseModel):
+    plan_exact: bool
+    resource: str
+    author_prompt: str
+    risk_summary: str
+    coached: bool
+    elapsed: str
+    clock: str
+    owner_followup: str | None
+    followup: PersonRef | None
+    first_review_pending: bool
+    reason: str
+    revision: str
+    web_url: str
     id: str
     ref: str
     repo: str
@@ -175,7 +188,32 @@ class ActivityItem(BaseModel):
     mr_id: str | None
 
 
+class Intervention(BaseModel):
+    key: str
+    kind: str
+    title: str
+    detail: str
+    href: str = ""
+    mr_id: str = ""
+    confirm: str = ""
+
+
+class ConfirmIssue(BaseModel):
+    key: str
+    version: int
+    preview: bool = False
+
+
 class TodayView(BaseModel):
+    owned: list[str]
+    supporting: list[str]
+    urgent_support: list[str]
+    author_tasks: list[str]
+    ranked: list[QueueItem]
+    week: list[DutyPair]
+    issues: list[Intervention]
+    maintenance: str
+    in_pool: bool
     version: int
     now: datetime
     date_label: str
@@ -327,6 +365,7 @@ class TicketView(BaseModel):
 
 
 class MRDetail(BaseModel):
+    followup: PersonRef | None
     id: str
     ref: str
     repo: str

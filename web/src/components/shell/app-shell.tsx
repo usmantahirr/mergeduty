@@ -16,8 +16,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [mode, setMode] = useSidebarMode();
   const collapsed = mode === "icons";
-  const toggle = () => setMode(collapsed ? "expanded" : "icons");
-  // ⌘\ (Ctrl+\ elsewhere) collapses or expands the sidebar.
+
+  // ⌘\ (Ctrl+\ elsewhere) collapses or expands navigation labels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
@@ -40,16 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Sign-in and invite acceptance are full-page, outside the shell.
   if (path === "/sign-in" || path === "/invite") return <>{children}</>;
   return (
-    <div className="flex min-h-dvh">
-      {/* Research 8 Dec: the navy column runs the full document height (aside stretches); the nav inside stays
-          pinned to the viewport, so the sidebar never ends mid-page, even in a full-page capture. */}
-      <aside
-        className={`hidden shrink-0 self-stretch border-r border-line bg-navy transition-[width] duration-[var(--md-dur-panel)] ease-[var(--md-ease-out)] lg:block dark:border-white/10 ${collapsed ? "w-[72px]" : "w-[248px]"}`}
-      >
-        <div className="sticky top-0 h-dvh overflow-hidden">
-          <Sidebar collapsed={collapsed} onToggle={toggle} />
-        </div>
-      </aside>
+    <div className="flex min-h-dvh bg-panel">
       <Sheet open={menu} onOpenChange={setMenu}>
         <SheetContent side="left" className="border-0 p-0 data-[side=left]:w-[260px]">
           <SheetTitle className="sr-only">Menu</SheetTitle>
@@ -57,11 +48,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
+        <TopBar compact={collapsed} onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
         <main
           key={entered ?? "first-load"}
-          // Design round 8 Dec: left-aligned and full width, 28 px side padding (no centred column).
-          className={`w-full max-w-[1920px] flex-1 px-4 pt-6 pb-12 sm:px-7 ${entered ? "md-enter" : ""}`}
+          className={`mx-auto w-full flex-1 px-4 pt-6 pb-12 sm:px-7 ${path === "/" ? "max-w-[1368px]" : "max-w-[1680px]"} ${entered ? "md-enter" : ""}`}
         >
           {children}
         </main>

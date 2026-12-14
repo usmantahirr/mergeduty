@@ -344,10 +344,10 @@ def test_cx1_connections_for_managers(client: TestClient) -> None:
 
 def test_su1_setup_checklist_from_state(client: TestClient) -> None:
     d = client.get("/api/setup", headers=MAX).json()
-    assert d["total"] == 7 and d["done"] == 7
+    assert d["total"] == 7 and d["done"] == 6
     client.patch("/api/settings", json={"shadow_mode": True}, headers=MAX)
     d = client.get("/api/setup", headers=MAX).json()
-    assert d["done"] == 6 and not d["steps"][-1]["done"]
+    assert d["done"] == 5 and not d["steps"][-1]["done"]
     assert client.get("/api/setup", headers=DEE).status_code == 403
 
 
@@ -489,7 +489,7 @@ def test_queue_redesign_groups_tiles_and_next_steps(client: TestClient) -> None:
     by = {i["ref"]: i for i in q["items"]}
     assert [i["group"] for i in q["items"]] == sorted((i["group"] for i in q["items"]),
                                                        key=["attention", "review", "merge"].index)
-    assert by["!624"]["status"]["label"] == "Escalated" and by["!624"]["next_step"] == "Review now"
+    assert by["!624"]["status"]["label"] == "Escalated" and by["!624"]["next_step"] == "Follow up"
     assert by["!917"]["next_step"] == "Review again" and by["!920"]["next_step"] == "Pick another reviewer"
     assert by["!412"]["group"] == "merge" and by["!412"]["next_step"] == "Merge in GitLab"
     assert by["!150"]["status"]["label"] == "Outside churn · PROD"  # approved, still attention
@@ -555,3 +555,128 @@ def test_deactivate_takes_them_out_of_the_pool_and_reactivate_does_not_re_add(cl
     r = client.post("/api/people/ada/deactivate", json={"off": False}, headers=MAX).json()
     assert "In the rotation" in r["message"]
     assert rt().read(lambda ctx: "ada" not in ctx.s.pool)
+
+
+def test_dw1_personal_focus(client: TestClient) -> None:
+    dee, eli, ada = [client.get("/api/today", headers=h).json() for h in (DEE, ELI, VIEW)]
+    assert [t["counts"]["mine"] for t in (dee, eli, ada)] == [7, 0, 0]
+    assert dee["owned"][:3] == ["messaging-919", "network-624", "messaging-906"]
+    assert len(eli["supporting"]) == 7 and not ada["supporting"] and "!" not in ada["answer"]
+    assert not any(i["past_target"] for i in client.get("/api/queue", headers=DEE).json()["items"])
+
+
+def test_dw2_evidence_and_waiting(client: TestClient) -> None:
+    assert client.post("/api/mrs/storage-301/record-approval", headers=DEE,
+                       json={"checked_dependents": True}).is_success
+    mr = client.get("/api/mrs/storage-301", headers=DEE).json()
+    assert mr["approvals_given"] == 0 and mr["group"] == "attention" and "verify" in mr["answer"].lower()
+    path = "/api/mrs/messaging-919"
+    for _ in range(2):
+        assert client.post(path + "/request-info", headers=DEE, json={}).is_success
+    assert len([m for m in client.get("/api/slack?person=pia", headers=MAX).json()["dms"]
+                if m["kind"] == "info_requested"]) == 1
+    client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
+    row = next(i for i in client.get("/api/queue", headers=DEE).json()["items"] if i["ref"] == "!919")
+    assert row["status"]["kind"] == "info_requested" and row["max_risk"] == "High"
+
+
+def test_dw3_urgent_at_night(client: TestClient) -> None:
+    def alerts() -> int:
+        from mergeduty.api.routes import rt
+        return sum(m.kind == "destroy_alert" and m.channel == "channel" for m in rt().store.state.messages)
+    before = alerts()
+    client.post("/api/demo/clock", json={"action": "end_of_day"}, headers=MAX)
+    client.post("/api/demo/inject", json={"scenario": "burst", "count": 9}, headers=MAX)
+    assert alerts() == before + 3
+    client.post("/api/demo/clock", json={"action": "next_morning"}, headers=MAX)
+    assert alerts() == before + 3
+
+
+def test_dw4_absence(client: TestClient) -> None:
+    client.post("/api/mrs/messaging-919/request-info", headers=DEE, json={})
+    body = {"person": "dee", "start": "2026-12-07", "end": "2026-12-07"}
+    assert client.post("/api/rotation/mark-out", json=body, headers=DEE).is_success
+    for i in client.get("/api/queue", headers=MAX).json()["items"]:
+        if i["repo_mode"] == "taken_over":
+            assert i["assignee"] and not any(p["id"] in ("dee", i["author"]["id"]) for p in i["reviewers"])
+    assert client.get("/api/mrs/network-624", headers=MAX).json()["escalation"]["owner"]["id"] != "dee"
+
+
+def test_dw5_decisions(client: TestClient) -> None:
+    assert not client.get("/api/today", headers=DEE).json()["issues"]
+    t = client.get("/api/today", headers=MAX).json()
+    assert {i["kind"] for i in t["issues"]} == {"risk", "calendar"}
+    url = "/api/today/confirm"
+    body = {"key": t["issues"][0]["key"], "version": t["version"]}
+    assert client.post(url, json=body, headers=ELI).status_code == 403
+    assert client.post(url, json=body, headers=MAX).is_success
+    assert client.post(url, json=body, headers=MAX).status_code == 409
+    watched = client.get("/api/mrs/storage-301", headers=MAX).json()
+    assert watched["followup"]["id"] == "max" and [p["id"] for p in watched["reviewers"]] == ["bo", "fay"]
+    t = client.get("/api/today", headers=MAX).json()
+    assert len(t["issues"]) == 1 and t["issues"][0]["kind"] == "calendar"
+    body = {"key": t["issues"][0]["key"], "version": t["version"]}
+    assert client.post(url, json=body, headers=MAX).is_success
+    assert not client.get("/api/today", headers=MAX).json()["issues"]
+    client.post("/api/demo/flood", headers=MAX)
+    t = client.get("/api/today", headers=MAX).json()
+    issue = next(i for i in t["issues"] if i["kind"] == "capacity")
+    body = {"key": issue["key"], "version": t["version"]}
+    preview = client.post(url, json={**body, "preview": True}, headers=MAX).json()
+    assert len(preview["details"]) == 9
+    assert client.get("/api/today", headers=ELI).json()["counts"]["mine"] == 44
+    applied = client.post(url, json=body, headers=MAX).json()
+    assert applied["details"] == preview["details"]
+    assert client.get("/api/today", headers=ELI).json()["counts"]["mine"] == 36
+    assert client.get("/api/today", headers=VIEW).json()["counts"]["mine"] == 8
+
+
+def test_dw3_polls_and_monday_digest(client: TestClient) -> None:
+    from mergeduty.api.routes import rt
+    for _ in range(9):
+        assert client.post("/api/demo/inject", json={"scenario": "burst", "count": 1}, headers=MAX).is_success
+    assert client.post("/api/demo/clock", json={"action": "plus_hour"}, headers=MAX).is_success
+    routine = [m for m in rt().store.state.messages if m.to == "eli" and m.kind in ("new_mr", "new_mr_batch")]
+    assert len(routine) == 1 and len(routine[0].mr_ids) == 8
+    assert client.post("/api/demo/clock", json={"action": "play_week"}, headers=MAX).is_success
+    digest = [m for m in rt().store.state.messages if m.kind == "monday_digest"]
+    assert len(digest) == 1 and digest[0].to == "max" and digest[0].channel == "email"
+    assert "p90" in " ".join(digest[0].lines) and "waiting" in " ".join(digest[0].lines)
+
+
+def test_dw2_explicit_closure_and_author_update(client: TestClient) -> None:
+    url = "/api/mrs/network-624/"
+    client.post(url + "record-approval", json={"checked_dependents": True}, headers=DEE)
+    assert client.get(url.rstrip("/"), headers=DEE).json()["escalation"]["state"] == "open"
+    assert client.post(url + "resolve-escalation", json={}, headers=DEE).status_code == 422
+    assert client.post(url + "resolve-escalation", json={"note": "Owner confirmed."}, headers=DEE).is_success
+    client.post("/api/mrs/messaging-919/request-info", json={}, headers=DEE)
+    path = "/api/demo/author-update/messaging-919"
+    assert client.post(path, headers=DEE).status_code == 403
+    assert client.post(path, headers=MAX).is_success
+    assert client.post(path, headers=MAX).status_code == 409
+    row = next(i for i in client.get("/api/queue", headers=DEE).json()["items"] if i["ref"] == "!919")
+    assert row["status"]["kind"] != "info_requested" and row["max_risk"] == "High"
+
+
+def test_dw4_pinned_pair_preview(client: TestClient) -> None:
+    friday = "2026-12-11"
+    assert client.post("/api/rotation/reassign", headers=MAX,
+                       json={"date": friday, "master": "ada", "secondary": "bo"}).is_success
+    body = {"start": friday, "end": friday, "person": "ada", "preview": True}
+    proposal = client.post("/api/rotation/mark-out", json=body, headers=VIEW).json()
+    assert any("pinned" in line and "Ada / Bo → Bo / Cy" in line for line in proposal["details"])
+    assert client.get("/api/today", headers=MAX).json()["week"][-1]["master"]["id"] == "ada"
+
+
+def test_dw1_personal_message_order_and_target(client: TestClient) -> None:
+    for who, kind, expected in (("dee", "morning_master", ["!919", "!624", "!906"]),
+                                ("eli", "morning_secondary", ["!919"])):
+        inbox = client.get("/api/slack?person=" + who, headers=MAX).json()["dms"]
+        msg = next(m for m in inbox if m["kind"] == kind)
+        assert [line.split()[0] for line in msg["lines"] if line.strip().startswith("!")] == expected
+    assert client.patch("/api/settings", json={"turnaround_target_minutes": 60}, headers=MAX).is_success
+    assert client.post("/api/mrs/messaging-919/request-info", json={}, headers=DEE).is_success
+    rows = {i["ref"]: i for i in client.get("/api/today", headers=DEE).json()["ranked"]}
+    assert not rows["!919"]["past_target"] and rows["!906"]["past_target"]
+    assert rows["!919"]["clock"] == "since request" and rows["!624"]["clock"] == "since escalation"

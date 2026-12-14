@@ -56,7 +56,7 @@ export function Sidebar({
   const me = useMe();
   const path = usePathname();
   const prefetch = usePrefetchRoute();
-  const items = NAV.filter((n) => !!me && n.roles.includes(me.role));
+  const items = NAV.filter((n) => !!me && (n.roles.includes(me.role) || (n.href === "/managers" && me.permissions.includes("managers.edit"))));
   const groups = (["work", "manage"] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
   const row = "flex min-h-10 w-full items-center gap-3 rounded-lg text-[14px] no-underline";
   return (
@@ -83,7 +83,7 @@ export function Sidebar({
                 return (
                   <Tip key={n.href} show={collapsed} label={n.label}>
                     <Link
-                      href={n.href}
+                      href={me?.role === "admin" && n.href === "/" ? "/?tab=team" : n.href}
                       onClick={onNavigate}
                       onMouseEnter={() => prefetch(n.href)}
                       onFocus={() => prefetch(n.href)}
@@ -104,7 +104,7 @@ export function Sidebar({
             </div>
           ))}
       </div>
-      <div className="flex items-center gap-2 px-2 lg:hidden">
+      <div className="flex items-center gap-2 px-2">
         <DemoPill onNavigate={onNavigate} />
         <span className="text-navy-ink [&_button:hover]:bg-white/10">
           <ThemeToggle />

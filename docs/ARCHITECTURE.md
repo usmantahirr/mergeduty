@@ -198,3 +198,7 @@ estimated with that reason). Notes: the latest raw body per bot per MR is stored
 
 Run: `make install`, then `make dev` (API :8000, dashboard :3000 with Turbopack; it warms every route once after start, `make dev-warm` alone). Navigation timings and bundle sizes: `docs/PERFORMANCE.md`. `make check` runs the OpenAPI export, lint,
 typecheck and tests.
+
+## Dawn workflow state · DW-1 to DW-5
+
+See [Dawn](DAWN.md) for role boundaries and acceptance scenarios. The demo uses the existing versioned state store and simulated clock. Rotation setting `secondary_max_open` defaults to 8 (1–500). It controls the manager relief proposal independently of primary overflow. The setting is editable in Settings. Existing saved states load with defaults for confirmations, alert revisions, question fingerprints and buffered routine assignments. Previews collect recipients and details on a copy without contacting webhooks. No extra service is required.

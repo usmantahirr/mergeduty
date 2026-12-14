@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "../styles/theme.css";
 @import "../styles/motion.css";
+@import "../styles/dawn.css";
 
 @custom-variant dark (&:is(.dark *));
 

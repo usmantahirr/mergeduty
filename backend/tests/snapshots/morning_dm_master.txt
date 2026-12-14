@@ -1,12 +1,12 @@
 You're today's merge master for Platform infra (secondary: Eli).
-10 open MRs · oldest !906, waiting 2 d 3 h
+Reviews for you: 10 · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open
   !150 destroy outside expected churn in PROD
   !301 undeclared destroy (1 resource), request information
 --- email ---
 You're today's merge master for Platform infra (secondary: Eli).
-10 open MRs · oldest !906, waiting 2 d 3 h
+Reviews for you: 10 · oldest !906, waiting 2 d 3 h
 Needs attention first:
   !624 escalated, still open
   !150 destroy outside expected churn in PROD

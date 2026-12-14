@@ -216,8 +216,8 @@ def test_drawer_answer_and_primary_action_follow_the_queue_priority() -> None:
     """MR drawer, 8 Dec: one answer line and one primary button, from the same top flag as the queue row."""
     from mergeduty.domain import queue
     assert queue.drawer_answer("escalated", "attention", "1 d 7 h", "red") == (
-        "Escalated 1 d 7 h ago · resolve it or pass it on", "red")
-    assert queue.primary_action("escalated", "attention") == ("resolve", "Resolve escalation")
+        "Escalated 1 d 7 h ago · follow up with the owner", "red")
+    assert queue.primary_action("escalated", "attention") == ("gitlab", "Follow up in GitLab")
     assert queue.primary_action("undeclared_destroy", "attention") == ("request", "Request information")
     assert queue.drawer_answer(None, "merge", "2 h") == ("Approved · the author merges in GitLab", "green")
     assert queue.drawer_answer(None, "review", "3 h")[0] == "Waiting 3 h for a first review"

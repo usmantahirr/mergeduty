@@ -25,7 +25,7 @@ class Kind:
 KINDS: tuple[Kind, ...] = (
     Kind("morning", "Morning message on your duty days", "08:45 · who's on duty and what needs attention",
          ("dm", "email"), ("morning_master", "morning_secondary")),
-    Kind("new_mr", "New MR assigned to you", "Grouped every 15 minutes, never at night", ("dm",),
+    Kind("new_mr", "New MR assigned to you", "Grouped over 10 minutes, never at night", ("dm",),
          ("new_mr", "new_mr_batch")),
     Kind("swaps", "Swaps and handovers", "Someone is waiting on your answer", (),
          ("swap_request", "swap_answer", "handover", "handover_notice"), locked=True),

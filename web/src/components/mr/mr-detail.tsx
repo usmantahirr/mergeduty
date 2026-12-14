@@ -94,6 +94,17 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             </Chip>
           ) : null}
         </div>
+          {mr.escalation ? (
+            <Panel className="px-5 py-3 text-[13px]">
+              <span className={mr.escalation.state === "open" ? "font-semibold text-bad" : "font-semibold text-good"}>
+                Escalation {mr.escalation.state}
+              </span>{" "}
+              · owner {mr.escalation.owner?.name ?? "the team channel"} · tagged {mr.escalation.tagged.map((p) => p.name).join(", ")}
+              {mr.escalation.note ? <div className="mt-1 text-muted-ink">{mr.escalation.note}</div> : null}
+            </Panel>
+          ) : null}
+        {mr.followup && mr.escalation?.state !== "open" &&
+          <p className="text-sm text-muted-ink">{mr.followup.full_name} is following up with the GitLab reviewers.</p>}
         <MrActions mr={mr} />
       </header>
 
@@ -203,16 +214,6 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           {!inDrawer ? <ChecksPanel mr={mr} /> : null}
 
           <HintPanel mr={mr} />
-
-          {mr.escalation ? (
-            <Panel className="px-5 py-3 text-[13px]">
-              <span className={mr.escalation.state === "open" ? "font-semibold text-bad" : "font-semibold text-good"}>
-                Escalation {mr.escalation.state}
-              </span>{" "}
-              · owner {mr.escalation.owner?.name ?? "the team channel"} · tagged {mr.escalation.tagged.map((p) => p.name).join(", ")}
-              {mr.escalation.note ? <div className="mt-1 text-muted-ink">{mr.escalation.note}</div> : null}
-            </Panel>
-          ) : null}
 
           <Panel>
             {/* Audit 8 Dec: the shared PanelHeader (title, meta, action, "?" on one row). */}

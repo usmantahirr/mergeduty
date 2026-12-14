@@ -70,7 +70,13 @@ def version() -> S.VersionView:
 
 @router.get("/today", response_model=S.TodayView, tags=["today"])
 def today(c: Caller = Depends(require("read.today"))) -> S.TodayView:
-    return rt().read(lambda ctx: views.today_view(ctx, c.person))
+    return rt().read(lambda ctx: views.today_view(ctx, c.person, c.can("read.team_overview")))
+
+
+@router.post("/today/confirm", response_model=S.ActionResult, tags=["today"])
+def confirm_issue(body: S.ConfirmIssue, c: Caller = Depends(require("rotation.reassign"))) -> S.ActionResult:
+    from ..services.workday import confirm
+    return run(lambda ctx: confirm(ctx, body, c.actor, c.role.value), body.preview, undoable=True)
 
 
 @router.get("/queue", response_model=S.QueueView, tags=["today"])
@@ -168,8 +174,8 @@ def approve(mr_id: str, body: S.ApproveBody, c: Caller = Depends(require("mr.dec
 
 
 @router.post("/mrs/{mr_id}/resolve-escalation", response_model=S.ActionResult, tags=["mrs"])
-def resolve_escalation(mr_id: str, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
-    return run(lambda ctx: ops.resolve_escalation(ctx, mr_id, c.actor, c.role.value), undoable=True)
+def resolve_escalation(mr_id: str, body: S.NoteBody, c: Caller = Depends(require("mr.decide"))) -> S.ActionResult:
+    return run(lambda ctx: ops.resolve_escalation(ctx, mr_id, c.actor, c.role.value, body.note), undoable=True)
 
 
 @router.post("/mrs/{mr_id}/hint-feedback", response_model=S.ActionResult, tags=["mrs"])
@@ -616,6 +622,12 @@ def slack_action(body: S.SlackActionBody, _: Caller = Depends(caller)) -> S.Acti
 def demo(_: Caller = Depends(require("read.today"))) -> S.DemoView:
     _demo()
     return rt().read(views.demo_view)
+
+
+@router.post("/demo/author-update/{mr_id}", response_model=S.ActionResult, tags=["demo"])
+def author_update(mr_id: str, c: Caller = Depends(require("demo.control"))) -> S.ActionResult:
+    _demo()
+    return run(lambda ctx: ops.author_update(ctx, mr_id, c.actor), undoable=True, clears_facts=True)
 
 
 @router.post("/demo/clock", response_model=S.ActionResult, tags=["demo"])

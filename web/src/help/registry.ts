@@ -36,10 +36,10 @@ export const HELP = {
   },
   "profile.appearance": {
     short: "Only changes how the dashboard looks for you.",
-    what: "The colour theme and the sidebar width.",
+    what: "Colour theme and navigation labels.",
     why: "Comfort only; nothing about your data changes.",
     source: "Stored in this browser for you.",
-    use: "Pick what suits you; ⌘\\ also collapses the sidebar.",
+    use: "Pick what suits you; ⌘\\ toggles navigation labels.",
   },
   "today.duty": {
     short: "Today's merge master and secondary, who is out, and tomorrow's pair.",
@@ -63,11 +63,11 @@ export const HELP = {
     use: "Click a header to sort, shift-click to add a second sort. Filters and sort live in the URL, so copy it to share a view, or save it under Views. Export CSV takes every page of the current filter and is written to the audit log. A row opens the MR.",
   },
   "today.queue": {
-    short: "Every open MR, most urgent first.",
-    what: "Every open MR in three groups. Needs attention: something is blocking or risky. To review: nothing flagged, waiting for a first review. Ready to merge: approved; the author merges in GitLab. Oldest first in each group.",
-    why: "The order the master should work in.",
-    source: "GitLab MRs and plan artifacts, Claude's review notes, the checklist. Checked every 2 minutes.",
-    use: "Press the row's next step. Hover a status for the other flags, dots for approvals, avatars for reviewers; a bot icon means the older bot picked them. Keys: j and k move between rows, Enter opens the MR, t takes it, p opens Pass on. Each group shows up to 10 MRs; View all opens the rest in All MRs.",
+    short: "Owned work, other reviews and the team queue.",
+    what: "Your first five requests. Verified production risk, escalations and the oldest untouched review stay visible.",
+    why: "An assigned reviewer and a backup have different responsibilities.",
+    source: "GitLab reviewers, plan evidence, the checklist and follow-up history.",
+    use: "Use j and k to move, Enter to open, t to take and p to pass on a managed request.",
   },
   "today.latest": {
     short: "The three latest things MergeDuty did: assignments, messages, decisions.",
@@ -81,7 +81,7 @@ export const HELP = {
     what: "The five-line summary, the same text as MergeDuty's comment on the MR.",
     why: "Lets the approver decide without reading the whole plan.",
     source: "Plan artifact, path rules, Claude's review notes, Jira. Line 1 is the title unless the summary writer is on.",
-    use: "A red top line means request information first.",
+    use: "Check the source first. Verify estimates against the latest plan before asking the author.",
   },
   "mr.plan": {
     short: "What the plan destroys or replaces, rated by risk, and whether the MR declared it.",

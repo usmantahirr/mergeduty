@@ -43,7 +43,7 @@ function Row({ label, hint, id, children }: { label: string; hint?: string; id?:
   );
 }
 
-const BASIC = ["time_zone", "notify_at", "working_days", "overflow_max_open", "turnaround_target_minutes"] as const;
+const BASIC = ["time_zone", "notify_at", "working_days", "overflow_max_open", "secondary_max_open", "turnaround_target_minutes"] as const;
 const ADVANCED = ["channels", "llm", "shadow_mode", "monday_digest", "tone_emoji", "timeline_max_people"] as const;
 
 /** Percent of weekday arrivals at or after a time of day: the same rule as domain/metrics.share_after. */
@@ -178,6 +178,9 @@ function RotationSection({ rot, readOnly, part, hooks = [] }: { rot: Rot; readOn
         </Row>
         <Row label="Overflow threshold" hint="Past this many open MRs, new ones go to the secondary">
           <Input type="number" min={1} className="w-[100px]" value={v.overflow_max_open ?? 8} onChange={(e) => setV({ ...v, overflow_max_open: Number(e.target.value) })} />
+        </Row>
+        <Row label="Backup capacity" hint="Suggest relief when both reviewers reach their limit">
+          <Input type="number" min={1} max={500} className="w-[100px]" value={v.secondary_max_open ?? 8} onChange={(e) => setV({ ...v, secondary_max_open: Number(e.target.value) })} />
         </Row>
         <Row label="Turnaround target" hint="Working hours to first review">
           <div className="flex items-center gap-2">

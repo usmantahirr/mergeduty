@@ -34,7 +34,6 @@ for (const theme of ["light", "dark"]) {
     }
     await page.addScriptTag({ content: AXE });
     const result = await page.evaluate(async () => {
-      // eslint-disable-next-line no-undef
       const r = await axe.run(document, { runOnly: { type: "rule", values: ["color-contrast"] } });
       return r.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
     });

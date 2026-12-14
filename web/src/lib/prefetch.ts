@@ -20,7 +20,6 @@ const SETTINGS: Q = [["settings"], () => unwrap(api.GET("/api/settings"))];
 export const ROUTE_QUERIES: Record<string, Q[]> = {
   "/": [
     [["today"], () => unwrap(api.GET("/api/today"))],
-    [["queue"], () => unwrap(api.GET("/api/queue"))],
   ],
   "/my-duty": [[["my-duty"], () => unwrap(api.GET("/api/my-duty"))]],
   "/rotation": [[["rotation"], () => unwrap(api.GET("/api/rotation/days"))]],
