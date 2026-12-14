@@ -171,16 +171,16 @@
 .dawn-nav nav > .dawn-nav-divider:hover { background: var(--md-line); }
 
 /* Decision 3 (14 Dec): the slim Today header. One band of about 76 px: date, sun mark, serif headline, partner line,
-   See week and the one primary action. The landscape (dawn.svg) fills the free space in the band as a strip. */
+   See week and the one primary action. The founder kept the landscape (dawn.svg) and asked for it whole, not cut in
+   half, so the band is about 132 px and shows the full illustration between the partner line and the actions. */
 .dawn-band {
   position: relative;
   overflow: hidden;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  min-height: 76px;
-  padding: 12px 20px;
+  gap: 10px 24px;
+  min-height: 132px;
+  padding: 16px 24px;
   border: 1px solid var(--md-line);
   border-radius: 14px;
   background: linear-gradient(90deg, var(--dawn-cream), var(--md-tint));
@@ -203,35 +203,43 @@
 }
 .dawn-band-title { min-width: 0; }
 .dawn-band-art {
-  flex: 1 1 120px;
+  /* The whole landscape, sun included: 690 × 174, so 132 px tall needs about 520 px. */
+  flex: 1 1 520px;
   align-self: stretch;
-  min-width: 120px;
-  margin-block: -12px;
-  background: url(/dawn.svg) center bottom / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  max-width: 560px;
+  min-width: 160px;
+  margin: -16px 0 -16px auto;
+  background: url(/dawn.svg) right bottom / contain no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 .dark .dawn-band-art { filter: brightness(.83) saturate(.86); }
 .dawn-band .dawn-date { font-size: 11px; line-height: 1.2; }
 .dawn-band h1 {
-  font: normal 26px/1.15 Georgia, "Times New Roman", serif;
+  font: normal 30px/1.15 Georgia, "Times New Roman", serif;
   letter-spacing: -.02em;
   margin-top: 2px;
   text-wrap: balance;
 }
-.dawn-partner { display: inline-flex; align-items: center; gap: 9px; color: var(--md-muted); font-weight: 520; font-size: 14px; }
-.dawn-band-actions { display: flex; align-items: center; gap: 8px 14px; margin-left: auto; flex-wrap: wrap; }
+.dawn-partner { display: flex; align-items: center; gap: 9px; margin-top: 8px; color: var(--md-muted); font-weight: 520; font-size: 14px; }
+.dawn-band-actions { display: flex; align-items: center; gap: 8px 14px; flex-shrink: 0; }
 .dawn-week-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-inline: 6px; color: var(--md-blue); font-weight: 550; font-size: 14px; border-radius: 8px; }
 .dawn-week-toggle:hover { background: var(--md-hover); }
 .dawn-band .dawn-action { min-height: 40px; padding: 8px 16px; gap: 12px; }
 .dawn-band + .dawn-week { border: 1px solid var(--md-line); border-top: 0; border-radius: 0 0 14px 14px; margin-top: -8px; padding-top: 22px; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .dawn-band { flex-wrap: wrap; }
+  .dawn-band-title { flex: 1 1 260px; }
+  .dawn-band-art { flex: 1 1 300px; min-height: 110px; margin-bottom: 0; }
+  .dawn-band-actions { order: 2; flex-basis: 100%; justify-content: flex-end; }
+}
 @media (max-width: 760px) {
-  .dawn-band { padding: 12px 14px; gap: 8px 12px; }
+  .dawn-band { padding: 12px 14px; gap: 8px 12px; flex-wrap: wrap; }
   .dawn-sun { width: 26px; height: 26px; }
   .dawn-band-title { flex: 1 1 0; }
   .dawn-band h1 { font-size: 22px; }
-  .dawn-partner { flex-basis: 100%; font-size: 13px; }
+  .dawn-partner { font-size: 13px; }
   .dawn-band-actions { margin-left: 0; width: 100%; justify-content: space-between; }
-  .dawn-band-art { order: 1; flex-basis: calc(100% + 28px); height: 64px; margin: 0 -14px -12px; mask-image: none; background-position: right bottom; }
+  .dawn-band-art { order: 1; flex-basis: calc(100% + 28px); max-width: none; min-width: 0; height: auto; aspect-ratio: 690 / 174; margin: 0 -14px -12px; mask-image: none; background-size: 100% auto; }
 }
 
 /* Follow-up 14 Dec: Manage tables read as cards on phones (below 640 px), like the Today queue, instead of scrolling

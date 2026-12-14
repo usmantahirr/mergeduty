@@ -75,8 +75,8 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
         <div className="dawn-band-title">
           <p className="dawn-date">{t.date_label}</p>
           <h1>{title}</h1>
+          <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
         </div>
-        <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
         <span className="dawn-band-art" aria-hidden />
         <div className="dawn-band-actions">
           <button className="dawn-week-toggle" aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>

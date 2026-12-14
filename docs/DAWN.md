@@ -25,8 +25,10 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
 3. **Slim Today header.** One band, about 76 px: date label, a small sun mark, the serif headline ("You're on duty,
    Dee."), the partner line ("Eli Novak is your backup"), See week and the one primary action (Hand over / Swap or
    mark out / Edit rotation). No landscape illustration on Today; `dawn.svg` may stay for empty states or sign-in.
-   *Later the same day the founder asked to keep the landscape:* it now fills the band's free space as a strip
-   (between the partner line and the actions; a strip along the bottom on phones), so the band stays slim.
+   *Later the same day the founder asked to keep the landscape, whole and clearly visible:* the band is now about
+   132 px with the full illustration (sun included) between the headline and the actions; the partner line sits
+   under the headline. Between 761 and 1100 px the actions take their own row; on phones the landscape is a
+   full-width strip at the bottom of the band.
 4. **Wording: "on duty / backup" everywhere.** Replaces "merge master / secondary" and "primary" in the UI, messages,
    templates, help text and docs. Config keys and API fields keep their names (no migration), the UI maps them.
 
@@ -61,7 +63,7 @@ We inspected the code and exercised isolated FastAPI demo sessions using the sam
 - **Manager** gets decisions, a short team sample and dated maintenance. The seed has two interventions. One is possible deletion on watched !301, with Bo and Fay still the GitLab reviewers. The other covers Hal and Ivy on Thursday and Friday. Acknowledging a watched risk records follow-up against that evidence and reviewer set. A calendar confirmation applies to the listed person, role and day only. It never changes a calendar or pretends the connection recovered.
 - **Admin only** lands on Manage › Managers and access. Today remains available as a read-only team queue. Combined manager/admin accounts get Managers and access under Manage. Managers with personal responsibilities can open their own queue.
 
-Dawn combines the compact navigation and review list from Relay with the warmth of Daybreak, now a slim band with a sun mark and the landscape as a strip (decision 3). Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
+Dawn combines the compact navigation and review list from Relay with the warmth of Daybreak, now a compact band with a sun mark and the whole landscape (decision 3, as amended). Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
 
 ## Implementation map
 
