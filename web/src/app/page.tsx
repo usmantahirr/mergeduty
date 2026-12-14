@@ -68,7 +68,8 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
     : t.in_pool ? <Link href="/my-duty" className="dawn-action">Swap or mark out <ArrowRight size={16} /></Link> : null;
   return (
     <>
-      {/* Dawn decision 3 (14 Dec): one slim band, ~76 px. No landscape on Today. */}
+      {/* Dawn decision 3 (14 Dec): one slim band, ~76 px. The founder kept the landscape (14 Dec, later): it fills the
+          band's free space as a strip, so the band stays slim. */}
       <section className="dawn-band">
         <span className="dawn-sun" aria-hidden />
         <div className="dawn-band-title">
@@ -76,6 +77,7 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
           <h1>{title}</h1>
         </div>
         <span className="dawn-partner">{partner && <Avatar person={partner} size={28} />}{detail}</span>
+        <span className="dawn-band-art" aria-hidden />
         <div className="dawn-band-actions">
           <button className="dawn-week-toggle" aria-expanded={week} onClick={() => setWeek(!week)}><CalendarDays size={16} />{week ? "Hide week" : "See week"}</button>
           {action}

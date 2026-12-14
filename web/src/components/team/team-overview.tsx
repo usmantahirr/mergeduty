@@ -35,9 +35,18 @@ export function TeamOverview() {
   const digest = useAction((on: boolean) => unwrap(api.PUT("/api/settings/digest", { body: { active: on } })));
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
+  // Follow-up 14 Dec: the section switcher sits on the period row as a segmented control, so Insights has one row
+  // of tabs (Review speed / Team), not two. Sections stay one at a time: the page was 2,560 px tall stacked.
   return (
     <div className="flex flex-col gap-6">
+      <Tabs defaultValue="destroys">
       <div className="flex flex-wrap items-center gap-3">
+        <TabsList aria-label="Section">
+          <TabsTrigger value="destroys">Destroys</TabsTrigger>
+          <TabsTrigger value="teams">Teams</TabsTrigger>
+          <TabsTrigger value="load">Load</TabsTrigger>
+        </TabsList>
+        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
           <SelectTrigger className="h-9 w-[150px] bg-panel" aria-label="Period"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -52,17 +61,12 @@ export function TeamOverview() {
             Monday digest
           </label>
         ) : null}
+        </div>
       </div>
       {!d ? (
         <Loading rows={4} />
       ) : (
-        // Text audit (Team overview): tabs, one section at a time; the page was 2,560 px tall.
-        <Tabs defaultValue="destroys">
-          <TabsList>
-            <TabsTrigger value="destroys">Destroys</TabsTrigger>
-            <TabsTrigger value="teams">Teams</TabsTrigger>
-            <TabsTrigger value="load">Load</TabsTrigger>
-          </TabsList>
+        <>
           <TabsContent value="destroys" className="mt-4 flex flex-col gap-5">
           <Panel>
           <PanelHeader help="team.tiles" title="Destroys" />
@@ -177,8 +181,9 @@ export function TeamOverview() {
             <LoadBars load={d.load} />
           </ChartPanel>
           </TabsContent>
-        </Tabs>
+        </>
       )}
+      </Tabs>
       {drill.node}
     </div>
   );

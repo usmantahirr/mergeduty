@@ -58,7 +58,7 @@ function SortableRow({ row, manager, onEdit, account }: { row: Row; manager: boo
           <span className="num font-semibold">{row.position}</span>
         </span>
       </td>
-      <td className="px-2 py-2.5">
+      <td className="md-card-grow px-2 py-2.5">
         <div className="flex items-center gap-2.5">
           <Avatar person={{ id: row.person.id, name: row.person.display_name, full_name: row.person.display_name, initials: row.person.initials }} size={28} />
           {manager ? (
@@ -73,8 +73,8 @@ function SortableRow({ row, manager, onEdit, account }: { row: Row; manager: boo
           ) : null}
         </div>
       </td>
-      <td className="px-2 py-2.5">
-        <span className="inline-flex items-center gap-1.5">
+      <td className="md-card-last px-2 py-2.5">
+        <span className="inline-flex flex-wrap items-center gap-1.5">
           <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap", STATUS[row.status])}>{shortStatus(row.status_label)}</span>
           {/* Phase 1 accounts: only the exception shows (invited, expired, deactivated). */}
           {account && account !== "active" ? (
@@ -90,7 +90,7 @@ function SortableRow({ row, manager, onEdit, account }: { row: Row; manager: boo
           ) : null}
         </span>
       </td>
-      <td className="num px-4 py-2.5 text-right" title={row.open_mrs ? `${row.open_mrs} open MRs assigned` : undefined}>{row.open_mrs || ""}</td>
+      <td className="num px-4 py-2.5 text-right" data-label={row.open_mrs ? "Open MRs" : undefined} title={row.open_mrs ? `${row.open_mrs} open MRs assigned` : undefined}>{row.open_mrs || ""}</td>
     </tr>
   );
 }
@@ -321,7 +321,7 @@ export function ReposTab({ canAdd }: { canAdd: boolean }) {
         {canAdd ? <Button onClick={() => setAdd(true)}>Add repository</Button> : null}
       </PanelHeader>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-[13px]">
+        <table className="md-cards w-full min-w-[720px] text-[13px]">
           <thead>
             <tr className="text-left text-[12px] text-muted-ink">
               <th className="px-5 py-2 font-semibold">Repository</th>
@@ -334,9 +334,9 @@ export function ReposTab({ canAdd }: { canAdd: boolean }) {
           <tbody>
             {q.data.repos.map((r) => (
               <tr key={r.settings.id} className="border-t border-line-soft">
-                <td className="px-5 py-3">
+                <td className="md-card-full px-5 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[13px] font-semibold">{r.settings.project_path}</span>
+                    <span className="font-mono text-[13px] font-semibold break-all">{r.settings.project_path}</span>
                     {r.pilot ? <span className="rounded bg-tint px-1.5 text-[11px] font-bold text-pill-ink">Pilot</span> : null}
                   </div>
                   {!r.plan_job ? (
@@ -348,7 +348,7 @@ export function ReposTab({ canAdd }: { canAdd: boolean }) {
                   <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", r.status === "ok" ? "bg-good-soft text-good" : "bg-subtle text-ink")}>{r.status_label}</span>
                 </td>
                 <td className="num px-2 py-3 text-[12px]">{r.codeowners_rules} rules from CODEOWNERS</td>
-                <td className="px-2 py-3">
+                <td className="md-card-full px-2 py-3">
                   {/* EXISTING-BOTS §2: the mode as a plain sentence, with the one action that changes it. */}
                   <div className="flex flex-wrap items-center gap-x-1.5 text-[13px]">
                     <span>{r.mode_line}</span>
@@ -373,7 +373,7 @@ export function ReposTab({ canAdd }: { canAdd: boolean }) {
                     <div className="mt-1 text-[12px] text-muted-ink">Two weeks with no clashes: ask for the older bot to be switched off here.</div>
                   ) : null}
                 </td>
-                <td className="num px-5 py-3">{r.open_mrs}</td>
+                <td className="num px-5 py-3" data-label="Open MRs">{r.open_mrs}</td>
               </tr>
             ))}
           </tbody>
@@ -446,7 +446,7 @@ export function PoolPage() {
               </PanelHeader>
               <div className="overflow-x-auto">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                  <table className="w-full min-w-[560px] text-[13px]">
+                  <table className="md-cards w-full min-w-[560px] text-[13px]">
                     <thead>
                       <tr className="text-left text-[12px] text-muted-ink">
                         <th className="px-3 py-2 font-semibold">Order</th>
@@ -462,7 +462,7 @@ export function PoolPage() {
                       {q.data.waiting.map((w) => (
                         <tr key={w.person.id} className="border-t border-line-soft">
                           <td className="px-3 py-2.5 text-muted-ink">–</td>
-                          <td className="px-2 py-2.5"><span title={w.person.email} className="font-semibold">{w.person.display_name}</span></td>
+                          <td className="md-card-grow px-2 py-2.5"><span title={w.person.email} className="font-semibold">{w.person.display_name}</span></td>
                           <td className="px-2 py-2.5"><span title={w.status_label} className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">Not in the rotation</span></td>
                           <td className="px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
                         </tr>
@@ -470,7 +470,7 @@ export function PoolPage() {
                       {q.data.others.filter((o) => o.role === "manager").map((o) => (
                         <tr key={o.id} className="border-t border-line-soft text-muted-ink">
                           <td className="px-3 py-2.5">–</td>
-                          <td className="px-2 py-2.5"><span title={o.email} className="font-semibold text-ink">{o.display_name}</span> <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
+                          <td className="md-card-grow px-2 py-2.5"><span title={o.email} className="font-semibold text-ink">{o.display_name}</span> <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
                           <td className="px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
                           <td />
                         </tr>

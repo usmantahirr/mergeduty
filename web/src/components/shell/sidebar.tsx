@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { DemoPill } from "@/components/demo/demo-pill";
+import { Avatar } from "@/components/md/bits";
 import { usePrefetchRoute } from "@/lib/prefetch";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./topbar";
@@ -81,7 +82,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={path.startsWith("/profile") ? "page" : undefined}
             className="flex min-h-11 items-center gap-2.5 rounded-lg px-1.5 text-navy-ink no-underline hover:bg-white/10"
           >
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-[12px] font-semibold">{me.person.initials}</span>
+            <Avatar person={me.person} size={32} variant="master" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold">{me.person.full_name}</span>
               <span className="block truncate text-[12px] text-navy-muted">{roleLine(me)} · Profile</span>

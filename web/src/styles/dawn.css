@@ -171,8 +171,10 @@
 .dawn-nav nav > .dawn-nav-divider:hover { background: var(--md-line); }
 
 /* Decision 3 (14 Dec): the slim Today header. One band of about 76 px: date, sun mark, serif headline, partner line,
-   See week and the one primary action. The landscape (dawn.svg) stays for empty states and sign-in only. */
+   See week and the one primary action. The landscape (dawn.svg) fills the free space in the band as a strip. */
 .dawn-band {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -200,6 +202,15 @@
   box-shadow: 0 -5px 0 var(--dawn-cream);
 }
 .dawn-band-title { min-width: 0; }
+.dawn-band-art {
+  flex: 1 1 120px;
+  align-self: stretch;
+  min-width: 120px;
+  margin-block: -12px;
+  background: url(/dawn.svg) center bottom / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+.dark .dawn-band-art { filter: brightness(.83) saturate(.86); }
 .dawn-band .dawn-date { font-size: 11px; line-height: 1.2; }
 .dawn-band h1 {
   font: normal 26px/1.15 Georgia, "Times New Roman", serif;
@@ -220,4 +231,20 @@
   .dawn-band h1 { font-size: 22px; }
   .dawn-partner { flex-basis: 100%; font-size: 13px; }
   .dawn-band-actions { margin-left: 0; width: 100%; justify-content: space-between; }
+  .dawn-band-art { order: 1; flex-basis: calc(100% + 28px); height: 64px; margin: 0 -14px -12px; mask-image: none; background-position: right bottom; }
+}
+
+/* Follow-up 14 Dec: Manage tables read as cards on phones (below 640 px), like the Today queue, instead of scrolling
+   sideways. Add `md-cards` to the table; `md-card-grow` takes the spare width, `md-card-full` takes a whole line,
+   `md-card-last` moves a cell to the end, `data-label` prefixes a short label. */
+@media (max-width: 639px) {
+  table.md-cards, table.md-cards > tbody { display: block; width: 100%; min-width: 0; }
+  table.md-cards > thead { display: none; }
+  table.md-cards > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; }
+  table.md-cards > tbody > tr > td { display: block; padding: 0; min-width: 0; text-align: left; white-space: normal; }
+  table.md-cards > tbody > tr > td:empty { display: none; }
+  table.md-cards > tbody > tr > td.md-card-grow { flex: 1 1 0; }
+  table.md-cards > tbody > tr > td.md-card-full { flex-basis: 100%; }
+  table.md-cards > tbody > tr > td.md-card-last { order: 1; flex-basis: 100%; }
+  table.md-cards > tbody > tr > td[data-label]::before { content: attr(data-label) " · "; color: var(--md-muted); }
 }

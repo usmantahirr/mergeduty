@@ -62,7 +62,7 @@ export default function AuditPage() {
           <PanelHeader help="audit.log" title="Changes" meta={`${d.rows.length}`} />
           {d.rows.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-[13px]">
+              <table className="md-cards w-full min-w-[760px] text-[13px]">
                 <thead>
                   <tr className="text-left text-[12px] text-muted-ink">
                     <th className="px-5 py-2 font-semibold">When</th>
@@ -81,7 +81,7 @@ export default function AuditPage() {
                           <span className="font-semibold">{r.actor}</span> <span className="text-[12px] text-muted-ink">{r.role.replace("_", " ")}</span>
                         </td>
                         <td className="px-2 py-2.5 font-mono text-[12px] whitespace-nowrap">{r.action}</td>
-                        <td className="px-2 py-2.5">{r.summary}</td>
+                        <td className="md-card-full px-2 py-2.5">{r.summary}</td>
                         <td className="px-5 py-2.5 text-right">
                           {r.before || r.after ? (
                             <button type="button" className="text-[12px] font-semibold text-action" onClick={() => setOpen(open === r.id ? null : r.id)}>
