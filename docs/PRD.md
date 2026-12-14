@@ -344,6 +344,10 @@ them. Signed in but not in a pool shows "Not in the rotation" on My duty ("Ask a
 
 ## Dawn workflow milestone · 14 December 2026
 
+Founder decisions after review (14 Dec): top nav for daily work plus a Manage area with its own grouped side nav
+(Settings split by job), a slim Today header without the landscape, and "on duty / backup" wording everywhere.
+Detail: DAWN.md, "Decisions after review".
+
 See [the workflow audit and implementation notes](DAWN.md). These acceptance criteria supersede older Today grouping and local approval copy.
 
 - DW-1 (D-2, A-2, N-2) Personal responsibility and priority. Dee owns seven, Eli backs up seven and Ada has no first task. Start Dee with !919, !624 and the oldest untouched review. Share ordering with morning messages.

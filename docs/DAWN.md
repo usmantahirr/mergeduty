@@ -6,6 +6,28 @@ Read the [original usefulness audit](../design/usefulness/MergeDuty-Audit.html) 
 
 Start with [PRD acceptance criteria](PRD.md#dawn-workflow-milestone--14-december-2026), then the tests named `test_dw` in [test_api.py](../backend/tests/test_api.py). These notes take precedence over earlier descriptions of Today, its sidebar and its local approval action. Keep the existing rules in [CLAUDE.md](../CLAUDE.md), particularly the boundary around GitLab approvals and watched repositories.
 
+## Decisions after review (14 Dec 2026, founder)
+
+These replace the matching parts above. Mock: [design/ia/index.html](../design/ia/index.html).
+
+1. **Navigation: top nav stays.** Top nav holds the daily work for everyone, five items: Today · My duty · Rotation ·
+   All MRs · Insights. Team overview becomes a tab inside Insights (with review speed, load, destroy watch and the
+   Monday digest). After a divider, **Manage** (managers and admins only) opens the Manage area.
+2. **Manage has its own slim side nav, grouped by job.** Settings is split into these pages; nothing is lost.
+   - Team: People and pool · Managers and access
+   - Repositories: Repositories (watch / take over) · Owners
+   - Messages: Templates · Delivery (Slack mode, webhook URLs, channels, email) · Chat preview
+   - Rules: Required fields · Areas and environments · Protected resources · Requesting teams
+   - System: Connections · Rotation and hours (time zone, morning time, working days, thresholds) · Audit log
+   The only status in the side nav is a dot on Connections when something needs attention. A breadcrumb
+   ("Manage › Team") sits above each page title. On phones the side nav becomes a section list at the top of the page.
+   Admin-only accounts land on Manage › Managers and access. Engineers never see Manage.
+3. **Slim Today header.** One band, about 76 px: date label, a small sun mark, the serif headline ("You're on duty,
+   Dee."), the partner line ("Eli Novak is your backup"), See week and the one primary action (Hand over / Swap or
+   mark out / Edit rotation). No landscape illustration on Today; `dawn.svg` may stay for empty states or sign-in.
+4. **Wording: "on duty / backup" everywhere.** Replaces "merge master / secondary" and "primary" in the UI, messages,
+   templates, help text and docs. Config keys and API fields keep their names (no migration), the UI maps them.
+
 ## What we learned
 
 We inspected the code and exercised isolated FastAPI demo sessions using the sample Monday, 7 December 2026, 08:52 Amsterdam time. The findings are reproducible product walkthroughs. We have no user-interview or production impact data yet.

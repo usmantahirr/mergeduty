@@ -1,0 +1,96 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>MergeDuty IA</title>
+<style>
+:root{--ink:#0F172A;--ink2:#475467;--ink3:#667085;--line:#E4E7EC;--bg:#fff;--tint:#F5F7FB;--blue:#1450E6;--blue-t:#EAF0FF;--red:#B42318;--red-t:#FEF1F0;--amber:#B54708}
+*{box-sizing:border-box}body{margin:0;background:#E9EDF3;font:14px/1.45 -apple-system,"Inter",system-ui,sans-serif;color:var(--ink);padding:32px;display:flex;flex-direction:column;gap:40px;align-items:center}
+.cap{font:600 13px/1 -apple-system,system-ui;color:#475467;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
+.frame{width:1440px;background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(15,23,42,.12)}
+.top{height:64px;display:flex;align-items:center;gap:20px;padding:0 32px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px}.logo i{width:26px;height:22px;background:var(--blue);border-radius:5px;display:inline-block;position:relative}.logo i:after{content:"";position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;background:#F5B700}
+.ws{display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:600;padding-left:18px;border-left:1px solid var(--line)}
+.nav{display:flex;gap:4px;margin-left:auto;margin-right:auto}.nav a{padding:8px 14px;border-radius:8px;color:#344054;font-weight:600;text-decoration:none}.nav a.on{background:var(--blue-t);color:var(--blue)}
+.nav .sep{width:1px;background:var(--line);margin:8px 6px}
+.right{display:flex;gap:14px;align-items:center}.pill{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-weight:600;font-size:12px}.pill b{background:#F5B700;border-radius:999px;padding:1px 6px;font-size:10px;margin-right:6px}
+.av{width:34px;height:34px;border-radius:50%;background:#F79009;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}.av.s{width:26px;height:26px;font-size:10px}.av.g{background:#12B76A}.av.b{background:#2E90FA}.av.p{background:#7A5AF8}
+.body{padding:24px 32px 40px}
+/* slim header */
+.duty{display:flex;align-items:center;gap:18px;padding:14px 20px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(90deg,#FFFBF2,#F4F7FF)}
+.duty .sun{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#FDB022 55%,transparent 56%),linear-gradient(#fff0,#fff0);position:relative}
+.duty .sun:after{content:"";position:absolute;left:4px;right:4px;bottom:6px;height:2px;background:#fff;box-shadow:0 -4px 0 #fff}
+.duty h1{font:600 26px/1.1 Georgia,"Iowan Old Style",serif;margin:0;letter-spacing:-.01em}
+.duty .meta{color:var(--ink2);display:flex;gap:8px;align-items:center}
+.duty .acts{margin-left:auto;display:flex;gap:10px}
+.btn{border-radius:8px;padding:8px 14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}.btn.p{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.l{border:0;background:none;color:var(--blue)}
+.qh{display:flex;align-items:center;gap:22px;margin:28px 0 0;border-bottom:1px solid var(--line)}.qh h2{font-size:24px;margin:0 8px 10px 0}
+.tab{padding:0 0 12px;color:#344054;font-weight:600}.tab.on{color:var(--blue);box-shadow:inset 0 -2px var(--blue)}.tab span{background:var(--tint);border-radius:6px;padding:1px 7px;margin-left:6px;font-size:12px}
+.feat{margin-top:18px;border:1px solid #FECDCA;background:var(--red-t);border-radius:12px;padding:16px 20px;display:flex;gap:16px;align-items:center}
+.feat small{font:600 11px/1 ui-monospace,Menlo,monospace;color:var(--red);letter-spacing:.06em}.feat h3{margin:6px 0 4px;font-size:19px}.feat code{color:var(--red)}
+.feat .btn{margin-left:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}th{text-align:left;font-size:13px;color:var(--ink2);font-weight:600;padding:10px 16px;border-bottom:1px solid var(--line)}td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}td small{display:block;color:var(--ink3);font-size:12.5px}td a{color:var(--blue);font-weight:600;text-decoration:none}
+/* manage */
+.mg{display:grid;grid-template-columns:232px 1fr;min-height:760px}
+.side{border-right:1px solid var(--line);padding:22px 14px;background:#FBFCFE}
+.side h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:18px 10px 6px}.side h4:first-child{margin-top:0}
+.side a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;color:#344054;font-weight:500;text-decoration:none}.side a.on{background:#fff;color:var(--blue);font-weight:600;box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(15,23,42,.05)}
+.side a em{font-style:normal;color:var(--ink3);font-size:12px}.side a .dot{width:7px;height:7px;border-radius:50%;background:#F79009;align-self:center}
+.mc{padding:26px 36px}.crumb{color:var(--ink3);font-size:13px}.mc h2{font-size:24px;margin:4px 0 4px}.mc .sub{color:var(--ink2);margin:0 0 18px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}.row .n{font-weight:600}.row .r{margin-left:auto;color:var(--ink3);font-size:13px}.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--tint);color:#344054}.tag.b{background:var(--blue-t);color:var(--blue)}.tag.a{background:#FFF4E5;color:var(--amber)}
+.map{width:1440px;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:20px}
+.card{background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 4px 18px rgba(15,23,42,.08)}.card h3{margin:0 0 4px;font-size:17px}.card p{margin:0 0 12px;color:var(--ink2)}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0}.card li b{font-weight:600}
+.k{color:var(--ink3);font-size:12.5px}
+</style></head><body>
+
+<section><p class="cap">1 · Information architecture</p>
+<div class="map">
+ <div class="card"><h3>Top nav: the daily work</h3><p>Everyone, every day. Five items, nothing nested.</p>
+  <ul><li><b>Today</b>: my queue, on duty / backup, decisions for managers</li><li><b>My duty</b>: my shifts, swaps, time off</li><li><b>Rotation</b>: who is on when (timeline / list)</li><li><b>All MRs</b>: the full table</li><li><b>Insights</b>: review speed, load, destroy watch, Monday digest <span class="k">(Team overview folds in here as a tab)</span></li></ul>
+  <p class="k" style="margin-top:12px">Then a divider and <b>Manage</b> (managers and admins only), which opens the Manage area. Profile, theme and search stay on the right.</p></div>
+ <div class="card"><h3>Manage: side nav, grouped by job</h3><p>Setup work, done occasionally. Settings is split into the parts people actually look for.</p>
+  <ul><li><b>Team</b>: People and rotation pool · Managers and access</li><li><b>Repositories</b>: Repositories (watch / take over) · Owners</li><li><b>Messages</b>: Templates · Delivery (Slack mode, channels, email) · Chat preview</li><li><b>Rules</b>: Required fields · Areas and environments · Protected resources · Requesting teams</li><li><b>System</b>: Connections · Rotation and hours · Audit log</li></ul></div>
+ <div class="card"><h3>Who sees what</h3><p>Same rules as today, now visible in the structure.</p>
+  <ul><li><b>Engineer</b>: top nav only, no Manage</li><li><b>Manager</b>: top nav + Manage</li><li><b>Admin only</b>: lands on Manage › Managers and access; Today read-only</li></ul>
+  <p class="k" style="margin-top:12px">Phone: top nav becomes the menu; Manage's side nav becomes a section list at the top of the page.</p></div>
+</div></section>
+
+<section><p class="cap">2 · Today, slim header (Dee, on duty)</p>
+<div class="frame">
+ <div class="top"><div class="logo"><i></i>MergeDuty</div><div class="ws">Platform infra</div>
+  <nav class="nav"><a class="on">Today</a><a>My duty</a><a>Rotation</a><a>All MRs</a><a>Insights</a></nav>
+  <div class="right"><span>⌕</span><span class="pill"><b>DEMO</b>08:52</span><div class="av">DT</div></div></div>
+ <div class="body">
+  <div class="duty"><div class="sun"></div><div><div class="k" style="font-weight:600;letter-spacing:.06em;color:var(--blue)">MONDAY 7 DECEMBER</div><h1>You're on duty, Dee.</h1></div>
+   <div class="meta" style="margin-left:18px"><div class="av s g">EN</div>Eli Novak is your backup</div>
+   <div class="acts"><span class="btn l">See week</span><span class="btn p">Hand over</span></div></div>
+  <div class="qh"><h2>Review queue</h2><span class="tab on">I own<span>7</span></span><span class="tab">Also reviewing<span>1</span></span><span class="tab">Team<span>10</span></span><span style="margin-left:auto" class="btn">Filters</span></div>
+  <div class="feat"><div><small>PRODUCTION / !919 · MESSAGING</small><h3>The plan deletes a queue that Pia didn't list.</h3><div><code>module.partners.aws_sqs_queue.legacy</code> · Latest plan · 1 h 10 m since ready</div></div><span class="btn p">Review plan →</span></div>
+  <table><tr><th>Merge request</th><th>What needs attention</th><th>Elapsed</th><th>Next step</th></tr>
+   <tr><td><b>Add endpoint for payments exports</b><small>!624 · network · prod · Kai</small></td><td>Waiting for the payments owners</td><td>7 h 45 m<small>since escalation</small></td><td><a>Follow up →</a></td></tr>
+   <tr><td><b>Subscribe partners worker to order events</b><small>!906 · messaging · prod · Pia</small></td><td>No first review yet</td><td>2 d 3 h<small>since ready</small></td><td><a>Review in GitLab ↗</a></td></tr>
+   <tr><td><b>Add retry worker for billing</b><small>!918 · messaging · staging · Sam</small></td><td>Replacement · aws_iam_role_policy</td><td>1 h 40 m<small>since ready</small></td><td><a>Check the destroy →</a></td></tr></table>
+  <p class="k" style="margin-top:14px">Header is one band of ~76 px (was ~190 px with the landscape). The sun mark keeps the Dawn warmth; the serif headline stays; the strongest colour stays on the one next action.</p>
+ </div></div></section>
+
+<section><p class="cap">3 · Manage area with its own side nav (Max, manager)</p>
+<div class="frame">
+ <div class="top"><div class="logo"><i></i>MergeDuty</div><div class="ws">Platform infra</div>
+  <nav class="nav"><a>Today</a><a>My duty</a><a>Rotation</a><a>All MRs</a><a>Insights</a><span class="sep"></span><a class="on">Manage</a></nav>
+  <div class="right"><span>⌕</span><span class="pill"><b>DEMO</b>08:52</span><div class="av b">MW</div></div></div>
+ <div class="mg">
+  <aside class="side">
+   <h4>Team</h4><a class="on">People and pool <em>9</em></a><a>Managers and access</a>
+   <h4>Repositories</h4><a>Repositories <em>5</em></a><a>Owners</a>
+   <h4>Messages</h4><a>Templates</a><a>Delivery <em>Webhooks</em></a><a>Chat preview</a>
+   <h4>Rules</h4><a>Required fields</a><a>Areas and environments</a><a>Protected resources</a><a>Requesting teams</a>
+   <h4>System</h4><a>Connections <span class="dot"></span></a><a>Rotation and hours</a><a>Audit log</a>
+  </aside>
+  <main class="mc"><div class="crumb">Manage › Team</div><h2>People and pool</h2><p class="sub">Who reviews, in which order. Drag to change the order.</p>
+   <div class="row"><span>⋮⋮</span><div class="av s p">AL</div><span class="n">Ada Lindqvist</span><span class="tag">Engineer</span><span class="r">Next: backup Mon 14 Dec</span></div>
+   <div class="row"><span>⋮⋮</span><div class="av s b">BO</div><span class="n">Bo Okafor</span><span class="tag">Engineer</span><span class="r">Next: on duty Tue 15 Dec</span></div>
+   <div class="row"><span>⋮⋮</span><div class="av s">DT</div><span class="n">Dee Tanaka</span><span class="tag b">On duty today</span><span class="r">7 owned</span></div>
+   <div class="row"><span>⋮⋮</span><div class="av s g">EN</div><span class="n">Eli Novak</span><span class="tag b">Backup today</span><span class="r">7 supporting</span></div>
+   <div class="row"><span>⋮⋮</span><div class="av s p">HJ</div><span class="n">Hal Jensen</span><span class="tag a">Calendar unreadable</span><span class="r">Confirm availability</span></div>
+   <div style="margin-top:16px;display:flex;gap:10px"><span class="btn p">Invite person</span><span class="btn">Add to rotation</span></div>
+   <p class="k" style="margin-top:28px">The side nav groups by job: setting up the team, wiring repos, shaping messages, the review rules, and keeping the system healthy. The orange dot on Connections is the only status in the nav.</p>
+  </main></div></div></section>
+</body></html>
