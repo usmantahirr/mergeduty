@@ -170,7 +170,7 @@
 .dawn-nav nav > .dawn-nav-divider { width: 1px; height: 22px; padding: 0; margin-inline: 6px; border-radius: 0; background: var(--md-line); }
 .dawn-nav nav > .dawn-nav-divider:hover { background: var(--md-line); }
 
-/* Decision 3 (14 Dec), as amended by the founder: a compact Today band. Date, sun mark, serif headline, then one row
+/* Decision 3 (14 Dec), as amended by the founder: a compact Today band. Date, serif headline, then one row
    with the partner line, the one primary action and See week. The whole landscape (dawn.svg, sun included) sits at
    the band's right end as decoration; the text keeps clear of it. On phones it is a strip along the bottom. */
 .dawn-band {
@@ -185,24 +185,6 @@
   border: 1px solid var(--md-line);
   border-radius: 14px;
   background: linear-gradient(90deg, var(--dawn-cream), var(--md-tint));
-}
-.dawn-sun {
-  position: relative;
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin-top: 18px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 62%, var(--dawn-sun, #FDB022) 52%, transparent 54%);
-}
-.dawn-sun::after {
-  content: "";
-  position: absolute;
-  inset: auto 3px 7px;
-  height: 2px;
-  background: var(--dawn-cream);
-  box-shadow: 0 -5px 0 var(--dawn-cream);
 }
 .dawn-band-title { flex: 1 1 auto; min-width: 0; }
 .dawn-band-art {
@@ -230,7 +212,6 @@
 .dawn-band + .dawn-week { border: 1px solid var(--md-line); border-top: 0; border-radius: 0 0 14px 14px; margin-top: -8px; padding-top: 22px; }
 @media (max-width: 760px) {
   .dawn-band { padding: 12px 14px; gap: 8px 12px; flex-wrap: wrap; align-items: flex-start; }
-  .dawn-sun { width: 26px; height: 26px; margin-top: 14px; }
   .dawn-band-title { flex: 1 1 0; }
   .dawn-band h1 { font-size: 22px; }
   .dawn-partner { font-size: 13px; flex-basis: 100%; }

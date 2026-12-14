@@ -29,7 +29,7 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
    is about 140 px. The full illustration (sun included) sits at the band's right end; the text column holds the
    date, headline and one row with the partner line, the primary action and See week. On phones the landscape is a
    full-width strip at the bottom of the band. Manage side-nav group headings are darker and underlined so they
-   don't read as links.
+   don't read as links. The small sun mark was removed: the landscape carries the sun.
 4. **Wording: "on duty / backup" everywhere.** Replaces "merge master / secondary" and "primary" in the UI, messages,
    templates, help text and docs. Config keys and API fields keep their names (no migration), the UI maps them.
 
@@ -64,7 +64,7 @@ We inspected the code and exercised isolated FastAPI demo sessions using the sam
 - **Manager** gets decisions, a short team sample and dated maintenance. The seed has two interventions. One is possible deletion on watched !301, with Bo and Fay still the GitLab reviewers. The other covers Hal and Ivy on Thursday and Friday. Acknowledging a watched risk records follow-up against that evidence and reviewer set. A calendar confirmation applies to the listed person, role and day only. It never changes a calendar or pretends the connection recovered.
 - **Admin only** lands on Manage › Managers and access. Today remains available as a read-only team queue. Combined manager/admin accounts get Managers and access under Manage. Managers with personal responsibilities can open their own queue.
 
-Dawn combines the compact navigation and review list from Relay with the warmth of Daybreak, now a compact band with a sun mark and the whole landscape (decision 3, as amended). Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
+Dawn combines the compact navigation and review list from Relay with the warmth of Daybreak, now a compact band with the whole landscape (decision 3, as amended). Keep the headline about duty, the strongest colour for the immediate action, and evidence in the drawer. Only the navigation stays fixed. Desktop navigation supports labels or icons. The mobile menu retains all permitted destinations. The default type stacks use local fonts so offline builds need no font download.
 
 ## Implementation map
 

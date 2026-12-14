@@ -71,7 +71,6 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
       {/* Dawn decision 3 (14 Dec), as amended by the founder: a compact band with the whole landscape at its right end
           as decoration. The actions sit with the text, after the partner line. */}
       <section className="dawn-band">
-        <span className="dawn-sun" aria-hidden />
         <div className="dawn-band-title">
           <p className="dawn-date">{t.date_label}</p>
           <h1>{title}</h1>
