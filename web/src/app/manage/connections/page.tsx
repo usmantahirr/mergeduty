@@ -32,7 +32,7 @@ export default function ConnectionsPage() {
   const webhook = slack?.mode === "webhook";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Connections">
+      <PageHeader title="Connections" sub="Simulated checks using local data. Tests stay in this workspace.">
         <Button variant="outline" asChild><Link href="/manage/setup" className="no-underline">Setup checklist</Link></Button>
       </PageHeader>
       {d.banner.length ? (

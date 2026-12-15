@@ -6,7 +6,6 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/md/bits";
-import { api, unwrap, useApiQuery } from "@/lib/api";
 import { usePrefetchRoute } from "@/lib/prefetch";
 import { manageHome, navItems, todayHref } from "./nav";
 import { DemoPill } from "@/components/demo/demo-pill";
@@ -27,7 +26,6 @@ export function TopBar({ onMenu, onSearch, compact }: { onMenu: () => void; onSe
   const live = useLive();
   const path = usePathname();
   const prefetch = usePrefetchRoute();
-  const summary = useApiQuery(["today"], () => unwrap(api.GET("/api/today")), { enabled: !!me && path === "/" });
   const items = navItems(me);
   const manage = manageHome(me);
   const home = me?.role === "admin" ? manage ?? "/" : "/";
@@ -35,17 +33,19 @@ export function TopBar({ onMenu, onSearch, compact }: { onMenu: () => void; onSe
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur-md">
       <div className="dawn-nav">
-        <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu"><Menu /></Button>
+        <Button variant="ghost" size="icon" className="min-[800px]:hidden" onClick={onMenu} aria-label="Open menu"><Menu /></Button>
         <Link href={home} className="dawn-logo"><span />MergeDuty</Link>
-        <Link className="dawn-workspace" href={me?.role === "admin" ? home : "/rotation"}>
-          <Layers size={18} /><span className="max-w-32 truncate">{me?.role === "admin" ? "Access" : summary.data?.rotation_name ?? "Workspace"}</span>
-        </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <span className="dawn-workspace">
+          <Layers size={18} aria-hidden />
+          <span className="max-w-32 truncate">{me?.role === "admin" ? "Access" : me?.rotation_name ?? "Workspace"}</span>
+        </span>
+        <nav className="hidden items-center gap-1 min-[800px]:flex" aria-label="Main">
           {items.map(n => (
-            <Link key={n.href} href={n.href === "/" ? todayHref(me) : n.href} aria-label={compact ? n.label : undefined} title={compact ? n.label : undefined}
+            <Link key={n.href} href={n.href === "/" ? todayHref(me) : n.href} aria-label={n.label} title={n.label}
               aria-current={active(n.href) ? "page" : undefined}
               onMouseEnter={() => prefetch(n.href)} onFocus={() => prefetch(n.href)}>
-              {compact ? <svg height="19" width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d={n.icon} /></svg> : n.label}
+              <svg className={compact ? undefined : "min-[1080px]:hidden"} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d={n.icon} /></svg>
+              {!compact && <span className="hidden min-[1080px]:inline">{n.label}</span>}
             </Link>
           ))}
           {manage ? <>

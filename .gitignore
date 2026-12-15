@@ -38,3 +38,8 @@ config/company.yaml
 
 # Logs
 *.log
+
+# Local transfer package and private pilot configuration
+/handoff/
+/pilot.toml
+/.mergeduty-pilot/

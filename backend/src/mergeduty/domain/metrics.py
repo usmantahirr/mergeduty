@@ -76,6 +76,8 @@ class WeekStat:
     within_target_share: float | None
     missing_by_field: dict[str, int]
     mr_ids: tuple[str, ...]
+    resolved_ids: tuple[str, ...]
+    backup_ids: tuple[str, ...]
 
 
 def weekly(records: Sequence[MRRecord], weeks: Sequence[date], bm: BusinessMinutes,
@@ -92,11 +94,11 @@ def weekly(records: Sequence[MRRecord], weeks: Sequence[date], bm: BusinessMinut
         rs = by_week.get(w, [])
         waits = [t for t in (ttfr(r, bm) for r in rs) if t is not None]
         resolved = resolved_by_week.get(w, [])
-        by_sec = 0
+        by_sec = []
         for r in resolved:
             assert r.first_decision_at is not None
             if r.first_decision_by and r.first_decision_by == secondary_on(r.first_decision_at.astimezone(tz).date()):
-                by_sec += 1
+                by_sec.append(r.id)
         past = within = None
         if target_minutes is not None and waits:
             past = sum(1 for t in waits if t > target_minutes)
@@ -104,7 +106,8 @@ def weekly(records: Sequence[MRRecord], weeks: Sequence[date], bm: BusinessMinut
         counts = Counter(f for r in rs for f in r.missing)
         out.append(WeekStat(
             week=w, arrived=len(rs), reviewed=len(waits), median_ttfr=median(waits),
-            worst_ttfr=max(waits) if waits else None, resolved=len(resolved), resolved_by_secondary=by_sec,
+            worst_ttfr=max(waits) if waits else None, resolved=len(resolved), resolved_by_secondary=len(by_sec),
+            resolved_ids=tuple(r.id for r in resolved), backup_ids=tuple(by_sec),
             missing_per_mr=round(sum(len(r.missing) for r in rs) / len(rs), 2) if rs else None,
             past_target=past, within_target_share=within,
             missing_by_field={f: counts.get(f, 0) for f in fields}, mr_ids=tuple(r.id for r in rs)))
@@ -212,7 +215,7 @@ def fair_band(stats: Sequence[LoadStat]) -> tuple[float, float, float]:
 
 
 def weeks_outside(records: Sequence[MRRecord], pool: Sequence[str], weeks: Sequence[date],
-                  tz: ZoneInfo) -> dict[str, int]:
+                  tz: ZoneInfo, *, above_only: bool = False) -> dict[str, int]:
     """How many weeks each person's first reviews sat outside that week's fair-share band (B5: orange only
     after two or more)."""
     out = dict.fromkeys(pool, 0)
@@ -225,9 +228,9 @@ def weeks_outside(records: Sequence[MRRecord], pool: Sequence[str], weeks: Seque
         if not c:
             continue
         avg = sum(c.get(p, 0) for p in pool) / max(1, len(pool))
-        lo, hi = band(avg)
+        lo, hi = (round(round(edge, 1)) for edge in band(avg))
         for p in pool:
-            if not lo <= c.get(p, 0) <= hi:
+            if c.get(p, 0) > hi or (not above_only and c.get(p, 0) < lo):
                 out[p] += 1
     return out
 
@@ -268,7 +271,7 @@ def teams(records: Sequence[MRRecord], bm: BusinessMinutes) -> list[TeamStat]:
             team=team, mrs=len(rs), with_destroys=sum(1 for r in rs if r.risk_levels),
             undeclared=sum(1 for r in rs if r.undeclared),
             missing_per_mr=round(sum(len(r.missing) for r in rs) / len(rs), 2),
-            median_wait=median(waits), escalated=sum(1 for r in rs if r.first_decision == "escalate" or r.escalated),
+            median_wait=median(waits), escalated=sum(1 for r in rs if r.first_decision == "escalate"),
             approved_first=sum(1 for r in rs if r.first_decision == "approve"),
             info_requested=sum(1 for r in rs if r.first_decision == "request_info"),
             mr_ids=tuple(r.id for r in rs)))

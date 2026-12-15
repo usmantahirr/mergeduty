@@ -157,11 +157,13 @@ class SplitBar:
     label: str
     n: int
     segments: tuple[Segment, ...]
+    ids: tuple[str, ...]
+    total: float | None
 
 
 def time_split(records: Sequence[MRRecord], bm: BusinessMinutes) -> list[SplitBar]:
-    """Two stacked bars that add up to ready→merged: MRs approved first time, and MRs where information was asked.
-    Each segment is the median over that group, so the bar shows a typical MR of the group."""
+    """IN-3. Measure the complete journey and each stage independently for the same cohort."""
+    ids: dict[str, list[str]] = defaultdict(list)
     first: dict[str, list[int]] = defaultdict(list)
     info: dict[str, list[int]] = defaultdict(list)
     n_first = n_info = 0
@@ -170,21 +172,25 @@ def time_split(records: Sequence[MRRecord], bm: BusinessMinutes) -> list[SplitBa
             continue
         if r.first_decision == "approve":
             n_first += 1
+            ids["first"].append(r.id)
+            first["total"].append(bm(r.ready_at, r.merged_at))
             first["review"].append(bm(r.ready_at, r.first_decision_at))
             first["merge"].append(bm(r.first_decision_at, r.merged_at))
         elif r.first_decision == "request_info" and r.final_at:
             n_info += 1
+            ids["info"].append(r.id)
+            info["total"].append(bm(r.ready_at, r.merged_at))
             info["review"].append(bm(r.ready_at, r.first_decision_at))
             info["rounds"].append(bm(r.first_decision_at, r.final_at))
             info["merge"].append(bm(r.final_at, r.merged_at))
     return [
         SplitBar("first_time", "Approved first time", n_first, (
             Segment("review", "Wait for review", med(first["review"])),
-            Segment("merge", "Approval to merge", med(first["merge"])))),
+            Segment("merge", "Approval to merge", med(first["merge"]))), tuple(ids["first"]), med(first["total"])),
         SplitBar("info_requested", "Information requested", n_info, (
             Segment("review", "Wait for review", med(info["review"])),
-            Segment("rounds", "Back and forth", med(info["rounds"])),
-            Segment("merge", "Approval to merge", med(info["merge"])))),
+            Segment("rounds", "Request to approval", med(info["rounds"])),
+            Segment("merge", "Approval to merge", med(info["merge"]))), tuple(ids["info"]), med(info["total"])),
     ]
 
 

@@ -7,15 +7,16 @@ Insights › Team). After a divider, Manage (managers and admins) opens the Mana
 Team (People and pool, Managers and access), Repositories (Repositories, Owners), Messages (Templates, Delivery, Chat
 preview), Rules (Required fields, Areas and environments, Protected resources, Requesting teams), System
 (Connections, Rotation and hours, Audit log). A breadcrumb ("Manage › Team") sits above each title; the only status
-in the side nav is a dot on Connections. Below 1024 px the top nav is a menu; below 768 px the side nav is a section
-list at the top of the page. Sections 6 to 9 below now live in Manage.
+in the side nav is a dot on Connections. The [laptop layout](LAPTOP-AUDIT-2026-12-16.md) shows navigation labels
+from 1080 px by default, icons from 800 to 1079 px and a menu below 800 px. Manage uses the breadcrumb to switch
+sections below 1120 px and throughout Templates. Sections 6 to 9 below now live in Manage.
 
 Visual design (four core screens, clickable, built on the sample data): https://claude.ai/artifact/9Evgi4Bu7CnxSYUS86Uiv5
 Look: Inter, neutral grey ground, white cards, one indigo accent (#4F46E5); red only for undeclared destroys and
 escalations, amber for missing information and long waits, green for healthy.
 
-The dashboard is the part people see and judge the product by. It should feel like a polished product (think
-Linear or Vercel), not an internal admin page: fast, calm, dense where it matters, live.
+MergeDuty is an internal tool for daily review and duty planning. Keep frequent actions close to the evidence,
+preserve work when the window changes size and make current data easy to scan.
 
 ## Look and feel
 

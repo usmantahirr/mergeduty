@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/lib/api";
@@ -41,12 +42,12 @@ export function PanelHeader({
   const m = typeof meta === "string" ? meta.replace(/^·\s*/, "") : meta;
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5">
-      <h2 className="t-card flex items-center gap-2">
+      <h2 className="t-card flex min-w-0 items-center gap-2 wrap-anywhere">
         {icon ? <span className="text-muted-ink [&_svg]:size-4">{icon}</span> : null}
         {title}
       </h2>
       {m ? <span className="num t-helper">{m}</span> : null}
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">
         {children}
         <HelpButton id={help} />
       </div>
@@ -56,12 +57,12 @@ export function PanelHeader({
 
 export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end gap-3">
+    <header className="flex flex-wrap items-end gap-x-5 gap-y-3">
       <div className="mr-auto min-w-0">
-        <h1 className="t-page">{title}</h1>
-        {sub ? <p className="num t-helper mt-0.5">{sub}</p> : null}
+        <h1 className="dawn-title">{title}</h1>
+        {sub ? <p className="num t-helper mt-1 max-w-[70ch] text-pretty">{sub}</p> : null}
       </div>
-      {children}
+      {children ? <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div> : null}
     </header>
   );
 }
@@ -149,8 +150,11 @@ export function LiveNumber({ value }: { value: number }) {
 }
 
 export function MrLink({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
+  const params = new URLSearchParams(useSearchParams().toString());
+  params.set("mr", id);
+  params.delete("action");
   return (
-    <Link href={`?mr=${encodeURIComponent(id)}`} scroll={false} className={className}>
+    <Link href={"?" + params} scroll={false} className={className}>
       {children}
     </Link>
   );
@@ -170,12 +174,15 @@ export function ErrorState({ error }: { error: unknown }) {
   const e = error as { status?: number; message?: string };
   const text =
     e?.status === 403
-      ? "Your role can't open this page. Switch role in the top bar to see it."
+      ? "Your account doesn’t have access to this page."
       : e?.message?.includes("fetch")
-        ? "Can't reach the MergeDuty API on port 8000. Start it with make dev."
+        ? "We couldn’t load this data. Check your connection and try again."
         : (e?.message ?? "Something went wrong.");
   return (
-    <div className="rounded-lg border border-line bg-panel px-5 py-10 text-center text-[14px] text-muted-ink">{text}</div>
+    <div role="alert" className="rounded-lg border border-line bg-panel px-5 py-10 text-center text-[14px] text-muted-ink">
+      <p>{text}</p>
+      {e?.status !== 403 && <button className="md-hit mt-2 font-semibold text-action" onClick={() => window.location.reload()}>Reload page</button>}
+    </div>
   );
 }
 
@@ -188,9 +195,10 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   }, []);
   if (!show) return <div aria-busy className="min-h-16" />;
   return (
-    <div className="space-y-3" aria-busy>
+    <div className="space-y-3" role="status" aria-busy>
+      <span className="sr-only">Loading…</span>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-16 animate-pulse rounded-lg bg-panel" />
+        <div key={i} className="h-16 rounded-lg bg-inset motion-safe:animate-pulse" />
       ))}
     </div>
   );

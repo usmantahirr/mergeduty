@@ -11,8 +11,8 @@
  * move it along the row, Space drops it and Esc cancels.
  */
 import { DndContext, type DragEndEvent, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { Pin, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { CalendarOff, CircleCheck, CircleHelp, Pin, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/md/bits";
 import { cn } from "@/lib/utils";
@@ -22,21 +22,29 @@ import { type Day, dayLabel, parse } from "./day-panel";
 type Person = { id: string; name: string; full_name: string; initials: string };
 export type Move = { person: Person; role: "master" | "secondary"; from: string; to: string };
 
-const HATCH = "repeating-linear-gradient(135deg, color-mix(in oklab, var(--md-warn-strong) 22%, transparent) 0 4px, transparent 4px 8px)";
+const HATCH = "repeating-linear-gradient(135deg, color-mix(in oklab, var(--md-warn-strong) 18%, transparent) 0 3px, transparent 3px 8px)";
 
-function Badge({ role, pinned, warn, title }: { role: "master" | "secondary"; pinned: boolean; warn?: string; title: string }) {
+type Status = "conflict" | "confirmed" | "unverified";
+
+function Availability({ status }: { status: Status }) {
+  if (status === "conflict") return <TriangleAlert aria-hidden className="size-3.5 text-bad" />;
+  if (status === "confirmed") return <CircleCheck aria-hidden className="size-3.5 text-good" />;
+  return <CircleHelp aria-hidden className="size-3.5 text-warn" />;
+}
+
+// DW-21. Keep the role at the cell centre. Status marks never take up space in its layout.
+function Badge({ role, pinned, warn, status }: {
+  role: "master" | "secondary"; pinned?: boolean; warn?: string; status?: Status;
+}) {
   return (
-    <span className="relative inline-flex items-center" title={title}>
-      <span
-        className={cn(
-          "inline-flex h-5 min-w-[22px] items-center justify-center rounded px-1 text-[11px] font-bold",
-          role === "master" ? "bg-duty text-on-duty" : "bg-tint text-pill-ink",
-        )}
-      >
-        {role === "master" ? "D" : "B"}
-      </span>
-      {pinned ? <Pin aria-label="pinned" className="absolute -top-1.5 -right-2 size-3 text-muted-ink" /> : null}
-      {warn ? <TriangleAlert aria-label={warn} className="absolute -right-2 -bottom-1.5 size-3 text-warn" /> : null}
+    <span data-duty={role} className={cn(
+      "relative inline-flex h-[22px] w-6 shrink-0 items-center justify-center rounded-md text-xs leading-none font-bold",
+      role === "master" ? "bg-duty text-on-duty" : "border border-tint-2 bg-tint text-pill-ink",
+    )}>
+      {role === "master" ? "D" : "B"}
+      {pinned && <Pin aria-hidden className="absolute -top-1.5 -left-2 size-3 rounded-sm bg-panel text-muted-ink" />}
+      {warn && <TriangleAlert aria-hidden className="absolute -bottom-1.5 -left-2 size-3 rounded-sm bg-panel text-warn" />}
+      {status && <span className="absolute -top-1.5 -right-2 rounded-full bg-panel"><Availability status={status} /></span>}
     </span>
   );
 }
@@ -44,7 +52,7 @@ function Badge({ role, pinned, warn, title }: { role: "master" | "secondary"; pi
 function DragBadge({ id, data, disabled, children }: { id: string; data: object; disabled: boolean; children: React.ReactNode }) {
   const d = useDraggable({ id, data, disabled });
   return (
-    <span ref={d.setNodeRef} {...d.listeners} {...d.attributes} tabIndex={-1} className={cn(!disabled && "cursor-grab", d.isDragging && "opacity-40")}
+    <span ref={d.setNodeRef} {...d.listeners} className={cn("inline-flex", !disabled && "cursor-grab", d.isDragging && "relative z-10 opacity-60")}
       style={d.transform ? { transform: `translate(${d.transform.x}px, 0)` } : undefined}>
       {children}
     </span>
@@ -81,13 +89,33 @@ export function Timeline({
 }) {
   // Working days, plus holidays that fall on a weekday (shaded, no duty). Weekends are left out.
   const cols = days.filter((d) => d.is_workday || (d.holiday && parse(d.date).getUTCDay() % 6 !== 0));
-  const [focus, setFocus] = useState<[number, number]>([0, Math.max(0, cols.findIndex((d) => d.is_today))]);
+  const [focus, setFocus] = useState<[number, number]>(() => [
+    0, Math.max(0, cols.findIndex(d => selected ? d.date === selected : d.is_today)),
+  ]);
   const [carry, setCarry] = useState<{ person: Person; role: "master" | "secondary"; from: number; at: number } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const roleOf = (p: Person, d: Day): "master" | "secondary" | null => (d.master?.id === p.id ? "master" : d.secondary?.id === p.id ? "secondary" : null);
-  const movable = (d: Day) => editable && d.is_workday && !d.is_past;
+  const movable = (d: Day) => editable && d.editable;
+  useEffect(() => {
+    const node = grid.current;
+    const target = node?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!node || !target) return;
+    const reveal = () => {
+      const left = node.querySelector<HTMLElement>('[role="rowheader"]')?.offsetWidth ?? 0;
+      const right = node.querySelector<HTMLElement>(".rotation-total")?.offsetWidth ?? 0;
+      const x = target.offsetLeft - node.scrollLeft;
+      const width = node.clientWidth - left - right;
+      if (x < left || x + target.offsetWidth > node.clientWidth - right) {
+        node.scrollLeft = target.offsetLeft - left - (width - target.offsetWidth) / 2;
+      }
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [selected, cols.length]);
   const focusCell = (r: number, c: number) => {
     setFocus([r, c]);
     grid.current?.querySelector<HTMLButtonElement>(`[data-cell="${r}-${c}"]`)?.focus();
@@ -134,61 +162,81 @@ export function Timeline({
     if (day && movable(day)) onMove({ person: src.person, role: src.role, from: src.from, to });
   };
 
-  const template = `minmax(104px, 160px) repeat(${cols.length}, minmax(26px, 1fr)) 48px`;
+  const template = "var(--person-width) repeat(" + cols.length + ", minmax(44px, 1fr)) var(--total-width)";
+  const spansMonths = cols[0]?.date.slice(0,7) !== cols.at(-1)?.date.slice(0,7);
+  const hasUnavailable = people.some(p => unreadable.has(p.id));
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className="overflow-x-auto" ref={grid}>
-        <div role="grid" aria-label="Duty by person and day" aria-rowcount={people.length + 1} className="grid min-w-[720px]" style={{ gridTemplateColumns: template }}>
-          <div role="columnheader" className="sticky left-0 z-10 flex items-end border-b border-line-soft bg-panel px-3 pb-1.5 text-[11px] text-faint-ink">
-            Person
-          </div>
-          {cols.map((d, c) => {
-            const x = parse(d.date);
-            return (
-              <div
-                key={d.date}
-                role="columnheader"
-                title={d.holiday ?? dayLabel(d.date)}
-                className={cn(
-                  "border-b border-line-soft pt-2 pb-1.5 text-center text-[11px] leading-tight text-faint-ink",
-                  x.getUTCDay() === 1 && c > 0 && "border-l-2 border-l-line",
-                  d.is_today && "bg-tint/60",
-                  d.holiday && "bg-inset",
-                )}
-              >
-                {x.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }).slice(0, 2)}
-                <b className={cn("num block text-[13px] font-semibold", d.is_today ? "text-action" : d.is_past ? "text-faint-ink" : "text-ink")}>{x.getUTCDate()}</b>
-              </div>
-            );
-          })}
-          <div role="columnheader" className="border-b border-line-soft pb-1.5 text-center text-[11px] leading-tight text-faint-ink" title={`On-duty days this month. Fair share ${fair[0]}–${fair[1]}`}>
-            <span className="block pt-2">D</span>days
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5 text-xs text-muted-ink sm:px-5 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
+        <span><Badge role="master" /> On duty</span>
+        <span><Badge role="secondary" /> Backup</span>
+        <span><i className="size-4 rounded-sm" style={{ backgroundImage: HATCH }} />Out</span>
+        {hasUnavailable && <span><CalendarOff className="size-3.5 text-warn" aria-hidden />Calendar unavailable</span>}
+        {cols.some(d => d.unverified.length > 0) && <span><Availability status="unverified" />Unverified</span>}
+        {cols.some(d => d.confirmed.length > 0) && <span><Availability status="confirmed" />Confirmed</span>}
+        {cols.some(d => d.pinned) && <span><Pin className="size-3.5" aria-hidden />Pinned</span>}
+      </div>
+      <div className="md-scroll relative max-h-[65dvh] overflow-auto" ref={grid}>
+        <div role="grid" aria-label="Duty by person and day" aria-rowcount={people.length + 1} className="rotation-grid grid min-w-full" style={{
+          gridTemplateColumns: template, minWidth: "calc(var(--person-width) + " + cols.length * 44 + "px + var(--total-width))",
+        }}>
+          <div role="row" className="contents">
+            <div role="columnheader" className="left-0 flex items-center border-b border-line px-3 text-xs font-medium text-muted-ink sm:px-5">
+              Person
+            </div>
+            {cols.map((d, c) => {
+              const x = parse(d.date);
+              return (
+                <div
+                  key={d.date}
+                  role="columnheader"
+                  title={d.holiday ?? dayLabel(d.date)}
+                  aria-current={d.is_today ? "date" : undefined}
+                  data-selected={d.date === selected}
+                  className={cn(
+                    "rotation-date flex flex-col items-center justify-center border-b border-line py-1.5 text-[11px] leading-4 text-muted-ink",
+                    x.getUTCDay() === 1 && c > 0 && "border-l-2 border-l-line",
+                    d.holiday && "bg-inset",
+                  )}
+                >
+                  {spansMonths && <span>{x.toLocaleDateString("en-GB", {month:"short", timeZone:"UTC"})}</span>}
+                  {x.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
+                  <b className={cn("num grid size-6 place-items-center rounded-full text-[13px] font-semibold",
+                    d.is_today ? "bg-action text-on-action" : d.is_past ? "text-faint-ink" : "text-ink")}>{x.getUTCDate()}</b>
+                </div>
+              );
+            })}
+            <div role="columnheader" className="right-0 grid grid-cols-2 items-center border-b border-l border-line text-center text-xs font-semibold text-muted-ink"
+              aria-label="On duty and backup totals" title={"On duty / backup totals · expected on duty " + fair.join("–")}>
+              <span>D</span><span>B</span>
+            </div>
           </div>
 
           {people.map((p, r) => {
             const count = cols.filter((d) => d.master?.id === p.id).length;
+            const backups = cols.filter((d) => d.secondary?.id === p.id).length;
             return (
               <div key={p.id} role="row" className="contents">
-                <div role="rowheader" className="sticky left-0 z-10 flex h-10 items-center gap-2 border-b border-line-soft bg-panel px-3 text-[13px] font-semibold text-ink">
-                  <span className="max-[1600px]:hidden">
-                    <Avatar person={p} size={22} />
-                  </span>
+                <div role="rowheader" className="sticky left-0 z-10 flex h-10 items-center gap-2 border-b border-line-soft bg-panel px-3 text-[13px] font-semibold text-ink sm:px-5">
+                  <Avatar person={p} size={22} />
                   <span className="truncate">{p.name}</span>
-                  {unreadable.has(p.id) ? (
-                    <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-semibold text-warn" title="Calendar can't be read">
-                      <TriangleAlert className="size-3" aria-hidden />
-                      cal
-                    </span>
-                  ) : null}
+                  {unreadable.has(p.id) && <span className="shrink-0 text-warn" title="Calendar unavailable">
+                    <CalendarOff className="size-3.5" aria-label="Calendar unavailable" />
+                  </span>}
                 </div>
                 {cols.map((d, c) => {
                   const role = roleOf(p, d);
                   const out = d.out.some((o) => o.id === p.id);
-                  const clash = d.clash.some((o) => o.id === p.id);
+                  const clash = d.clash.some((o) => o.id === p.id) || d.declined?.includes(p.id);
                   const skipWarn = role === "secondary" || (role === "master" && !d.secondary) ? d.skipped.map((s) => `${s.person.name} skipped (${s.why})`).join("; ") : "";
                   const isFocus = focus[0] === r && focus[1] === c;
                   const carrying = carry && carry.person.id === p.id && carry.at === c;
-                  const title = `${dayLabel(d.date)}, ${p.name}${role === "master" ? ", on duty" : role === "secondary" ? ", backup" : ""}${out ? ", out" : ""}${clash ? ", on duty while out" : ""}${d.holiday ? `, ${d.holiday}` : ""}`;
+                  const status = clash ? "conflict" : d.confirmed.includes(p.id) ? "confirmed" :
+                    d.unverified.includes(p.id) ? "unverified" : undefined;
+                  const calendar = d.declined?.includes(p.id) ? ", declined" : d.confirmed.includes(p.id) ? ", manually confirmed" :
+                    d.unverified.includes(p.id) ? ", availability unverified" : "";
+                  const label = `${dayLabel(d.date)}, ${p.name}${role === "master" ? ", on duty" : role === "secondary" ? ", backup" : ""}${out ? ", out" : ""}${clash ? ", availability conflict" : ""}${d.holiday ? `, ${d.holiday}` : ""}${calendar}`;
+                  const title = [label, role && d.pinned && "Pinned", skipWarn].filter(Boolean).join(" · ");
                   return (
                     <Cell
                       key={d.date}
@@ -198,6 +246,8 @@ export function Timeline({
                       data-cell={`${r}-${c}`}
                       tabIndex={isFocus ? 0 : -1}
                       aria-label={title}
+                      title={title}
+                      data-conflict={!!clash}
                       aria-selected={selected === d.date}
                       onClick={() => {
                         setFocus([r, c]);
@@ -207,29 +257,31 @@ export function Timeline({
                       className={cn(
                         "flex h-10 items-center justify-center border-b border-l border-line-soft outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--md-blue)]",
                         parse(d.date).getUTCDay() === 1 && c > 0 && "border-l-2 border-l-line",
-                        d.is_today && "bg-tint/40",
+                        d.is_today && "bg-tint/30",
                         d.holiday && "bg-inset",
-                        d.is_past && "opacity-60",
+                        d.is_past && "[&>span]:opacity-70",
                         clash && "bg-bad-soft",
-                        selected === d.date && "bg-action/10",
                         carrying && "shadow-[inset_0_0_0_2px_var(--md-warn-strong)]",
                       )}
                       style={out && !clash ? { backgroundImage: HATCH } : undefined}
                     >
-                      {clash ? <TriangleAlert aria-hidden className="mr-0.5 size-3 text-bad" /> : null}
+                      {!role && status === "conflict" && <Availability status={status} />}
                       {role ? (
                         <DragBadge id={`badge|${p.id}|${d.date}`} data={{ person: p, role, from: d.date }} disabled={!movable(d)}>
-                          <Badge role={role} pinned={d.pinned} warn={skipWarn || undefined} title={title} />
+                          <Badge role={role} pinned={d.pinned} warn={skipWarn || undefined} status={status} />
                         </DragBadge>
                       ) : null}
                     </Cell>
                   );
                 })}
                 <div
-                  className={cn("num flex h-10 items-center justify-center border-b border-l border-line-soft text-[13px] font-semibold", count < fair[0] || count > fair[1] ? "text-warn" : "text-ink")}
-                  title={count < fair[0] || count > fair[1] ? `Outside the fair share (${fair[0]}–${fair[1]})` : undefined}
+                  role="gridcell"
+                  aria-label={count + " on duty, " + backups + " backup"}
+                  className="rotation-total num sticky right-0 z-10 grid h-10 grid-cols-2 items-center border-b border-l border-line-soft bg-panel text-center text-[13px] font-semibold"
+                  title={count < fair[0] || count > fair[1] ? "Outside the on-duty range (" + fair.join("–") + ")" : undefined}
                 >
-                  {count}
+                  <span className={cn(!count && "text-faint-ink", (count < fair[0] || count > fair[1]) && "text-warn")}>{count}</span>
+                  <span className={backups ? "text-ink" : "text-faint-ink"}>{backups}</span>
                 </div>
               </div>
             );

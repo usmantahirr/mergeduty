@@ -1,10 +1,26 @@
 # Deployment
 
-Docker runs it locally. Terraform builds the AWS machine it runs on. GitLab CI ships new versions. One person
-can stand the whole thing up from an empty AWS account in about 15 minutes, and the first admin exists
-the moment it starts.
+## Local verification
 
-## Repository layout
+For the internal handoff see [START-HERE.md](../START-HERE.md). The independent watch command can query a single GitLab.com project read-only. The dashboard supports a local, single-process preview using sample data. The infrastructure described below is a design for future deployment. The local preview does not provision AWS, run a Postgres migration or connect the dashboard to live services.
+
+After `make install`, run `make check`, then `make build` and `make smoke`. The smoke check runs FastAPI in-process, checks deep links against the actual exported HTML, loads the referenced assets and exercises two disposable state directories in sequence. It never needs a listening port.
+
+For a separate local preview, run the following from the repository root. Keep the directory for as long as you want the preview history.
+
+```sh
+preview_dir="$(mktemp -d)"
+export MERGEDUTY_STATE_FILE="$preview_dir/state.json"
+export MERGEDUTY_AUTH_STATE_FILE="$preview_dir/auth.json"
+export MERGEDUTY_DEMO_MODE=true MERGEDUTY_AUTH_MODE=dev
+make preview
+```
+
+Open [sign-in](http://127.0.0.1:8000/sign-in). In another terminal, run `make journeys` on the fresh sample and `A11Y_BASE=http://127.0.0.1:8000 make a11y`. The browser commands require Chrome. Set `CHROME_PATH` when the executable is outside the default macOS location. The journeys compare six accounts on desktop and phone. The accessibility check covers both themes and reports page overflow and text contrast.
+
+Keep the demo on loopback. Developer sign-in intentionally allows switching personas. Each separate installation needs its own process, state file and authentication file. Never point two workers at the same files. The rotation name is a display setting. The app has no hosted tenant routing or shared database. Password sign-in does not switch the sample data sources to real systems.
+
+## Planned repository layout
 
 ```
 deploy/

@@ -6,10 +6,11 @@ Decisions are made by domain functions; this module loads, calls the domain and 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta
 
-from ..domain import delivery, prefs, render, rotation
+from ..domain import delivery, prefs, queue, render, rotation
+from ..domain import owners as ownership
 from ..domain.calendar import workdays
 from ..domain.checklist import label as field_label
 from . import notify
@@ -538,9 +539,9 @@ def _horizon(ctx: Ctx, days: int = 14) -> list[date]:
     return workdays(ctx.today, ctx.today + timedelta(days=days), ctx.holidays, ctx.s.rotation.working_days)
 
 
-def plan_snapshot(ctx: Ctx) -> dict[date, tuple[str | None, str | None]]:
+def plan_snapshot(ctx: Ctx, extra: Iterable[date] = ()) -> dict[date, tuple[str | None, str | None]]:
     out = {}
-    for d in _horizon(ctx):
+    for d in sorted(set(_horizon(ctx)).union(extra)):
         rec = ctx.day(d)
         out[d] = (rec.master, rec.secondary) if rec else (None, None)
     return out
@@ -550,15 +551,32 @@ def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | Non
                         skip: set[str] | None = None) -> list[str]:
     """DM everyone whose duty changed in the next two weeks. Returns who was told."""
     ctx.invalidate()
-    after = plan_snapshot(ctx)
+    after = plan_snapshot(ctx, before)
+    distant = False
     changes: dict[str, list[str]] = {}
     for d, (m1, s1) in after.items():
         m0, s0 = before.get(d, (None, None))
         if (m0, s0) == (m1, s1):
             continue
-        pin = " · pinned" if d.isoformat() in ctx.s.pins else ""
+        # A reply is valid for one uninterrupted assignment only.
+        for role, old, new in (("primary", m0, m1), ("backup", s0, s1)):
+            if old and old != new:
+                key = f"{d}/{role}/{old}"
+                ctx.s.confirmations.pop(key, None)
+                ctx.s.availability_requests.pop(key, None)
+                if key in ctx.s.declined_shifts:
+                    ctx.s.declined_shifts.remove(key)
+        rec = ctx.day(d)
+        pin = " · pinned" if rec and rec.pinned else ""
         ctx.details.append(f"{fmt_day(d)}{pin}: {ctx.s.name(m0)} / {ctx.s.name(s0)} → "
                            f"{ctx.s.name(m1)} / {ctx.s.name(s1)}")
+        for kind, pid in (("primary", m1), ("backup", s1)):
+            if pid and pid in ctx.s.calendar_unreadable:
+                status = "confirmed manually" if f"{d}/{kind}/{pid}" in ctx.s.confirmations else "unverified"
+                ctx.details.append(f"{fmt_day(d)} · {ctx.s.name(pid)} calendar unreadable · {status}")
+        if d > ctx.today + timedelta(days=14):
+            distant = True
+            continue
         for p, now_role in ((m1, "on duty"), (s1, "backup")):
             was = "on duty" if p == m0 else "backup" if p == s0 else None
             if p and was != now_role:
@@ -566,11 +584,14 @@ def notify_plan_changes(ctx: Ctx, before: dict[date, tuple[str | None, str | Non
         for p in (m0, s0):
             if p and p not in (m1, s1):
                 changes.setdefault(p, []).append(f"{fmt_day(d)}: off duty")
+    if distant:
+        ctx.details.insert(0, "Duty notices cover the next 14 days only, through "
+                           f"{fmt_day(ctx.today + timedelta(days=14))}. No later notices are scheduled.")
     for p, lines in changes.items():
         if skip and p in skip:
             continue
         send(ctx, p, "duty_change", render.duty_change_dm(by, lines))
-    return list(changes)
+    return [p for p in changes if not skip or p not in skip]
 
 
 def move_open_mrs(ctx: Ctx, old: str | None, new: str | None, reason: str) -> int:
@@ -581,9 +602,12 @@ def move_open_mrs(ctx: Ctx, old: str | None, new: str | None, reason: str) -> in
     absent = ctx.out_on(old, ctx.today)
     candidates = list(dict.fromkeys([new, *ctx.pair_today(), *ctx.active_pool()]))
     for mr in ctx.open_mrs():
-        eligible = [p for p in candidates if p and p not in (old, mr.author) and ctx.available(p, ctx.today)]
+        eligible = [p for p in candidates if p and queue.eligible_reviewer(
+            p, mr.author, old, ctx.available(p, ctx.today))]
         cover = eligible[0] if eligible else None
         if mr.escalation and ctx.open_escalation(mr) and mr.escalation.owner == old:
+            mr.events.append(Event(kind="followup", actor=old, at=ctx.now,
+                                   note=f"Escalation follow-up · {ctx.s.name(old)} → {ctx.s.name(cover)}"))
             mr.escalation.owner = cover
             ctx.details.append(f"{ref(mr)} follow-up → {ctx.s.name(cover)}")
             if cover:
@@ -615,15 +639,25 @@ def move_open_mrs(ctx: Ctx, old: str | None, new: str | None, reason: str) -> in
     return moved
 
 
-def set_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, source: str, reason: str, by: str) -> None:
+def set_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, source: str, reason: str, by: str,
+            *, recalculate: bool = False) -> None:
     if d < ctx.today:
         raise ActionError(400, "Past days can't change.")
     if not ctx.is_workday(d):
         raise ActionError(400, f"{fmt_day(d)} is not a working day.")
+    if d > ctx.today + timedelta(days=120):
+        raise ActionError(400, "Choose a date in the 120-day schedule.")
+    for person in (master, secondary):
+        if person and ctx.out_on(person, d):
+            raise ActionError(400, f"{ctx.s.name(person)} is out on {fmt_day(d)}.")
     if master and master == secondary:
         secondary = rotation.next_available(ctx.active_pool(), master, d, ctx.available, exclude=[master])
+    previous = ctx.s.pins.get(d.isoformat()) or ctx.s.days.get(d.isoformat())
+    anchor = None
+    if previous:
+        anchor = previous.anchor if previous.local else previous.secondary or previous.master
     rec = DayRecord(date=d, master=master, secondary=secondary, source=source, pinned=True, reason=reason,
-                    updated_by=by, updated_at=ctx.now)
+                    local=not recalculate, anchor=anchor, resume=anchor, updated_by=by, updated_at=ctx.now)
     if d == ctx.today and d.isoformat() in ctx.s.days:
         old = ctx.s.days[d.isoformat()]
         ctx.s.days[d.isoformat()] = rec
@@ -646,9 +680,13 @@ def handover(ctx: Ctx, actor: str, role: str, out_today: bool = False) -> str:
                                      title="Out today (handed over)", source="manual"))
     plan = rotation.handover(ctx.plan_for(ctx.today), ctx.active_pool(),
                              lambda p, d: ctx.available(p, d) and p != old, reason=f"{ctx.s.name(old)} handed over")
+    # ROT-5 / DW-21. Cover the rest of this day without advancing the automatic sequence twice.
+    resume = rec.resume if rec.local else rec.secondary or rec.master
     new_rec = DayRecord(date=ctx.today, master=plan.master, secondary=plan.secondary, source="handover", pinned=True,
+                        local=True, anchor=resume, resume=resume,
                         reason=plan.reason, updated_by=actor, updated_at=ctx.now)
     ctx.s.days[ctx.today.isoformat()] = new_rec
+    ctx.details.append(f"{ctx.s.name(plan.master)} on duty · {ctx.s.name(plan.secondary)} backup")
     moved = move_open_mrs(ctx, old, plan.master, "handover")
     for p, lines in render.handover_dms(ctx.s.name(old), ctx.s.name(plan.master),
                                         ctx.s.name(plan.secondary) if plan.secondary else None, moved).items():
@@ -676,7 +714,7 @@ def reassign_day(ctx: Ctx, d: date, master: str | None, secondary: str | None, a
         if p and p not in ctx.active_pool():
             raise ActionError(400, f"{p} is not in the pool.")
     old = ctx.day(d)
-    before = plan_snapshot(ctx)
+    before = plan_snapshot(ctx, [d])
     set_day(ctx, d, master, secondary, "override", f"Set by {ctx.s.name(actor)}", actor)
     new = ctx.day(d)
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
@@ -694,7 +732,9 @@ def swap_days(ctx: Ctx, a: date, b: date, actor: str, role: str, source: str = "
     ra, rb = ctx.day(a), ctx.day(b)
     if ra is None or rb is None:
         raise ActionError(400, "Both days must be working days.")
-    before = plan_snapshot(ctx)
+    if a == b or (ra.master, ra.secondary) == (rb.master, rb.secondary):
+        raise ActionError(400, "Choose dates with different assignments.")
+    before = plan_snapshot(ctx, ctx.future)
     pa, pb = (ra.master, ra.secondary), (rb.master, rb.secondary)
     set_day(ctx, a, pb[0], pb[1], source, f"Swapped with {fmt_day(b)}", actor)
     set_day(ctx, b, pa[0], pa[1], source, f"Swapped with {fmt_day(a)}", actor)
@@ -711,7 +751,7 @@ def mark_out(ctx: Ctx, person: str, start: date, end: date, actor: str, role: st
         raise ActionError(403, "Engineers can only mark themselves out.")
     if end < start:
         raise ActionError(400, "The end date is before the start date.")
-    before = plan_snapshot(ctx)
+    before = plan_snapshot(ctx, ctx.future)
     ctx.s.ooo.append(OutOfOffice(id=ctx.s.next_id("ooo"), person=person, start=start, end=end,
                                  title=title or "Out of office (set in MergeDuty)", source="manual"))
     ctx.invalidate()
@@ -743,18 +783,52 @@ def mark_out(ctx: Ctx, person: str, start: date, end: date, actor: str, role: st
     return f"{ctx.s.name(person)} is out {span}. {len(told)} people notified."
 
 
+def _exchange(ctx: Ctx, requester: str, a: date, other: str, b: date,
+              offered: SwapRequest | None = None) -> tuple[str, str]:
+    """Run on a disposable schedule when proposing, on the current schedule when accepting."""
+    if a == b or a < ctx.today or b < ctx.today or requester == other:
+        raise ActionError(400, "Choose two different people and distinct, non-past dates.")
+    before = plan_snapshot(ctx, ctx.future)
+
+    def replace(d: date, person: str, into: str, expected: str | None) -> tuple[str, str | None, str | None]:
+        rec = ctx.day(d)
+        if not rec or person not in (rec.master, rec.secondary):
+            raise ActionError(409, f"{ctx.s.name(person)} no longer holds a shift on {fmt_day(d)}.")
+        slot = "on duty" if rec.master == person else "backup"
+        if expected and expected != slot:
+            raise ActionError(409, "The offered role changed. Request a new swap.")
+        if not ctx.available(into, d):
+            raise ActionError(400, f"{ctx.s.name(into)} is unavailable on {fmt_day(d)}.")
+        if rec.master == into:
+            raise ActionError(400, f"{ctx.s.name(into)} is already on duty on {fmt_day(d)}.")
+        return slot, into if rec.master == person else rec.master, into if rec.secondary == person else rec.secondary
+
+    left, ma, sa = replace(a, requester, other, offered.requester_role if offered else None)
+    right, mb, sb = replace(b, other, requester, offered.other_role if offered else None)
+    ctx.details.append(f"{ctx.s.name(requester)} · {fmt_day(a)} ({left}) ↔ "
+                       f"{ctx.s.name(other)} · {fmt_day(b)} ({right})")
+    for day, master, backup in ((a, ma, sa), (b, mb, sb)):
+        set_day(ctx, day, master, backup, "swap", f"Swap accepted by {ctx.s.name(other)}", other)
+    notify_plan_changes(ctx, before, ctx.s.name(other))
+    return left, right
+
+
 def request_swap(ctx: Ctx, requester: str, my_date: date, other: str, other_date: date) -> str:
-    mine, theirs = ctx.day(my_date), ctx.day(other_date)
-    if not mine or requester not in (mine.master, mine.secondary):
-        raise ActionError(400, f"You are not on duty on {fmt_day(my_date)}.")
-    if not theirs or other not in (theirs.master, theirs.secondary):
-        raise ActionError(400, f"{ctx.s.name(other)} is not on duty on {fmt_day(other_date)}.")
+    shifts = {(requester, my_date), (other, other_date)}
+    if any(s.state == "pending" and {(s.requester, s.requester_date), (s.other, s.other_date)} == shifts
+           for s in ctx.s.swaps):
+        raise ActionError(409, "This swap is already pending.")
+    proposed = Ctx(ctx.s.model_copy(deep=True), ctx.sample, {})
+    proposed.preview = True
+    left, right = _exchange(proposed, requester, my_date, other, other_date)
+    ctx.details.extend(proposed.details)
     req = SwapRequest(id=ctx.s.next_id("swap"), requester=requester, requester_date=my_date, other=other,
-                      other_date=other_date, at=ctx.now)
+                      other_date=other_date, at=ctx.now, requester_role=left, other_role=right)
     ctx.s.swaps.append(req)
     t = tpl.effective(ctx, "swap_request")
-    lines = tpl.render_message(ctx, t.id, {"swap": {"requester": ctx.s.name(requester), "their_day": fmt_day(my_date),
-                                                   "your_day": fmt_day(other_date)}})
+    lines = tpl.render_message(ctx, t.id, {"swap": {"requester": ctx.s.name(requester),
+                                                   "their_day": f"{fmt_day(my_date)} ({left})",
+                                                   "your_day": f"{fmt_day(other_date)} ({right})"}})
     buttons = tpl.buttons_for(ctx, t, swap_id=req.id)
     for b in buttons:
         if b.action.startswith("accept_swap"):
@@ -776,20 +850,9 @@ def answer_swap(ctx: Ctx, swap_id: str, person: str, accept: bool) -> str:
         send(ctx, req.requester, "swap_answer", [f"{ctx.s.name(person)} declined the swap."])
         audit(ctx, person, "engineer", "rotation.swap_declined", "swap", req.id, "Swap declined")
         return "Declined."
-    req.state = "accepted"
     a, b = req.requester_date, req.other_date
-    ra, rb = ctx.day(a), ctx.day(b)
-    assert ra and rb
-    before = plan_snapshot(ctx)
-
-    def swapped(rec: DayRecord, out: str, into: str) -> tuple[str | None, str | None]:
-        return (into if rec.master == out else rec.master, into if rec.secondary == out else rec.secondary)
-
-    ma, sa = swapped(ra, req.requester, req.other)
-    mb, sb = swapped(rb, req.other, req.requester)
-    set_day(ctx, a, ma, sa, "swap", f"Swap accepted by {ctx.s.name(person)}", person)
-    set_day(ctx, b, mb, sb, "swap", f"Swap accepted by {ctx.s.name(person)}", person)
-    notify_plan_changes(ctx, before, ctx.s.name(person))
+    _exchange(ctx, req.requester, a, person, b, req)
+    req.state = "accepted"
     send(ctx, req.requester, "swap_answer", [f"{ctx.s.name(person)} accepted: you swapped {fmt_day(a)} and "
                                              f"{fmt_day(b)}."])
     audit(ctx, person, "engineer", "rotation.swap_accepted", "swap", req.id,
@@ -807,6 +870,9 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
     require_taken_over(ctx, mr)
     if actor == mr.author:
         raise ActionError(400, "Authors cannot review their own work.")
+    if mr.assignee != actor and not queue.eligible_reviewer(actor, mr.author, mr.assignee,
+                                                          ctx.available(actor, ctx.today)):
+        raise ActionError(400, "Only available reviewers in the rotation can take an MR.")
     if not assign(ctx, mr, actor, "manual", by=actor):
         return f"{ref(mr)} is already yours."
     activity(ctx, "assigned", f"{ctx.s.name(actor)} took {ref(mr)} ({source}).", mr.id)
@@ -816,11 +882,13 @@ def take(ctx: Ctx, mr_id: str, actor: str, source: str = "dashboard") -> str:
 
 def pass_mr(ctx: Ctx, mr_id: str, to: str, actor: str, role: str) -> str:
     mr = get_mr(ctx, mr_id)
+    if mr.state != "opened":
+        raise ActionError(400, "This MR is closed.")
     require_person(ctx, to)
     require_taken_over(ctx, mr)
     if role == "engineer" and mr.assignee != actor:
         raise ActionError(403, "You can only pass on MRs assigned to you.")
-    if to == mr.author or not ctx.available(to, ctx.today):
+    if not queue.eligible_reviewer(to, mr.author, mr.assignee, ctx.available(to, ctx.today)):
         raise ActionError(400, "Choose an available reviewer other than the author.")
     prev = mr.assignee
     if not assign(ctx, mr, to, "manual", by=actor):
@@ -849,12 +917,15 @@ def request_info(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", so
     f = ctx.facts(mr)
     missing = [field_label(m) for m in f.check.missing]
     undeclared = [c.address for c in f.plan.undeclared] if f.plan.found else []
+    if undeclared:
+        missing = [label for label in missing if label != field_label("expected_destroys")]
     if mr.author == actor:
         raise ActionError(400, "Authors cannot request information from themselves.")
     if ctx.question(mr):
         return f"Already waiting for {ctx.s.name(mr.author)} on {ref(mr)}. No reminder sent."
     mr.question_revision = ctx.evidence(mr)
     body = render.request_info_comment(mr.author, missing, undeclared, note or None)
+    ctx.details.append(body)
     mr.comments.append(MRComment(at=ctx.now, author=MERGEDUTY, body=body))
     _decision(ctx, mr, "request_info", actor, note or "Information requested.", source)
     mr_post(ctx, mr)
@@ -875,13 +946,13 @@ def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source
     if ctx.open_escalation(mr):
         raise ActionError(400, f"{ref(mr)} is already escalated.")
     f = ctx.facts(mr)
-    master, secondary = ctx.pair_today()
-    owner = secondary if secondary and secondary != actor else master
-    mr.escalation = Escalation(owner=owner, opened_by=actor, opened_at=ctx.now, tagged=[mr.author, *f.owners],
+    owner = queue.escalation_owner(ctx.pair_today(), actor)
+    tagged = list(dict.fromkeys([mr.author, *f.owners]))
+    mr.escalation = Escalation(owner=owner, opened_by=actor, opened_at=ctx.now, tagged=tagged,
                                note=note)
     _decision(ctx, mr, "escalate", actor, note or "Escalated to the area owners.", source)
     mr_post(ctx, mr)
-    tags = " ".join(f"@{p}" for p in [mr.author, *f.owners])
+    tags = " ".join(f"@{p}" for p in tagged)
     send(ctx, ctx.s.rotation.team_channel, "escalation",
          tpl.render_message(ctx, "escalation_post", {"escalation": {"owner": ctx.s.name(owner) if owner else None,
                                                                      "tagged": tags, "note": note or None}}, mr=mr),
@@ -891,11 +962,12 @@ def escalate(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", source
             send(ctx, p, "escalation", [f"{ctx.s.name(actor)} escalated {ref(mr)} \"{mr.title}\" and tagged you."],
                  buttons=[Button(label="Open", action="open_mr", mr_id=mr.id, ref=ref(mr))], mr_ids=[mr.id])
     audit(ctx, actor, role, "mr.escalate", "mr", mr.id, f"Escalated {ref(mr)}", None,
-          {"owner": owner, "tagged": [mr.author, *f.owners]})
+          {"owner": owner, "tagged": tagged})
     activity(ctx, "escalation", f"{ctx.s.name(actor)} escalated {ref(mr)} to "
              f"{', '.join(ctx.s.name(o) for o in f.owners) or 'the team channel'}.", mr.id)
-    # The toast (Research 8 Dec): "!917 escalated · Eli owns it", with Undo.
-    return f"{ref(mr)} escalated · {ctx.s.name(owner)} owns it"
+    follow = ctx.s.name(owner) if owner else "Team channel"
+    mr.events.append(Event(kind="followup", actor=actor, at=ctx.now, note=f"Escalation follow-up · {follow}"))
+    return f"{ref(mr)} escalated · Follow-up by {follow}"
 
 
 def approve(ctx: Ctx, mr_id: str, actor: str, role: str, note: str = "", checked: bool = False,
@@ -945,16 +1017,6 @@ def keep_next_days(ctx: Ctx, reason: str, n: int = 3) -> None:
     ctx.invalidate()
 
 
-def plan_diff(before: dict[date, tuple[str | None, str | None]], after: dict[date, tuple[str | None, str | None]],
-              name: Callable[[str | None], str]) -> list[str]:
-    out = []
-    for d, pair in after.items():
-        if before.get(d) != pair:
-            m0, s0 = before.get(d, (None, None))
-            out.append(f"{fmt_day(d)}: {name(m0)} + {name(s0)} → {name(pair[0])} + {name(pair[1])}")
-    return out
-
-
 def reorder_pool(ctx: Ctx, order: list[str], actor: str, role: str) -> str:
     """The pool order is the order people take duty in; each day's secondary leads the next day."""
     if sorted(order) != sorted(ctx.s.pool):
@@ -964,17 +1026,22 @@ def reorder_pool(ctx: Ctx, order: list[str], actor: str, role: str) -> str:
     keep_next_days(ctx, "Kept when the pool order changed")
     ctx.s.pool = order
     ctx.invalidate()
-    ctx.details = plan_diff(before, plan_snapshot(ctx), ctx.s.name) or ["No duty days change in the next two weeks."]
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
     audit(ctx, actor, role, "pool.reorder", "rotation", ctx.s.rotation.id, "Pool order changed",
           {"pool": old}, {"pool": order})
-    return f"Pool order saved. The next 3 days stay; {len(ctx.details)} later days change. {len(told)} people notified."
+    return f"Pool order saved. The next 3 working days stay fixed. {len(told)} people notified."
 
 
 def set_active(ctx: Ctx, person: str, active: bool, actor: str, role: str) -> str:
     p = require_person(ctx, person)
     before = plan_snapshot(ctx)
     old = p.active
+    if not active:
+        lead, backup = ctx.pair_today()
+        duty = "on duty" if person == lead else "backup" if person == backup else "off duty"
+        count = sum(m.assignee == person for m in ctx.open_mrs())
+        ctx.details.append(f"{p.display_name} stays {duty} today and keeps {count} open MRs. "
+                           "Pinned shifts stay assigned.")
     p.active = active
     told = notify_plan_changes(ctx, before, ctx.s.name(actor))
     audit(ctx, actor, role, "people.active", "person", person,
@@ -1037,7 +1104,6 @@ def add_to_pool(ctx: Ctx, person: str, position: int | None, actor: str, role: s
     pos = len(ctx.s.pool) if position is None else max(0, min(position, len(ctx.s.pool)))
     ctx.s.pool.insert(pos, person)
     ctx.invalidate()
-    ctx.details = plan_diff(before, plan_snapshot(ctx), ctx.s.name) or ["No duty days change in the next two weeks."]
     notify_plan_changes(ctx, before, ctx.s.name(actor), skip={person})
     first_day = next((fmt_day(d) for d in sorted(ctx.future) if ctx.future[d].master == person), None)
     send(ctx, person, "welcome", render.welcome_dm(p.display_name.split()[0], ctx.s.rotation.name, first_day))
@@ -1067,7 +1133,12 @@ def remove_from_pool(ctx: Ctx, person: str, actor: str, role: str) -> str:
     """P-6: history stays; future days are recomputed from tomorrow."""
     if person not in ctx.s.pool:
         raise ActionError(400, "Not in the pool.")
-    before = plan_snapshot(ctx)
+    before = plan_snapshot(ctx, [date.fromisoformat(k) for k in ctx.s.pins])
+    assigned = sum(m.assignee == person for m in ctx.open_mrs())
+    if person in ctx.pair_today() or assigned:
+        held = "on duty" if person == ctx.pair_today()[0] else "backup" if person == ctx.pair_today()[1] else "off duty"
+        ctx.details.append(f"{ctx.s.name(person)} remains {held} today with {assigned} open MRs. "
+                           "Arrange coverage before removal.")
     old = list(ctx.s.pool)
     ctx.s.pool.remove(person)
     for k, pin in list(ctx.s.pins.items()):
@@ -1104,11 +1175,22 @@ def leave_on_deactivate(ctx: Ctx, person: str, actor: str, role: str) -> str:
 
 def reassign_person_mrs(ctx: Ctx, person: str, to: str | None, actor: str, role: str) -> str:
     target = to or ctx.pair_today()[0]
-    if not target:
-        raise ActionError(400, "Nobody to give them to.")
-    moved = [m for m in ctx.open_mrs() if m.assignee == person]
-    for m in moved:
-        assign(ctx, m, target, "manual", by=actor)
+    if not target or person == target or not ctx.available(target, ctx.today):
+        raise ActionError(400, "Choose a different, available reviewer in the rotation.")
+    assigned = [m for m in ctx.open_mrs() if m.assignee == person]
+    moved = []
+    for m in assigned:
+        if not ctx.taken_over(m) or not queue.eligible_reviewer(target, m.author, m.assignee,
+                                                                ctx.available(target, ctx.today)):
+            why = "GitLab controls assignment" if not ctx.taken_over(m) else "reviewer is author"
+            ctx.details.append(f"{ref(m)} skipped · {why}")
+        elif assign(ctx, m, target, "manual", by=actor):
+            moved.append(m)
+            ctx.details.append(f"{ref(m)} → {ctx.s.name(target)} · {m.title}")
+    if not moved:
+        raise ActionError(400, "No eligible MRs to move to this reviewer.")
+    left = len(assigned) - len(moved)
+    ctx.details.insert(0, f"{len(moved)} eligible · {left} skipped · {left} remaining with {ctx.s.name(person)}")
     if moved:
         send(ctx, target, "new_mr_batch",
              render.new_mr_dm([(ref(m), m.title, facts_line(ctx, m)) for m in moved]) +
@@ -1135,23 +1217,40 @@ def set_author_team(ctx: Ctx, person: str, team: str | None, actor: str, role: s
 
 # ------------------------------------------------------------------ owners, repos, settings
 
+def _owner_impact(ctx: Ctx, repo: str, previous: list[ownership.OwnerRule]) -> None:
+    paths = sorted({p for m in ctx.s.mrs.values() if m.repo == repo for p in m.changed_paths})
+    current = ctx.owner_rules(repo)
+    for path in paths:
+        old = ownership.owners_for(path, previous).owners
+        new = ownership.owners_for(path, current).owners
+        if old != new:
+            left = ", ".join(ctx.s.name(p) for p in old) or "Unowned"
+            right = ", ".join(ctx.s.name(p) for p in new) or "Unowned"
+            ctx.details.append(f"Path · {path} · {left} → {right}")
+    ctx.details.insert(0, f"{len(ctx.details)} of {len(paths)} sample paths change owners")
+
+
 def save_owner_rule(ctx: Ctx, repo: str, pattern: str, owners: list[str], override: bool, rule_id: str | None,
                     actor: str, role: str) -> str:
     if not pattern.strip() or not owners:
         raise ActionError(400, "A pattern and at least one owner are needed.")
     ctx.repo(repo)
+    previous = ctx.owner_rules(repo)
+    pattern = pattern.strip().lstrip("/")
     if rule_id:
-        r = next((x for x in ctx.s.portal_owners if x.id == rule_id), None)
+        r = next((x for x in ctx.s.portal_owners if x.id == rule_id and x.repo == repo), None)
         if r is None:
             raise ActionError(404, "Rule not found.")
         before = r.model_dump(mode="json")
         r.pattern, r.owners, r.override, r.updated_by, r.updated_at = pattern, owners, override, actor, ctx.now
         audit(ctx, actor, role, "owners.edit", "owner_rule", r.id, f"{pattern} → {', '.join(owners)}", before,
               r.model_dump(mode="json"))
+        _owner_impact(ctx, repo, previous)
         return "Rule saved."
     r = PortalOwnerRule(id=ctx.s.next_id("own"), repo=repo, pattern=pattern.strip().lstrip("/"), owners=owners,
                         override=override, updated_by=actor, updated_at=ctx.now)
     ctx.s.portal_owners.append(r)
+    _owner_impact(ctx, repo, previous)
     audit(ctx, actor, role, "owners.add", "owner_rule", r.id, f"{repo}: {r.pattern} → {', '.join(owners)}", None,
           r.model_dump(mode="json"))
     return "Rule added. CODEOWNERS in GitLab is not changed."
@@ -1161,7 +1260,9 @@ def delete_owner_rule(ctx: Ctx, rule_id: str, actor: str, role: str) -> str:
     r = next((x for x in ctx.s.portal_owners if x.id == rule_id), None)
     if r is None:
         raise ActionError(404, "Rule not found.")
+    previous = ctx.owner_rules(r.repo)
     ctx.s.portal_owners.remove(r)
+    _owner_impact(ctx, r.repo, previous)
     audit(ctx, actor, role, "owners.delete", "owner_rule", r.id, f"Removed {r.pattern}", r.model_dump(mode="json"))
     return "Rule removed."
 
@@ -1202,6 +1303,11 @@ def update_repo(ctx: Ctx, repo_id: str, changes: dict[str, object], actor: str, 
 
 def update_settings(ctx: Ctx, changes: dict[str, object], actor: str, role: str) -> str:
     rot = ctx.s.rotation
+    if "name" in changes:
+        name = changes["name"]
+        if not isinstance(name, str) or not name.isprintable() or not 1 <= len(name.strip()) <= 60:
+            raise ActionError(422, "Use a rotation name of 1 to 60 characters on one line.")
+        changes = {**changes, "name": name.strip()}
     before = {k: getattr(rot, k) for k in changes if hasattr(rot, k)}
     data = rot.model_dump()
     data.update(changes)
@@ -1312,9 +1418,13 @@ def move_duty(ctx: Ctx, a: date, b: date, role: str, actor: str, actor_role: str
         raise ActionError(400, "Drop it on another day.")
     pa, pb = getattr(ra, role), getattr(rb, role)
     other = "secondary" if role == "master" else "master"
+    if pa == pb:
+        raise ActionError(400, "That role already has the same assignment on both dates.")
+    if pb and pb == getattr(ra, other) and role == "secondary":
+        raise ActionError(400, f"{ctx.s.name(pb)} is already on duty on {fmt_day(a)}.")
     if pa and pa == getattr(rb, other):
         raise ActionError(400, f"{ctx.s.name(pa)} is already on {fmt_day(b)}.")
-    before = plan_snapshot(ctx)
+    before = plan_snapshot(ctx, ctx.future)
     label = "on duty" if role == "master" else "backup"
     slot = "on-duty day" if role == "master" else "backup day"
     new_a = (pb, ra.secondary) if role == "master" else (ra.master, pb)

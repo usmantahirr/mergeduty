@@ -3,13 +3,14 @@
 /**
  * The Manage area (Dawn decisions, 14 Dec): a slim side nav grouped by job, and a breadcrumb ("Manage › Team")
  * above each page title. The only status in the side nav is a dot on Connections when something needs attention.
- * On phones the side nav becomes a section list at the top of the page.
+ * In a narrow window the breadcrumb opens the section picker.
  */
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Loading } from "@/components/md/bits";
 import { manageGroups, manageHome, manageLocate, type ManageItem } from "@/components/shell/nav";
 import { useMe } from "@/components/shell/providers";
@@ -40,7 +41,7 @@ export function ManageFrame({ children }: { children: React.ReactNode }) {
   useEffect(() => setOpen(false), [path]);
   if (!me || away) return <Loading rows={4} />;
 
-  const item = (i: ManageItem, phone = false) => {
+  const item = (i: ManageItem, picker = false) => {
     const active = here?.item.href === i.href;
     const dot = i.href === "/manage/connections" && attention;
     return (
@@ -48,12 +49,13 @@ export function ManageFrame({ children }: { children: React.ReactNode }) {
         key={i.href}
         href={i.href}
         aria-current={active ? "page" : undefined}
+        onClick={() => setOpen(false)}
         onMouseEnter={() => prefetch(i.href)}
         onFocus={() => prefetch(i.href)}
         className={cn(
           "flex items-center gap-2 rounded-md px-2.5 text-[14px] no-underline",
-          phone ? "min-h-11" : "min-h-9",
-          active ? "bg-panel font-semibold text-action shadow-xs ring-1 ring-line" : "font-medium text-ink/85 hover:bg-subtle",
+          picker ? "min-h-11" : "min-h-9",
+          active ? "bg-tint font-semibold text-action" : "font-medium text-ink/85 hover:bg-subtle",
         )}
       >
         <span className="truncate">{i.label}</span>
@@ -64,47 +66,39 @@ export function ManageFrame({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const list = (phone = false) =>
+  const list = (picker = false) =>
     groups.map((g, n) => (
       <div key={g.label} className={cn("flex flex-col gap-0.5", n > 0 && "pt-4")}>
         {/* Founder, 14 Dec: group headings are darker and underlined so they don't read as links. */}
         <div className="mx-2.5 mb-1 border-b border-line pb-1.5 text-[11px] font-bold tracking-[0.08em] text-ink uppercase">{g.label}</div>
-        {g.items.filter((i) => !i.hidden).map((i) => item(i, phone))}
+        {g.items.filter((i) => !i.hidden).map((i) => item(i, picker))}
       </div>
     ));
 
+  // DW-6, T-1..4. Small windows and the template editor share one compact section picker.
+  const sidebar = here?.item.href !== "/manage/templates";
   return (
-    <div className="flex flex-col gap-5 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:items-start md:gap-8">
-      <nav aria-label="Manage" data-words-skip className="sticky top-[92px] hidden flex-col md:flex">
+    <div className={cn("min-w-0", sidebar && "min-[1120px]:grid min-[1120px]:grid-cols-[200px_minmax(0,1fr)] min-[1120px]:items-start min-[1120px]:gap-7")}>
+      {sidebar && <nav aria-label="Manage" data-words-skip className="md-scroll sticky top-[88px] hidden max-h-[calc(100dvh-104px)] flex-col p-1 min-[1120px]:flex">
         {list()}
-      </nav>
-      {/* Phone: the side nav as a section list at the top of the page. */}
-      <nav aria-label="Manage sections" data-words-skip className="rounded-lg border border-line bg-panel md:hidden">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-[14px]"
-        >
-          <span className="text-muted-ink">Manage ›</span>
-          <span className="font-semibold">{here?.item.label ?? "Sections"}</span>
-          {attention && here?.item.href !== "/manage/connections" ? (
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-warn">
-              <span aria-hidden className="size-[7px] rounded-full bg-warn-strong" />
-              Connections
-            </span>
-          ) : null}
-          <ChevronDown size={18} className={cn("ml-auto transition-transform", open && "rotate-180")} aria-hidden />
-        </button>
-        {open ? <div className="flex flex-col gap-0.5 border-t border-line px-2 pt-3 pb-2">{list(true)}</div> : null}
-      </nav>
-      <div className="flex min-w-0 flex-col gap-1">
-        {here ? (
-          <p data-words-skip className="t-meta hidden md:block">
-            <Link href={manageHome(me) ?? "/manage"} className="text-muted-ink no-underline hover:underline">Manage</Link> › {here.group.label}
-          </p>
-        ) : null}
-        <div className="min-w-0">{children}</div>
+      </nav>}
+      <div className="min-w-0">
+        <div className="mb-1 flex min-h-8 items-center gap-2 text-[13px] text-muted-ink" data-words-skip>
+          {sidebar && <Link href={manageHome(me) ?? "/manage"} className="hidden hover:underline min-[1120px]:inline">Manage</Link>}
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <button type="button" className={cn("inline-flex min-h-8 items-center gap-1 rounded font-medium text-action hover:underline", sidebar && "min-[1120px]:hidden")} aria-label="Manage sections">
+                Manage <ChevronDown size={14} aria-hidden />
+                {attention && <span role="img" aria-label="Connections need attention" className="size-1.5 rounded-full bg-warn-strong" />}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" aria-label="Manage sections" className="md-scroll w-[284px] overscroll-contain">
+              <nav aria-label="Manage">{list(true)}</nav>
+            </PopoverContent>
+          </Popover>
+          {here && <><span aria-hidden>›</span>{here.group.label}</>}
+        </div>
+        {children}
       </div>
     </div>
   );

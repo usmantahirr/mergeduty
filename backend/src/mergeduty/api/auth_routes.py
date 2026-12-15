@@ -404,10 +404,11 @@ def _make_link(person: str, kind: str, c: Caller) -> LinkResult:
             person,
             f"{word} for {ctx.s.name(person)} created (valid 72 h)",
         )
-        return f"{word} for {ctx.s.name(person)} created and sent by Slack DM. It works once, for 72 hours."
+        return f"{word} for {ctx.s.name(person)} created. Single use, valid for 72 hours."
 
-    msg, notify, _, _ = rt.act(fn)
-    return LinkResult(message=msg, notify=notify, link=url)
+    msg, destinations, _, _ = rt.act(fn)
+    delivery = " Demo notification simulated." if destinations else " No notification sent."
+    return LinkResult(message=msg + delivery, notify=[], link=url)
 
 
 @router.post("/people/{pid}/invite", response_model=LinkResult, tags=["people"])
@@ -421,9 +422,8 @@ def reset_password(pid: str, c: Caller = Depends(require("people.edit"))) -> Lin
     return _make_link(pid, "reset", c)
 
 
-class DeactivateBody(BaseModel):
+class DeactivateBody(S.PreviewBody):
     off: bool
-    preview: bool = False
 
 
 @router.post("/people/{pid}/deactivate", response_model=S.ActionResult, tags=["people"])
@@ -444,13 +444,21 @@ def deactivate(pid: str, body: DeactivateBody, c: Caller = Depends(require("peop
             rt.auth.save()
         _audit(c.actor, c.role.value, "account.reactivate", pid, f"{name} reactivated")
         return S.ActionResult(message=f"{name} can sign in again. Turn on In the rotation to give them duty days.")
+    revision = None
+
+    def leave(ctx: Ctx) -> str:
+        nonlocal revision
+        revision = ctx.s.version
+        if not body.preview and body.version is not None and body.version != revision:
+            raise ops.ActionError(409, "Assignments changed. Refresh the preview.")
+        return ops.leave_on_deactivate(ctx, pid, c.actor, c.role.value)
+
     try:
-        msg, notify, _token, details = rt.act(lambda ctx: ops.leave_on_deactivate(ctx, pid, c.actor, c.role.value),
-                                              preview=body.preview)
+        msg, notify, _token, details = rt.act(leave, preview=body.preview)
     except ops.ActionError as e:
         raise HTTPException(e.status, e.message) from e
     if body.preview:
-        return S.ActionResult(message=msg, notify=notify, details=details, preview=True)
+        return S.ActionResult(message=msg, notify=notify, details=details, preview=True, version=revision)
     with rt.auth.lock:
         acc.set_deactivated(rt.auth.state, pid, email, True, _now())
         rt.auth.save()

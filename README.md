@@ -1,5 +1,7 @@
 # MergeDuty (working name)
 
+For one-way Git updates or the portable ZIP, start with [START-HERE.md](START-HERE.md). The dashboard uses synthetic data. A separate read-only command compares one GitLab.com project's current reviewer sets against a locally configured rotation. Only run it on the authorised internal laptop.
+
 For the current Today experience, see the [Dawn workflow handoff](docs/DAWN.md) and [illustrated usefulness audit](design/usefulness/MergeDuty-Audit.html).
 
 A daily merge-request rotation for teams that review a lot of incoming changes. Each working day one engineer is
@@ -62,8 +64,9 @@ make dev       # API on http://localhost:8000, dashboard on http://localhost:300
 make check     # OpenAPI export + client, lint, typecheck, tests, template checks
 ```
 
-Sign in at http://localhost:3000/sign-in with "Continue as ..." (engineer, manager, admin). Demo controls
-(clock, inject MRs, mark out, reset) are under Demo; the fake Slack and email are under Chat (demo).
+Open [demo sign-in](http://localhost:3000/sign-in) to choose the manager, on-duty engineer, backup or another account.
+Demo controls include the clock, sample MRs, absences and reset. Managers can inspect simulated delivery in Manage → Chat preview.
+For a [standalone local preview](docs/DEPLOYMENT.md#local-verification), `make preview` builds the dashboard, runs the export smoke check and serves the UI and API together on loopback.
 
 ## Licence
 

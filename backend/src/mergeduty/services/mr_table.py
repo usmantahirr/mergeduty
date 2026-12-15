@@ -15,7 +15,7 @@ from .ops import ref
 
 PER_PAGE = (25, 50, 100)
 CSV_COLUMNS = ("ref", "title", "repo", "author", "team", "reviewers", "envs", "size", "cm", "effort", "approvals",
-               "opened", "waited_hours", "state", "outcome", "flags")
+               "opened", "waited_hours", "state", "outcome", "flags", "ready_at")
 
 
 def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
@@ -34,7 +34,8 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
             team=qi.author_team, reviewers=tuple(p.name for p in qi.reviewers) or ((qi.assignee.name,) if qi.assignee
                                                                                     else ()),
             envs=tuple(qi.envs), size=qi.size, cm=qi.cm_score, effort=qi.effort,
-            approvals_given=qi.approvals_given, approvals_required=qi.approvals_required, opened_at=m.ready_at,
+            approvals_given=qi.approvals_given, approvals_required=qi.approvals_required,
+            opened_at=m.created_at.astimezone(ctx.tz), ready_at=m.ready_at.astimezone(ctx.tz),
             waited_minutes=ctx.bm(m.ready_at, fr.at) if fr else None, state=m.state,
             outcome=views.outcome(ctx, m), flags=tuple(dict.fromkeys(
                 x.kind for x in qi.flags if x.kind != "ready" and (m.state == "opened" or x.kind != "long_wait"))),
@@ -45,11 +46,13 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
 
 def filters(q: str, repo: list[str], team: list[str], env: list[str], flag: list[str], state: list[str],
             reviewer: list[str], group: list[str], destroys: bool, opened_from: date | None, opened_to: date | None,
-            waited_min: float | None, waited_max: float | None) -> T.Filters:
+            waited_min: float | None, waited_max: float | None,
+            ready_from: date | None = None, ready_to: date | None = None) -> T.Filters:
     """Query parameters to filters; waited bounds come in hours."""
     return T.Filters(q=q, repos=frozenset(repo), teams=frozenset(team), envs=frozenset(env), flags=frozenset(flag),
                      states=frozenset(state), reviewers=frozenset(reviewer), groups=frozenset(group),
                      destroys=destroys, opened_from=opened_from, opened_to=opened_to,
+                     ready_from=ready_from, ready_to=ready_to,
                      waited_min=int(waited_min * 60) if waited_min is not None else None,
                      waited_max=int(waited_max * 60) if waited_max is not None else None)
 
@@ -58,7 +61,8 @@ def _row(r: T.Row) -> S.MRTableRow:
     return S.MRTableRow(id=r.id, ref=r.ref, title=r.title, repo=r.repo, author=r.author, team=r.team,
                         reviewers=list(r.reviewers), envs=list(r.envs), size=r.size, cm=r.cm, effort=r.effort,
                         approvals_given=r.approvals_given, approvals_required=r.approvals_required,
-                        opened_at=r.opened_at, waited_minutes=r.waited_minutes, state=r.state, outcome=r.outcome,
+                        opened_at=r.opened_at, ready_at=r.ready_at,
+                        waited_minutes=r.waited_minutes, state=r.state, outcome=r.outcome,
                         flags=list(r.flags), group=r.group, destroys=r.destroys, plan_label=r.plan)
 
 
@@ -91,7 +95,7 @@ def export_csv(ctx: Ctx, f: T.Filters, sort: str) -> tuple[str, int]:
         w.writerow([r.ref, r.title, r.repo, r.author, r.team, " ".join(r.reviewers), " ".join(r.envs), r.size or "",
                     r.cm if r.cm is not None else "", r.effort or "", f"{r.approvals_given}/{r.approvals_required}",
                     r.opened_at.isoformat(), round(r.waited_minutes / 60, 1) if r.waited_minutes is not None else "",
-                    r.state, r.outcome, " ".join(r.flags)])
+                    r.state, r.outcome, " ".join(r.flags), r.ready_at.isoformat()])
     return buf.getvalue(), len(shown)
 
 

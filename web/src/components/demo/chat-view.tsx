@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { Avatar, ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
-import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { ConfirmAction } from "@/components/md/confirm";
+import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { EASE_OUT, dur } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { HelpButton } from "@/components/md/help";
@@ -28,7 +29,7 @@ function localPath(url: string): string {
 
 /** A neutral chat look (no third-party logos): the demo's stand-in for Slack DMs, the team channel and email. */
 function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: string) => void }) {
-  const act = useAction((action: string) => unwrap(api.POST("/api/slack/actions", { body: { message_id: m.id, action, person } })));
+  const [selected, setSelected] = useState<Msg["buttons"][number]>();
   return (
     <div className={cn("flex gap-3 px-5 py-3 hover:bg-subtle/50", m.thread_of && "ml-12 border-l-2 border-line pl-4")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -65,11 +66,11 @@ function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: s
               <button
                 key={`${b.action}-${b.mr_id}`}
                 type="button"
-                disabled={b.done || act.isPending}
+                disabled={b.done || !!selected}
                 onClick={() => {
                   if (b.action === "open_mr" && b.mr_id) return onOpen(b.mr_id);
                   if (b.action === "open_queue") return onOpen("");
-                  act.mutate(b.action);
+                  setSelected(b);
                 }}
                 className={cn(
                   "h-8 rounded-md border px-3 text-[13px] font-semibold disabled:opacity-60",
@@ -81,6 +82,12 @@ function Message({ m, person, onOpen }: { m: Msg; person: string; onOpen: (mr: s
             ))}
           </div>
         ) : null}
+        {selected && <ConfirmAction open title={selected.label + (selected.mr_id ? " · " + selected.mr_id : "")}
+          confirmLabel={selected.label} onOpenChange={() => setSelected(undefined)}
+          inputsKey={JSON.stringify([m.id, selected.action, person])}
+          run={(preview, version) => unwrap(api.POST("/api/slack/actions", {
+            body: { message_id: m.id, action: selected.action, person, preview, version },
+          }))} />}
       </div>
     </div>
   );
@@ -132,7 +139,7 @@ export default function SlackPage() {
   const who = d?.people.find((p) => p.person.id === person)?.person;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Chat preview" sub="What each person sees in Slack and email. Buttons work: they go through the same handlers as the real Slack app." />
+      <PageHeader title="Chat preview" sub="See Slack and email as a teammate. Message actions update the demo." />
       {!d ? (
         <Loading rows={3} />
       ) : (

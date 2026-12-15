@@ -80,6 +80,8 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         # GitLab approvals are met (EXISTING-BOTS §3): nothing left to review.
         flags = [queue.Flag("approved", "Approvals met, merge in GitLab", "green")]
     question = ctx.question(mr)
+    updated = (mr.state == "opened" and not question and bool(mr.decisions)
+               and mr.decisions[-1].kind == "request_info")
     if question and not ctx.open_escalation(mr):
         decided = "request_info"
         flags = [queue.Flag("info_requested", "Waiting on author", "amber"),
@@ -122,7 +124,7 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
         risk_summary=queue.risk_summary(risk.type, risk.action, ctx.s.name(mr.author))
         if risk and not risk.declared and f.plan.found else "",
         revision=mr.bot.head_sha if mr.bot else "", first_review_pending=first is None,
-        owner_followup=ctx.followup(mr), followup=pref(ctx, ctx.followup(mr)),
+        updated_after_request=updated, owner_followup=ctx.followup(mr), followup=pref(ctx, ctx.followup(mr)),
         # Under a minute since ready reads "New", as before Dawn (not "0 m since ready").
         elapsed="New" if just_ready else render.duration(ctx.bm(start, ctx.now)),
         clock="" if just_ready else clock,
@@ -390,11 +392,29 @@ def today_view(ctx: Ctx, viewer: str | None = None, manager: bool = False) -> S.
             days.append(pair)
         day = ctx.next_workday(day)
     # Preserve the complete personal view even if the team has more than QUEUE_CAP open requests.
-    personal_ids = {i.id for i in owned + supporting + author_tasks}
+    waiting = [i for i in q if i.author.id == viewer and i.updated_after_request and i not in author_tasks]
+    personal_ids = {i.id for i in owned + supporting + author_tasks + waiting}
     ranked = [i for pos, i in enumerate(queue.ranked(q)) if pos < queue.QUEUE_CAP or i.id in personal_ids]
+    available = {pid for pid in ctx.active_pool() if ctx.available(pid, ctx.today)}
+    reviewing = {i.id for i in owned + supporting}
+    priority = {i.id for i in owned + urgent}
+    for item in ranked:
+        item.featured = (item.id in priority and item.plan_exact and bool(item.risk_summary)
+                         and item.status.kind == "undeclared_destroy")
+        needs_pass = queue.primary_action(item.status.kind, item.group)[0] == "pass"
+        owner = item.assignee.id if item.assignee else None
+        if item.escalated:
+            mine = bool(viewer and viewer == item.owner_followup)
+            item.next_step, item.next_urgent = ("Follow up", True) if mine else ("View request", False)
+        elif item.id not in reviewing or item.group == "merge" or (
+                needs_pass and (not queue.can_pass(item.repo_mode == "taken_over", owner, viewer, manager)
+                                or not available.difference({owner, item.author.id}))):
+            item.next_step, item.next_urgent = "View request", False
+        elif item.group == "review":
+            item.next_step, item.review_in_gitlab = "Review in GitLab", True
     return S.TodayView(
         owned=[i.id for i in owned], supporting=[i.id for i in supporting], urgent_support=[i.id for i in urgent],
-        author_tasks=[i.id for i in author_tasks], ranked=ranked,
+        author_tasks=[i.id for i in author_tasks], author_waiting=[i.id for i in waiting], ranked=ranked,
         issues=issues, maintenance=maintenance, week=days, in_pool=viewer in ctx.active_pool(),
         answer=answer, version=ctx.s.version, now=now,
         date_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
@@ -411,7 +431,33 @@ def today_view(ctx: Ctx, viewer: str | None = None, manager: bool = False) -> S.
 
 # ------------------------------------------------------------------ MR detail
 
-def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
+def previous_changes(ctx: Ctx, mr: MRState) -> list[S.PreviousChange]:
+    """PX-3. Use only visible MR history in the same project. Never infer authorship from an owner rule."""
+    paths = set(mr.changed_paths)
+    if not paths or mr.state != "opened":
+        return []
+    latest: dict[str, MRState] = {}
+    for prior in ctx.s.mrs.values():
+        if (prior.repo != mr.repo or prior.state != "merged" or not prior.merged_at
+                or prior.merged_at > ctx.now or prior.id == mr.id):
+            continue
+        for path in paths.intersection(prior.changed_paths):
+            old = latest.get(path)
+            if not old or not old.merged_at or (prior.merged_at, prior.iid) > (old.merged_at, old.iid):
+                latest[path] = prior
+    seen = {mr.author}
+    changes = []
+    for path in mr.changed_paths:
+        prev = latest.get(path)
+        if not prev or not prev.merged_at or prev.author in seen or not ctx.s.person(prev.author):
+            continue
+        seen.add(prev.author)
+        changes.append(S.PreviousChange(path=path, author=pref_req(ctx, prev.author), ref=ref(prev),
+                                        merged=prev.merged_at.astimezone(ctx.tz).date(), url=prev.web_url))
+    return changes
+
+
+def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None, manager: bool = False) -> S.MRDetail:
     f = ctx.facts(mr)
     qi = queue_item(ctx, mr)
     si = ctx.summary_input(mr)
@@ -437,6 +483,7 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
                                          source=m.rule.source))
     # Timeline: opened, bot review, assignments, decisions, comments, merged.
     tl: list[S.TimelineItem] = []
+    latest_outcome = None
 
     def add(t: datetime, kind: str, text: str) -> None:
         tl.append(S.TimelineItem(at=t, label=time_label(ctx, t), kind=kind, text=text))
@@ -456,12 +503,17 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         if e.kind in ("dependency_check", "resolution"):
             label = "Dependency check" if e.kind == "dependency_check" else "Escalation resolved"
             add(e.at, "decision", f"{label} · {ctx.s.name(e.actor)} · {e.note}")
+            if latest_outcome is None or latest_outcome.at <= e.at:
+                latest_outcome = tl[-1]
         if e.kind in ("comment", "changes_requested") and not any(d.at == e.at for d in mr.decisions):
             add(e.at, "comment", f"{ctx.s.name(e.actor)} commented.")
     for d in mr.decisions:
         add(d.at, "decision", {"approve": "approved", "request_info": "requested information",
                                "escalate": "escalated"}[d.kind].join([f"{ctx.s.name(d.person)} ", ""])
             + (f": {d.note}" if d.note else "") + (f" ({d.source})" if d.source != "git" else ""))
+    for event in mr.events:
+        if event.kind == "followup":
+            add(event.at, "decision", event.note)
     for c in mr.comments:
         add(c.at, "comment", "MergeDuty posted a comment to the author.")
     for msg in ctx.s.messages:
@@ -472,6 +524,7 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
     tl.sort(key=lambda x: x.at)
     t = f.ticket
     return S.MRDetail(
+        previous_changes=previous_changes(ctx, mr), updated_after_request=qi.updated_after_request,
         followup=qi.followup,
         id=mr.id, ref=ref(mr), repo=mr.repo, repo_path=repo_path(ctx, mr.repo), title=mr.title,
         author=pref_req(ctx, mr.author), author_team=team_of(ctx, mr.author), state=mr.state, web_url=mr.web_url,
@@ -491,7 +544,9 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         bot_parsed=f.bot.parsed,
         hint=S.HintView(past_id=h.past_id, ref=h.ref, text=h.text, score=h.score,
                         my_vote=mr.hint_feedback.get(viewer) if viewer else None) if h else None,
-        owners=owner_rows, timeline=tl,
+        owners=owner_rows, timeline=tl, latest_outcome=latest_outcome,
+        can_take=bool(viewer and mr.state == "opened" and ctx.taken_over(mr) and queue.eligible_reviewer(
+            viewer, mr.author, mr.assignee, ctx.available(viewer, ctx.today))),
         assignments=[S.AssignmentView(person=pref_req(ctx, a.person), reason=a.reason,
                                       reason_label=REASONS.get(a.reason, a.reason), at=a.at, removed_at=a.removed_at)
                      for a in mr.assignments],
@@ -506,35 +561,49 @@ def mr_detail(ctx: Ctx, mr: MRState, viewer: str | None) -> S.MRDetail:
         ticket=S.TicketView(key=t["key"], title=t["title"], status=t["status"], url=t["url"]) if t else None,
         critical=f.critical, suggest_request_info=bool(f.plan.found and f.plan.undeclared and not ctx.question(mr)),
         description=mr.description,
-        bots=bots_block(ctx, mr), **_drawer(ctx, mr, qi, si))
+        bots=bots_block(ctx, mr), **_drawer(ctx, mr, qi, si, viewer, manager))
 
 
-def _drawer(ctx: Ctx, mr: MRState, qi: S.QueueItem, si: render.SummaryInput) -> dict:
+def _drawer(ctx: Ctx, mr: MRState, qi: S.QueueItem, si: render.SummaryInput,
+            viewer: str | None, manager: bool) -> dict:
     """MR drawer readability pass: answer line, primary action, chips (decided in domain/queue.py)."""
     top = qi.status.kind if qi.group == "attention" else None
     age = (render.duration(ctx.bm(mr.escalation.opened_at, ctx.now)) if top == "escalated" and mr.escalation
            else qi.age_label)
     answer, tone = queue.drawer_answer(top, qi.group, age, qi.status.tone)
     action, label = queue.primary_action(top, qi.group)
+    if top == "escalated" and viewer != qi.owner_followup:
+        follow = qi.followup.name if qi.followup else "The team"
+        answer, label = f"{follow} is following up · escalated {age} ago", "View in GitLab"
     if top == "info_requested":
         answer = f"Waiting on {ctx.s.name(mr.author)} · asked {qi.elapsed} ago"
     elif qi.resource and not qi.plan_exact and not qi.escalated:
         answer, tone = "Possible deletion · verify the current plan before deciding", "red"
         action, label = "gitlab", "Verify plan in GitLab"
+    candidates = []
+    if mr.state == "opened" and queue.can_pass(qi.repo_mode == "taken_over", mr.assignee, viewer, manager):
+        candidates = [pref_req(ctx, p) for p in ctx.active_pool()
+                      if queue.eligible_reviewer(p, mr.author, mr.assignee, ctx.available(p, ctx.today))]
+    if (viewer is None or viewer == mr.author or mr.state != "opened"
+            or (action == "pass" and not candidates)):
+        answer = qi.reason if mr.state == "opened" else mr.state.capitalize()
+        action, label = "gitlab", "View in GitLab"
     line1 = render.summary_lines(si)[0].rstrip(".")
     return {"answer": answer, "answer_tone": tone, "primary_action": action, "primary_label": label,
+            "pass_candidates": candidates,
             "group": qi.group, "reviewers": qi.reviewers, "areas": list(si.areas), "envs": list(si.envs),
             "what": None if line1.strip().lower() == mr.title.strip().rstrip(".").lower() else line1 + ".",
             "approvals_given": qi.approvals_given, "approvals_required": qi.approvals_required,
             "escalate_to": S.EscalatePreview(
-                channel=ctx.s.rotation.team_channel,
+                version=ctx.s.version, channel=ctx.s.rotation.team_channel,
                 owners=[pref_req(ctx, p) for p in dict.fromkeys(ctx.facts(mr).owners) if p != mr.author],
-                owner=pref(ctx, ctx.pair_today()[1] or ctx.pair_today()[0]))}
+                owner=pref(ctx, queue.escalation_owner(ctx.pair_today(), viewer)))}
 
 
 # ------------------------------------------------------------------ rotation
 
 def rotation_view(ctx: Ctx, start: date | None, end: date | None) -> S.RotationView:
+    explicit_range = start is not None and end is not None
     start = start or ctx.today - timedelta(days=90)
     end = end or ctx.today + timedelta(days=30)
     days: list[S.RotationDay] = []
@@ -547,31 +616,63 @@ def rotation_view(ctx: Ctx, start: date | None, end: date | None) -> S.RotationV
                    for p in (rec.skipped if rec else []) if p in ctx.s.pool]
         clash = [pref_req(ctx, p) for p in ((rec.master, rec.secondary) if rec else ()) if p and p in out]
         pinned_by = ctx.s.name(rec.updated_by) if rec and rec.updated_by else None
+        confirmed, unverified, pending, declined = [], [], [], []
+        checks = []
+        if rec:
+            for role, pid in (("primary", rec.master), ("backup", rec.secondary)):
+                if pid and pid in ctx.s.calendar_unreadable:
+                    key = f"{d}/{role}/{pid}"
+                    target = confirmed if key in ctx.s.confirmations else unverified
+                    target.append(pid)
+                    if key not in ctx.s.confirmations and d >= ctx.today:
+                        checks.append(S.AvailabilityCheck(key=key, day=d, person=pref_req(ctx, pid),
+                                                          role="primary" if role == "primary" else "backup"))
+                    if key in ctx.s.availability_requests:
+                        pending.append(pid)
+                    if key in ctx.s.declined_shifts:
+                        declined.append(pid)
         days.append(S.RotationDay(
+            confirmed=confirmed, unverified=unverified, pending=pending, declined=declined, checks=checks,
+            editable=work and ctx.today <= d <= ctx.today + timedelta(days=120),
             date=d, is_today=d == ctx.today, is_past=d < ctx.today, is_workday=work,
             holiday=ctx.sample.holidays.get(d), master=pref(ctx, rec.master) if rec else None,
             secondary=pref(ctx, rec.secondary) if rec else None, source=rec.source if rec else None,
             pinned=bool(rec and rec.pinned and rec.source != "auto") or bool(rec and d.isoformat() in ctx.s.pins),
             reason=rec.reason if rec else "", out=[pref_req(ctx, p) for p in out],
-            understaffed=bool(work and rec and (rec.master is None or rec.secondary is None)),
+            understaffed=bool(work and (not rec or rec.master is None or rec.secondary is None)),
             skipped=skipped, clash=clash, pinned_by=pinned_by))
         d += timedelta(days=1)
-    horizon = [x for x in days if x.is_workday and ctx.today <= x.date <= ctx.today + timedelta(days=30)]
+    recorded = [x for x in days if x.is_workday and not (x.is_past and x.source is None)]
+    horizon = [x for x in recorded if explicit_range or ctx.today <= x.date]
     m = Counter(x.master.id for x in horizon if x.master)
     s = Counter(x.secondary.id for x in horizon if x.secondary)
     outs = Counter(p.id for x in horizon for p in x.out)
     pool = ctx.active_pool()
-    fair = [S.FairRow(person=pref_req(ctx, p), master=m.get(p, 0), secondary=s.get(p, 0), out_days=outs.get(p, 0))
+    load = Counter(mr.assignee for mr in ctx.open_mrs() if mr.assignee)
+    limit = ctx.s.rotation.overflow_max_open
+    for row in days:
+        if not row.editable:
+            continue
+        unavailable = {p.id for p in row.out} | {p.id for p in (row.master, row.secondary) if p}
+        unknown = set(ctx.s.calendar_unreadable)
+        for key, counts in (("master", m), ("secondary", s)):
+            cap = limit if key == "master" else ctx.s.rotation.secondary_max_open
+            candidate = rotation.recommend(pool, unavailable, unknown, load, counts, cap)
+            if candidate:
+                row.recommendations[key] = candidate
+    fair = [S.FairRow(person=pref_req(ctx, p), master=m.get(p, 0), secondary=s.get(p, 0),
+                      out_days=outs.get(p, 0), open_mrs=load[p])
             for p in pool]
     lo = len(horizon) // max(1, len(pool))
-    return S.RotationView(version=ctx.s.version, start=start, end=end, today=ctx.today, days=days, fairness=fair,
+    return S.RotationView(limit=limit, until=ctx.today + timedelta(days=120), version=ctx.s.version,
+                          start=start, end=end, today=ctx.today, days=days, fairness=fair,
                           fair_share=f"{lo} to {lo + 1}" if len(horizon) % max(1, len(pool)) else str(lo),
                           pool=[pref_req(ctx, p) for p in pool], time_zone=ctx.s.rotation.time_zone,
                           notify_at=ctx.s.rotation.notify_at, rotation_name=ctx.s.rotation.name,
                           calendar_unreadable=[p for p in ctx.s.calendar_unreadable if p in pool],
                           size_view=rotation.default_view(len(pool), ctx.s.rotation.timeline_max_people),
                           timeline_max_people=ctx.s.rotation.timeline_max_people,
-                          range_fair=list(rotation.fair_band(sum(1 for x in days if x.is_workday), len(pool))))
+                          range_fair=list(rotation.fair_band(len(recorded), len(pool))))
 
 
 # ------------------------------------------------------------------ insights (Research chart brief)
@@ -590,9 +691,15 @@ def _wlabel(d: date) -> str:
     return f"{d.day} {d.strftime('%b')}"
 
 
-def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) -> S.LoadView:
+def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date,
+              bm: metrics.BusinessMinutes) -> S.LoadView:
+    # Capacity is work done during staffed days, irrespective of when the MR arrived.
     pool = ctx.s.pool
-    stats = metrics.load(recs, pool)
+    reviewed = [r for r in recs if r.first_review_at and start <= r.first_review_at.astimezone(ctx.tz).date() <= end]
+    decisions = Counter(r.first_decision_by for r in recs if r.first_decision_at
+                        and start <= r.first_decision_at.astimezone(ctx.tz).date() <= end)
+    opened = Counter(ctx.s.mrs[r.id].assignee for r in recs if r.state == "opened")
+    stats = metrics.load(reviewed, pool)
     avg, lo_f, hi_f = metrics.fair_band(stats)
     # Load redesign (8 Dec): the band edges are whole reviews; "outside" means outside today's band.
     lo, hi = float(round(lo_f)), float(round(hi_f))
@@ -601,31 +708,64 @@ def load_view(ctx: Ctx, recs: list[metrics.MRRecord], start: date, end: date) ->
     od = Counter(p for i in range((end - start).days + 1) for p in ctx.ooo_on(start + timedelta(days=i))
                  if ctx.is_workday(start + timedelta(days=i)))
     weeks = [week_start(start) + timedelta(days=7 * i) for i in range(((end - week_start(start)).days // 7) + 1)]
-    outside = metrics.weeks_outside(recs, pool, weeks, ctx.tz)
+    db = Counter(r.secondary for r in days if r and r.secondary)
+    outside = metrics.weeks_outside(reviewed, pool, weeks, ctx.tz)
+    high = metrics.weeks_outside(reviewed, pool, weeks, ctx.tz, above_only=True)
     rows = []
     for x in stats:
-        off_band = x.first_reviews > hi or x.first_reviews < lo
-        rows.append(S.LoadRow(person=pref_req(ctx, x.person), first_reviews=x.first_reviews, decisions=x.decisions,
-                              days_master=dm.get(x.person, 0), out_days=od.get(x.person, 0),
-                              weeks_outside=outside.get(x.person, 0),
-                              needs_attention=off_band and outside.get(x.person, 0) >= 2))
-    above = [r for r in rows if r.needs_attention and r.first_reviews > hi]
-    below = [r for r in rows if r.needs_attention and r.first_reviews < lo and not r.out_days]
-    if not recs:
-        answer = "No reviews in this period."
-    elif above or below:
-        grp, verb = (above, "more") if above else (below, "less")
-        answer = (f"{render.join_names([r.person.name for r in grp])} did {verb} than "
-                  f"{'their' if len(grp) > 1 else 'their'} share for {min(r.weeks_outside for r in grp)} weeks")
+        person_reviews = [r for r in reviewed if r.first_reviewer == x.person]
+        shifts = [ctx.day(r.first_review_at.astimezone(ctx.tz).date()) for r in person_reviews if r.first_review_at]
+        rows.append(S.LoadRow(
+            person=pref_req(ctx, x.person), first_reviews=x.first_reviews, decisions=decisions[x.person],
+            days_master=dm[x.person], days_backup=db[x.person], out_days=od[x.person], open_now=opened[x.person],
+            on_duty_reviews=sum(1 for d in shifts if d and d.master == x.person),
+            backup_reviews=sum(1 for d in shifts if d and d.secondary == x.person),
+            reviews=[_review_evidence(ctx, r, bm) for r in person_reviews],
+            assignments=[_review_evidence(ctx, r, bm) for r in recs
+                         if r.state == "opened" and ctx.s.mrs[r.id].assignee == x.person],
+            weeks_above=high[x.person], weeks_outside=outside[x.person], needs_attention=high[x.person] >= 2))
+    above = sum(r.first_reviews > hi for r in rows)
+    below = sum(r.first_reviews < lo for r in rows)
+    if not any(r.first_reviews for r in rows):
+        answer = "No first reviews recorded for this rotation."
     else:
-        answer = f"Everyone is within the fair share ({lo:g}–{hi:g} first reviews)"
+        answer = f"{above} above and {below} below the reference range of {lo:g}–{hi:g} first reviews."
     return S.LoadView(rows=rows, average=avg, band_low=lo, band_high=hi, answer=answer)
 
 
-def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) -> S.InsightsView:
-    """Insights rebuild (docs/INSIGHTS-REVIEW-2026-12-08.md): one tile = one question = one chart. Numbers come from
-    domain/insights.py; this only picks the windows and words. Before = the 8 weeks before launch; after = the
-    selected period's weeks since launch. "Since launch", never "because of launch"."""
+def _finish_day(ctx: Ctx, r: metrics.MRRecord) -> date | None:
+    if r.state not in ("merged", "closed"):
+        return None
+    finished = r.merged_at or next((e.at for e in reversed(ctx.s.mrs[r.id].events) if e.kind == "closed"), None)
+    return finished.astimezone(ctx.tz).date() if finished else None
+
+
+def _review_evidence(ctx: Ctx, r: metrics.MRRecord, bm: metrics.BusinessMinutes,
+                     viewer: str | None = None) -> S.ReviewEvidence:
+    from ..domain import insights as I
+
+    mid = r.id
+    wait = I.review_wait(r, bm, ctx.now)
+    m = ctx.s.mrs[mid]
+    assigned = ctx.reviewers(m) if wait and wait[1] else []
+    reviewers = [r.first_reviewer] if r.first_reviewer else ([m.assignee] if assigned and m.assignee else assigned)
+    supporting = [ctx.s.name(k) for k in assigned if k not in reviewers]
+    follow = ctx.followup(m) if m.state == "opened" else None
+    return S.ReviewEvidence(id=mid, title=r.title, ref=r.ref, repo=r.repo, team=r.author_team,
+                            finished_on=_finish_day(ctx, r), supporting=supporting,
+                            wait_minutes=wait[0] if wait else None, merge_minutes=I.ready_to_merged(r, bm),
+                            missing=[field_label(f) for f in r.missing], first=r.first_decision,
+                            risk=max(r.risk_levels, key=RISK_ORDER.index, default=None), undeclared=r.undeclared > 0,
+                            state=r.state, mode=ctx.repo(m.repo).mode, followup=ctx.s.name(follow) if follow else None,
+                            authored=viewer == r.author, mine=bool(viewer and viewer != r.author and
+                                (viewer == follow or viewer in assigned)),
+                            duration=render.hours(wait[0]) if wait else None, waiting=bool(wait and wait[1]),
+                            reviewer=", ".join(ctx.s.name(p) for p in reviewers) or None)
+
+
+def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool,
+                  viewer: str | None = None) -> S.InsightsView:
+    """IN-1. Compare complete local weeks. Keep the 12-week context separate from the selected cohort."""
     from ..domain import insights as I
 
     weeks = _weeks(ctx, period)
@@ -643,89 +783,87 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
         return r.ready_at.astimezone(tz).date()
 
     in_period = [r for r in recs if start <= local(r) <= end]
-    before, _since = I.split_launch(recs, launch, tz)
-    after = [r for r in in_period if local(r) >= launch]
-    after_weeks = sorted({week_start(local(r)) for r in after})
-    since_label = f"{len(after_weeks)} week{'s' if len(after_weeks) != 1 else ''}, {len(after)} MRs since launch"
-    b, a = I.summary(before, bm, now, day), I.summary(after, bm, now, day)
-    wk = I.weekly(in_period, weeks, bm, now, tz, day)
-    # Sparklines, the trend and the quality weeks always show 12 weeks, so a short period never draws one bar.
+
+    def summary(rows: list[metrics.MRRecord], first: date, last: date) -> S.PeriodSummary:
+        stats = I.summary(rows, bm, now, day)
+        complete = [bm(r.ready_at, r.first_review_at) for r in rows if r.first_review_at]
+        return S.PeriodSummary(start=first, end=last, count=len(rows), pending=stats.still_waiting,
+                               samples=len(complete), median=_h(stats.review_median), p90=_h(stats.review_p90),
+                               completed_median=_h(I.med(complete)), completed_p90=_h(I.pct(complete, .9)),
+                               merged=stats.merged_n, merge_median=_h(stats.rtm_median))
+
+    baseline = start - timedelta(weeks=len(weeks))
+    earliest = min((m.ready_at.astimezone(tz).date() for m in ctx.s.mrs.values()), default=ctx.today)
+    current = summary(in_period, start, end)
+    previous = None
+    if baseline >= week_start(earliest):
+        previous = summary([r for r in recs if baseline <= local(r) < start], baseline, start - timedelta(days=1))
+    comparison = []
+    width = min(8, ((end - launch).days + 1) // 7, (launch - week_start(earliest)).days // 7)
+    if width > 0:
+        span = timedelta(weeks=width)
+        for first in (launch - span, launch):
+            comparison.append(summary([r for r in recs if first <= local(r) < first + span],
+                                      first, first + span - timedelta(days=1)))
+
     w12 = _weeks(ctx, "12w")
-    wk12 = wk if len(weeks) == 12 else I.weekly(
-        [r for r in recs if w12[0] <= local(r) <= w12[-1] + timedelta(days=6)], w12, bm, now, tz, day)
+    wk12 = I.weekly(recs, w12, bm, now, tz, day)
+    tgt = ctx.s.rotation.turnaround_target_minutes if working else None
+    by_id = {r.id: r for r in recs}
 
-    def h(minutes: float | None) -> str:
-        return render.hours(minutes) if minutes is not None else "n/a"
+    flow = metrics.weekly(recs, w12, bm, ctx.secondary_on, tz, tgt, ctx.s.rotation.required_fields)
 
-    def change(old: float | None, new: float | None) -> str | None:
-        if not old or new is None:
-            return None
-        d = round(100 * (new - old) / old)
-        return f"{'+' if d > 0 else '−'}{abs(d)}%" if d else "0%"
+    def resolution(mid: str, week: metrics.WeekStat) -> S.Resolution:
+        r = by_id[mid]
+        assert r.first_decision_at and r.first_decision
+        follow = ctx.followup(ctx.s.mrs[mid]) if r.state == "opened" else None
+        return S.Resolution(id=mid, ref=r.ref, title=r.title, repo=r.repo,
+                            actor=ctx.s.name(r.first_decision_by) if r.first_decision_by else None, state=r.state,
+                            followup=ctx.s.name(follow) if follow else None,
+                            day=r.first_decision_at.astimezone(tz).date(), by_backup=mid in week.backup_ids,
+                            decision=r.first_decision)
 
-    def pts(old: float | None, new: float | None) -> str | None:
-        if old is None or new is None:
-            return None
-        d = round(100 * (new - old))
-        return f"{'+' if d > 0 else '−'}{abs(d)} pts" if d else "0 pts"
+    open_work: dict[str, list[S.OpenWork]] = {"author": [], "review": [], "escalation": [], "merge": []}
+    for mr in ctx.open_mrs():
+        if mr.id not in by_id:
+            continue
+        category, since, event = "review", mr.ready_at, "ready"
+        responsible = ctx.s.name(mr.assignee) if mr.assignee else (
+            ", ".join(ctx.s.name(person) for person in ctx.reviewers(mr)) or "Unassigned")
+        if mr.escalation and ctx.open_escalation(mr):
+            category, since, event = "escalation", mr.escalation.opened_at, "escalation"
+            responsible = ctx.s.name(mr.escalation.owner) if mr.escalation.owner else "Team channel"
+        elif question := ctx.question(mr):
+            category, since, event = "author", question.at, "request"
+            responsible = ctx.s.name(mr.author)
+        elif queue_item(ctx, mr).group == "merge":
+            category, responsible = "merge", "GitLab approvals met"
+        open_work[category].append(S.OpenWork(id=mr.id, ref=ref(mr), title=mr.title, repo=mr.repo,
+                                              mode=ctx.repo(mr.repo).mode,
+                                              waiting=by_id[mr.id].first_review_at is None, responsible=responsible,
+                                              elapsed=f"{render.duration(bm(since, now))} since {event}"))
 
-    def share(x: float | None) -> str:
-        return f"{round(100 * x)}%" if x is not None else "n/a"
+    finished: dict[date, list[S.ReviewEvidence]] = {}
+    evidence = {r.id: _review_evidence(ctx, r, bm, viewer) for r in recs if w12[0] <= local(r) <= end}
+    for r in recs:
+        closed = _finish_day(ctx, r)
+        if closed and w12[0] <= closed <= end:
+            key = week_start(closed)
+            finished.setdefault(key, []).append(evidence.get(r.id) or _review_evidence(ctx, r, bm, viewer))
 
-    tgt = ctx.s.rotation.turnaround_target_minutes
-    tiles = [
-        S.InsightTile(
-            key="first_review", label="First review", value=h(a.review_median),
-            change=change(b.review_median, a.review_median),
-            sub=f"over 1 working day: {share(b.over_day_share)} → {share(a.over_day_share)}"
-            if working else f"over a day: {share(b.over_day_share)} → {share(a.over_day_share)}",
-            spark=[_h(w.review_median) for w in wk12], n=f"{a.n} MRs",
-            hover=f"Median {h(b.review_median)} in the 8 weeks before launch, {h(a.review_median)} since launch "
-                  f"({unit}); p90 {h(a.review_p90)}" + (f"; plus {a.still_waiting} still waiting" if a.still_waiting
-                                                         else ""),
-            tone="bad" if tgt and a.review_median and a.review_median > tgt else "neutral"),
-        S.InsightTile(
-            key="ready_to_merged", label="Ready to merged", value=h(a.rtm_median),
-            change=change(b.rtm_median, a.rtm_median),
-            sub=f"p90 {h(a.rtm_p90)}, was {h(b.rtm_p90)}",
-            spark=[_h(w.rtm_median) for w in wk12], n=f"{a.merged_n} merged MRs",
-            hover=f"From ready to merged, {unit}: median and 90th percentile.", tone="neutral"),
-        S.InsightTile(
-            key="first_time", label="Approved first time", value=share(a.first_time_share),
-            change=pts(b.first_time_share, a.first_time_share), sub=f"was {share(b.first_time_share)}",
-            spark=[w.first_time_share for w in wk12], n=f"{a.decided_n} decided MRs",
-            hover="Share of MRs whose first decision was an approval (no information requested first).",
-            tone="neutral"),
-        S.InsightTile(
-            key="fair_load", label="Fair load", value=share(a.busiest_share),
-            change=pts(b.busiest_share, a.busiest_share), sub=f"busiest reviewer, was {share(b.busiest_share)}",
-            spark=[w.busiest_share for w in wk12], n=f"{sum(1 for r in after if r.first_reviewer)} first reviews",
-            hover="The share of first reviews done by the busiest reviewer. Lower is fairer.", tone="neutral",
-            href="/insights?tab=team"),
-    ]
-    trend = [S.TrendWeek(week=w.week, label=_wlabel(w.week), median_hours=_h(w.review_median),
+    trend = [S.TrendWeek(finished=finished.get(w.week, []),
+                         resolved=[resolution(mid, week) for mid in week.resolved_ids],
+                         open_ids=[mid for mid in w.mr_ids if by_id[mid].state == "opened"],
+                         week=w.week, label=_wlabel(w.week), median_hours=_h(w.review_median),
                          p90_hours=_h(w.review_p90), count=w.n, still_waiting=w.still_waiting,
-                         after_launch=w.week >= launch, mr_ids=list(w.mr_ids)) for w in wk12]
+                         after_launch=w.week >= launch, mr_ids=list(w.mr_ids),
+                         reviews=[evidence[mid] for mid in w.mr_ids])
+             for w, week in zip(wk12, flow, strict=True)]
     split = [S.SplitBarView(key=x.key, label=x.label, n=x.n,
                             segments=[S.SplitSegmentView(key=g.key, label=g.label, hours=_h(g.median))
                                       for g in x.segments],
-                            total_hours=_h(sum(g.median or 0 for g in x.segments)) if x.n else None)
-             for x in I.time_split(after or in_period, bm)]
-    longest = max(((x.label, g.label, g.hours or 0) for x in split for g in x.segments), key=lambda t: t[2],
-                  default=None)
-    recent = [r for r in recs if weeks[-1] - timedelta(days=21) <= local(r) <= end]
-    rates = [S.FieldRate(field=f, label=field_label(f), before=bf, recent=rc)
-             for f, bf, rc in I.field_rates(before, recent, ctx.s.rotation.required_fields)]
-    cb, cr = I.summary(before, bm, now, day).complete_share, I.summary(recent, bm, now, day).complete_share
-    appr_b = [r for r in before if I.approved(r)]
-    appr_a = [r for r in after if I.approved(r)]
-    quality = S.QualityView(
-        weeks=[S.QualityWeek(label=_wlabel(w.week), caught=w.caught, approved_anyway=w.approved_anyway) for w in wk12],
-        approved_missing_before=[sum(1 for r in appr_b if I.approved_with_missing(r)), len(appr_b)],
-        approved_missing_after=[sum(1 for r in appr_a if I.approved_with_missing(r)), len(appr_a)],
-        high_open_before=b.high_open_at_merge, high_open_after=a.high_open_at_merge)
-    caught = sum(w.caught for w in wk if w.week >= launch)
-    anyway = sum(w.approved_anyway for w in wk if w.week >= launch)
+                            total_hours=_h(x.total), ids=list(x.ids))
+             for x in I.time_split(in_period, bm)]
     # Arrivals: a typical week (mean per cell over the period's weeks); the slots stay sums for "N% arrive after".
     hours = list(range(8, 18))
     grid = I.heatmap_mean(in_period, tz, weeks)
@@ -738,48 +876,17 @@ def insights_view(ctx: Ctx, period: str, repo: str, clock: str, people: bool) ->
     slots = metrics.arrival_slots(in_period, tz)
     notify_share = metrics.share_after(slots, ctx.s.rotation.notify_at)
     period_name = {"12w": "last 12 weeks", "4w": "last 4 weeks", "1w": "last week"}.get(period, "this period")
-    answers = {
-        "trend": S.ChartAnswer(
-            question="How long do MRs wait for a first review?",
-            answer=(f"Median first review {h(b.review_median)} before launch, {h(a.review_median)} since"
-                    if b.review_median and a.review_median else f"Median first review {h(a.review_median)}"),
-            use_it=f"The line is the weekly median, the band the 90th percentile, the grey strip the MRs per week. "
-                   f"Open MRs without a review count at their current age. {unit.capitalize()}."),
-        "split": S.ChartAnswer(
-            question="Where does an MR's time go?",
-            answer=(f"Longest: {longest[1].lower()} when {longest[0].lower()}, {render.hours(longest[2] * 60)}"
-                    if longest and longest[2] else "Not enough merged MRs in this period"),
-            use_it="Each bar is a typical MR of its kind, from ready to merged; the longest part is in full blue."),
-        "checklist": S.ChartAnswer(
-            question="Is the checklist teaching authors?",
-            answer=f"MRs with nothing missing: {share(cb)} → {share(cr)}",
-            use_it="8 weeks before launch against the last 4 weeks. Before launch nobody was asked for these fields, "
-                   "so 'before' shows what was naturally there."),
-        "quality": S.ChartAnswer(
-            question="Do risky MRs get stopped?",
-            answer=(f"Since launch: {caught} undeclared destroy{'s' if caught != 1 else ''} caught, "
-                    f"{anyway} approved anyway"),
-            use_it="Caught means information was requested or the MR was escalated before any approval."),
-        "heatmap": S.ChartAnswer(
-            question="When do MRs arrive?",
-            answer=f"Busiest: {busiest}" if in_period else "No MRs in this period",
-            use_it=f"A typical week: each cell is the average per week over the {period_name}. "
-                   "Pick the notify time so the on-duty reviewer starts before most MRs arrive."),
-    }
-    lv = None
-    if people:
-        lv = load_view(ctx, after or in_period, max(start, launch), end)
     return S.InsightsView(
-        period=period, repo=repo, clock=clock, unit=unit,
+        period=period, repo=repo, clock=clock, unit=unit, zone=str(tz),
         period_label=f"{_wlabel(start)} to {_wlabel(end)} · "
                      f"{f'{len(ctx.s.repos)} repos' if repo == 'all' else repo_path(ctx, repo)}",
-        launch=launch, since_label=since_label, tiles=tiles, trend=trend,
-        target_hours=_h(tgt) if tgt else None, split=split,
-        checklist=S.ChecklistView(before_share=cb, recent_share=cr, rates=rates), quality=quality,
+        launch=launch, launch_comparison=comparison, current=current, previous=previous,
+        trend=trend, open_work=open_work, target_hours=tgt / 60 if tgt else None, split=split,
         heatmap=S.Heatmap(days=dnames, hours=hours, grid=grid, peak=busiest, slots=slots, notify_share=notify_share,
                           busiest=busiest, notify_at=ctx.s.rotation.notify_at, weeks=len(weeks),
                           period_label=period_name),
-        answers=answers, load=lv, repos=[{"id": r.id, "path": r.project_path} for r in ctx.s.repos])
+        load=load_view(ctx, recs, start, end, bm) if people else None,
+        repos=[{"id": r.id, "path": r.project_path} for r in ctx.s.repos])
 
 
 def outcome(ctx: Ctx, mr: MRState) -> str:
@@ -791,25 +898,7 @@ def outcome(ctx: Ctx, mr: MRState) -> str:
         if not ctx.taken_over(mr):
             return "GitLab reviewers · " + (", ".join(ctx.s.name(p) for p in mr.reviewers) or "none listed")
         return f"Open, with {ctx.s.name(mr.assignee)}"
-    first = mr.decisions[0] if mr.decisions else None
-    if not first:
-        return "Merged"
-    who = ctx.s.name(first.person)
-    if first.kind == "approve":
-        return f"Approved by {who}"
-    if first.kind == "request_info":
-        return f"Information requested by {who}; approved after the update"
-    return f"Escalated by {who}; approved after the owners confirmed"
-
-
-def _risk_trend(weeks: list[S.RiskWeek]) -> str:
-    """Compare the last 4 weeks with the 4 before (the tiles already give the totals)."""
-    hi = [w.critical + w.high for w in weeks]
-    last, prev = sum(hi[-4:]), sum(hi[-8:-4])
-    if len(hi) < 8 or not prev:
-        return f"{last} High or Critical destroys in the last 4 weeks."
-    trend = "fewer" if last < prev else ("more" if last > prev else "the same number of")
-    return f"{trend.capitalize()} High or Critical destroys lately: {last} in the last 4 weeks, {prev} in the 4 before."
+    return "Merged" if mr.state == "merged" else "Closed"
 
 
 def _same_file(address: str, finding_path: str, changed: list[str]) -> bool:
@@ -819,39 +908,51 @@ def _same_file(address: str, finding_path: str, changed: list[str]) -> bool:
     return bool(name) and finding_path in changed and name in finding_path
 
 
-def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
-    launch = ctx.s.rotation.launched_on
-    if period == "week":
-        start = week_start(ctx.today) - timedelta(days=7)
-        label = f"week of {_wlabel(start)}"
-    elif period == "month":
-        start = ctx.today - timedelta(days=28)
-        label = "last 4 weeks"
-    else:
-        start, label = launch, f"since launch, {_wlabel(launch)}"
-    mrs = [m for m in ctx.s.mrs.values() if m.ready_at.astimezone(ctx.tz).date() >= start]
-    recs = records(ctx, mrs)
+def team_overview(ctx: Ctx, period: str, repo: str = "all", clock: str = "working") -> S.TeamOverview:
+    weeks = _weeks(ctx, {"week": "1w", "month": "4w"}.get(period, period))
+    start, end = weeks[0], weeks[-1] + timedelta(days=6)
+    if period == "launch":
+        start = ctx.s.rotation.launched_on
+        weeks = [week_start(start) + timedelta(weeks=i) for i in range((end - week_start(start)).days // 7 + 1)]
+    label = f"{_wlabel(start)} to {_wlabel(end)}"
+    all_mrs = [m for m in ctx.s.mrs.values() if repo in ("all", m.repo)]
+    all_records = records(ctx, all_mrs)
+    recs = [r for r in all_records if start <= r.ready_at.astimezone(ctx.tz).date() <= end]
+    selected = {r.id for r in recs}
+    live: list[S.WatchRow] = []
     watch: list[S.WatchRow] = []
-    for m in mrs:
+    for m in all_mrs:
+        if m.id not in selected and m.state != "opened":
+            continue
         f = ctx.facts(m)
         for r in f.risks:
             # RK-6: the matched rule, plus the review bot's own finding only when it is on the file that holds
             # this resource (module.<area>.<type>.<name> lives in lobs/<area>/<env>/ or modules/<module>/).
             bot = next((b for b in f.bot.findings if _same_file(r.address, b.path, m.changed_paths)), None)
-            watch.append(S.WatchRow(
+            lead = m.author if ctx.question(m) and not ctx.open_escalation(m) else ctx.followup(m) or m.assignee
+            responsible = ctx.s.name(lead) if lead else ", ".join(ctx.s.name(k) for k in ctx.reviewers(m))
+            row = S.WatchRow(
+                repo=m.repo, source=f.plan.source, exact=f.plan.found,
+                protected=r.level == "Critical" or r.rule.startswith("Protected"),
+                responsible=responsible or "Unassigned",
                 mr_id=m.id, ref=ref(m), title=m.title, team=team_of(ctx, m.author), state=m.state,
                 address=r.address, action="replace" if r.action == "replace" else "destroy", env=r.env, risk=r.level,
                 why=r.rule + (f". Claude review: {bot.title}." if bot else ""),
                 bot_finding_path=bot.path if bot else None,
-                declared=r.declared, outcome=outcome(ctx, m), open=m.state == "opened"))
+                declared=r.declared, outcome=outcome(ctx, m), open=m.state == "opened")
+            if row.open:
+                live.append(row)
+            if m.id in selected:
+                watch.append(row)
+    live.sort(key=lambda w: (-RISK_ORDER.index(w.risk), w.ref))
     watch.sort(key=lambda w: (not w.open, -RISK_ORDER.index(w.risk), w.ref))
     undeclared = [r for r in recs if r.undeclared]
-    protected = [w for w in watch if w.risk == "Critical" or w.why.startswith("Protected")]
-    open_d = [w for w in watch if w.open]
+    protected = [w for w in watch if w.protected]
+    open_d = live
     # Audit 7 Dec: three tiles; "MRs that destroy something" is dropped.
     tiles = [
         S.Kpi(key="undeclared", label="Destroys not declared", value=str(len(undeclared)), numeric=len(undeclared),
-              note="each one gets \"request information\" first", tone="bad" if undeclared else "neutral"),
+              note="MRs with undeclared changes", tone="bad" if undeclared else "neutral"),
         S.Kpi(key="protected", label="Protected infrastructure hit", value=str(len(protected)),
               numeric=len(protected), note=", ".join(sorted({w.address.split('.')[-2] for w in protected}))[:80]
               or "none", tone="bad" if protected else "good"),
@@ -860,45 +961,21 @@ def team_overview(ctx: Ctx, period: str) -> S.TeamOverview:
               note="; ".join(f"{w.ref} {w.address.split('.')[-2]}{', undeclared' if not w.declared else ''}"
                              for w in open_d[:2]) or "none", tone="bad" if open_d else "good"),
     ]
-    bm = ctx.bm
+    bm = ctx.bm if clock != "wall" else (lambda a, b: int((b - a).total_seconds() // 60))
     teams = metrics.teams(recs, bm)
+    by_id = {r.id: r for r in recs}
     rows = [S.TeamRow(team=t.team, mrs=t.mrs, with_destroys=t.with_destroys, undeclared=t.undeclared,
                       missing_per_mr=t.missing_per_mr, median_wait_hours=_h(t.median_wait), escalated=t.escalated,
-                      approved_first=t.approved_first, info_requested=t.info_requested, mr_ids=list(t.mr_ids))
+                      approved_first=t.approved_first, info_requested=t.info_requested, mr_ids=list(t.mr_ids),
+                      reviews=[_review_evidence(ctx, by_id[mid], bm) for mid in t.mr_ids])
             for t in teams]
-    outcomes = ["Approved first time", "Information requested", "Escalated"]
-    nodes = [S.SankeyNode(name=r.team, kind="team") for r in rows] + [S.SankeyNode(name=o, kind="outcome")
-                                                                      for o in outcomes]
-    links = []
-    for i, r in enumerate(rows):
-        for j, v in enumerate((r.approved_first, r.info_requested, r.escalated)):
-            if v:
-                links.append(S.SankeyLink(source=i, target=len(rows) + j, value=v))
-    weeks = [week_start(start) + timedelta(days=7 * i)
-             for i in range(((week_start(ctx.today) - week_start(start)).days // 7) + 1)]
     rw = metrics.risk_by_week(recs, weeks, ctx.tz)
     risk_weeks = [S.RiskWeek(week=date.fromisoformat(str(x["week"])), label=_wlabel(date.fromisoformat(str(x["week"]))),
                              critical=int(x["Critical"]), high=int(x["High"]), medium=int(x["Medium"]),
                              low=int(x["Low"]), undeclared=int(x["undeclared"])) for x in rw]
-    worst_team = max(rows, key=lambda r: (r.info_requested + r.escalated) / max(1, r.mrs), default=None)
-    lv = load_view(ctx, recs, start, min(ctx.today, ctx.today))
-    fnd = metrics.findings_totals(recs)
-    answers = {
-        "teams": S.ChartAnswer(
-            question="Which teams send changes that need more work?",
-            answer=(f"{worst_team.team}: {worst_team.info_requested + worst_team.escalated} of {worst_team.mrs} MRs "
-                    "needed information or an escalation before approval." if worst_team else "No MRs yet."),
-            use_it="Talk to the team that sends them; their numbers are in the table below."),
-        "risk": S.ChartAnswer(
-            question="How risky is what's coming in?",
-            answer=_risk_trend(risk_weeks),
-            use_it="Tighten the protected resource rules, or brief the team that sends undeclared destroys."),
-        "load": S.ChartAnswer(question="Is the load fair?", answer=lv.answer,
-                              use_it="Rebalance the pool order if someone sits outside the band for weeks."),
-    }
-    return S.TeamOverview(period=period, period_label=label, tiles=tiles, watch=watch, teams=rows,
-                          sankey_nodes=nodes, sankey_links=links, risk_weeks=risk_weeks, load=lv, findings=fnd,
-                          bot_reviewed=sum(1 for r in recs if r.findings), answers=answers)
+    return S.TeamOverview(period=period, period_label=label, tiles=tiles, watch=watch, live_watch=live, teams=rows,
+                          risk_weeks=risk_weeks, load=load_view(ctx, all_records, start, end, bm),
+                          findings=metrics.findings_totals(recs), bot_reviewed=sum(1 for r in recs if r.findings))
 
 
 # ------------------------------------------------------------------ people, repos, owners, audit
@@ -953,6 +1030,8 @@ def people_view(ctx: Ctx) -> S.PeopleView:
                for p in ctx.s.people if p.role == "engineer" and p.id not in ctx.s.pool]
     ooo = sorted((o for o in ctx.s.ooo if o.end >= ctx.today - timedelta(days=30)), key=lambda o: o.start)
     return S.PeopleView(
+        master=pref(ctx, ctx.pair_today()[0]), secondary=pref(ctx, ctx.pair_today()[1]),
+        available_reviewers=[pref_req(ctx, p) for p in ctx.active_pool() if ctx.available(p, ctx.today)],
         version=ctx.s.version, pool=rows, waiting=waiting, others=others,
         managers=[pref_req(ctx, p.id) for p in ctx.s.people if p.role == "manager"],
         admins=[pref_req(ctx, p.id) for p in ctx.s.people if p.admin], out_of_office=[
@@ -1037,7 +1116,8 @@ def audit_view(ctx: Ctx, actor: str | None, action: str | None, q: str | None) -
         rows = [r for r in rows if r.action == action]
     if q:
         rows = [r for r in rows if q.lower() in (r.summary + r.entity_id).lower()]
-    return S.AuditView(rows=rows[:300], actors=actors, actions=actions)
+    return S.AuditView(rows=rows[:300], actors=actors, actions=actions,
+                       names={p.id: p.display_name for p in ctx.s.people})
 
 
 def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
@@ -1053,12 +1133,16 @@ def my_duty(ctx: Ctx, pid: str | None) -> S.MyDuty:
     held = sum(1 for k, r in ctx.s.days.items() if r.master == pid and date.fromisoformat(k) >= month)
     p = ctx.s.person(pid)
     assert p
+    from .planning import pending
+    requests = [item for key, item in pending(ctx).items()
+                if key in ctx.s.availability_requests and item.person.id == pid]
     return S.MyDuty(
-        person=pref(ctx, pid), in_pool=pid in ctx.s.pool, next_days=mine[:8],
+        availability=requests, person=pref(ctx, pid), in_pool=pid in ctx.s.pool, next_days=mine[:8],
         open_assigned=[queue_item(ctx, m) for m in ctx.open_mrs() if m.assignee == pid],
         reviews_this_month=reviews, decisions_this_month=decisions, days_this_month=held,
         swaps=[S.SwapView(id=s.id, requester=pref_req(ctx, s.requester), requester_date=s.requester_date,
-                          other=pref_req(ctx, s.other), other_date=s.other_date, state=s.state)
+                          other=pref_req(ctx, s.other), other_date=s.other_date, state=s.state,
+                          requester_role=s.requester_role, other_role=s.other_role)
                for s in ctx.s.swaps if pid in (s.requester, s.other)],
         linked={"GitLab": f"@{p.git_username}", "Slack": p.chat_user_id or "not linked",
                 "Calendar": p.calendar_id or "not linked", "Sign-in": p.email})
@@ -1220,37 +1304,33 @@ def setup_view(ctx: Ctx) -> S.SetupView:
     """SU-1: the first-run checklist, each step judged from the current state (nothing is ticked by hand)."""
     from . import connections as conn
 
-    systems, st = conn.systems(ctx)
+    systems, _ = conn.systems(ctx)
     by = {h.key: h for h in systems}
     managers = [p for p in ctx.s.people if p.role == "manager"]
     signed_in = [p for p in ctx.s.people if p.role in ("engineer", "manager") and p.signed_in_at]
     pool = ctx.active_pool()
     rot = ctx.s.rotation
+    readable = len(set(pool) - set(ctx.s.calendar_unreadable))
     live = not rot.shadow_mode and rot.launched_on <= ctx.today
     steps = [
-        S.SetupStep(title="Connect GitLab", done=by["gitlab"].lines[0].ok, href="/manage/connections",
+        S.SetupStep(title="Review GitLab access", done=by["gitlab"].lines[0].ok, href="/manage/connections",
                     action="Check GitLab", note=by["gitlab"].lines[0].text),
-        S.SetupStep(title="Connect Slack", done=by["slack"].status != "off", href="/manage/connections",
-                    action="Send a test DM",
-                    note=f"Bot in {rot.team_channel}; DMs reach {by['slack'].lines[-1].text.split('Can DM ')[-1]}"),
-        S.SetupStep(title="Connect Jira and Google Calendar", done=by["jira"].status == "ok" and not st.unreadable,
+        S.SetupStep(title="Choose Slack delivery", done=by["slack"].status != "off", href="/manage/delivery",
+                    action="Review delivery", note=f"Slack mode · {rot.slack_mode}"),
+        S.SetupStep(title="Check Jira and calendar access", done=by["jira"].status == "ok" and readable == len(pool),
                     href="/manage/connections",
                     action="Check calendars",
-                    note=f"Jira read OK; {len(pool) - len(st.unreadable)} of {len(pool)} calendars readable"),
+                    note=f"{readable} of {len(pool)} calendars readable"),
         S.SetupStep(title="Add repositories (projects)", done=bool(ctx.s.repos), href="/manage/repositories",
                     action="Add a repository",
-                    note=", ".join(r.project_path.split("/")[-1] for r in ctx.s.repos) + ", CODEOWNERS read"),
+                    note=f"{len(ctx.s.repos)} repositories configured"),
         S.SetupStep(title="Add managers", done=bool(managers), href="/manage/managers", action="Add managers",
-                    note=f"{', '.join(p.display_name.split()[0] for p in managers)} can run MergeDuty; engineers join "
-                         "by signing in through Okta"),
+                    note="Managers can invite engineers from People and pool."),
         S.SetupStep(title="Add engineers to the rotation and set the order", done=len(pool) >= 2, href="/manage/people",
                     action="Review order",
-                    note=f"{len(signed_in)} signed in, {len(pool)} in the rotation; order "
-                         f"{ctx.s.name(pool[0]) if pool else '-'} to {ctx.s.name(pool[-1]) if pool else '-'}, "
-                         f"{rot.notify_at} {rot.time_zone.split('/')[-1]}"),
-        S.SetupStep(title="Run in shadow mode, then switch on", done=live, href="/manage/delivery",
-                    action="Switch on" if rot.shadow_mode else "Start shadow mode",
-                    note=f"Live since {rot.launched_on.day} {rot.launched_on.strftime('%b')}" if live
-                    else "Two weeks recommended; messages go to a test channel"),
+                    note=f"{len(signed_in)} signed in · {len(pool)} in the rotation · {rot.notify_at} {rot.time_zone}"),
+        S.SetupStep(title="Review the shadow period", done=live, href="/manage/delivery",
+                    action="Review shadow mode",
+                    note="Shadow mode enabled" if rot.shadow_mode else f"Configured start · {rot.launched_on}"),
     ]
     return S.SetupView(steps=steps, done=sum(1 for s in steps if s.done), total=len(steps))

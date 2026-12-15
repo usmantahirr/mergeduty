@@ -2,7 +2,7 @@
 
 /**
  * The phone and tablet menu (Dawn decisions, 14 Dec): the top nav's five items, a divider, then Manage for managers
- * and admins. Below the `lg` breakpoint the top nav folds into this sheet. The name card links to Profile.
+ * and admins. Below 800px the top nav folds into this sheet. The name card links to Profile.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";

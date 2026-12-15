@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Avatar, ErrorState, Loading } from "@/components/md/bits";
 import { ConfirmAction } from "@/components/md/confirm";
 import { can, useMe } from "@/components/shell/providers";
+import { ManagerDecision } from "@/components/today/manager-decision";
 import { ReviewQueue } from "@/components/today/review-queue";
 import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 
@@ -37,6 +38,8 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
   const mayHandOver = leading && can(me, "rotation.handover");
   const next = personal.data?.next_days.find(d => !d.is_today);
   const pending = personal.data?.swaps.filter(s => s.state === "pending").length;
+  const checks = personal.data?.availability?.length ?? 0;
+  const hasWork = t.owned.length + t.urgent_support.length + t.author_tasks.length > 0;
   useEffect(() => {
     if (mayHandOver && params.get("action") === "handover") setHandover(true);
   }, [params, mayHandOver]);
@@ -53,11 +56,15 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
       title = "You’re the backup, " + me?.person?.name + ".";
       partner = primary;
       detail = primary ? primary.full_name + " is on duty" : "Nobody on duty today";
+    } else if (hasWork || t.author_waiting.length || !t.in_pool) {
+      title = t.author_tasks.length || t.author_waiting.length ? "Your merge requests" : hasWork ? "Your reviews" : "Team activity";
+      partner = primary;
+      detail = primary ? primary.full_name + " is on duty today" : "No reviewer on duty today";
     } else {
-      title = next ? "Next shift · " + format(next.date) : t.in_pool ? "You’re off duty." : "You’re outside the rotation.";
-      partner = next ? next.master?.id === id ? next.secondary : next.master : t.in_pool ? primary : null;
+      title = next ? "Next shift · " + format(next.date) : "You’re off duty.";
+      partner = next ? next.master?.id === id ? next.secondary : next.master : primary;
       detail = next ? (next.master?.id === id ? "On duty with " : "Backup for ") + (partner?.full_name ?? "no partner yet")
-        : t.in_pool ? (primary?.full_name ?? "Nobody") + " is on duty today" : "Ask a manager to add you to the rotation";
+        : (primary?.full_name ?? "Nobody") + " is on duty today";
     }
   }
   // One primary action per role: Hand over (on duty), Swap or mark out (backup, off duty), Edit rotation (manager),
@@ -88,26 +95,31 @@ function Duty({ t, manager }: { t: Today; manager: boolean }) {
         <li key={d.date}><strong>{format(d.date, true)}{d.pinned && " · Pinned"}</strong>
           <span>{d.master?.name ?? "Nobody on duty"} · {d.secondary?.name ?? "No backup"}</span></li>
       ))}</ul>}
+      {checks > 0 && <Link className="dawn-notice" href="/my-duty">Confirm availability for {checks} {checks === 1 ? "shift" : "shifts"} <ArrowRight size={16} /></Link>}
       {!!pending && <Link className="dawn-notice" href="/my-duty">{pending} pending swap {pending === 1 ? "request" : "requests"} <ArrowRight size={16} /></Link>}
       {mayHandOver && <ConfirmAction open={handover} onOpenChange={o => {
         setHandover(o);
         if (!o && params.has("action")) router.replace("/?tab=mine", { scroll: false });
-      }} title="Hand over today?" body="Untouched requests and escalation follow-up move with duty. Reviews already started stay with you."
+      }} schedule title="Hand over today?" body="Started reviews stay with you. Check the transfers below. Future shifts stay as planned."
         confirmLabel="Hand over" inputsKey={String(t.version)}
-        run={preview => unwrap(api.POST("/api/rotation/handover", { body: { preview } }))} />}
+        run={(preview, version) => unwrap(api.POST("/api/rotation/handover", { body: { preview, version } }))} />}
     </>
   );
 }
 
 function Manager({ t }: { t: Today }) {
   const [selected, setSelected] = useState<{ issue: Issue; version: number } | null>(null);
+  const personal = t.owned.length + t.author_tasks.length + t.author_waiting.length;
   const watched = t.ranked.filter(i => i.repo_mode === "watching").length;
   const monitor = t.ranked.filter(i => !t.issues.some(issue => issue.mr_id === i.id)).slice(0, 3);
   return (
     <>
       <div className="dawn-heading"><h2>Needs your decision</h2>
-        {(t.in_pool || !!t.owned.length || !!t.supporting.length || !!t.author_tasks.length) &&
-          <Link href="/?tab=mine">My queue · {t.owned.length}</Link>}
+        {(t.in_pool || !!personal || !!t.supporting.length) &&
+          <Link href={personal ? "/?tab=mine" : t.supporting.length ? "/?tab=support" : "/?tab=team"}>
+            {personal || t.supporting.length ? "My queue" : "Team queue"} · {personal || t.supporting.length || t.counts.all}
+            {!!personal && !!t.urgent_support.length && " · " + t.urgent_support.length + " urgent backup"}
+          </Link>}
         <span className="ml-auto">{t.issues.length} {t.issues.length === 1 ? "item" : "items"}</span>
       </div>
       {!t.issues.length && <p className="dawn-empty">No intervention needed. Coverage and delivery look good.</p>}
@@ -140,13 +152,7 @@ function Manager({ t }: { t: Today }) {
         </Link>
       ))}
       {t.maintenance && <Link className="dawn-notice" href="/manage/connections"><Plug size={16} />{t.maintenance}<span className="ml-auto">Connections</span><ArrowRight size={16} /></Link>}
-      {selected && <ConfirmAction open onOpenChange={o => { if (!o) setSelected(null); }} title={selected.issue.title}
-        body={selected.issue.kind === "calendar" ? "Confirm only after checking these shifts with each person. This won’t change the rotation." :
-          selected.issue.kind === "risk" ? "Take responsibility for checking the plan with the listed reviewers. The warning stays on the request." : undefined}
-        confirmLabel={selected.issue.confirm ?? "Confirm"}
-        run={preview => unwrap(api.POST("/api/today/confirm", { body: { key: selected.issue.key, version: selected.version, preview } }))}>
-        {selected.issue.mr_id && <Link href={"?mr=" + selected.issue.mr_id} onClick={() => setSelected(null)}>Inspect request and evidence →</Link>}
-      </ConfirmAction>}
+      {selected && <ManagerDecision issue={selected.issue} version={selected.version} onClose={() => setSelected(null)} />}
     </>
   );
 }

@@ -39,14 +39,14 @@ export function DemoPill({ onNavigate }: { onNavigate?: () => void }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="num inline-flex h-9 items-center gap-2 rounded-full border border-line bg-panel px-3 text-[12px] font-semibold text-ink hover:bg-subtle"
+          className="num inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-muted-ink hover:bg-subtle hover:text-ink"
           aria-label="Demo tools"
         >
-          <span className="rounded-full bg-duty px-1.5 py-px text-[10px] font-bold tracking-[0.06em] text-on-duty uppercase">Demo</span>
+          <span className="font-semibold text-ink">Demo</span>
           {hhmm(me.now)}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] space-y-4 p-4">
+      <PopoverContent align="end" className="w-[min(340px,calc(100vw-2rem))] space-y-4 p-4">
         <div className="space-y-2">
           <div className="flex items-baseline justify-between">
             <span className="text-[13px] font-semibold">Clock</span>

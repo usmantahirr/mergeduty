@@ -1,0 +1,8 @@
+# Edit the private copy made by start.py init. Keep tokens out of this file.
+project_id = 0  # Replace with the numeric ID of one approved GitLab.com project.
+timezone = "UTC"  # Use an installed IANA zone for local dates, e.g. Europe/Amsterdam.
+start = 2026-12-07  # First rotation day. The first username leads that day if available.
+pool = ["ada", "bo", "cy"]  # GitLab usernames in rotation order, without @.
+holidays = []  # Local dates, e.g. [2026-12-25, 2027-01-01].
+[away]
+# "bo" = [2026-12-09, 2026-12-10]

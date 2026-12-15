@@ -24,6 +24,7 @@ class Flag(BaseModel):
 
 
 class Me(BaseModel):
+    rotation_name: str
     role: str
     person: PersonRef | None
     permissions: list[str]
@@ -39,7 +40,47 @@ class VersionView(BaseModel):
     last_change: datetime
 
 
+class PlanDate(BaseModel):
+    day: date
+    before: list[str]
+    after: list[str]
+    selected: bool
+    pinned: bool
+    checks: list[str]
+
+
+class PlanLoad(BaseModel):
+    person: PersonRef
+    before: int
+    after: int
+
+
+class PlanWork(BaseModel):
+    id: str
+    ref: str
+    title: str
+    risk: str | None
+    reason: str
+    before: str
+    after: str
+    followup: str | None
+
+
+class PlanImpact(BaseModel):
+    dates: list[PlanDate]
+    loads: list[PlanLoad]
+    work: list[PlanWork]
+    retained: list[PlanWork]
+    people: list[str]
+    channels: list[str]
+    limit: int
+    late: int
+    cutoff: date
+
+
 class ActionResult(BaseModel):
+    plan: PlanImpact | None = None
+    version: int | None = None
     ok: bool = True
     message: str
     undo_token: str | None = None
@@ -78,6 +119,7 @@ class QueueItem(BaseModel):
     coached: bool
     elapsed: str
     clock: str
+    updated_after_request: bool
     owner_followup: str | None
     followup: PersonRef | None
     first_review_pending: bool
@@ -120,6 +162,8 @@ class QueueItem(BaseModel):
     group: str  # attention | review | merge
     status: Flag  # the single most important flag
     more: list[str]  # the other flags, for the "+N" tooltip
+    review_in_gitlab: bool = False
+    featured: bool = False  # personal priority on Today only
     next_step: str  # the verb on the row's button
     next_urgent: bool
     past_target: bool
@@ -188,7 +232,26 @@ class ActivityItem(BaseModel):
     mr_id: str | None
 
 
+class WatchedRisk(BaseModel):
+    ref: str
+    repo: str
+    title: str
+    env: str
+    resource: str
+    plan_exact: bool
+    reviewers: list[PersonRef]
+
+
+class AvailabilityCheck(BaseModel):
+    key: str
+    day: date
+    role: Literal["primary", "backup"]
+    person: PersonRef
+
+
 class Intervention(BaseModel):
+    risk: WatchedRisk | None = None
+    checks: list[AvailabilityCheck] = Field(default_factory=list)
     key: str
     kind: str
     title: str
@@ -199,6 +262,8 @@ class Intervention(BaseModel):
 
 
 class ConfirmIssue(BaseModel):
+    # Older clients confirm every shift represented by the versioned intervention key.
+    shift_keys: list[str] | None = None
     key: str
     version: int
     preview: bool = False
@@ -209,6 +274,7 @@ class TodayView(BaseModel):
     supporting: list[str]
     urgent_support: list[str]
     author_tasks: list[str]
+    author_waiting: list[str]
     ranked: list[QueueItem]
     week: list[DutyPair]
     issues: list[Intervention]
@@ -364,7 +430,17 @@ class TicketView(BaseModel):
     url: str
 
 
+class PreviousChange(BaseModel):
+    path: str
+    author: PersonRef
+    ref: str
+    merged: date
+    url: str
+
+
 class MRDetail(BaseModel):
+    previous_changes: list[PreviousChange]
+    updated_after_request: bool
     followup: PersonRef | None
     id: str
     ref: str
@@ -400,6 +476,8 @@ class MRDetail(BaseModel):
     hint: HintView | None
     owners: list[OwnerRow]
     timeline: list[TimelineItem]
+    latest_outcome: TimelineItem | None
+    can_take: bool
     assignments: list[AssignmentView]
     decisions: list[DecisionView]
     escalation: EscalationView | None
@@ -409,6 +487,7 @@ class MRDetail(BaseModel):
     suggest_request_info: bool
     description: str
     bots: BotsBlock
+    pass_candidates: list[PersonRef]
     # MR drawer readability pass (8 Dec): one answer, one primary action, chips instead of summary lines.
     answer: str
     answer_tone: str  # red | amber | blue | green
@@ -435,9 +514,10 @@ class MRSearchItem(BaseModel):
 # ------------------------------------------------------------------ rotation
 
 class EscalatePreview(BaseModel):
+    version: int
     channel: str
     owners: list[PersonRef]  # area owners from CODEOWNERS or the portal
-    owner: PersonRef | None  # today's secondary, who owns the escalation until it's resolved
+    owner: PersonRef | None  # Follow-up owner for this viewer's action
 
 
 class SkipNote(BaseModel):
@@ -446,6 +526,11 @@ class SkipNote(BaseModel):
 
 
 class RotationDay(BaseModel):
+    checks: list[AvailabilityCheck] = Field(default_factory=list)
+    recommendations: dict[str, str] = Field(default_factory=dict)
+    pending: list[str] = Field(default_factory=list)
+    declined: list[str] = Field(default_factory=list)
+    editable: bool = False
     date: date
     is_today: bool
     is_past: bool
@@ -457,6 +542,8 @@ class RotationDay(BaseModel):
     pinned: bool
     reason: str
     out: list[PersonRef]
+    unverified: list[str]
+    confirmed: list[str]
     understaffed: bool
     # Rotation redesign (8 Dec): why the day looks the way it does
     skipped: list[SkipNote]  # people passed over that day, and why
@@ -465,6 +552,7 @@ class RotationDay(BaseModel):
 
 
 class FairRow(BaseModel):
+    open_mrs: int = 0
     person: PersonRef
     master: int
     secondary: int
@@ -472,6 +560,8 @@ class FairRow(BaseModel):
 
 
 class RotationView(BaseModel):
+    limit: int
+    until: date
     version: int
     start: date
     end: date
@@ -540,9 +630,16 @@ class LoadRow(BaseModel):
     first_reviews: int
     decisions: int
     days_master: int
+    days_backup: int
+    backup_reviews: int
+    on_duty_reviews: int
+    open_now: int
+    reviews: list[ReviewEvidence]
     out_days: int
+    weeks_above: int
+    assignments: list[ReviewEvidence]
     weeks_outside: int = 0
-    needs_attention: bool = False  # outside the band for the period and in 2+ weeks
+    needs_attention: bool = False  # above weekly reference in 2+ weeks
 
 
 class LoadView(BaseModel):
@@ -567,20 +664,73 @@ class ChartAnswer(BaseModel):
     use_it: str
 
 
-class InsightTile(BaseModel):
-    key: str  # first_review | ready_to_merged | first_time | fair_load
-    label: str  # about three words
-    value: str
-    change: str | None  # "−54%" against the 8 weeks before launch, for the selected period
-    sub: str  # one short line, e.g. "waited over 1 working day: 31% → 0%"
-    spark: list[float | None]  # one value per week of the period
-    n: str  # "84 MRs" (on hover)
-    hover: str  # the comparison sentence
-    tone: str  # neutral | bad (only when over a target)
-    href: str | None = None
+class PeriodSummary(BaseModel):
+    start: date
+    end: date
+    count: int
+    pending: int
+    median: float | None
+    p90: float | None
+    completed_median: float | None
+    completed_p90: float | None
+    samples: int
+    merged: int
+    merge_median: float | None
+
+
+class ReviewEvidence(BaseModel):
+    supporting: list[str]
+    finished_on: date | None
+    wait_minutes: int | None
+    merge_minutes: int | None
+    mine: bool
+    authored: bool
+    team: str
+    missing: list[str]
+    risk: str | None
+    undeclared: bool
+    first: str | None
+    state: str
+    mode: str
+    followup: str | None
+    id: str
+    title: str
+    repo: str
+    ref: str
+    duration: str | None
+    waiting: bool
+    reviewer: str | None
+
+
+class OpenWork(BaseModel):
+    mode: str
+    waiting: bool
+    id: str
+    title: str
+    repo: str
+    ref: str
+    responsible: str
+    elapsed: str
+
+
+class Resolution(BaseModel):
+    actor: str | None
+    followup: str | None
+    state: str
+    id: str
+    title: str
+    repo: str
+    ref: str
+    day: date
+    decision: str
+    by_backup: bool
 
 
 class TrendWeek(BaseModel):
+    finished: list[ReviewEvidence]
+    resolved: list[Resolution]
+    open_ids: list[str]
+    reviews: list[ReviewEvidence]
     week: date
     label: str
     median_hours: float | None
@@ -598,31 +748,12 @@ class SplitSegmentView(BaseModel):
 
 
 class SplitBarView(BaseModel):
+    ids: list[str]
     key: str
     label: str
     n: int
     segments: list[SplitSegmentView]
     total_hours: float | None
-
-
-class ChecklistView(BaseModel):
-    before_share: float | None  # MRs with nothing missing, 8 weeks before launch
-    recent_share: float | None  # the last 4 weeks
-    rates: list[FieldRate]
-
-
-class QualityWeek(BaseModel):
-    label: str
-    caught: int
-    approved_anyway: int
-
-
-class QualityView(BaseModel):
-    weeks: list[QualityWeek]
-    approved_missing_before: list[int]  # [with fields missing, approved]
-    approved_missing_after: list[int]
-    high_open_before: int  # High findings open at merge
-    high_open_after: int
 
 
 class InsightsView(BaseModel):
@@ -632,20 +763,26 @@ class InsightsView(BaseModel):
     unit: str  # "working hours" | "clock hours"
     period_label: str
     launch: date
-    since_label: str  # "4 weeks, 84 MRs since launch", next to every before/after claim
-    tiles: list[InsightTile]
+    current: PeriodSummary
+    previous: PeriodSummary | None
+    launch_comparison: list[PeriodSummary]
+    zone: str
     trend: list[TrendWeek]
+    # Current open work for the selected repository, independent of the historical period.
+    open_work: dict[str, list[OpenWork]]
     target_hours: float | None
     split: list[SplitBarView]
-    checklist: ChecklistView
-    quality: QualityView
     heatmap: Heatmap
-    answers: dict[str, ChartAnswer]
     load: LoadView | None
     repos: list[dict[str, str]]
 
 
 class WatchRow(BaseModel):
+    source: str
+    repo: str
+    exact: bool
+    responsible: str
+    protected: bool
     mr_id: str
     ref: str
     title: str
@@ -663,6 +800,7 @@ class WatchRow(BaseModel):
 
 
 class TeamRow(BaseModel):
+    reviews: list[ReviewEvidence]
     team: str
     mrs: int
     with_destroys: int
@@ -673,17 +811,6 @@ class TeamRow(BaseModel):
     approved_first: int
     info_requested: int
     mr_ids: list[str]
-
-
-class SankeyNode(BaseModel):
-    name: str
-    kind: str
-
-
-class SankeyLink(BaseModel):
-    source: int
-    target: int
-    value: int
 
 
 class RiskWeek(BaseModel):
@@ -702,13 +829,11 @@ class TeamOverview(BaseModel):
     tiles: list[Kpi]
     watch: list[WatchRow]
     teams: list[TeamRow]
-    sankey_nodes: list[SankeyNode]
-    sankey_links: list[SankeyLink]
+    live_watch: list[WatchRow]
     risk_weeks: list[RiskWeek]
     load: LoadView
     findings: dict[str, int]
     bot_reviewed: int
-    answers: dict[str, ChartAnswer]
 
 
 # ------------------------------------------------------------------ people, repos, owners
@@ -773,6 +898,9 @@ class TeamBody(BaseModel):
 
 
 class PeopleView(BaseModel):
+    available_reviewers: list[PersonRef]
+    master: PersonRef | None
+    secondary: PersonRef | None
     version: int
     pool: list[PoolRow]
     waiting: list[PoolRow]  # signed in, not in the rotation yet
@@ -867,6 +995,7 @@ class RulePreviewRow(BaseModel):
 
 
 class AuditView(BaseModel):
+    names: dict[str, str]
     rows: list[AuditRow]
     actors: list[str]
     actions: list[str]
@@ -878,10 +1007,13 @@ class SwapView(BaseModel):
     requester_date: date
     other: PersonRef
     other_date: date
+    requester_role: str | None = None
+    other_role: str | None = None
     state: str
 
 
 class MyDuty(BaseModel):
+    availability: list[AvailabilityCheck] = Field(default_factory=list)
     person: PersonRef | None
     in_pool: bool = True
     next_days: list[RotationDay]
@@ -951,86 +1083,95 @@ class DemoView(BaseModel):
 
 # ------------------------------------------------------------------ requests
 
-class NoteBody(BaseModel):
-    note: str = ""
-    preview: bool = False
-
-
-class ApproveBody(BaseModel):
-    note: str = ""
-    checked_dependents: bool = False
-    preview: bool = False
-
-
-class PassBody(BaseModel):
-    to: str
-    preview: bool = False
-
-
 class PreviewBody(BaseModel):
     preview: bool = False
+    version: int | None = None
+
+
+class NoteBody(PreviewBody):
+    note: str = ""
+
+
+class ApproveBody(PreviewBody):
+    note: str = ""
+    checked_dependents: bool = False
+
+
+class PassBody(PreviewBody):
+    to: str
 
 
 class HintVote(BaseModel):
     useful: bool
 
 
-class ReassignBody(BaseModel):
+class PlanEdit(BaseModel):
+    kind: Literal["swap", "master", "secondary", "set"]
+    day: date
+    other: date | None = None
+    master: str | None = None
+    secondary: str | None = None
+
+
+class PlanBody(PreviewBody):
+    edits: list[PlanEdit] = Field(min_length=1, max_length=121)
+    recalculate: bool = False
+
+
+class AvailabilityBody(PreviewBody):
+    keys: list[str] = Field(min_length=1, max_length=242)
+    action: Literal["request", "confirm", "decline"]
+
+
+class ReassignBody(PreviewBody):
     date: date
     master: str | None
     secondary: str | None
-    preview: bool = False
 
 
-class MoveDutyBody(BaseModel):
+class MoveDutyBody(PreviewBody):
     """Drag an M or S badge along a person's row: that role moves from one day to the other (the other day's holder
     takes the first day)."""
     from_date: date
     to_date: date
     role: str  # master | secondary
-    preview: bool = False
 
 
-class SwapBody(BaseModel):
+class SwapBody(PreviewBody):
     a: date
     b: date
-    preview: bool = False
 
 
-class MarkOutBody(BaseModel):
+class MarkOutBody(PreviewBody):
     person: str
     start: date
     end: date
     title: str = ""
-    preview: bool = False
 
 
-class SwapRequestBody(BaseModel):
+class SwapRequestBody(PreviewBody):
     my_date: date
     other: str
     other_date: date
 
 
-class PoolOrderBody(BaseModel):
+class PoolOrderBody(PreviewBody):
     order: list[str]
-    preview: bool = False
 
 
-class ActiveBody(BaseModel):
+class ActiveBody(PreviewBody):
     active: bool
 
 
-class AddToPoolBody(BaseModel):
+class AddToPoolBody(PreviewBody):
     position: int | None = None
-    preview: bool = False
 
 
-class AddPersonBody(BaseModel):
+class AddPersonBody(PreviewBody):
     email: str
     display_name: str = ""
     role: str = "engineer"
     position: int | None = None
-    preview: bool = False
 
 
 class EditPersonBody(BaseModel):
@@ -1043,11 +1184,11 @@ class EditPersonBody(BaseModel):
     role: str | None = None
 
 
-class MoveMRsBody(BaseModel):
+class MoveMRsBody(PreviewBody):
     to: str | None = None
 
 
-class OwnerRuleBody(BaseModel):
+class OwnerRuleBody(PreviewBody):
     repo: str
     pattern: str
     owners: list[str]
@@ -1096,7 +1237,7 @@ class InjectBody(BaseModel):
     count: int = 1
 
 
-class SlackActionBody(BaseModel):
+class SlackActionBody(PreviewBody):
     message_id: str
     action: str
     person: str
@@ -1295,6 +1436,7 @@ class SetupView(BaseModel):
 
 TemplateDetail.model_rebuild()
 
+LoadRow.model_rebuild()
 QueueItem.model_rebuild()
 BotsBlock.model_rebuild()
 MRDetail.model_rebuild()
@@ -1368,6 +1510,7 @@ class MRTableRow(BaseModel):
     approvals_given: int
     approvals_required: int
     opened_at: datetime
+    ready_at: datetime
     waited_minutes: int | None
     state: str
     outcome: str

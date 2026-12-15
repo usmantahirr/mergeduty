@@ -6,7 +6,7 @@ import { HoursPanel, SettingsPage } from "@/components/manage/settings-parts";
 
 export default function ManageHours() {
   return (
-    <SettingsPage title="Rotation and hours" sub="Time zone, morning message, working days and thresholds.">
+    <SettingsPage title="Rotation and hours" sub="Set the working week, morning message time and review limits.">
       {(d, readOnly) => (
         <>
           <HoursPanel rot={d.rotation} readOnly={readOnly} />

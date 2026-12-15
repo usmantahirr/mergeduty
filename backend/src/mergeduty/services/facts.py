@@ -105,16 +105,19 @@ class Ctx:
         """Working days after today, 120 days ahead, computed from today's secondary (ROT-10)."""
         start = max(date.fromisoformat(k) for k in self.s.days) if self.s.days else self.today - timedelta(days=1)
         cursor_rec = self.s.days.get(start.isoformat())
-        cursor = cursor_rec.secondary if cursor_rec else None
+        cursor = (cursor_rec.resume if cursor_rec.local else cursor_rec.secondary) if cursor_rec else None
         dates = cal.workdays(start + timedelta(days=1), self.today + timedelta(days=120), self.holidays,
                              self.s.rotation.working_days)
-        pinned = {date.fromisoformat(k): rotation.DayPlan(date.fromisoformat(k), v.master, v.secondary, v.source,
+        pinned = {date.fromisoformat(k): rotation.DayPlan(date.fromisoformat(k), v.master,
+                                                          v.anchor if v.local else v.secondary, v.source,
                                                           True, v.reason)
-                  for k, v in self.s.pins.items()}
+                  for k, v in self.s.pins.items() if not v.local or v.anchor}
         res = rotation.compute_days(dates, self.active_pool(), cursor, self.available, pinned)
         out: dict[date, DayRecord] = {}
         for p in res.days:
             pin = self.s.pins.get(p.date.isoformat())
+            if pin and pin.local:
+                pin = pin.model_copy(update={"resume": p.secondary})
             out[p.date] = pin or DayRecord(date=p.date, master=p.master, secondary=p.secondary, source=p.source,
                                            pinned=p.pinned, reason=p.reason, skipped=list(p.skipped))
         return out

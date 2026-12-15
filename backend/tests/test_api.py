@@ -640,6 +640,12 @@ def test_dw3_polls_and_monday_digest(client: TestClient) -> None:
     assert len(routine) == 1 and len(routine[0].mr_ids) == 8
     assert client.post("/api/demo/clock", json={"action": "play_week"}, headers=MAX).is_success
     digest = [m for m in rt().store.state.messages if m.kind == "monday_digest"]
+    link = next(line for line in digest[0].lines if "ready_from=" in line)
+    query = link.split("/mrs?", 1)[1]
+    result = client.get("/api/mrs?" + query, headers=MAX).json()
+    assert f"{result['total']} MRs." in " ".join(digest[0].lines)
+    exported = client.get("/api/mrs/export.csv?" + query, headers=MAX).text
+    assert len(exported.splitlines()) == result["total"] + 1 and "ready_at" in exported.splitlines()[0]
     assert len(digest) == 1 and digest[0].to == "max" and digest[0].channel == "email"
     assert "p90" in " ".join(digest[0].lines) and "waiting" in " ".join(digest[0].lines)
 
@@ -697,3 +703,503 @@ def test_dw6_links_open_the_manage_area(client: TestClient) -> None:
     assert steps and all(s["href"].startswith("/manage/") for s in steps)
     hrefs = [i["href"] for i in client.get("/api/today", headers=MAX).json()["issues"] if i["href"]]
     assert not [h for h in hrefs if h.split("?")[0] in ("/settings", "/people", "/connections", "/team", "/managers")]
+
+
+def test_dw9_personal_actions(client: TestClient) -> None:
+    for who in (DEE, ELI, VIEW, ADMIN):
+        t = client.get("/api/today", headers=who).json()
+        rows = {i["ref"]: i for i in t["ranked"]}
+        assert rows["!919"]["featured"] == (who in (DEE, ELI))
+        if who in (VIEW, ADMIN):
+            assert all(i["next_step"] == "View request" for i in rows.values())
+        assert rows["!920"]["next_step"] == ("Pick another reviewer" if who == DEE else "View request")
+    for who in (DEE, ELI, VIEW, MAX):
+        mr = client.get("/api/mrs/messaging-920", headers=who).json()
+        options = {p["id"] for p in mr["pass_candidates"]}
+        assert bool(options) == (who in (DEE, MAX))
+        assert not options.intersection({"dee", "ora", "gus", "nia"})
+        assert (mr["primary_action"] == "pass") == (who in (DEE, MAX))
+        assert ("pass it" in mr["answer"]) == (who in (DEE, MAX))
+
+
+def test_dw11_calendar_confirmation(client: TestClient) -> None:
+    t = client.get("/api/today", headers=MAX).json()
+    key = next(x["key"] for x in t["issues"] if x["kind"] == "calendar")
+    date, _, pid = key.removeprefix("calendar:").split(",")[0].split("/")
+    url = f"/api/rotation/days?start={date}&end={date}"
+    assert pid in client.get(url, headers=DEE).json()["days"][0]["unverified"]
+    assert client.post("/api/today/confirm", headers=MAX, json={"key": key, "version": t["version"]}).is_success
+    day = client.get(url, headers=DEE).json()["days"][0]
+    assert pid not in day["unverified"] and pid in day["confirmed"]
+
+
+def test_dw12_first_run(client: TestClient) -> None:
+    assert client.patch("/api/settings", headers=DEE, json={"name": "Platform"}).status_code == 403
+    for value in ("  ", "x" * 61, "Two\nlines"):
+        assert client.patch("/api/settings", headers=MAX, json={"name": value}).status_code == 422
+    assert client.patch("/api/settings", headers=MAX, json={"name": " Platform "}).is_success
+    assert client.get("/api/me", headers=DEE).json()["rotation_name"] == "Platform"
+    steps = client.get("/api/setup", headers=MAX).json()["steps"]
+    assert all("Okta" not in s["note"] and "Live since" not in s["note"] for s in steps)
+    assert all(s["href"].startswith("/manage/") for s in steps)
+
+
+def test_dw14_move_preview_and_revalidate(client: TestClient) -> None:
+    url = "/api/people/dee/move-mrs"
+    for target in ("dee", "gus", "nia"):
+        assert client.post(url, headers=MAX, json={"to": target}).status_code == 400
+    preview = client.post(url, headers=MAX, json={"to": "eli", "preview": True}).json()
+    assert preview["notify"] == ["Eli"]
+    assert "remaining" in " ".join(preview["details"])
+    assert len(client.get("/api/my-duty", headers=DEE).json()["open_assigned"]) == 7
+    move = {"to": "eli", "version": preview["version"]}
+    assert client.post(url, headers=MAX, json=move).is_success
+    assert client.post(url, headers=MAX, json=move).status_code == 409
+    assert client.post(url, headers=MAX, json={"to": "eli"}).status_code == 400
+
+
+def test_dw15_swap_conflict_and_preview(client: TestClient) -> None:
+    url = "/api/rotation/swap-requests"
+    payload = {"my_date": "2026-12-07", "other_date": "2026-12-10", "other": "gus"}
+    assert client.post(url, headers=ELI, json=payload).status_code == 400
+    payload.update(other="eli", other_date="2026-12-08")
+    preview = client.post(url, headers=DEE, json={**payload, "preview": True}).json()
+    assert any("Dee / Eli" in d for d in preview["details"])
+    assert any("!919" in d for d in preview["details"])
+    assert preview["notify"] == ["Eli"]
+    assert client.post(url, headers=DEE, json=payload).is_success
+    assert client.post(url, headers=DEE, json=payload).status_code == 409
+    req = client.get("/api/my-duty", headers=ELI).json()["swaps"][-1]
+    accept = f"{url}/{req['id']}/accept"
+    result = client.post(accept, headers=ELI, json={"preview": True}).json()
+    assert any("Dee / Eli" in d for d in result["details"])
+    assert client.post("/api/rotation/reassign", headers=MAX,
+                       json={"date": payload["other_date"], "master": "ada", "secondary": "bo"}).is_success
+    assert client.post(accept, headers=ELI, json={"version": result["version"]}).status_code == 409
+    assert client.post(accept, headers=ELI, json={"preview": True}).status_code == 409
+    assert client.get("/api/my-duty", headers=ELI).json()["swaps"][-1]["state"] == "pending"
+
+
+def test_dw15_future_change_outside_notices(client: TestClient) -> None:
+    body = {"date": "2026-12-30", "master": "ada", "secondary": "bo", "preview": True}
+    assert client.post("/api/rotation/reassign", headers=MAX, json=body).status_code == 400
+    result = client.post("/api/rotation/reassign", headers=MAX, json={**body, "secondary": "fay"}).json()
+    assert any("Dee / Eli → Ada / Fay" in line for line in result["details"])
+    assert "14 days" in " ".join(result["details"])
+    assert not result["notify"]
+
+
+def test_dw15_swap_acceptance_matches_preview(client: TestClient) -> None:
+    url = "/api/rotation/swap-requests"
+    payload = {"my_date": "2026-12-07", "other_date": "2026-12-08", "other": "eli"}
+    assert client.post(url, headers=DEE, json=payload).is_success
+    swap = client.get("/api/my-duty", headers=ELI).json()["swaps"][-1]
+    assert (swap["requester_role"], swap["other_role"]) == ("on duty", "on duty")
+    accept = f"{url}/{swap['id']}/accept"
+    assert client.post(accept, headers=ELI).status_code == 409
+    preview = client.post(accept, headers=ELI, json={"preview": True}).json()
+    assert client.get("/api/today", headers=ELI).json()["today"]["master"]["id"] == "dee"
+    saved = client.post(accept, headers=ELI, json={"version": preview["version"]}).json()
+    assert saved["details"] == preview["details"] and saved["notify"] == preview["notify"]
+    assert client.get("/api/today", headers=ELI).json()["today"]["master"]["id"] == "eli"
+    assert client.post(accept, headers=ELI, json={"version": preview["version"]}).status_code == 409
+
+
+def test_dw16_author_comment_and_outcomes(client: TestClient) -> None:
+    path = "/api/mrs/messaging-919"
+    before = client.get(path, headers=DEE).json()
+    assert not before["can_take"]
+    assert not {"dee", "pia", "gus", "nia"} & {p["id"] for p in before["pass_candidates"]}
+    body = {"note": "Include the rollback plan."}
+    preview = client.post(path + "/request-info", headers=DEE, json={**body, "preview": True}).json()
+    comment = preview["details"][0]
+    assert comment.count("Expected destroys or replacements") == 1
+    assert "aws_sqs_queue.legacy" in comment and body["note"] in comment
+    assert before["comments"] == client.get(path, headers=DEE).json()["comments"]
+    saved = client.post(path + "/request-info", headers=DEE, json={**body, "version": preview["version"]})
+    assert saved.is_success
+    assert comment in [c["body"] for c in client.get(path, headers=DEE).json()["comments"]]
+    for mid, action in [("network-624", "resolve-escalation"), ("storage-301", "record-approval")]:
+        path = "/api/mrs/" + mid
+        original = client.get(path, headers=DEE).json()
+        assert client.post(path + "/" + action, headers=DEE,
+                           json={"note": "Payment owner confirmed.", "checked_dependents": True}).is_success
+        result = client.get(path, headers=DEE).json()
+        assert result["approvals_given"] == original["approvals_given"]
+        assert "Dee · Payment owner confirmed." in result["latest_outcome"]["text"]
+        assert result["latest_outcome"]["label"]
+
+
+def test_dw17_owner_impact_is_disposable(client: TestClient) -> None:
+    url = "/api/owners"
+    before = client.get(url, headers=MAX).json()
+    body = {"repo": "network", "pattern": "**", "owners": ["dee"], "override": True}
+    preview = client.post(url, headers=MAX, json={**body, "preview": True}).json()
+    assert any(line.startswith("Path · ") and "→ Dee" in line for line in preview["details"])
+    assert client.get(url, headers=MAX).json() == before
+    result = client.post(url, headers=MAX, json={**body, "version": preview["version"]}).json()
+    assert result["details"] == preview["details"]
+    rule = client.get(url, headers=MAX).json()["rules"][-1]
+    removal = client.delete(url + "/" + rule["id"] + "?preview=true", headers=MAX).json()
+    assert len(removal["details"]) == len(preview["details"])
+    assert client.get(url, headers=MAX).json()["rules"][-1] == rule
+
+
+def test_dw17_pause_and_weekly_evidence(client: TestClient) -> None:
+    pause = client.post("/api/people/dee/active", headers=MAX, json={"active": False, "preview": True}).json()
+    assert "stays on duty today and keeps 7 open MRs" in pause["details"][0]
+    for clock in ("working", "wall"):
+        weeks = client.get("/api/insights?repo=messaging&clock=" + clock, headers=MAX).json()["trend"]
+        for week in weeks:
+            assert [r["id"] for r in week["reviews"]] == week["mr_ids"]
+            assert all(r["title"] and r["repo"] == "messaging" for r in week["reviews"])
+            assert sum(r["waiting"] for r in week["reviews"]) == week["still_waiting"]
+        waiting = next(r for r in weeks[-1]["reviews"] if r["waiting"])
+        assert waiting["duration"] and waiting["reviewer"] == "Dee"
+
+
+def test_dw20_manager_decision_details(client: TestClient) -> None:
+    def today():
+        return client.get("/api/today", headers=MAX).json()
+
+    t = today()
+    risk, calendar = t["issues"]
+    assert risk["risk"]["ref"] == "!301" and risk["risk"]["plan_exact"] is False
+    assert risk["risk"]["resource"].endswith("exports_archive")
+    assert [p["full_name"] for p in risk["risk"]["reviewers"]] == ["Bo Okafor", "Fay Haddad"]
+    checks = calendar["checks"]
+    assert [(c["person"]["id"], c["day"], c["role"]) for c in checks] == [
+        ("hal", "2026-12-10", "backup"), ("hal", "2026-12-11", "primary"), ("ivy", "2026-12-11", "backup")]
+    url = "/api/today/confirm"
+    body = {"key": calendar["key"], "version": t["version"]}
+    first = checks[0]["key"]
+    for invalid in ([], [first, first], [first, "unknown"]):
+        assert client.post(url, headers=MAX, json={**body, "shift_keys": invalid}).status_code == 422
+    assert client.post(url, headers=MAX, json={**body, "key": risk["key"], "shift_keys": [first]}).status_code == 422
+    selected = {**body, "shift_keys": [first]}
+    preview = client.post(url, headers=MAX, json={**selected, "preview": True}).json()
+    assert len(preview["details"]) == 1 and "Thu 10 Dec" in preview["details"][0]
+    assert not preview["notify"] and today()["version"] == t["version"]
+    saved = client.post(url, headers=MAX, json=selected).json()
+    assert saved["details"] == preview["details"]
+    assert today()["issues"][1]["checks"] == checks[1:]
+    assert client.post(url, headers=MAX, json=body).status_code == 409
+
+
+def test_dw21_schedule_preview(client: TestClient) -> None:
+    url = "/api/rotation/plan"
+    change = {"kind": "swap", "day": "2026-12-07", "other": "2026-12-08"}
+    body = {"edits": [change], "preview": True}
+    assert client.post(url, headers=DEE, json=body).status_code == 403
+    wide = client.post(url, headers=MAX, json={**body, "recalculate": True}).json()["plan"]
+    assert len(wide["dates"]) == 75 and wide["late"] == 64
+    move = {**body, "edits": [{**change, "kind": "master"}]}
+    p = client.post(url, headers=MAX, json=move).json()["plan"]
+    assert len(p["dates"]) == 2 and len(p["work"]) == 7
+    assert next(m for m in p["work"] if m["ref"] == "!624")["followup"] == "Eli"
+    assert next(m for m in p["work"] if m["ref"] == "!919")["risk"] == "High"
+    assert len(p["people"]) == 3 and p["channels"] == ["#platform-infra"]
+    assert next(r["after"] for r in p["loads"] if r["person"]["id"] == "eli") == 7
+    assert client.post(url, headers=MAX, json={"edits": [change, change], "preview": True}).status_code == 400
+    read = "/api/rotation/days?start=2026-12-07&end=2027-04-06"
+    before = client.get(read, headers=MAX).json()
+    preview = client.post(url, headers=MAX, json=body).json()
+    assert len(preview["plan"]["dates"]) == 2 and preview["version"] == before["version"]
+    save = {**body, "preview": False, "version": preview["version"]}
+    saved = client.post(url, headers=MAX, json=save).json()
+    assert saved["plan"] == preview["plan"]
+    after = client.get(read, headers=MAX).json()["days"]
+    # Workload-based recommendations can change even when assignments stay identical.
+    for original, new in zip(before["days"][2:], after[2:], strict=True):
+        assert {k: v for k, v in original.items() if k != "recommendations"} == {
+            k: v for k, v in new.items() if k != "recommendations"}
+    assert client.post(url, headers=MAX, json=save).status_code == 409
+    assert client.post("/api/undo/" + saved["undo_token"], headers=MAX).is_success
+    assert client.get(read, headers=MAX).json()["days"] == before["days"]
+
+
+def test_dw21_bulk_and_availability(client: TestClient) -> None:
+    edits = [{"kind": "master", "day": "2026-12-30", "other": "2027-01-06"},
+             {"kind": "set", "day": "2026-12-10", "master": "dee", "secondary": "eli"}]
+    url = "/api/rotation/plan"
+    p = client.post(url, headers=MAX, json={"edits": edits, "preview": True}).json()
+    assert len(p["plan"]["dates"]) == 3 and p["plan"]["late"] == 2
+    week = "/api/rotation/days?start=2026-12-07&end=2026-12-13"
+    w = client.get(week, headers=MAX).json()
+    assert sum(r["master"] for r in w["fairness"]) == 5
+    assert w["days"][3]["recommendations"]["master"] != "hal"
+    url = "/api/rotation/availability"
+    key = "2026-12-10/backup/hal"
+    ask = {"action": "request", "keys": [key], "version": w["version"]}
+    assert client.post(url, headers=DEE, json=ask).status_code == 403
+    assert client.post(url, headers=MAX, json=ask).is_success
+    w = client.get(week, headers=MAX).json()
+    assert client.post(url, headers=MAX, json={**ask, "version": w["version"]}).status_code == 409
+    hal = H("engineer", "hal")
+    assert client.get("/api/my-duty", headers=hal).json()["availability"][0]["key"] == key
+    answer = {"action": "confirm", "keys": [key], "version": w["version"]}
+    assert client.post(url, headers=DEE, json=answer).status_code == 403
+    assert client.post(url, headers=hal, json=answer).is_success
+    w = client.get(week, headers=MAX).json()
+    assert w["days"][3]["confirmed"] == ["hal"] and "hal" in w["calendar_unreadable"]
+    assert client.post(url, headers=hal, json=answer).status_code == 409
+
+
+def test_dw21_decline_and_replacement(client: TestClient) -> None:
+    url = "/api/rotation/availability"
+    day = "2026-12-10"
+    hal = H("engineer", "hal")
+    key = f"{day}/backup/hal"
+
+    def answer(action, who):
+        current = client.get("/api/today", headers=MAX).json()["version"]
+        return client.post(url, headers=who, json={"keys": [key], "action": action, "version": current})
+
+    assert answer("request", MAX).is_success
+    assert answer("decline", hal).is_success
+    assert answer("confirm", MAX).status_code == 409
+    t = client.get("/api/today", headers=MAX).json()
+    assert any(i["kind"] == "coverage" and "Hal declined" in i["detail"] for i in t["issues"])
+    assert client.post("/api/rotation/reassign", headers=MAX, json={
+        "date": day, "master": "gus", "secondary": "eli"}).is_success
+    assert answer("confirm", hal).status_code == 409
+    assert not client.get("/api/my-duty", headers=hal).json()["availability"]
+
+
+def test_dw21_period_fairness_and_failed_batch(client: TestClient) -> None:
+    path = "/api/rotation/days?start=2026-10-01&end=2026-12-31"
+    calendar = client.get(path, headers=MAX).json()
+    recorded = [d for d in calendar["days"] if d["is_workday"] and d["source"]]
+    for role in ("master", "secondary"):
+        assert sum(d[role] is not None for d in recorded) == sum(r[role] for r in calendar["fairness"])
+    edits = [{"kind": "swap", "day": "2026-12-07", "other": "2026-12-08"},
+             {"kind": "set", "day": "2026-12-30", "master": "bo", "secondary": "ada"}]
+    result = client.post("/api/rotation/plan", headers=MAX, json={"edits": edits, "version": calendar["version"]})
+    assert result.status_code == 400
+    assert client.get(path, headers=MAX).json()["days"] == calendar["days"]
+
+
+@pytest.mark.parametrize(("actor", "follow"), [(DEE, "eli"), (ELI, "dee")])
+def test_px1_escalation_is_actor_aware(client: TestClient, actor: dict[str, str], follow: str) -> None:
+    url = "/api/mrs/messaging-918"
+    panel = client.get(url, headers=actor).json()["escalate_to"]
+    assert panel["owner"]["id"] == follow
+    body = {"version": panel["version"], "note": "Check the billing worker."}
+    preview = client.post(url + "/escalate", headers=actor, json={**body, "preview": True}).json()
+    assert not client.get(url, headers=actor).json()["escalation"]
+    saved = client.post(url + "/escalate", headers=actor, json=body).json()
+    assert saved["message"] == preview["message"] and follow.title() in saved["message"]
+    assert saved["notify"] == preview["notify"]
+    detail = client.get(url, headers=actor).json()
+    assert detail["assignee"]["id"] == "dee" and detail["escalation"]["owner"]["id"] == follow
+    assert any("follow-up · " + follow.title() in e["text"] for e in detail["timeline"])
+    for person in ("dee", "eli"):
+        today = client.get("/api/today", headers=H("engineer", person)).json()
+        row = next(i for i in today["ranked"] if i["ref"] == "!918")
+        assert (row["next_step"] == "Follow up") == (person == follow)
+        if person == "eli" and follow == "eli":
+            assert row["id"] in today["urgent_support"]
+            assert today["supporting"][:len(today["urgent_support"])] == today["urgent_support"]
+
+
+def test_px1_handover_keeps_started_work_and_later_dates(client: TestClient) -> None:
+    url = "/api/mrs/messaging-918"
+    assert client.post("/api/mrs/messaging-919/request-info", headers=DEE, json={}).is_success
+    version = client.get(url, headers=DEE).json()["escalate_to"]["version"]
+    before = client.get("/api/today", headers=DEE).json()
+    hand = "/api/rotation/handover"
+    preview = client.post(hand, headers=DEE, json={"preview": True}).json()
+    plan = preview["plan"]
+    assert [day["day"] for day in plan["dates"]] == ["2026-12-07"]
+    assert [m["ref"] for m in plan["retained"]] == ["!919"]
+    assert len(plan["work"]) == 6 and all(m["after"] == "Eli" for m in plan["work"])
+    assert next(m for m in plan["work"] if m["ref"] == "!624")["followup"] == "Eli"
+    assert client.post(hand, headers=DEE, json={"version": version}).json()["plan"] == plan
+    after = client.get("/api/today", headers=DEE).json()
+    assert after["owned"] == ["messaging-919"]
+    for was, now in zip(before["week"][1:], after["week"][1:], strict=True):
+        assert (was["date"], was["master"], was["secondary"]) == (now["date"], now["master"], now["secondary"])
+    assert after["week"][1]["master_open"] == 6
+    assert client.post(url + "/escalate", headers=DEE, json={"version": version}).status_code == 409
+    updated = client.get(url, headers=DEE).json()
+    assert updated["escalation"] is None and updated["escalate_to"]["owner"]["id"] == "fay"
+
+
+def test_px2_personal_updates_and_backup(client: TestClient) -> None:
+    pia = H("engineer", "pia")
+    before = client.get("/api/today", headers=pia).json()
+    assert before["author_tasks"] == ["messaging-919"] and not before["owned"] and not before["in_pool"]
+    backup = client.get("/api/today", headers=ELI).json()
+    assert len(backup["supporting"]) == 7 and backup["urgent_support"] == ["messaging-919"]
+    row = next(i for i in backup["ranked"] if i["ref"] == "!624")
+    assert row["followup"]["id"] == "dee" and row["next_step"] == "View request"
+    path = "/api/mrs/messaging-919"
+    assert client.post(path + "/request-info", headers=DEE, json={}).is_success
+    work = client.get("/api/insights", headers=MAX).json()["open_work"]
+    assert work["author"][0]["ref"] == "!919" and work["author"][0]["responsible"] == "Pia"
+    assert work["escalation"][0]["responsible"] == "Dee" and "since request" in work["author"][0]["elapsed"]
+    assert client.post("/api/demo/author-update/messaging-919", headers=MAX).is_success
+    after = client.get("/api/today", headers=pia).json()
+    assert not after["author_tasks"] and after["author_waiting"] == ["messaging-919"]
+    assert client.get(path, headers=DEE).json()["updated_after_request"]
+    assert client.post(path + "/request-info", headers=DEE, json={"note": "One more question"}).is_success
+    assert not client.get(path, headers=DEE).json()["updated_after_request"]
+
+
+def test_px3_prior_contributor_is_exact_and_read_only(client: TestClient) -> None:
+    from mergeduty.api.routes import rt
+
+    state = rt().store.state
+    initial = (state.version, len(state.messages))
+    path = "/api/mrs/messaging-918"
+    before = client.get(path, headers=DEE).json()
+    assert before["author"]["id"] == "sam" and before["assignee"]["id"] == "dee"
+    changes = before["previous_changes"]
+    assert len(changes) == 1
+    assert changes[0]["author"]["id"] == "lou" and changes[0]["ref"] == "!908"
+    assert changes[0]["path"] == "modules/workers/main.tf" and changes[0]["merged"] == "2026-12-01"
+    assert initial == (state.version, len(state.messages))
+    current = state.mrs["messaging-918"]
+    current.changed_paths = ["lobs/billing/staging/workers.tf", "unknown/main.tf"]
+    prior = state.mrs["messaging-908"]
+    prior.changed_paths = ["unknown/main.tf"]
+    prior.repo = "network"
+    assert not client.get(path, headers=MAX).json()["previous_changes"]
+    prior.repo, prior.state = "messaging", "closed"
+    assert not client.get(path, headers=MAX).json()["previous_changes"]
+
+
+def test_px7_weekly_decisions_cross_week_and_open_work(client: TestClient) -> None:
+    from datetime import date, datetime
+
+    from mergeduty.api.routes import rt
+    from mergeduty.services.state import Decision
+
+    ctx = rt().ctx()
+    m = ctx.s.mrs["messaging-918"]
+    day = date(2026, 12, 1)
+    backup = ctx.secondary_on(day)
+    assert backup
+    m.ready_at = datetime(2026, 11, 27, 16, tzinfo=ctx.tz)
+    m.decisions = [Decision(kind="escalate", person=backup, at=datetime(2026, 12, 1, 10, tzinfo=ctx.tz))]
+    data = client.get("/api/insights?period=4w&repo=messaging", headers=MAX).json()
+    previous, last = data["trend"][-2:]
+    assert m.id in previous["open_ids"] and m.id not in last["mr_ids"]
+    assert not any(row["id"] == m.id for row in previous["resolved"])
+    assert next(row for row in last["resolved"] if row["id"] == m.id)["by_backup"]
+    assert all(row["repo"] == "messaging" for week in data["trend"] for row in week["resolved"])
+    for week in data["trend"]:
+        assert week["count"] == len(week["reviews"])
+        assert set(week["open_ids"]) <= set(week["mr_ids"])
+    ids = [row["id"] for rows in data["open_work"].values() for row in rows]
+    assert len(ids) == len(set(ids)) == sum(m.repo == "messaging" for m in ctx.open_mrs())
+    assert client.get("/api/insights", headers=ELI).json()["load"] is None
+
+
+@pytest.mark.parametrize(("period", "expected"), [("1w", 22), ("4w", 89), ("12w", 245)])
+def test_in1_completed_weeks_and_evidence(client: TestClient, period: str, expected: int) -> None:
+    data = client.get("/api/insights?period=" + period, headers=MAX).json()
+    team = client.get("/api/team-overview?period=" + period, headers=MAX).json()
+    assert data["zone"] == "Europe/Amsterdam" and data["current"]["end"] == "2026-12-06"
+    assert (data["previous"] is None) == (period == "12w")
+    weeks = data["trend"][-int(period[:-1]):]
+    ids = {mid for w in weeks for mid in w["mr_ids"]}
+    assert len(ids) == expected == data["current"]["count"] == sum(t["mrs"] for t in team["teams"])
+    assert ids == {mid for t in team["teams"] for mid in t["mr_ids"]}
+    assert "messaging-920" not in ids and "network-412" not in ids
+    assert {row["mr_id"] for row in team["watch"]} == {r["id"] for w in weeks for r in w["reviews"] if r["risk"]}
+    assert sum(t["approved_first"] + t["info_requested"] + t["escalated"] for t in team["teams"]) == sum(
+        1 for w in weeks for r in w["reviews"] if r["first"])
+
+
+def test_in1_clock_scope_and_empty_week(client: TestClient) -> None:
+    from mergeduty.api.routes import rt
+
+    rt().store.state.rotation.turnaround_target_minutes = 240
+    scope = "?period=1w&repo=messaging"
+    data = client.get("/api/insights" + scope, headers=MAX).json()
+    wall = client.get("/api/insights" + scope + "&clock=wall", headers=MAX).json()
+    assert data["target_hours"] == 4 and wall["target_hours"] is None
+    assert client.get("/api/insights?repo=removed", headers=MAX).status_code == 404
+    assert wall["current"]["p90"] > data["current"]["p90"]
+    team = client.get("/api/team-overview" + scope + "&clock=wall", headers=MAX).json()
+    assert sum(t["mrs"] for t in team["teams"]) == data["current"]["count"] == 13
+    assert all(r["repo"] == "messaging" for r in team["live_watch"] + team["watch"])
+    empty = client.get("/api/insights?period=1w&repo=observability", headers=MAX).json()
+    assert empty["current"]["count"] == 0 and empty["trend"][-1]["median_hours"] is None
+    assert all(b["total_hours"] is None and not b["ids"] for b in empty["split"])
+
+
+def test_in2_pending_is_distinct_from_decision_and_finish(client: TestClient) -> None:
+    data = client.get("/api/insights?period=1w", headers=DEE).json()
+    c, last = data["current"], data["trend"][-1]
+    assert (c["median"], c["p90"], c["pending"]) == (1.5, 13, 8)
+    assert (c["completed_median"], c["completed_p90"], c["samples"]) == (1.2, 1.8, 14)
+    assert (data["previous"]["median"], data["previous"]["p90"]) == (1.4, 3)
+    pending = [r for r in last["reviews"] if r["waiting"]]
+    assert sum(r["mine"] for r in pending) == 6 and len(pending) == 8
+    assert {r["mode"] for r in pending} == {"watching", "taken_over"}
+    oldest = max(pending, key=lambda r: r["wait_minutes"])
+    assert oldest["ref"] == "!906" and oldest["duration"] == "21 h" and oldest["wait_minutes"] == 1271
+    assert oldest["reviewer"] == "Dee" and oldest["supporting"] == ["Eli"]
+    assert next(r for r in pending if r["ref"] == "!624")["followup"] == "Dee"
+    assert len(last["resolved"]) == 17 and len(last["finished"]) == 13
+    assert "network-624" in {r["id"] for r in last["resolved"]} and "network-624" in last["open_ids"]
+    assert all(r["state"] != "opened" and c["start"] <= r["finished_on"] <= c["end"] for r in last["finished"])
+    escalation = next(r for r in last["resolved"] if r["ref"] == "!624")
+    assert escalation["state"] == "opened" and escalation["followup"] == "Dee"
+    assert next(r for r in data["open_work"]["escalation"] if r["ref"] == "!624")["waiting"]
+
+
+def test_in3_measured_totals_and_gap_denominator(client: TestClient) -> None:
+    data = client.get("/api/insights?period=4w", headers=DEE).json()
+    rows = [r for w in data["trend"][-4:] for r in w["reviews"]]
+    info = next(s for s in data["split"] if s["key"] == "info_requested")
+    assert len(set(info["ids"])) == info["n"] == 50 and info["total_hours"] == 6.4
+    assert {r["id"] for r in rows if r["first"] == "request_info" and r["state"] == "merged"} == set(info["ids"])
+    asked = [r for r in rows if r["team"] == "Payments" and r["first"] == "request_info"]
+    assert len(asked) == 13 and sum("Rollback plan" in r["missing"] for r in asked) == 6
+
+
+def test_in4_capacity_by_review_date_and_access(client: TestClient) -> None:
+    data = client.get("/api/insights?period=1w", headers=MAX).json()
+    assert not any(r["needs_attention"] for r in data["load"]["rows"])
+    rows = client.get("/api/insights?period=4w", headers=MAX).json()["load"]["rows"]
+    assert any(r["needs_attention"] for r in rows) and any(r["backup_reviews"] for r in rows)
+    for r in rows:
+        assert r["needs_attention"] == (r["weeks_above"] >= 2)
+        assert r["open_now"] == len(r["assignments"])
+        assert r["first_reviews"] == len(r["reviews"]) >= r["on_duty_reviews"] + r["backup_reviews"]
+    assert client.get("/api/insights?period=4w", headers=DEE).json()["load"] is None
+    assert client.get("/api/team-overview?period=4w", headers=DEE).status_code == 403
+    assert client.get("/api/insights", headers=ADMIN).status_code == 403
+
+
+def test_in5_interventions_and_history(client: TestClient) -> None:
+    data = client.get("/api/insights?period=4w", headers=DEE).json()
+    rows = [r for w in data["trend"][-4:] for r in w["reviews"] if r["undeclared"]]
+    asked = [r for r in rows if r["first"] in ("request_info", "escalate")]
+    assert len(asked) == 11 and all(r["state"] == "merged" for r in asked)
+    assert len(rows) == 14 and sum(not r["first"] for r in rows) == 2
+    assert sum(r["first"] == "approve" for r in rows) == 1
+    team = client.get("/api/team-overview?period=4w", headers=MAX).json()
+    assert len({r["mr_id"] for r in team["watch"]}) == 26
+
+
+def test_in5_older_risk_and_multiple_resources(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import timedelta
+
+    from mergeduty.api.routes import rt
+    from mergeduty.services.sample import mr_key
+
+    ctx = rt().ctx()
+    m = ctx.s.mrs["messaging-918"]
+    plan = ctx.sample.plans[mr_key(m.repo, m.iid)]
+    extra = {"address": "module.other.aws_s3_bucket.extra", "type": "aws_s3_bucket", "change": {"actions": ["delete"]}}
+    monkeypatch.setitem(plan, "resource_changes", [*plan["resource_changes"], extra])
+    m.ready_at -= timedelta(weeks=14)
+    d = client.get("/api/team-overview?period=12w&repo=messaging", headers=MAX).json()
+    rows = [r for r in d["live_watch"] if r["mr_id"] == m.id]
+    assert len(rows) == 2 and all(r["responsible"] and r["exact"] for r in rows)
+    assert m.id not in {r["mr_id"] for r in d["watch"]}
+    assert d["tiles"][-1]["numeric"] == len({r["mr_id"] for r in d["live_watch"]})

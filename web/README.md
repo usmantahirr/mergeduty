@@ -1,6 +1,6 @@
 # MergeDuty dashboard
 
-Next.js (App Router, static export), TypeScript strict, Tailwind v4, shadcn/ui, TanStack Query, Recharts, dnd-kit,
+Next.js (App Router, static export), TypeScript strict, Tailwind v4, shadcn/ui, TanStack Query, SVG, dnd-kit,
 cmdk. Screens follow `docs/DASHBOARD.md`; colours live only in `src/styles/theme.css`.
 
 - `make dev` (repo root) runs the API on :8000 and this app on :3000.

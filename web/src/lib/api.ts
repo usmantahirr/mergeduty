@@ -72,7 +72,7 @@ export function useApiQuery<T>(key: unknown[], fn: () => Promise<T>, opts: { ena
 
 /** Run an action, show the toast (with Undo when the server offers it) and refresh everything. Errors stay until
  * closed and offer to try again; nothing was changed when an action fails. */
-export function useAction<V>(fn: (v: V) => Promise<ActionResult>, opts: { quiet?: boolean } = {}) {
+export function useAction<V>(fn: (v: V) => Promise<ActionResult>, opts: { quiet?: boolean; inlineErrors?: boolean } = {}) {
   const qc = useQueryClient();
   const m = useMutation({
     mutationFn: fn,
@@ -101,6 +101,7 @@ export function useAction<V>(fn: (v: V) => Promise<ActionResult>, opts: { quiet?
       });
     },
     onError(e, vars) {
+      if (opts.inlineErrors) return;
       notify("error", (e as Error).message.replace(/\.$/, ""), {
         sub: "Nothing was changed.",
         action: { label: "Try again", onClick: () => m.mutate(vars) },

@@ -9,7 +9,7 @@
  * visible surface steps: page < inset < card < raised, with the sidebar a deeper, bluer navy.
  */
 :root {
-  --font-inter: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-inter: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Arial, sans-serif;
   --font-jetbrains: "JetBrains Mono", Menlo, Consolas, monospace;
   --font-lato: Lato, Arial, sans-serif;
   --dawn-cream: #fcf9f0;

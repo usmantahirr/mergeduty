@@ -160,6 +160,10 @@ def drawer_answer(top: str | None, group: str, age_label: str, tone: str = "blue
     return (f"Waiting {age_label} for a first review" if age_label != "New" else "New · review it"), "blue"
 
 
+def can_pass(managed: bool, owner: str | None, viewer: str | None, manager: bool) -> bool:
+    return managed and viewer is not None and (manager or owner == viewer)
+
+
 def primary_action(top: str | None, group: str) -> tuple[str, str]:
     """The drawer's primary button. Anything without a specific action is reviewed in GitLab."""
     if group == "merge":
@@ -239,6 +243,11 @@ def ranked(items: Sequence) -> list:
     return [*head.values(), *(x for x in rows if x.id not in head)]
 
 
+def escalation_owner(pair: tuple[str | None, str | None], actor: str | None) -> str | None:
+    primary, backup = pair
+    return next((person for person in (backup, primary) if person and person != actor), None)
+
+
 def responsibilities(items: Sequence, viewer: str | None) -> tuple[list, list, list, list]:
     mine, support, urgent, author = [], [], [], []
     for item in ranked(items):
@@ -251,7 +260,13 @@ def responsibilities(items: Sequence, viewer: str | None) -> tuple[list, list, l
             mine.append(item)
         elif viewer == item.owner_followup or any(p.id == viewer for p in item.reviewers):
             support.append(item)
-            if (item.owner_followup == viewer or item.max_risk in ("Critical", "High")) and (
+            if (item.owner_followup == viewer or (not item.escalated and item.max_risk in ("Critical", "High"))) and (
                     item.status.kind != "info_requested" and item.group != "merge"):
                 urgent.append(item)
-    return ranked(mine), ranked(support), ranked(urgent), author
+    urgent = ranked(urgent)
+    urgent_ids = {item.id for item in urgent}
+    return ranked(mine), urgent + ranked([i for i in support if i.id not in urgent_ids]), urgent, author
+
+
+def eligible_reviewer(person: str, author: str, owner: str | None, available: bool) -> bool:
+    return available and person not in (author, owner)

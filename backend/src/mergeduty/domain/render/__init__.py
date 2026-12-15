@@ -227,3 +227,10 @@ def welcome_dm(name: str, rotation: str, first_day: str | None) -> list[str]:
     tail = f" Your first duty day is {first_day}." if first_day else ""
     return [f"Welcome to the {rotation} merge rotation, {name}.{tail}",
             "You'll get a DM at 08:45 on your duty days."]
+
+
+def availability_dm(who: str, day: str, role: str, action: str) -> list[str]:
+    if action == "request":
+        return [f"{who} needs your availability for {day} ({role}).", "Reply in MergeDuty → My duty."]
+    status = "confirmed" if action == "confirm" else "cannot cover"
+    return [f"{who} {status} {day} ({role}).", "Check the rotation in MergeDuty."]

@@ -13,7 +13,8 @@ def row(iid: int, **kw: object) -> T.Row:
     base: dict[str, object] = dict(
         id=f"r-{iid}", ref=f"!{iid}", iid=iid, title=f"MR {iid}", repo="infra", author="Ada", team="Payments",
         reviewers=("Dee",), envs=("dev",), size="M", cm=4, effort="medium", approvals_given=0, approvals_required=1,
-        opened_at=T0 + timedelta(days=iid % 7), waited_minutes=60 * iid, state="merged", outcome="Merged",
+        opened_at=T0 + timedelta(days=iid % 7), ready_at=T0 + timedelta(days=iid % 7),
+        waited_minutes=60 * iid, state="merged", outcome="Merged",
         flags=(), group=None, age_minutes=0, destroys=0)
     base.update(kw)
     return T.Row(**base)  # type: ignore[arg-type]
@@ -47,3 +48,12 @@ def test_pages_report_the_true_total_and_clamp() -> None:
     items, total, n = T.page(rows, 3, 50)
     assert (len(items), total, n) == (20, 120, 3)
     assert T.page(rows, 9, 50)[2] == 3 and T.page(rows, 1, 7)[0][0].iid == 1 and len(T.page(rows, 1, 7)[0]) == 50
+
+
+def test_dw13_ready_week_excludes_older_drafts_until_ready() -> None:
+    draft = row(1, opened_at=T0, ready_at=T0 + timedelta(days=7))
+    week = date(2026, 12, 7)
+    assert T.matches(draft, T.Filters(opened_to=week))
+    assert not T.matches(draft, T.Filters(ready_to=week))
+    assert T.matches(draft, T.Filters(ready_from=week, ready_to=date(2026, 12, 8)))
+    assert not T.matches(draft, T.Filters(opened_from=week))

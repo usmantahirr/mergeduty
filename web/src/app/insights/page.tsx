@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { CHART, ChartPanel, LegendDot, useDrill } from "@/components/charts/chart-panel";
-import dynamic from "next/dynamic";
-
-import { ArrivalHeatmap, ChecklistBars, QualityCard, Sparkline, SplitBars } from "@/components/charts/insight-charts";
-
+import { useDrill } from "@/components/charts/chart-panel";
+import { WaitTrend, hours } from "@/components/charts/wait-trend";
+import { Bottlenecks, linkStyle, type ReportProps, type Review } from "@/components/charts/evidence";
 import { ErrorState, Loading, PageHeader, Panel } from "@/components/md/bits";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
@@ -21,20 +19,19 @@ import { HelpButton } from "@/components/md/help";
 import { TeamOverview } from "@/components/team/team-overview";
 import { cn } from "@/lib/utils";
 
-function TrendSlot() {
-  return <div style={{ height: 150 }} className="rounded-md bg-inset" />;
-}
-// Performance pass: recharts loads only here, when the chart renders.
-const WaitTrend = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.WaitTrend), {
-  ssr: false,
-  loading: TrendSlot,
-});
-
 type Period = "12w" | "4w" | "1w";
 
 function exportCsv(d: Schemas["InsightsView"]) {
-  const head = ["week", "mrs", "median_hours_to_first_review", "p90_hours_to_first_review", "still_waiting", "destroys_caught", "destroys_approved_anyway"];
-  const rows = d.trend.map((w, i) => [w.week, w.count, w.median_hours ?? "", w.p90_hours ?? "", w.still_waiting, d.quality.weeks[i]?.caught ?? "", d.quality.weeks[i]?.approved_anyway ?? ""]);
+  const head = ["week", "repo", "clock", "zone", "arrived", "median_hours_to_first_review_or_age", "p90_hours_to_first_review_or_age",
+    "still_waiting", "first_decisions", "first_decisions_by_backup", "merged_or_closed", "arrivals_still_open",
+    "undeclared_question_or_escalation_first", "undeclared_approved_first", "undeclared_no_decision"];
+  const rows = d.trend.slice(-parseInt(d.period, 10)).map(w => {
+    const risk = w.reviews.filter(r => r.undeclared);
+    return [w.week, d.repo, d.clock, d.zone, w.count, w.median_hours ?? "", w.p90_hours ?? "", w.still_waiting,
+      w.resolved.length, w.resolved.filter(r => r.by_backup).length, w.finished.length, w.open_ids.length,
+      risk.filter(r => r.first === "request_info" || r.first === "escalate").length,
+      risk.filter(r => r.first === "approve").length, risk.filter(r => !r.first).length];
+  });
   const csv = [head, ...rows].map((r) => r.join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = document.createElement("a");
@@ -69,43 +66,92 @@ function TargetDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   );
 }
 
-function Tile({ t, launchIndex }: { t: Schemas["InsightTile"]; launchIndex: number }) {
-  const body = (
-    <>
-      <div className="text-[13px] font-medium text-muted-ink">{t.label}</div>
-      <div className="flex items-baseline gap-2">
-        <span className={cn("num mt-1 text-[26px] leading-tight font-bold tracking-[-0.02em]", t.tone === "bad" ? "text-warn" : "text-ink")}>{t.value}</span>
-        {t.change ? <span className="num text-[13px] font-semibold text-muted-ink">{t.change}</span> : null}
+type Week = Schemas["TrendWeek"];
+const stages = [
+  ["review", "With reviewers"], ["author", "Waiting on author"],
+  ["escalation", "Escalated"], ["merge", "Ready to merge"],
+] as const;
+
+function WeeklyWork({ data, drill, openWeek }: {
+  data: Schemas["InsightsView"]; drill: ReturnType<typeof useDrill>; openWeek: (w: Week) => void;
+}) {
+  const weeks = data.trend.slice(-parseInt(data.period, 10)).reverse();
+  const total = Object.values(data.open_work).reduce((sum, rows) => sum + rows.length, 0);
+  const columns = ["Arrived", "First decisions", "By backup", "Merged or closed", "Arrivals still open"];
+  return <Panel className="min-w-0 px-4 py-4 sm:px-5" >
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+      <h2 className="text-[15px] font-semibold">{total} open now · all dates</h2>
+      {stages.map(([key, title]) => {
+        const reviews = data.open_work[key] ?? [];
+        return <button key={key} disabled={!reviews.length}
+          className="inline-flex min-h-9 items-center gap-2 text-[13px] text-action hover:underline disabled:text-muted-ink disabled:no-underline"
+          onClick={() => drill.open({ title: title + " · Open now", reviews, clock: data.clock })}>
+          {title} <strong className="num">{reviews.length}</strong>
+        </button>;
+      })}
+    </div>
+    <details className="mt-2 border-t border-line-soft pt-2">
+      <summary className="cursor-pointer py-1 text-[13px] font-semibold text-action">Weekly activity · {data.period_label.split(" · ")[0]}</summary>
+      <p className="my-2 text-xs leading-5 text-muted-ink">
+        First decisions include requests for information and escalations. Decisions and finishes can include earlier arrivals.
+        By backup counts those decisions made by the backup on the day. The last column counts that week’s arrivals still open today.
+      </p>
+      <div className="hidden grid-cols-6 border-b border-line py-2 text-right text-xs text-muted-ink sm:grid" aria-hidden>
+        <span className="text-left">Week of</span>{columns.map(label => <span key={label}>{label}</span>)}
       </div>
-      <div className="mt-2">
-        <Sparkline values={t.spark} launchIndex={launchIndex} label={`${t.label}, last 12 weeks`} />
-      </div>
-      <div className="num t-meta mt-1">{t.sub}</div>
-    </>
-  );
-  const cls = "block px-5 py-4";
-  return t.href ? (
-    <a href={t.href} title={`${t.hover} ${t.n}.`} className={cn(cls, "text-inherit no-underline hover:bg-subtle")}>{body}</a>
-  ) : (
-    <div title={`${t.hover} ${t.n}.`} className={cls}>{body}</div>
-  );
+      {weeks.map(w => {
+        const groups = [w.reviews, w.resolved, w.resolved.filter(r => r.by_backup), w.finished, w.reviews.filter(r => w.open_ids.includes(r.id))];
+        return <div key={w.week} className="grid grid-cols-2 items-center gap-x-3 border-b border-line-soft py-2 text-[13px] last:border-0 sm:grid-cols-6 sm:gap-0 sm:py-0">
+          <time className="col-span-2 font-medium sm:col-span-1" dateTime={w.week}>{w.label}</time>
+          {groups.map((reviews, i) => <button key={columns[i]} aria-label={`${columns[i]} · ${reviews.length} · week of ${w.label}`}
+            disabled={!reviews.length} className="num flex min-h-10 items-center justify-between gap-2 text-action hover:underline disabled:text-muted-ink disabled:no-underline sm:justify-end"
+            onClick={() => i === 0 ? openWeek(w) : drill.open({ title: columns[i] + " · Week of " + w.label, reviews, clock: data.clock })}>
+            <span className="text-xs text-muted-ink sm:hidden">{columns[i]}</span>{reviews.length}
+          </button>)}
+        </div>;
+      })}
+    </details>
+  </Panel>;
 }
 
-function ReviewSpeed({ tabs }: { tabs: React.ReactNode }) {
+function Insights() {
   const me = useMe();
-  const [period, setPeriod] = useState<Period>("12w");
-  const [repo, setRepo] = useState("all");
-  const [clock, setClock] = useState<"working" | "wall">("working");
+  const router = useRouter();
+  const params = useSearchParams();
+  const rawPeriod = params.get("period");
+  const period: Period = rawPeriod === "12w" || rawPeriod === "4w" ? rawPeriod : "1w";
+  const repo = params.get("repo") || "all";
+  const clock = params.get("clock") === "wall" ? "wall" : "working";
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params.toString());
+    next.set(key, value);
+    router.replace("?" + next, { scroll: false });
+  }
   const [targetOpen, setTargetOpen] = useState(false);
   const drill = useDrill();
   const q = useApiQuery(["insights", period, repo, clock], () =>
-    unwrap(api.GET("/api/insights", { params: { query: { period, repo, clock } } })), { keepPrevious: true });
+    unwrap(api.GET("/api/insights", { params: { query: { period, repo, clock } } })));
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
+  const manager = can(me, "read.team_overview");
+  const rawTab = params.get("tab");
+  const tab = rawTab === "risk" || (rawTab === "team" && params.get("section") === "destroys") ? "risk"
+    : rawTab === "team" && manager ? "team" : rawTab === "bottlenecks" ? "bottlenecks" : "overview";
+  const tabs = [["overview", "Overview"], ["bottlenecks", "Bottlenecks"],
+    ...(manager ? [["team", "Team & capacity"]] : []), ["risk", "Risk & quality"]];
+  const rows = d?.trend.slice(-parseInt(period, 10)).flatMap(w => w.reviews) ?? [];
+  function openWeek(w: Schemas["TrendWeek"]) {
+    if (!d || q.isPlaceholderData) return;
+    const end = new Date(w.week + "T00:00:00Z");
+    end.setUTCDate(end.getUTCDate() + 6);
+    const query = new URLSearchParams({ ready_from: w.week, ready_to: end.toISOString().slice(0, 10) });
+    if (repo !== "all") query.set("repo", repo);
+    drill.open({ title: "MRs ready in the week of " + w.label, reviews: w.reviews, clock, list: "/mrs?" + query });
+  }
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Insights" sub={d?.period_label}>
-        <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+      <PageHeader title="Insights" sub={d && d.period_label + " · " + d.zone}>
+        <Select value={period} onValueChange={(v) => filter("period", v)}>
           <SelectTrigger className="h-9 w-[124px] bg-panel" aria-label="Period"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="12w">12 weeks</SelectItem>
@@ -113,122 +159,115 @@ function ReviewSpeed({ tabs }: { tabs: React.ReactNode }) {
             <SelectItem value="1w">Last week</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={repo} onValueChange={setRepo}>
+        <Select value={repo} onValueChange={v => filter("repo", v)}>
           <SelectTrigger className="h-9 w-[190px] bg-panel" aria-label="Repository"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All repos</SelectItem>
             {(d?.repos ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.path}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={clock} onValueChange={(v) => setClock(v as "working" | "wall")}>
+        <Select value={clock} onValueChange={(v) => filter("clock", v)}>
           <SelectTrigger className="h-9 w-[148px] bg-panel" aria-label="Hours"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="working">Working hours</SelectItem>
             <SelectItem value="wall">Clock hours</SelectItem>
           </SelectContent>
         </Select>
-        {d && !d.target_hours && can(me, "settings.turnaround") ? (
+        {tab === "overview" && clock === "working" && d && !d.target_hours && can(me, "settings.turnaround") ? (
           // Text audit: the "Are we meeting the target?" panel becomes one button.
           <Button variant="outline" onClick={() => setTargetOpen(true)}>Set a target</Button>
         ) : null}
-        <Button variant="outline" disabled={!d} onClick={() => d && exportCsv(d)}>Export CSV</Button>
+        <Button variant="outline" disabled={!d || q.isPlaceholderData} onClick={() => d && exportCsv(d)}>Export weekly CSV</Button>
       </PageHeader>
-      {tabs}
-
-      {!d ? (
-        <Loading rows={4} />
-      ) : (
-        <>
-          <Panel className="relative">
-            <div className="absolute top-3 right-3">
-              <HelpButton id="insights.figures" />
-            </div>
-            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x [&>*:last-child]:pr-12">
-              {d.tiles.map((t) => <Tile key={t.key} t={t} launchIndex={d.trend.findIndex((w) => w.after_launch)} />)}
-            </div>
-          </Panel>
-
-          <ChartPanel help="insights.trend" question={d.answers.trend.question} answer={d.answers.trend.answer} useIt={d.answers.trend.use_it} legend={<span className="num">{d.since_label}</span>}>
-            <WaitTrend weeks={d.trend} target={d.target_hours} onWeek={(w) => drill.open({ title: `MRs ready in the week of ${w.label}`, ids: w.mr_ids })} />
-          </ChartPanel>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <ChartPanel help="insights.split" question={d.answers.split.question} answer={d.answers.split.answer} useIt={d.answers.split.use_it} legend={<span className="num">{d.since_label}</span>}>
-              <SplitBars bars={d.split} />
-            </ChartPanel>
-            <ChartPanel help="insights.checklist" question={d.answers.checklist.question} answer={d.answers.checklist.answer} useIt={d.answers.checklist.use_it} legend={<><LegendDot color={CHART.before}>Before launch</LegendDot><LegendDot color={CHART.action}>Last 4 weeks</LegendDot></>}>
-              <ChecklistBars rates={d.checklist.rates} />
-            </ChartPanel>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-          <ChartPanel help="insights.quality" question={d.answers.quality.question} answer={d.answers.quality.answer} useIt={d.answers.quality.use_it} legend={<span className="num">{d.since_label}</span>}>
-            <QualityCard q={d.quality} launchIndex={d.trend.findIndex((w) => w.after_launch)} />
-          </ChartPanel>
-
-          <ChartPanel help="insights.heatmap" question={d.answers.heatmap.question} answer={d.answers.heatmap.answer} useIt={d.answers.heatmap.use_it}>
-            {d.heatmap.notify_share != null ? (
-              <p className="t-meta -mt-2 mb-1">
-                {d.heatmap.notify_at} message: before {d.heatmap.notify_share}% of arrivals.
-              </p>
-            ) : null}
-            <ArrivalHeatmap heat={d.heatmap} period={d.heatmap.period_label} />
-          </ChartPanel>
-          </div>
-        </>
-      )}
+      <nav aria-label="Insights" data-words-skip className="-mt-2 flex gap-5 overflow-x-auto border-b border-line">
+        {tabs.map(([key,label]) => {
+          const next = new URLSearchParams(params.toString());
+          next.set("tab", key);
+          next.delete("section");
+          return <Link key={key} href={"?" + next} scroll={false} aria-current={tab === key ? "page" : undefined}
+            className={cn("inline-flex min-h-11 shrink-0 items-center border-b-2 text-sm font-semibold no-underline",
+              tab === key ? "border-action text-action" : "border-transparent text-muted-ink hover:text-ink")}>
+            {label}
+          </Link>;
+        })}
+      </nav>
+      {!d ? <Loading rows={4} /> : tab === "overview" ? <Overview data={d} rows={rows} drill={drill} openWeek={openWeek} />
+        : tab === "bottlenecks" ? <Bottlenecks data={d} rows={rows} drill={drill} manager={manager} />
+        : <TeamOverview data={d} rows={rows} drill={drill} manager={manager} tab={tab} />}
       {drill.node}
       <TargetDialog open={targetOpen} onOpenChange={setTargetOpen} />
     </div>
   );
 }
 
-/** Insights tabs (14 Dec): Team overview folds in here as a tab, for managers. Links keep ?tab=team shareable. */
-function InsightsTabs({ tab }: { tab: "speed" | "team" }) {
-  const tabs = [
-    { key: "speed", label: "Review speed", href: "/insights" },
-    { key: "team", label: "Team", href: "/insights?tab=team" },
-  ];
-  return (
-    <nav aria-label="Insights" data-words-skip className="-mt-2 flex gap-6 border-b border-line">
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          scroll={false}
-          aria-current={tab === t.key ? "page" : undefined}
-          className={cn(
-            "-mb-px inline-flex min-h-10 items-center border-b-2 text-[14px] font-semibold no-underline",
-            tab === t.key ? "border-action text-action" : "border-transparent text-muted-ink hover:text-ink",
-          )}
-        >
-          {t.label}
-        </Link>
-      ))}
-    </nav>
-  );
+function waiting(rows: Review[]) {
+  return rows.filter(r => r.waiting).sort((a,b) => (b.wait_minutes ?? 0) - (a.wait_minutes ?? 0));
 }
 
-function Insights() {
-  const me = useMe();
-  const params = useSearchParams();
-  const team = can(me, "read.team_overview");
-  const tab = team && params.get("tab") === "team" ? "team" : "speed";
-  const tabs = team ? <InsightsTabs tab={tab} /> : null;
-  if (tab === "speed") return <ReviewSpeed tabs={tabs} />;
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Insights" sub="Destroy watch, requesting teams and load" />
-      {tabs}
-      <TeamOverview />
-    </div>
-  );
+function Overview({ data, rows, drill, openWeek }: ReportProps & { openWeek: (w: Week) => void }) {
+  const { current: c, previous, clock, launch_comparison: comparison } = data;
+  const pending = waiting(rows);
+  const mine = pending.filter(r => r.mine);
+  const oldest = pending[0];
+  const target = data.target_hours;
+  const overdue = target == null ? [] : pending.filter(r => (r.wait_minutes ?? 0) > Math.round(target * 60));
+  const sample = rows.filter(r => r.wait_minutes != null).sort((a,b) => b.wait_minutes! - a.wait_minutes!);
+  const done = sample.filter(r => !r.waiting);
+  const merged = rows.filter(r => r.merge_minutes != null).sort((a,b) => b.merge_minutes! - a.merge_minutes!);
+  const show = (title: string, reviews: Review[]) => drill.open({ title, reviews, clock });
+  const comparable = previous && previous.samples + previous.pending >= 5 && sample.length >= 5;
+  const metrics = [
+    { label: "Waiting for first review", value: c.pending + " of " + c.count, list: pending,
+      sub: oldest ? "Oldest " + oldest.ref + " · " + oldest.duration + " · " + (oldest.followup || oldest.reviewer || "Unassigned") : c.count ? "None waiting" : "No arrivals" },
+    { label: "Median wait", value: hours(c.median), list: sample,
+      sub: comparable ? "Previously " + hours(previous.median) : sample.length + " measured" },
+    { label: "90th percentile", value: hours(c.p90), list: sample,
+      sub: comparable ? "Previously " + hours(previous.p90) : sample.length + " measured" },
+    { label: "Median to merge", value: hours(c.merge_median), list: merged,
+      sub: c.merged + " merged" + (previous && previous.merged >= 5 && c.merged >= 5 ? " · was " + hours(previous.merge_median) : "") },
+  ];
+  return <>
+    <Panel className="min-w-0">
+      <div className="grid grid-cols-2 border-b border-line-soft md:grid-cols-4">
+        {metrics.map(m => <button key={m.label} disabled={!m.list.length} className="group px-4 py-4 text-left enabled:hover:bg-subtle sm:px-5"
+          onClick={() => show(m.label, m.list)}>
+          <span className="text-[13px] font-medium text-muted-ink">{m.label}</span>
+          <strong className="num my-1 block text-2xl tracking-tight group-enabled:group-hover:text-action">{m.value}</strong>
+          <span className="num t-meta">{m.sub}</span>
+        </button>)}
+      </div>
+      <div className="p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="t-card">First review in {data.unit}</h2><HelpButton id="insights.trend" />
+          {target != null && <button className={cn(linkStyle, "text-[13px]")} disabled={!overdue.length}
+            onClick={() => show("Waiting past target", overdue)}>{overdue.length} waiting past target</button>}
+          {(!data.load || mine.length > 0) && <button className={cn(linkStyle, "text-[13px] sm:ml-auto")} disabled={!mine.length}
+            onClick={() => show("Waiting · My responsibilities", mine)}>My responsibilities · {mine.length}</button>}
+        </div>
+        <p className="mb-4 text-[13px] leading-5 text-muted-ink">
+          Waits include the current age of pending reviews.{" "}
+          {done.length > 0 && <button className={linkStyle} onClick={() => show("Completed first reviews", done)}>
+            {done.length} completed first reviews
+          </button>}
+          {done.length > 0 && <> · Median {hours(c.completed_median)} · p90 {hours(c.completed_p90)}</>}
+          {c.count > sample.length && <> · {c.count - sample.length} closed without review</>}
+        </p>
+        <WaitTrend data={data} onWeek={openWeek} onWaiting={w => show("Waiting · Week of " + w.label, waiting(w.reviews))} />
+        <div className="t-meta mt-3 flex flex-wrap justify-between gap-2 border-t border-line-soft pt-3">
+          <span>{comparable ? "Previous period · " + previous.start + " – " + previous.end : "No comparable previous period"}</span>
+          {clock === "wall" && <span>Clock hours include nights and weekends. Targets use working hours.</span>}
+          {!!c.count && comparison.length === 2 && comparison.every(p => p.samples + p.pending >= 5) &&
+            <details>
+              <summary className="cursor-pointer font-medium text-action">Compare around launch</summary>
+              {comparison.map((p,i) => <p className="mt-1" key={p.start}>{i ? "After" : "Before"} · {p.start} – {p.end} · {p.count} arrivals · Median {hours(p.median)} · p90 {hours(p.p90)}</p>)}
+            </details>}
+        </div>
+      </div>
+    </Panel>
+    <WeeklyWork data={data} drill={drill} openWeek={openWeek} />
+  </>;
 }
 
 export default function InsightsPage() {
-  return (
-    <Suspense fallback={<Loading rows={4} />}>
-      <Insights />
-    </Suspense>
-  );
+  return <Suspense fallback={<Loading rows={4} />}><Insights /></Suspense>;
 }

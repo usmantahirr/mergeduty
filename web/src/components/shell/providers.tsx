@@ -70,6 +70,13 @@ function MeLoader({ children }: { children: React.ReactNode }) {
       if (me.data?.role !== "admin") prefetch("/my-duty");
     }
   }, [signedIn, prefetch, me.data?.role]);
+  if (path === "/sign-in" && (!config.data || (mode === "dev" && !me.data))) {
+    const failed = config.isError || me.isError;
+    return <main className="grid min-h-dvh place-content-center gap-3 p-6 text-center">
+      <p role="status">{failed ? "Couldn’t load sign-in." : "Loading sign-in…"}</p>
+      {failed && <button className="text-action" onClick={() => config.isError ? config.refetch() : me.refetch()}>Try again</button>}
+    </main>;
+  }
   return (
     <AuthModeContext.Provider value={mode}>
       <MeContext.Provider value={me.data ?? null}>{children}</MeContext.Provider>

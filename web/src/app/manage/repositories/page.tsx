@@ -8,7 +8,7 @@ export default function ManageRepositories() {
   const me = useMe();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Repositories" sub="Watch a repository, or take over reviewer picking from the older bot." />
+      <PageHeader title="Repositories" sub="Choose where MergeDuty watches changes and where it assigns reviewers." />
       <ReposTab canAdd={can(me, "repos.edit")} />
     </div>
   );

@@ -27,6 +27,8 @@ def relief(ctx: Ctx) -> tuple[str | None, list[MRState]]:
 
 
 def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Intervention], str]:
+    from .views import pref
+
     issues = []
     s = ctx.s
     failed = sum(d.status == "dead" for d in s.deliveries)
@@ -53,7 +55,10 @@ def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Interventio
         evidence = "Latest plan" if i.plan_exact else "Diff estimate only"
         issues.append(S.Intervention(key=key, kind="risk", mr_id=i.id, title=f"{risk} · {i.ref}",
                                      detail=f"{evidence} · {i.env} · {i.resource} · GitLab reviewers: {people}.",
-                                     confirm="I’ll follow up"))
+                                     risk=S.WatchedRisk(ref=i.ref, repo=i.repo, title=i.title, env=i.env,
+                                                        resource=i.resource, plan_exact=i.plan_exact,
+                                                        reviewers=i.reviewers),
+                                     confirm="Take follow-up"))
     primary, backup = ctx.pair_today()
     if primary and backup and ops.open_count(ctx, primary) >= s.rotation.overflow_max_open and (
             ops.open_count(ctx, backup) >= s.rotation.secondary_max_open):
@@ -62,21 +67,30 @@ def interventions(ctx: Ctx, rows: list[S.QueueItem]) -> tuple[list[S.Interventio
                   else "No eligible relief available. Review today’s rotation.")
         issues.append(S.Intervention(key="capacity", kind="capacity", title="Both reviewers are at capacity",
                                      detail=detail, confirm="Assign relief" if moves else "", href="/rotation"))
-    gaps, checks = [], {}
+    gaps = []
+    checks: list[S.AvailabilityCheck] = []
     for d, pair in list(ops.plan_snapshot(ctx).items())[:5]:
         if not all(pair):
             gaps.append(ops.fmt_day(d))
-        for p, role in zip(pair, ("primary", "backup"), strict=True):
+        for index, p in enumerate(pair):
+            role = "primary" if index == 0 else "backup"
             key = f"{d}/{role}/{p}"
-            if p in s.calendar_unreadable and key not in s.confirmations:
-                checks[key] = f"{s.name(p)} · {ops.fmt_day(d)} ({'on duty' if role == 'primary' else role})"
+            if key in s.declined_shifts:
+                issues.append(S.Intervention(key=key, kind="coverage", title=f"Cover needed on {ops.fmt_day(d)}",
+                                             detail=f"{s.name(p)} declined the shift. Choose a replacement.",
+                                             href=f"/rotation?date={d}"))
+            elif p in s.calendar_unreadable and key not in s.confirmations and (person_ref := pref(ctx, p)):
+                checks.append(S.AvailabilityCheck(key=key, day=d, role=role, person=person_ref))
     if gaps:
         issues.append(S.Intervention(key="gaps", kind="coverage", title="Missing duty coverage",
                                      detail=", ".join(gaps), href="/rotation"))
     if checks:
-        issues.append(S.Intervention(key="calendar:" + ",".join(checks), kind="calendar",
-                                     title="Confirm availability for unreadable calendars",
-                                     detail=" · ".join(checks.values()), confirm="Confirm these shifts"))
+        names = list(dict.fromkeys(c.person.name for c in checks))
+        count = "1 shift needs" if len(checks) == 1 else f"{len(checks)} shifts need"
+        issues.append(S.Intervention(key="calendar:" + ",".join(c.key for c in checks), kind="calendar",
+                                     title=f"{count} an availability check",
+                                     detail="Calendar access unavailable for " + ", ".join(names) + ".",
+                                     checks=checks, confirm="Confirm shifts"))
     expiry = min((r.token_expires_on for r in s.repos if r.token_expires_on), default=None)
     note = ""
     if expiry and expiry <= ctx.today + timedelta(days=30):
@@ -96,7 +110,10 @@ def confirm(ctx: Ctx, body: S.ConfirmIssue, actor: str, role: str) -> str:
     issue = next((i for i in issues if i.key == body.key and i.confirm), None)
     if not issue:
         raise ops.ActionError(409, "This action is no longer available.")
-    ctx.details.append(issue.detail)
+    if issue.kind != "calendar":
+        if body.shift_keys is not None:
+            raise ops.ActionError(422, "Shift selection applies only to availability checks.")
+        ctx.details.append(issue.detail)
     if issue.kind == "capacity":
         person, moves = relief(ctx)
         if not person or not moves:
@@ -116,12 +133,28 @@ def confirm(ctx: Ctx, body: S.ConfirmIssue, actor: str, role: str) -> str:
             raise ops.ActionError(409, "An available owner is required.")
         ctx.s.confirmations[body.key] = actor
         ctx.details.append(f"{ctx.s.name(actor)} owns follow-up. GitLab reviewers stay unchanged.")
-    else:
-        for key in body.key.removeprefix("calendar:").split(","):
-            ctx.s.confirmations[key] = actor
+    elif issue.kind == "calendar":
+        available = {check.key for check in issue.checks}
+        keys = body.shift_keys if body.shift_keys is not None else list(available)
+        selected = set(keys)
+        if not selected or len(selected) != len(keys) or not selected <= available:
+            raise ops.ActionError(422, "Select one or more pending shifts, each only once.")
+        for check in issue.checks:
+            if check.key in selected:
+                ctx.s.confirmations[check.key] = actor
+                ctx.s.availability_requests.pop(check.key, None)
+                if check.key in ctx.s.declined_shifts:
+                    ctx.s.declined_shifts.remove(check.key)
+                duty = "on duty" if check.role == "primary" else "backup"
+                ctx.details.append(f"{check.person.full_name} · {ops.fmt_day(check.day)} ({duty})")
+    message = issue.title
+    if issue.kind == "calendar":
+        message = "1 shift confirmed" if len(ctx.details) == 1 else f"{len(ctx.details)} shifts confirmed"
+    elif issue.kind == "risk":
+        message = f"{ctx.s.name(actor)} took follow-up on {ops.ref(ctx.s.mrs[issue.mr_id])}"
     ops.audit(ctx, actor, role, "today." + issue.kind, "today", issue.mr_id or issue.kind,
-              issue.title, None, {"details": ctx.details})
-    return f"{issue.confirm} · {ctx.s.name(actor)}"
+              message, None, {"details": ctx.details})
+    return message if issue.kind in ("calendar", "risk") else f"{issue.confirm} · {ctx.s.name(actor)}"
 
 
 def monday_digest(ctx: Ctx) -> None:
@@ -165,8 +198,8 @@ def monday_digest(ctx: Ctx) -> None:
         team, field, n = repeat
         extra.append(f"{team} · {label(field)} missing on {n} requests.")
     if sustained:
-        extra.append(f"Above available-day share both weeks · {len(sustained)} reviewers. {base}/team")
-    extra.append(f"Review the week · {base}/mrs?opened_from={start}&opened_to={end}")
+        extra.append(f"Above available-day share both weeks · {len(sustained)} reviewers. {base}/insights?tab=team")
+    extra.append(f"Review the week · {base}/mrs?ready_from={start}&ready_to={end}")
     t = tpl.effective(ctx, "monday_digest")
     for p in ctx.s.people:
         if p.role != "manager" or not p.active:
