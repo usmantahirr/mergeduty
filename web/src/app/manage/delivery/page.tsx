@@ -4,7 +4,7 @@ import { DeliveryPanel, SettingsPage, WritingPanel } from "@/components/manage/s
 
 export default function ManageDelivery() {
   return (
-    <SettingsPage title="Delivery" sub="How messages reach people: Slack, webhooks, email.">
+    <SettingsPage title="Delivery" sub="Preview Slack, webhook and email settings. Messages stay in this workspace.">
       {(d, readOnly) => (
         <>
           <DeliveryPanel rot={d.rotation} readOnly={readOnly} hooks={d.slack_webhooks ?? []} />

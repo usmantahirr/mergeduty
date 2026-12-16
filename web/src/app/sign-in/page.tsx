@@ -3,20 +3,22 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
-import { AnimatedContent } from "@/components/md/motion-bits";
+import { ArrowRight } from "lucide-react";
+import { AuthFrame } from "@/components/shell/auth-frame";
+import { Avatar } from "@/components/md/bits";
 import { useState } from "react";
 
 import { useAuthMode, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api } from "@/lib/api";
+import { api, unwrap, useApiQuery } from "@/lib/api";
 import { type Role, useSession } from "@/lib/session";
 
 /**
  * Sign in. Phase 1 (AUTH_MODE=password, PRD Decisions 8 Dec): email and password, then the two-step code if the
  * person turned it on. Accounts come from a manager's invite; there is no self sign-up and no email reset.
- * AUTH_MODE=dev keeps the demo's "Continue as ..." list. Okta is phase 2.
+ * AUTH_MODE=dev highlights the current duty pair alongside managers.
  */
 function PasswordForm() {
   const router = useRouter();
@@ -31,19 +33,24 @@ function PasswordForm() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error: err, response } = await api.POST("/api/auth/login", { body: { email, password, code } });
-    setBusy(false);
-    if (response.ok) {
-      qc.clear();
-      router.replace("/");
-      return;
-    }
-    const detail = (err as { detail?: unknown })?.detail;
-    if (detail && typeof detail === "object" && "needs_code" in detail) {
-      setNeedsCode(true);
-      setError(code ? String((detail as { message?: string }).message ?? "") : "");
-    } else {
-      setError(typeof detail === "string" ? detail : "Something went wrong. Try again.");
+    try {
+      const { error: err, response } = await api.POST("/api/auth/login", { body: { email, password, code } });
+      if (response.ok) {
+        qc.clear();
+        router.replace("/");
+        return;
+      }
+      const detail = (err as { detail?: unknown })?.detail;
+      if (detail && typeof detail === "object" && "needs_code" in detail) {
+        setNeedsCode(true);
+        setError(code ? String((detail as { message?: string }).message ?? "") : "");
+      } else {
+        setError(typeof detail === "string" ? detail : "Something went wrong. Try again.");
+      }
+    } catch {
+      setError("Couldn’t reach MergeDuty. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -59,7 +66,7 @@ function PasswordForm() {
       {needsCode ? (
         <div className="space-y-1.5">
           <Label htmlFor="code">Code from your authenticator app</Label>
-          <Input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456 or a recovery code" value={code} onChange={(e) => setCode(e.target.value)} />
+          <Input id="code" required autoComplete="one-time-code" autoFocus placeholder="123456 or a recovery code" value={code} onChange={(e) => setCode(e.target.value)} />
         </div>
       ) : null}
       {error ? (
@@ -86,68 +93,49 @@ export default function SignInPage() {
     qc.invalidateQueries();
     router.push("/");
   };
-  const managers = me?.personas?.manager ?? [];
-  const engineers = me?.personas?.engineer ?? [];
-  const admins = me?.personas?.admin ?? [];
-  const options: { role: Role; id: string; label: string; note: string }[] = [
-    ...managers.map((p) => ({ role: "manager" as Role, id: p.id, label: p.full_name, note: admins.some((a) => a.id === p.id) ? "manager and admin" : "manager" })),
-    ...engineers.slice(0, 4).map((p) => ({ role: "engineer" as Role, id: p.id, label: p.full_name, note: "engineer" })),
-    ...engineers.filter((p) => p.id === "nia").map((p) => ({ role: "engineer" as Role, id: p.id, label: p.full_name, note: "engineer, not in a rotation yet" })),
-    ...admins.map((p) => ({ role: "admin" as Role, id: p.id, label: p.full_name, note: "as admin only" })),
+  const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")), { enabled: mode === "dev" && !!me });
+  const pair = today.data?.today;
+  const engineers = me?.personas.engineer ?? [];
+  const choices = [
+    ...(me?.personas.manager ?? []).map(person => ({ role: "manager" as const, person, note: "Manager · coverage and decisions" })),
+    ...engineers.map(person => ({ role: "engineer" as const, person, note:
+      person.id === pair?.master?.id ? "On duty · own the review queue" :
+      person.id === pair?.secondary?.id ? "Backup · support urgent reviews" : "Engineer · check your shifts" })),
+    ...(me?.personas.admin ?? []).map(person => ({ role: "admin" as const, person, note: "Admin · manage access" })),
   ];
-  const seen = new Set<string>();
-  const unique = options.filter((o) => {
-    const k = `${o.role}:${o.id}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
+  const featured = choices.filter(o => o.role === "manager" || (o.role === "engineer" &&
+    (o.person.id === pair?.master?.id || o.person.id === pair?.secondary?.id)));
+  const others = choices.filter(o => !featured.includes(o));
+  const choice = ({ role, person, note }: typeof choices[number]) => (
+    <button className="dawn-persona" key={role + person.id} onClick={() => go(role, person.id)}>
+      <Avatar person={person} size={38} />
+      <span className="min-w-0 flex-1">
+        <strong className="block font-semibold">{person.full_name}</strong>
+        <span className="text-[13px] text-muted-ink">{note}</span>
+      </span>
+      <ArrowRight size={17} aria-hidden />
+    </button>
+  );
   return (
-    <div className="grid min-h-dvh bg-panel lg:grid-cols-2">
-      <AnimatedContent className="flex flex-col justify-center gap-8 px-8 py-12 sm:px-16">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/mergeduty-icon.svg" alt="" width={36} height={36} className="rounded-md" />
-          <span className="text-[18px] font-bold">MergeDuty</span>
+    <AuthFrame>
+      {mode === "password" ? <>
+        <h1 className="dawn-title">Sign in to your team</h1>
+        <PasswordForm />
+        <p className="text-sm text-muted-ink">New here? Ask your manager for an invitation.</p>
+      </> : <>
+        <div>
+          <p className="dawn-date mb-2">Demo workspace</p>
+          <h1 className="dawn-title">Choose a demo account</h1>
+          <p className="mt-2 text-sm text-muted-ink">Review an MR as an engineer or plan coverage as a manager. Changes stay in the demo.</p>
         </div>
-        <div className="max-w-[480px]">
-          <h1 className="text-[34px] leading-tight font-bold tracking-[-0.02em]">One owner for every merge request, every day.</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted-ink">
-            Who is on duty today, the queue, and every destroy before it lands.
-          </p>
+        <div className="divide-y divide-line">
+          {featured.map(choice)}
+          {others.length > 0 && <details open={!featured.length}>
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-action">More accounts · {others.length}</summary>
+            {others.map(choice)}
+          </details>}
         </div>
-        {mode === "password" ? (
-          <PasswordForm />
-        ) : (
-        <div className="max-w-[420px] space-y-2">
-          <div className="text-[12px] font-semibold tracking-[0.06em] text-muted-ink uppercase">Demo sign-in</div>
-          <div className="divide-y divide-line-soft rounded-md border border-line">
-            {unique.map((o) => (
-              <button
-                key={`${o.role}-${o.id}`}
-                type="button"
-                onClick={() => go(o.role, o.id)}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[14px] hover:bg-subtle"
-              >
-                <span className="font-semibold">Continue as {o.label}</span>
-                <span className="text-[12px] text-muted-ink">{o.note}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        )}
-        <p className="max-w-[420px] text-[13px] leading-relaxed text-muted-ink">
-          No account yet? A manager adds you in People and pool and sends you an invite link to set your password.
-        </p>
-      </AnimatedContent>
-      {/* Dot grid (static CSS, sign-in only). */}
-      <div className="md-dot-grid hidden items-center justify-center bg-tint p-12 lg:flex">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sign-in.svg" alt="" className="max-h-[70vh] w-full max-w-[560px] rounded-2xl shadow-sm ring-1 ring-line dark:hidden" />
-        {/* Research 8 Dec: no white glare in dark mode; same drawing on the card surface, lines lightened. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sign-in-dark.svg" alt="" className="hidden max-h-[70vh] w-full max-w-[560px] rounded-2xl opacity-90 ring-1 ring-line dark:block" />
-      </div>
-    </div>
+      </>}
+    </AuthFrame>
   );
 }

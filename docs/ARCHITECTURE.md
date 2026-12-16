@@ -1,5 +1,13 @@
 # Architecture
 
+## Portable internal pilot · A-2, A-8, O-3, DW-12
+
+See [START-HERE.md](../START-HERE.md). The independent Python launcher selects a fake reader for rehearsal and the GitLab.com GET reader only for an explicit watch command. It never imports the demo runtime in either mode. A private pilot.toml holds the project ID, ordered pool, rotation start, timezone, holidays and individual absences. These settings are local to the pilot. The command accepts a token only through a hidden terminal prompt. The report and daily counts remain outside the application tree. This comparison covers reviewer pairs only. Automated polling, live dashboard ingestion and full shadow mode remain future work.
+
+The demo launcher uses the packaged static export with a loopback-only, temporary sample instance. The runtime dependencies include httpx because the notification service imports its webhook client on startup. The transfer package is built from reviewed project sources with make handoff. The builder excludes environment files, private settings and runtime state. Rehearse on synthetic data before transferring. Never use a private checkout as the source for an external package.
+
+## Target deployment
+
 One container on one machine. FastAPI is the only backend. The dashboard is a Next.js app built to static files
 and served by FastAPI, so the browser talks to one origin. Okta (any OIDC provider) handles sign-in.
 

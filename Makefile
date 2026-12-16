@@ -57,3 +57,26 @@ build:
 
 reset:
 	rm -f backend/demo_state.json
+
+.PHONY: smoke preview
+## Verify the exported dashboard and role-specific API using disposable workspaces.
+smoke:
+	cd backend && uv run python -m mergeduty.tools.check_dashboard
+
+## Serve the verified static dashboard and API together on loopback.
+preview: build smoke
+	cd backend && MERGEDUTY_PUBLIC_URL=http://127.0.0.1:8000 uv run uvicorn mergeduty.main:app --host 127.0.0.1 --port 8000
+
+.PHONY: journeys
+journeys:
+	cd web && node scripts/journeys.mjs
+
+.PHONY: laptop
+## Exercise laptop and split-window layouts on the local demo.
+laptop:
+	cd web && node scripts/laptop.mjs
+
+.PHONY: handoff
+## Build the portable internal package in isolation. Requires a reviewed, generic working tree.
+handoff:
+	python3 tools/build_handoff.py

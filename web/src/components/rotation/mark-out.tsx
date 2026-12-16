@@ -9,7 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api, type Schemas, unwrap } from "@/lib/api";
 
 /** ROT-6: mark someone out for a date range. Engineers can only pick themselves (the API enforces it). */
-export function MarkOutDialog({
+export function MarkOutDialog(props: Parameters<typeof AbsenceForm>[0]) {
+  return props.open ? <AbsenceForm key={props.defaultDate + props.fixedPerson?.id} {...props} /> : null;
+}
+
+function AbsenceForm({
   open,
   onOpenChange,
   people,
@@ -25,25 +29,26 @@ export function MarkOutDialog({
   const [person, setPerson] = useState(fixedPerson?.id ?? "");
   const [start, setStart] = useState(defaultDate);
   const [end, setEnd] = useState(defaultDate);
-  const ready = !!(fixedPerson?.id || person) && start && end;
+  const ready = !!(fixedPerson?.id || person) && start && end && end >= start;
   const who = fixedPerson?.id ?? person;
   return (
     <ConfirmAction
+      schedule
       open={open}
       ready={!!ready}
       inputsKey={`${who}-${start}-${end}`}
       onOpenChange={onOpenChange}
       title={fixedPerson ? "Mark yourself out" : "Mark someone out"}
       body="Their duty days in the range are covered by the next available person. Pinned days are kept, with a stand-in."
-      confirmLabel="Mark out and notify"
-      run={(preview) => unwrap(api.POST("/api/rotation/mark-out", { body: { person: who, start, end, title: "", preview } }))}
+      confirmLabel="Mark out"
+      run={(preview, version) => unwrap(api.POST("/api/rotation/mark-out", { body: { person: who, start, end, title: "", preview, version } }))}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {fixedPerson ? null : (
-          <div className="space-y-1.5 sm:col-span-3">
-            <Label>Person</Label>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="out-person">Person</Label>
             <Select value={person} onValueChange={setPerson}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="out-person" className="w-full">
                 <SelectValue placeholder="Choose a person" />
               </SelectTrigger>
               <SelectContent>
@@ -58,7 +63,7 @@ export function MarkOutDialog({
         )}
         <div className="space-y-1.5">
           <Label htmlFor="out-from">From</Label>
-          <Input id="out-from" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+          <Input id="out-from" type="date" value={start} onChange={e => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="out-to">To</Label>

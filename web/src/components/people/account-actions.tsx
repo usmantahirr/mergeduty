@@ -6,6 +6,7 @@
  * audited on the server. Only shown in AUTH_MODE=password.
  */
 import { Check, Copy } from "lucide-react";
+import { ConfirmAction } from "@/components/md/confirm";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,8 @@ export function useAccounts(enabled: boolean): Map<string, string> {
 }
 
 export function LinkBox({ link }: { link: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [failed, setFailed] = useState(false);
   return (
     <div className="flex items-center gap-2 rounded-md border border-line bg-inset p-2">
       <span className="min-w-0 flex-1 truncate font-mono text-[12px]" title={link}>
@@ -39,14 +41,20 @@ export function LinkBox({ link }: { link: string }) {
       <Button
         size="sm"
         variant="outline"
-        onClick={() => {
-          void navigator.clipboard?.writeText(link);
-          setCopied(true);
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link);
+            setCopied(link);
+            setFailed(false);
+          } catch {
+            setFailed(true);
+          }
         }}
       >
-        {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-        {copied ? "Copied" : "Copy"}
+        {copied === link ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+        {copied === link ? "Copied" : "Copy"}
       </Button>
+      {failed && <span role="alert">Copy failed. Select the link to copy it manually.</span>}
     </div>
   );
 }
@@ -62,6 +70,7 @@ export function AddPersonDialog({ open, onOpenChange }: { open: boolean; onOpenC
     return res;
   });
   const close = (o: boolean) => {
+    if (add.isPending) return;
     if (!o) {
       setName("");
       setEmail("");
@@ -77,8 +86,8 @@ export function AddPersonDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <DialogTitle>{link ? `Invite for ${name}` : "Add person"}</DialogTitle>
           <DialogDescription>
             {link
-              ? "They set a password with this link. It works once, for 72 hours, and was also sent by Slack DM."
-              : "They start outside the rotation; add them to the pool order when they're ready."}
+              ? "Single-use link created. It expires in 72 hours. Delivery is unconfirmed in this demo."
+              : "They start outside the rotation. Add them to the pool when ready."}
           </DialogDescription>
         </DialogHeader>
         {link ? (
@@ -94,9 +103,9 @@ export function AddPersonDialog({ open, onOpenChange }: { open: boolean; onOpenC
               <Input id="np-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Role</Label>
+              <Label htmlFor="np-role">Role</Label>
               <Select value={role} onValueChange={setRole}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="np-role" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -141,12 +150,7 @@ export function AccountSection({ person, status, self }: { person: Schemas["Pers
     return r;
   });
   const deactivate = useAction((off: boolean) => unwrap(api.POST("/api/people/{pid}/deactivate", { params: { path: { pid } }, body: { off } })));
-  const [confirm, setConfirm] = useState<string | null>(null);
-  // Research 8 Dec: the confirm says how many duty days move (a preview, nothing changes yet).
-  const ask = async () => {
-    const r = await unwrap(api.POST("/api/people/{pid}/deactivate", { params: { path: { pid } }, body: { off: true, preview: true } }));
-    setConfirm(r.message);
-  };
+  const [confirm, setConfirm] = useState(false);
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex items-center gap-2">
@@ -168,34 +172,28 @@ export function AccountSection({ person, status, self }: { person: Schemas["Pers
               </Button>
             ) : (
               <Button variant="outline" size="sm" onClick={() => invite.mutate(undefined)} disabled={invite.isPending}>
-                {status === "none" ? "Send invite" : "Resend invite"}
+                {status === "none" ? "Create invite" : "Replace invite"}
               </Button>
             )}
             {!self ? (
-              <Button variant="ghost" size="sm" className="text-bad" onClick={() => void ask()}>
+              <Button variant="ghost" size="sm" className="text-bad" onClick={() => setConfirm(true)}>
                 Deactivate
               </Button>
             ) : null}
           </>
         )}
       </div>
-      {link ? <LinkBox link={link} /> : null}
+      {link && status !== "deactivated" && <>
+        <p role="status">Single-use link created · expires in 72 hours. Delivery unconfirmed.</p>
+        <LinkBox link={link} />
+      </>}
       <p className="t-meta">Deactivated people can&apos;t sign in and leave the rotation; their history stays.</p>
-      <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Deactivate {"display_name" in person ? person.display_name : person.full_name}?</DialogTitle>
-            <DialogDescription>{confirm}</DialogDescription>
-          </DialogHeader>
-          <p className="text-[13px] text-muted-ink">They are signed out and can&apos;t sign in. The people whose duty days change are told. Reactivating doesn&apos;t put them back in the rotation.</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button variant="destructive" disabled={deactivate.isPending} onClick={() => deactivate.mutate(true, { onSuccess: () => setConfirm(null) })}>
-              Deactivate
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmAction open={confirm} onOpenChange={setConfirm} destructive confirmLabel="Deactivate"
+        title={"Deactivate " + ("display_name" in person ? person.display_name : person.full_name) + "?"}
+        body="They will be signed out and removed from rotation. Reactivating restores sign-in only. History is kept."
+        run={(preview, version) => unwrap(api.POST("/api/people/{pid}/deactivate", {
+          params: { path: { pid } }, body: { off: true, preview, version },
+        }))} />
     </div>
   );
 }

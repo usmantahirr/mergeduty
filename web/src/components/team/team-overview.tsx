@@ -1,190 +1,200 @@
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-
-import { ChartPanel, useDrill } from "@/components/charts/chart-panel";
-import { LoadBars, loadNote } from "@/components/charts/insight-charts";
-
-import { ErrorState, Loading, MrLink, Panel, PanelHeader, RiskChip } from "@/components/md/bits";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { gaps, linkStyle, rate, type ReportProps, type Review } from "@/components/charts/evidence";
+import { ErrorState, Loading, Panel, RiskChip } from "@/components/md/bits";
+import { HelpButton } from "@/components/md/help";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, unwrap, useAction, useApiQuery } from "@/lib/api";
-import { cn, shortOutcome, whyTag } from "@/lib/utils";
+import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
-// Performance pass: recharts loads only when a chart renders; the placeholder keeps the height so nothing jumps.
-function RiskSlot() {
-  return <div style={{ height: 260 }} className="rounded-md bg-inset" />;
+const tableClass = "comparison-table num w-full text-right text-[13px] [&_th]:px-2 [&_th]:py-3 [&_th]:font-medium [&_th]:text-muted-ink [&_td]:px-2 [&_td]:py-3 [&_tr]:border-b [&_tr]:border-line-soft";
+const columns = ["Team", "Arrivals", "Approved", "Asked", "Escalated", "Undecided", "Waiting", "Top gap in asked MRs"];
+
+function RequestingTeams({ data, rows, drill }: ReportProps) {
+  const [sort, setSort] = useState({ col: 6, asc: false });
+  const teams = [...new Set(rows.map(r => r.team))].map(team => {
+    const all = rows.filter(r => r.team === team);
+    const asked = all.filter(r => r.first === "request_info");
+    const gap = gaps(asked)[0];
+    const groups = [all, all.filter(r => r.first === "approve"), asked, all.filter(r => r.first === "escalate"),
+      all.filter(r => !r.first), all.filter(r => r.waiting)];
+    return { team, groups, gap, asked, values: [0,...groups.map((g,i) => i > 0 && i < 5 ? g.length / all.length : g.length),
+      gap ? gap[1].length / asked.length : 0] };
+  }).sort((a,b) => {
+    const delta = sort.col ? a.values[sort.col] - b.values[sort.col] : a.team.localeCompare(b.team);
+    return (sort.asc ? delta : -delta) || b.groups[0].length - a.groups[0].length || a.team.localeCompare(b.team);
+  });
+  return <Panel className="min-w-0 p-5">
+    <div className="flex items-center gap-2"><h2 className="t-card">Requesting teams</h2><HelpButton id="team.teams" /></div>
+    <p className="t-meta mt-1">First decisions as a share of each team’s arrivals. Waiting counts MRs without a first review, including escalations.</p>
+    {!teams.length ? <p className="mt-4 text-sm">No arrivals for this selection.</p> :
+      <div className="mt-3 scroll-pl-32 overflow-x-auto">
+        <table aria-label="First decisions by requesting team" className={cn(tableClass, "min-w-[790px]")}>
+          <thead><tr>{columns.map((col,i) => <th key={col} scope="col" className="first:text-left last:text-left"
+            aria-sort={sort.col === i ? sort.asc ? "ascending" : "descending" : "none"}>
+            <button className="min-h-8 hover:text-action" onClick={() => setSort({ col:i, asc: sort.col === i ? !sort.asc : !i })}>
+              {col}{sort.col === i && (sort.asc ? " ↑" : " ↓")}
+            </button>
+          </th>)}</tr></thead>
+          <tbody data-words-skip>{teams.map(({team,groups,gap,asked}) => <tr key={team}>
+            <th scope="row" className="text-left"><strong className="text-ink">{team}</strong></th>
+            {groups.map((group,i) => <td key={columns[i+1]}>
+              <button className={cn(linkStyle, "min-h-8 whitespace-nowrap")} disabled={!group.length}
+                aria-label={team + " · " + columns[i+1] + " · " + group.length + " of " + groups[0].length}
+                onClick={() => drill.open({ title: team + " · " + columns[i+1], reviews: group, clock: data.clock })}>
+                {group.length}{i > 0 && i < 5 && <span className="ml-1 text-xs text-muted-ink">{rate(group.length,groups[0].length)}</span>}
+              </button>
+            </td>)}
+            <td className="text-left">{gap ? <button className={cn(linkStyle, "text-left")}
+              onClick={() => drill.open({ title: team + " · Missing " + gap[0], reviews: gap[1], clock: data.clock })}>
+              {gap[0]} · {gap[1].length}/{asked.length}
+            </button> : "—"}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+  </Panel>;
 }
-function SankeySlot() {
-  return <div style={{ height: 300 }} className="rounded-md bg-inset" />;
-}
-const RiskWeeks = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.RiskWeeks), { ssr: false, loading: RiskSlot });
-const TeamSankey = dynamic(() => import("@/components/charts/recharts-charts").then((m) => m.TeamSankey), { ssr: false, loading: SankeySlot });
 
-type Period = "launch" | "month" | "week";
-
-/** Insights › Team (was Team overview, folded into Insights on 14 Dec): destroy watch, teams and load. */
-export function TeamOverview() {
-  const [period, setPeriod] = useState<Period>("launch");
-  const drill = useDrill();
-  const q = useApiQuery(["team", period], () => unwrap(api.GET("/api/team-overview", { params: { query: { period } } })), { keepPrevious: true });
+function Capacity({ data, drill }: ReportProps) {
   const settings = useApiQuery(["settings"], () => unwrap(api.GET("/api/settings")));
-  const digest = useAction((on: boolean) => unwrap(api.PUT("/api/settings/digest", { body: { active: on } })));
-  if (q.error) return <ErrorState error={q.error} />;
-  const d = q.data;
-  // Follow-up 14 Dec: the section switcher sits on the period row as a segmented control, so Insights has one row
-  // of tabs (Review speed / Team), not two. Sections stay one at a time: the page was 2,560 px tall stacked.
-  return (
-    <div className="flex flex-col gap-6">
-      <Tabs defaultValue="destroys">
-      <div className="flex flex-wrap items-center gap-3">
-        <TabsList aria-label="Section">
-          <TabsTrigger value="destroys">Destroys</TabsTrigger>
-          <TabsTrigger value="teams">Teams</TabsTrigger>
-          <TabsTrigger value="load">Load</TabsTrigger>
-        </TabsList>
-        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
-        <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-          <SelectTrigger className="h-9 w-[150px] bg-panel" aria-label="Period"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="launch">Since launch</SelectItem>
-            <SelectItem value="month">Last 4 weeks</SelectItem>
-            <SelectItem value="week">Last week</SelectItem>
-          </SelectContent>
-        </Select>
-        {settings.data ? (
-          <label className="flex h-9 items-center gap-2 rounded-md border border-line bg-panel px-3 text-[13px] font-medium">
-            <Switch checked={settings.data.rotation.monday_digest ?? true} onCheckedChange={(v) => digest.mutate(v)} aria-label="Monday digest" />
-            Monday digest
-          </label>
-        ) : null}
-        </div>
-      </div>
-      {!d ? (
-        <Loading rows={4} />
-      ) : (
-        <>
-          <TabsContent value="destroys" className="mt-4 flex flex-col gap-5">
-          <Panel>
-          <PanelHeader help="team.tiles" title="Destroys" />
-          <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {d.tiles.map((k) => (
-              <div key={k.key} title={k.note} className={cn("px-5 py-4", k.tone === "bad" && k.key !== "undeclared" && "bg-bad-soft")}>
-                <div className="text-[13px] font-medium text-muted-ink">{k.label}</div>
-                <div className={cn("num mt-1 text-[28px] leading-tight font-bold", k.tone === "bad" ? "text-bad" : "text-ink")}>{k.value}</div>
-              </div>
-            ))}
-          </div>
-          </Panel>
-
-          <Panel className="overflow-hidden">
-            <PanelHeader help="team.watch" title="Destroy watch" meta={`${d.watch.length}`} />
-            {d.watch.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-[13px]">
-                  <thead>
-                    <tr className="text-left text-[12px] text-muted-ink">
-                      <th className="px-5 py-2 font-semibold">MR · team</th>
-                      <th className="px-2 py-2 font-semibold">Resource</th>
-                      <th className="px-2 py-2 font-semibold">Risk</th>
-                      <th className="px-2 py-2 font-semibold">Why</th>
-                      <th className="px-2 py-2 font-semibold">Declared</th>
-                      <th className="px-2 py-2 pr-5 font-semibold">Outcome</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.watch.slice(0, 5).map((w, i) => (
-                      <tr key={`${w.mr_id}-${w.address}-${i}`} className={cn("border-t border-line-soft align-top", w.open && "bg-subtle/50")}>
-                        <td className="px-5 py-3">
-                          <MrLink id={w.mr_id} className="font-semibold">{w.ref}</MrLink>
-                          <div className="text-[12px] text-muted-ink">{w.team}</div>
-                        </td>
-                        <td className="max-w-[300px] px-2 py-3 font-mono text-[12px]">
-                          <span className="block truncate" title={w.address}>{w.address}</span>
-                          <div className="font-sans text-[12px] text-muted-ink">{w.action}{w.env === "prod" ? " · prod" : ""}</div>
-                        </td>
-                        <td className="px-2 py-3"><RiskChip level={w.risk} /></td>
-                        <td className="px-2 py-3">
-                          <span title={w.why} className="rounded bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-muted-ink">{whyTag(w.why)}</span>
-                        </td>
-                        <td className={cn("px-2 py-3 font-semibold", w.declared ? "text-good" : "text-bad")}>{w.declared ? "Yes" : "No"}</td>
-                        <td className="px-2 py-3 pr-5 leading-snug" title={w.outcome}>{shortOutcome(w.outcome)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {d.watch.length > 5 ? (
-                  // Queue round: the full list lives in All MRs, filtered to MRs with a destroy or replace.
-                  <div className="border-t border-line-soft px-5 py-2.5">
-                    <Link href="/mrs?destroys=true&sort=-opened" className="text-[13px] font-semibold">
-                      See all {d.watch.length} in All MRs →
-                    </Link>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/no-destroys.svg" alt="" width={140} height={100} />
-                <p className="text-[14px] font-semibold">Quiet week: nothing was destroyed or replaced.</p>
-                <p className="text-[13px] text-muted-ink">Destroys and replacements show here the moment a plan has one.</p>
-              </div>
-            )}
-          </Panel>
-
-          <ChartPanel help="team.risk" question={d.answers.risk.question} answer={d.answers.risk.answer} useIt={d.answers.risk.use_it}>
-            <RiskWeeks weeks={d.risk_weeks} />
-          </ChartPanel>
-          </TabsContent>
-
-          <TabsContent value="teams" className="mt-4 flex flex-col gap-5">
-          <ChartPanel help="team.outcomes" question={d.answers.teams.question} answer={d.answers.teams.answer} useIt={d.answers.teams.use_it}>
-            <TeamSankey nodes={d.sankey_nodes} links={d.sankey_links} />
-          </ChartPanel>
-
-          <Panel className="overflow-hidden">
-            <PanelHeader help="team.teams" title="Changes from other teams" />
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-[13px]">
-                <thead>
-                  <tr className="text-left text-[12px] text-muted-ink">
-                    <th className="px-5 py-2 font-semibold">Team</th>
-                    <th className="px-2 py-2 font-semibold">MRs</th>
-                    <th className="px-2 py-2 font-semibold">With destroys</th>
-                    <th className="px-2 py-2 font-semibold">Undeclared</th>
-                    <th className="px-2 py-2 font-semibold">Missing fields per MR</th>
-                    <th className="px-2 py-2 pr-5 font-semibold">Median wait (working h)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.teams.map((t) => (
-                    <tr key={t.team} className="num cursor-pointer border-t border-line-soft hover:bg-subtle" onClick={() => drill.open({ title: `MRs from ${t.team}`, ids: t.mr_ids })}>
-                      <td className="px-5 py-2.5 font-semibold">{t.team}</td>
-                      <td className="px-2 py-2.5">{t.mrs}</td>
-                      <td className="px-2 py-2.5">{t.with_destroys}</td>
-                      <td className={cn("px-2 py-2.5", t.undeclared >= 3 && "font-semibold text-bad")}>{t.undeclared}</td>
-                      <td className="px-2 py-2.5">{t.missing_per_mr.toFixed(2)}</td>
-                      <td className="px-2 py-2.5 pr-5">{t.median_wait_hours ?? "n/a"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-          </TabsContent>
-
-          <TabsContent value="load" className="mt-4">
-          <ChartPanel help="team.load" question={d.answers.load.question} answer={d.answers.load.answer} useIt={d.answers.load.use_it} note={loadNote(d.load)}>
-            <LoadBars load={d.load} />
-          </ChartPanel>
-          </TabsContent>
-        </>
-      )}
-      </Tabs>
-      {drill.node}
+  const digest = useAction((active: boolean) => unwrap(api.PUT("/api/settings/digest", { body: { active } })));
+  const people = [...(data.load?.rows ?? [])].sort((a,b) => a.person.name.localeCompare(b.person.name));
+  const n = people.reduce((sum,r) => sum + r.first_reviews,0);
+  const max = Math.max(...people.map(r => r.first_reviews),0);
+  const period = data.period === "1w" ? "week" : data.period === "4w" ? "month" : "quarter";
+  return <Panel className="min-w-0 p-5" id="load">
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="t-card">Reviewer capacity</h2><HelpButton id="team.load" />
+      {settings.data && <label className="ml-auto flex items-center gap-2 text-[13px]">
+        <Switch checked={settings.data.rotation.monday_digest ?? true} disabled={digest.isPending}
+          onCheckedChange={v => digest.mutate(v)} aria-label="Monday digest" /> Monday digest
+      </label>}
     </div>
-  );
+    <p className="mt-2 text-sm">{n ? <>Busiest reviewer’s share · <strong>{rate(max,n)}</strong> ({max} of {n} first reviews by the rotation pool)</> : "No first reviews by the rotation pool."}</p>
+    <p className="t-meta mt-1">By review date. Per day counts first reviews during primary shifts only. Open now includes assignments from any date.</p>
+    <div className="mt-3 scroll-pl-32 overflow-x-auto">
+      <table className={cn(tableClass, "min-w-[740px]")} aria-label="Review activity and scheduled capacity">
+        <thead><tr>{["Reviewer", "First reviews", "Duty days", "Per day", "Backup days", "As backup", "Days out", "Weeks above range", "Open now"].map(c =>
+          <th key={c} scope="col" className="first:text-left">{c}</th>)}</tr></thead>
+        <tbody data-words-skip>{people.map(r => <tr key={r.person.id}>
+          <th className="text-left" scope="row"><strong className="text-ink">{r.person.name}</strong></th>
+          <td><button className={cn(linkStyle, "flex min-h-8 w-full items-center justify-end gap-3")} disabled={!r.first_reviews}
+            aria-label={r.person.name + " · " + r.first_reviews + " first reviews"}
+            onClick={() => drill.open({ title: r.person.name + " · First reviews", reviews:r.reviews, clock:data.clock })}>
+            <span className="h-1.5 w-16 rounded-full bg-inset"><span className="block h-full rounded-full bg-action" style={{width:rate(r.first_reviews,max || 1)}} /></span>
+            <span className="w-5">{r.first_reviews}</span>
+          </button></td>
+          <td>{r.days_master}</td><td>{r.days_master ? (r.on_duty_reviews / r.days_master).toFixed(1) : "—"}</td>
+          <td>{r.days_backup}</td><td>{r.backup_reviews}</td><td>{r.out_days}</td>
+          <td className={r.needs_attention ? "font-semibold text-warn" : ""}>{r.weeks_above} / {parseInt(data.period,10)}</td>
+          <td><button className={linkStyle} disabled={!r.open_now} aria-label={r.person.name + " · Open now · " + r.open_now}
+            onClick={() => drill.open({ title:r.person.name + " · Open assignments", reviews:r.assignments, clock:data.clock })}>
+            {r.open_now}
+          </button></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div className="mt-4 flex flex-wrap justify-between gap-3 text-[13px]">
+      <span className="text-muted-ink">Weekly range · pool average ±25% or two reviews, whichever is wider. Rounded to whole reviews.</span>
+      <Link className={linkStyle} href={"/rotation?date=" + data.current.start + "&period=" + period}>Inspect rotation →</Link>
+    </div>
+  </Panel>;
+}
+
+type Resource = Schemas["WatchRow"];
+
+function WatchList({ resources, live }: { resources: Resource[]; live: boolean }) {
+  const params = useSearchParams();
+  const grouped = new Map<string,Resource[]>();
+  for (const r of resources) {
+    if (!grouped.has(r.mr_id)) grouped.set(r.mr_id,[]);
+    grouped.get(r.mr_id)!.push(r);
+  }
+  const title = live ? "Open destroy watch · all dates" : "Destroy watch · selected arrivals";
+  const count = grouped.size + " MRs · " + resources.length + " resources";
+  const content = <ul className="mt-2 divide-y divide-line-soft">
+    {[...grouped].map(([id,items]) => {
+      const first = items[0];
+      const next = new URLSearchParams(params.toString());
+      next.set("mr",id);
+      return <li key={id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-4 text-[13px]">
+        <RiskChip level={first.risk} />
+        <div className="min-w-0 flex-1 basis-64 wrap-anywhere">
+          <Link className={linkStyle} href={"?" + next} scroll={false}>{first.repo} {first.ref} · {first.title}</Link>
+          <p className="mt-1 text-muted-ink">{first.team} · {first.outcome}{first.open && !first.outcome.includes(first.responsible) && " · Responsible " + first.responsible}</p>
+          <details open={live}>
+            <summary className="mt-1 cursor-pointer text-muted-ink">
+              {items.length} {items.length === 1 ? "resource" : "resources"} · {first.exact ? first.source : "Estimated from diff"}{items.some(r => !r.declared) && " · Undeclared"}
+            </summary>
+            {items.map((r,i) => <p className="mt-1 text-xs leading-5" key={i}>
+              <strong>{r.env} · {r.action} · {r.risk}</strong> · <code>{r.address}</code>
+              <span className="block text-muted-ink">{r.why}</span>
+            </p>)}
+          </details>
+        </div>
+      </li>;
+    })}
+  </ul>;
+  return <Panel className="px-5 py-4">
+    {live ? <>
+      <div className="flex flex-wrap items-center gap-2"><h2 className="t-card">{title}</h2><HelpButton id="team.watch" />
+        <span className="t-meta ml-auto">{count}</span></div>
+      {grouped.size ? content : <p className="t-meta mt-2">No open MRs with a detected destroy or replacement.</p>}
+    </> : <details><summary className="cursor-pointer font-semibold text-action">{title} · {count}</summary>{content}</details>}
+  </Panel>;
+}
+
+function Outcomes({ data, rows, drill }: ReportProps) {
+  const risk = rows.filter(r => r.undeclared);
+  const overall = rows.filter(r => r.risk);
+  const high = overall.filter(r => r.risk === "Critical" || r.risk === "High");
+  const groups: [string,Review[]][] = [
+    ["Question or escalation first", risk.filter(r => r.first === "request_info" || r.first === "escalate")],
+    ["Approved first", risk.filter(r => r.first === "approve")],
+    ["No decision", risk.filter(r => !r.first)],
+  ];
+  const show = (title: string, reviews: Review[]) => drill.open({ title, reviews, clock:data.clock });
+  return <Panel className="p-5">
+    <div className="flex items-center gap-2"><h2 className="t-card">Undeclared changes · selected arrivals</h2><HelpButton id="insights.quality" /></div>
+    <p className="mt-1 text-[13px] text-muted-ink">
+      <button className={linkStyle} disabled={!risk.length} onClick={() => show("Undeclared changes", risk)}>{risk.length} of {rows.length} MRs</button> had undeclared destroys or replacements.
+    </p>
+    {!!risk.length && <div className="my-4 grid gap-2 sm:grid-cols-3">
+      {groups.map(([label,group]) => <button key={label} disabled={!group.length} className="rounded-lg border border-line-soft p-3 text-left enabled:hover:bg-subtle"
+        onClick={() => show(label,group)}>
+        <span className="block text-[13px]">{label}</span>
+        <strong className="num text-2xl text-action">{group.length}</strong>
+        <span className="t-meta ml-2">{group.filter(r => r.state === "merged").length} merged</span>
+      </button>)}
+    </div>}
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-4 text-[13px]">
+      <button className={linkStyle} disabled={!overall.length} onClick={() => show("All destroys and replacements", overall)}>All detected · {overall.length} MRs</button>
+      {["Critical","High","Medium","Low"].map(level => {
+        const group = overall.filter(r => r.risk === level);
+        return <button className={linkStyle} key={level} disabled={!group.length} onClick={() => show(level + " risk",group)}>{level} · {group.length}</button>;
+      })}
+    </div>
+    {!!rows.length && <p className="t-meta mt-2">Highest severity per MR · {high.length} high or critical ({rate(high.length,rows.length)} of all arrivals)</p>}
+  </Panel>;
+}
+
+function ManagerRisk(props: ReportProps) {
+  const { period, repo, clock } = props.data;
+  const q = useApiQuery(["team", period, repo, clock], () =>
+    unwrap(api.GET("/api/team-overview", { params: { query: { period, repo, clock } } })));
+  if (q.error) return <ErrorState error={q.error} />;
+  if (!q.data) return <Loading rows={4} />;
+  return <>
+    <WatchList resources={q.data.live_watch} live />
+    <Outcomes {...props} />
+    <WatchList resources={q.data.watch} live={false} />
+  </>;
+}
+
+export function TeamOverview({ tab, manager, ...props }: ReportProps & { tab: "team" | "risk"; manager: boolean }) {
+  if (tab === "team" && manager) return <><RequestingTeams {...props} /><Capacity {...props} /></>;
+  return manager ? <ManagerRisk {...props} /> : <Outcomes {...props} />;
 }

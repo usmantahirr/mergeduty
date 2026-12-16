@@ -26,6 +26,7 @@ export function DayList({
   selected,
   onSelect,
   unreadable,
+  canManage,
   unreadableNames,
   mine,
 }: {
@@ -33,27 +34,29 @@ export function DayList({
   selected: string | null;
   onSelect: (d: string) => void;
   unreadable: Set<string>;
+  canManage: boolean;
   unreadableNames: string[];
   mine: string | null;
 }) {
   const rows = days.filter(
     (d) => (d.is_workday || (d.holiday && parse(d.date).getUTCDay() % 6 !== 0)) && (!mine || d.master?.id === mine || d.secondary?.id === mine),
   );
+  if (!rows.length) return <p className="dawn-empty">{mine ? "No shifts for you in this period." : "No duty days in this period."}</p>;
   let lastWeek = "";
   return (
-    <div className="overflow-x-auto">
+    <div className="md-scroll max-h-[68dvh] overflow-auto">
       {/* Research 8 Dec: the calendar problem once, above the table; rows keep only what is specific to the day. */}
       {unreadableNames.length ? (
         <p className="flex items-center gap-1.5 border-b border-line-soft bg-warn-soft px-4 py-2 text-[13px] text-warn">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-          {unreadableNames.join(" and ")}&apos;s {unreadableNames.length > 1 ? "calendars" : "calendar"} can&apos;t be read, so their time off may be missing ·{" "}
-          <Link href="/manage/connections" className="font-semibold">
+          {unreadableNames.join(" and ")}&apos;s {unreadableNames.length > 1 ? "calendars" : "calendar"} can&apos;t be read, so their time off may be missing.
+          {canManage && <Link href="/manage/connections" className="font-semibold">
             Fix in Connections
-          </Link>
+          </Link>}
         </p>
       ) : null}
-      <table className="w-full text-[14px] sm:min-w-[560px]">
-        <thead>
+      <table className="dawn-days w-full text-[14px] sm:min-w-[560px]">
+        <thead className="sticky top-0 z-10 bg-panel">
           <tr className="text-left">
             {["Day", "On duty", "Backup", "Notes"].map((h) => (
               <th key={h} scope="col" className={cn("t-group border-b border-line-soft px-4 py-2.5 whitespace-nowrap", h === "On duty" && "min-w-[140px]", h === "Notes" && "max-sm:hidden")}>
@@ -85,7 +88,7 @@ export function DayList({
                 onClick={open}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open())}
                 className={cn(
-                  "h-11 cursor-pointer border-b border-line-soft outline-none hover:bg-hover focus-visible:bg-hover",
+                  "h-11 cursor-pointer border-b border-line-soft hover:bg-hover focus-visible:bg-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action",
                   d.is_today && "bg-tint/50",
                   d.is_past && "text-muted-ink",
                   selected === d.date && "shadow-[inset_3px_0_0_var(--md-blue)]",
@@ -116,14 +119,14 @@ export function DayList({
                       <span className="inline-flex items-center gap-2">
                         {d.master ? <Avatar person={d.master} size={22} /> : null}
                         {d.master?.name ?? "Nobody"}
-                        {d.master && unreadable.has(d.master.id) ? <CalWarn /> : null}
+                        {d.master && d.unverified.includes(d.master.id) ? <CalWarn /> : null}
                       </span>
                     </td>
                     <td className="px-4">
                       <span className="inline-flex items-center gap-2">
                         {d.secondary ? <Avatar person={d.secondary} size={22} /> : null}
                         {d.secondary?.name ?? "Nobody"}
-                        {d.secondary && unreadable.has(d.secondary.id) ? <CalWarn /> : null}
+                        {d.secondary && d.unverified.includes(d.secondary.id) ? <CalWarn /> : null}
                       </span>
                     </td>
                     <td className="px-4 text-[12px] text-muted-ink max-sm:hidden">
@@ -143,7 +146,7 @@ export function DayList({
           {!rows.length ? (
             <tr>
               <td colSpan={4} className="px-4 py-8 text-center text-muted-ink">
-                {mine ? "No duty days this month." : "No working days this month."}
+                {mine ? "No duty days in this period." : "No working days in this period."}
               </td>
             </tr>
           ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmAction } from "@/components/md/confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,7 +28,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const me = useMe();
   const params = useSearchParams();
   const waiting = mr.flags.some(f => f.kind === "info_requested");
-  const [open, setOpen] = useState<Kind>(() => waiting && params.get("action") === "request_info" ? null : FROM_LINK[params.get("action") ?? ""] ?? null);
+
   const [note, setNote] = useState("");
   const [checked, setChecked] = useState(false);
   const [passTo, setPassTo] = useState<string>("");
@@ -35,43 +37,46 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   const id = mr.id;
   const path = { params: { path: { mr_id: id } } };
 
+  const cache = useQueryClient();
+  const [previewVersion, setPreviewVersion] = useState(mr.escalate_to.version);
+  const stale = previewVersion !== mr.escalate_to.version;
   const update = useAction(() => unwrap(api.POST("/api/demo/author-update/{mr_id}", path)));
-  const take = useAction(() => unwrap(api.POST("/api/mrs/{mr_id}/take", { ...path, body: { preview: false } })));
-  const pass = useAction((to: string) => unwrap(api.POST("/api/mrs/{mr_id}/pass", { ...path, body: { to } })));
-  const decide = useAction(async (k: Exclude<Kind, null>) => {
+  const decide = useAction(async (k: Exclude<Kind, null | "request" | "take">) => {
     if (k === "resolve") return unwrap(api.POST("/api/mrs/{mr_id}/resolve-escalation", { ...path, body: { note } }));
-    if (k === "request") return unwrap(api.POST("/api/mrs/{mr_id}/request-info", { ...path, body: { note } }));
-    if (k === "escalate") return unwrap(api.POST("/api/mrs/{mr_id}/escalate", { ...path, body: { note } }));
+    if (k === "escalate") return unwrap(api.POST("/api/mrs/{mr_id}/escalate", {
+      ...path, body: { note, version: previewVersion },
+    }));
     return unwrap(api.POST("/api/mrs/{mr_id}/record-approval", { ...path, body: { note, checked_dependents: checked } }));
-  });
+  }, { inlineErrors: true });
 
   const canDecide = mr.author.id !== me?.person?.id && can(me, "mr.decide") && mr.state === "opened";
-  const mine = me?.person && mr.assignee?.id === me.person.id;
   const escalated = mr.escalation?.state === "open";
-  const pool = me?.personas?.engineer ?? [];
+  const pool = mr.pass_candidates;
 
-  const canTake = mr.author.id !== me?.person?.id && can(me, "mr.take") && mr.state === "opened" && !mine && mr.bots.repo_mode !== "watching";
-  // EXISTING-BOTS §2: on a watched repo the older bot picks reviewers, so no Take or Pass on.
-  const canPass = can(me, "mr.reassign") && mr.state === "opened" && (mine || me?.role === "manager") && mr.bots.repo_mode !== "watching";
+  const canTake = mr.can_take && can(me, "mr.take");
+  // The API checks the owner, repository mode, active pool and today's absences.
+  const canPass = can(me, "mr.reassign") && pool.length > 0;
+
+  const [open, setOpen] = useState<Kind>(() => {
+    const intent = FROM_LINK[params.get("action") ?? ""];
+    if (intent === "take" && canTake) return intent;
+    if (intent === "request" && canDecide && !waiting) return intent;
+    if (intent === "escalate" && canDecide && !escalated) return intent;
+    return null;
+  });
 
   const start = (k: Kind) => {
-    const change = mr.changes.find(c => c.declared === false && (c.action === "delete" || c.action === "replace"));
-    setNote(k === "request" && mr.plan_exact && mr.suggest_request_info && change
-      ? "Can you confirm the impact of changing " + change.address + " and how you’ll protect its dependents?" : "");
+    decide.reset();
+    setNote("");
     setChecked(false);
+    setPreviewVersion(mr.escalate_to.version);
     setOpen(k);
   };
 
   const titles = {
     resolve: ["Resolve escalation", "Record the outcome and who confirmed it. GitLab approvals stay unchanged."],
-    request: ["Request information", `A comment on ${mr.ref} asks ${mr.author.name} for the missing items. ${mr.author.name} also gets a DM with the template link.`],
-    escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and opens an escalation owned by today's backup.`],
+    escalate: ["Escalate", `Posts in the team channel, tags ${mr.author.name} and the area owners, and names who follows up.`],
     approve: ["Record dependents check", "Record what you checked. Only GitLab can approve a merge request."],
-    take: ["Take", mine
-      ? `You already review ${mr.ref}.`
-      : canTake
-        ? `You become the reviewer of ${mr.ref}${mr.assignee ? ` instead of ${mr.assignee.name}` : ""}. ${mr.author.name} sees the change in GitLab.`
-        : mr.state !== "opened" ? `${mr.ref} is no longer open.` : `You can't take ${mr.ref}: the older bot picks reviewers on this repo, or you're not in the pool.`],
   } as const;
 
   const primary =
@@ -100,31 +105,26 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
         </Button>
       ) : null}
       {canTake ? (
-        <Button variant="outline" onClick={() => take.mutate(undefined)} disabled={take.isPending}>
+        <Button variant="outline" onClick={() => start("take")}>
           Take
         </Button>
       ) : null}
       {canPass ? (
         <Select
-          value={passTo}
+          value=""
           open={passOpen}
           onOpenChange={setPassOpen}
-          onValueChange={(v) => {
-            setPassTo("");
-            pass.mutate(v);
-          }}
+          onValueChange={setPassTo}
         >
-          <SelectTrigger className="h-9 w-[128px] bg-panel" aria-label="Pass on to">
+          <SelectTrigger className={mr.primary_action === "pass" ? "h-9 w-[140px] bg-action text-on-action data-placeholder:text-on-action dark:bg-action" : "h-9 w-[128px] bg-panel"} aria-label="Pass on to">
             <SelectValue placeholder="Pass on to" />
           </SelectTrigger>
           <SelectContent>
-            {pool
-              .filter((p) => p.id !== mr.assignee?.id && p.id !== mr.author.id)
-              .map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.full_name}
-                </SelectItem>
-              ))}
+            {pool.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.full_name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       ) : null}
@@ -160,8 +160,30 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
         </Tooltip>
       ) : null}
 
-      <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
-        {open ? (
+      {passTo && <ConfirmAction open title={"Pass " + mr.ref + " to " + pool.find(p => p.id === passTo)?.name + "?"}
+        ready={pool.some(p => p.id === passTo)} onOpenChange={() => setPassTo("")}
+        confirmLabel="Pass it on" inputsKey={JSON.stringify([id, passTo])}
+        run={(preview, version) => unwrap(api.POST("/api/mrs/{mr_id}/pass", {
+          ...path, body: { to: passTo, preview, version },
+        }))} />}
+      {open === "take" && <ConfirmAction open title={"Take " + mr.ref + "?"}
+        body={mr.assignee ? "You will replace " + mr.assignee.name + " as the owner." : "You will become the owner."}
+        confirmLabel="Take" onOpenChange={() => setOpen(null)} inputsKey={id}
+        run={(preview, version) => unwrap(api.POST("/api/mrs/{mr_id}/take", {
+          ...path, body: { preview, version },
+        }))} />}
+      {open === "request" && <ConfirmAction open title={"Request information · " + mr.ref}
+        confirmLabel="Post comment" inputsKey={JSON.stringify([id, note])} onOpenChange={() => setOpen(null)}
+        run={(preview, version) => unwrap(api.POST("/api/mrs/{mr_id}/request-info", {
+          ...path, body: { note, preview, version },
+        }))}>
+        <div className="space-y-2">
+          <Label htmlFor="author-note">Additional note for {mr.author.name} (optional)</Label>
+          <Textarea id="author-note" value={note} onChange={e => setNote(e.target.value)} rows={2} />
+        </div>
+      </ConfirmAction>}
+      <Dialog open={open !== null && open !== "request" && open !== "take"} onOpenChange={(o) => !o && setOpen(null)}>
+        {open && open !== "request" && open !== "take" ? (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -182,12 +204,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
               <DialogDescription className={open === "escalate" ? "sr-only" : undefined}>{titles[open][1]}</DialogDescription>
             </DialogHeader>
             {open === "escalate" ? <EscalateWhat mr={mr} /> : null}
-            {open === "request" && mr.plan_exact && mr.suggest_request_info ? (
-              <p className="rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">
-                The plan destroys something the MR does not declare. Request information first, never a judgment call.
-              </p>
-            ) : null}
-            {open === "take" ? null : (<div className="space-y-1.5">
+            <div className="space-y-1.5">
               <Label htmlFor="note" className="text-[13px] font-semibold">
                 {open === "resolve" ? "Outcome (required)" : open === "escalate" ? "Note (shown in the post)" : open === "approve" ? "Note (optional)" : "Note for the author (optional)"}
               </Label>
@@ -198,7 +215,7 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 rows={3}
                 className="min-h-24 focus-visible:border-line focus-visible:ring-2 focus-visible:ring-action"
               />
-            </div>)}
+            </div>
             {open === "approve" && mr.critical ? (
               <label className="flex items-start gap-2.5 rounded-md border border-bad-line bg-bad-soft px-3 py-2.5 text-[13px] text-ink">
                 <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} className="mt-0.5" />
@@ -207,18 +224,23 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
                 </span>
               </label>
             ) : null}
-            {/* Research 8 Dec: the footer continues the dialog surface (no divider, no tint). */}
-            <DialogFooter className="mx-0 mb-0 border-0 bg-transparent p-0 pt-1">
+            {open === "escalate" && stale ? <div role="alert" className="space-y-2 text-warn">
+              <p>Assignments or recipients may have changed. Check the updated names above.</p>
+              <Button variant="outline" size="sm" onClick={() => {
+                decide.reset();
+                setPreviewVersion(mr.escalate_to.version);
+              }}>Use updated preview</Button>
+            </div> : decide.error && <p role="alert" className="text-bad">{decide.error.message}</p>}
+            <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(null)}>
                 Cancel
               </Button>
               <Button
-                disabled={open === "take" ? take.isPending || !canTake : decide.isPending || (open === "resolve" && !note.trim()) || (open === "approve" && mr.critical && !checked)}
-                onClick={() =>
-                  open === "take"
-                    ? take.mutate(undefined, { onSuccess: () => setOpen(null) })
-                    : decide.mutate(open, { onSuccess: () => setOpen(null) })
-                }
+                disabled={decide.isPending || (open === "escalate" && stale) || (open === "resolve" && !note.trim()) || (open === "approve" && mr.critical && !checked)}
+                onClick={() => decide.mutate(open, {
+                  onSuccess: () => setOpen(null),
+                  onError: () => { if (open === "escalate") void cache.invalidateQueries(); },
+                })}
               >
                 {titles[open][0]}
               </Button>
@@ -239,6 +261,7 @@ function EscalateWhat({ mr }: { mr: Schemas["MRDetail"] }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="text-[13px] font-semibold">What happens</div>
+      {mr.assignee && <p>{mr.assignee.full_name} keeps the review.</p>}
       <ul className="flex flex-col gap-2 text-[14px]">
         <li className="flex items-center gap-2.5">
           <Hash className="size-4 shrink-0 text-muted-ink" aria-hidden />
@@ -269,7 +292,7 @@ function EscalateWhat({ mr }: { mr: Schemas["MRDetail"] }) {
         </li>
         <li className="flex items-center gap-2.5">
           <UserCheck className="size-4 shrink-0 text-muted-ink" aria-hidden />
-          {e.owner ? `${e.owner.name} (today's backup) owns it until it's resolved` : "The team channel owns it until it's resolved"}
+          {e.owner ? `${e.owner.full_name} follows up until resolved` : "No individual assigned. The team channel receives the escalation."}
         </li>
       </ul>
     </div>

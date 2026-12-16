@@ -3,8 +3,8 @@
 /**
  * Message templates (T-1..T-4; redesign approved 8 Dec 2026, design canvas "Templates", second round the same day).
  *
- * Three columns: the list (272 px), the editor, and a sticky preview (about 480 px) that looks like Slack or like an
- * email. A message is a stack of parts: "Always" lines and fixed conditions with their "Otherwise". Managers change
+ * At full width the template library sits beside the editor and live preview. Below 1280px the list
+ * becomes a picker. Below 960px the editor and preview share the same space. A message is a stack of parts: "Always" lines and fixed conditions with their "Otherwise". Managers change
  * the words, drag fields in, and reorder parts and buttons by their handles (keyboard too). The conditions, the
  * fields, the buttons catalogue and every check come from the API; the body string is joined back exactly as the
  * API split it.
@@ -29,6 +29,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Check,
+  ChevronDown,
+  PanelLeft,
   Eye,
   GripVertical,
   Hash,
@@ -595,9 +597,12 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   const [slot, setSlot] = useState<"text" | "else">("text");
   const [view, setView] = useState<string>(CHANNEL_ORDER.find((c) => d.channels.includes(c)) ?? "slack_dm");
   const [scenario, setScenario] = useState(0);
+  const [pane, setPane] = useState<"Edit message" | "Preview">("Edit message");
   const [picker, setPicker] = useState(false);
   const [checksOpen, setChecksOpen] = useState(false);
   const [history, setHistory] = useState(false);
+  const [compare, setCompare] = useState<number>();
+  const selectedVersion = d.versions.find(v => v.n === compare);
   const [swap, setSwap] = useState<PillTarget | null>(null);
   const [said, setSaid] = useState("");
   const [resync, setResync] = useState(false);
@@ -615,11 +620,16 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
   }, [key]);
   const checked = useApiQuery(["template-check", d.id, debounced], () =>
     unwrap(api.POST("/api/templates/{tid}/check", { params: { path: { tid: d.id } }, body: { ...JSON.parse(debounced), note: "" } })),
+    { keepPrevious: true },
   );
+  const pending = key !== debounced || checked.isPending || checked.isFetching || checked.isPlaceholderData;
+  const failedCheck = !pending && checked.isError;
+  const current = !pending && !failedCheck;
   const live = checked.data ?? d;
+  const ready = current && live.ok;
   // Back from "Edit as code": take the API's split of the new body once it has answered for it.
   useEffect(() => {
-    if (resync && checked.data && checked.data.body === body) {
+    if (resync && current && checked.data && checked.data.body === body) {
       // Can't be shown as parts while a check fails: say why and stay in code.
       if (!checked.data.ok) {
         setResync(false);
@@ -631,7 +641,7 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
       setCode(null);
       setResync(false);
     }
-  }, [resync, checked.data, body]);
+  }, [resync, current, checked.data, body]);
   // The preview tab follows the channels the message is sent on. Slack off (N-15): a DM is previewed as the email it
   // becomes, and a team post as the dashboard card it stays.
   const off = d.slack_mode === "off";
@@ -652,6 +662,8 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
     setButtons(d.buttons);
     setChannels(d.channels);
     setNote("");
+    setResync(false);
+    setCodeWhy("");
   };
 
   const byName = useMemo(() => new Map(d.fields.map((f) => [f.name, f])), [d.fields]);
@@ -704,19 +716,26 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
       <span role="status" aria-live="polite" className="sr-only">
         {said}
       </span>
-      {/* Research 8 Dec: at 1360 px and up the editor is a fixed-height column; its title block and save bar stay
-          pinned and only the parts scroll between them. */}
-      <section aria-label={d.title} className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-panel", ws ? "min-h-0" : "flex-[2_1_400px]")}>
+      {/* Switching panes keeps the draft, code editor, channel and scenario mounted. */}
+      <div role="group" aria-label="Template view" className="sticky top-[var(--bar-height)] z-10 grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1 min-[960px]:hidden">
+        {(["Edit message", "Preview"] as const).map(label => <button key={label} type="button" aria-pressed={pane === label}
+          onClick={() => setPane(label)}
+          className={cn("min-h-10 rounded-md text-sm font-semibold", pane === label ? "bg-panel text-action shadow-xs" : "text-muted-ink")}>
+          {label}
+        </button>)}
+      </div>
+      <section aria-label={d.title} className={cn("min-h-0 min-w-0 flex-col rounded-xl border border-line bg-panel min-[960px]:flex",
+        pane === "Preview" ? "hidden" : "flex")}>
         {/* Header: what, when, to whom, how */}
-        <div className="flex shrink-0 flex-col gap-3 border-b border-line px-6 pt-5 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="mr-auto flex min-w-0 flex-1 flex-col gap-1">
-              <h2 className="text-[19px] font-bold text-ink">{d.title}</h2>
+        <div className="flex shrink-0 flex-col gap-2.5 border-b border-line px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-start gap-2">
+            <div className="mr-auto flex min-w-0 flex-[1_1_230px] flex-col gap-1">
+              <h2 className="text-[18px] leading-6 font-semibold text-ink">{d.title}</h2>
               {/* Text audit rule 2: show the exception only; a never-edited default says nothing. */}
               {d.edited ? <span className="text-[12px] text-muted-ink">{d.meta}</span> : null}
             </div>
             {!readOnly ? (
-              <Button variant="outline" size="lg" onClick={() => test.mutate(undefined)} disabled={test.isPending || !live.ok}>
+              <Button variant="outline" size="lg" onClick={() => test.mutate(undefined)} disabled={test.isPending || !ready}>
                 Send a test
               </Button>
             ) : null}
@@ -747,17 +766,19 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
             </DropdownMenu>
             <HelpButton id="templates.editor" />
           </div>
-          <p className="text-[15px] leading-[2] text-ink">
+          <p className="text-sm leading-5 text-muted-ink">
             Sent{" "}
             <Tooltip>
               <TooltipTrigger asChild>
-                <span tabIndex={0} className="border-b border-dashed border-muted-ink font-semibold">
+                <span tabIndex={0} className="border-b border-dashed border-muted-ink font-medium text-ink">
                   {d.when}
                 </span>
               </TooltipTrigger>
               <TooltipContent>{d.when_note}</TooltipContent>
             </Tooltip>{" "}
-            to <span className="font-semibold">{d.who}</span> by{" "}
+            to <span className="font-medium text-ink">{d.who}</span>
+          </p>
+          <div role="group" aria-label="Delivery channels" className="flex flex-wrap items-center gap-1.5">
             {d.allowed_channels.map((c) => {
               const on = channels.includes(c);
               // Slack off (N-15): Slack channels can't send, so they read as off; the template keeps its choice.
@@ -792,12 +813,16 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
                 </button>
               );
             })}
-          </p>
+          </div>
         </div>
 
+        {failedCheck && <div role="alert" className="flex flex-wrap items-center gap-2 bg-warn-soft px-4 py-2 text-sm text-warn">
+          Couldn’t check this draft.
+          <button type="button" className="font-semibold underline" onClick={() => checked.refetch()}>Retry</button>
+        </div>}
         <ScrollColumn active={ws} label="Message parts">
         {/* Message */}
-        <div className="flex min-w-0 flex-col gap-6 p-6">
+        <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="t-card mr-auto flex items-center gap-2">
               <MessageSquare className="size-4 text-muted-ink" aria-hidden />
@@ -893,25 +918,25 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
 
         {/* The save bar appears only after a change. */}
         {dirty && !readOnly ? (
-          <div className={cn("bottom-0 mt-auto flex shrink-0 flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-6 py-3", !ws && "sticky")}>
+          <div className={cn("bottom-0 mt-auto flex shrink-0 flex-wrap items-center gap-2.5 rounded-b-xl border-t border-line bg-panel px-4 py-3 sm:px-6", !ws && "sticky")}>
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-duty" />
-            <span className="text-[13px] font-semibold">You changed the message</span>
-            <Input aria-label="What changed" placeholder="What changed? (optional, shown in history)" value={note} onChange={(e) => setNote(e.target.value)} className="min-w-[200px] flex-1" />
+            <span role="status" className="text-[13px] font-semibold">{pending ? "Checking draft…" : "You changed the message"}</span>
+            <Input aria-label="What changed" placeholder="What changed? (optional, shown in history)" value={note} onChange={(e) => setNote(e.target.value)} className="min-w-0 flex-[1_1_160px]" />
             <Button variant="ghost" size="lg" onClick={discard}>
               Discard
             </Button>
-            <Button size="lg" disabled={!live.ok || save.isPending} onClick={() => save.mutate(undefined)}>
+            <Button size="lg" disabled={!ready || save.isPending} onClick={() => save.mutate(undefined)}>
               Save
             </Button>
-            {!live.ok ? <Why>Save turns on when every check passes</Why> : null}
+            {current && !live.ok && <Why>Save turns on when every check passes</Why>}
           </div>
         ) : null}
       </section>
 
-      {/* Preview: sticky beside the editor; wraps below it on narrow screens. */}
       <aside
         aria-label="Preview"
-        className={cn("flex flex-col gap-2.5", ws ? "min-h-0 min-w-0" : "max-w-[480px] min-w-[340px] flex-[1_1_400px] self-start lg:sticky lg:top-[73px]")}
+        className={cn("min-h-0 min-w-0 flex-col gap-3 min-[960px]:flex", pane === "Preview" ? "flex" : "hidden",
+          !ws && "md-scroll min-[960px]:sticky min-[960px]:top-[calc(var(--bar-height)+12px)] min-[960px]:max-h-[calc(100dvh-var(--bar-height)-28px)] min-[960px]:self-start")}
       >
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="t-card flex items-center gap-2">
@@ -954,7 +979,10 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
         </div>
 
         <ScrollColumn active={ws} label="Preview" className="flex flex-col gap-2.5">
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5" aria-busy={pending}>
+        {!current && <p role="status" className="text-sm text-muted-ink">
+          {pending ? "Updating preview…" : "Preview out of date. Retry the draft check in the editor."}
+        </p>}
         {view === "email" ? (
           <EmailPreview d={d} lines={lines} active={active} buttons={buttons} />
         ) : view === "dashboard" ? (
@@ -966,8 +994,8 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
         {sc?.hidden ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{sc.hidden}</span> : null}
         {d.mode_note && !off && view !== "email" ? <span className="px-0.5 text-[12px] leading-normal text-muted-ink">{d.mode_note}</span> : null}
 
-        {/* The checks, folded into one line */}
-        <div className={cn("flex flex-col gap-1.5 rounded-[10px] border px-3 py-2.5", failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>
+        {/* Only the current draft can be ready to send. */}
+        {current && <div className={cn("flex flex-col gap-1.5 rounded-[10px] border px-3 py-2.5", failed.length ? "border-bad-line bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>
           <div className="flex flex-wrap items-center gap-2">
             <span aria-hidden className={cn("inline-flex size-4 items-center justify-center rounded-full text-white", failed.length ? "bg-bad" : "bg-good")}>
               {failed.length ? <X className="size-2.5" /> : <Check className="size-2.5" />}
@@ -992,17 +1020,35 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
               ))}
             </ul>
           ) : null}
-        </div>
+        </div>}
         </div>
         </ScrollColumn>
       </aside>
 
-      <Dialog open={history} onOpenChange={setHistory}>
-        <DialogContent className="sm:max-w-lg">
+      <Dialog open={history} onOpenChange={o => { setCompare(undefined); setHistory(o); }}>
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>History · {d.title}</DialogTitle>
-            <DialogDescription>Every save is a version. Reset to default returns to the text in the repo.</DialogDescription>
+            <DialogDescription>Loading a version replaces the draft text. Buttons and channels stay as edited. Save separately to publish.</DialogDescription>
           </DialogHeader>
+          {selectedVersion ? <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[{ label: "Current draft", text: body }, { label: "Version " + selectedVersion.n, text: selectedVersion.body }].map(item =>
+                <section key={item.label} className="min-w-0">
+                  <h3 className="mb-1 font-semibold">{item.label}</h3>
+                  <pre className="rounded-md bg-subtle p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{item.text}</pre>
+                </section>)}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => setCompare(undefined)}>Keep draft</Button>
+              <Button disabled={body === selectedVersion.body} onClick={() => {
+                setCode(selectedVersion.body);
+                setResync(true);
+                setCompare(undefined);
+                setHistory(false);
+              }}>{body === selectedVersion.body ? "Already identical" : "Replace draft text"}</Button>
+            </div>
+          </> :
           <ul className="max-h-[380px] space-y-3 overflow-y-auto">
             {d.versions.map((v) => (
               <li key={v.n} className="rounded-md border border-line p-3">
@@ -1019,18 +1065,14 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
                     size="sm"
                     variant="ghost"
                     className="mt-1"
-                    onClick={() => {
-                      setCode(v.body);
-                      setResync(true);
-                      setHistory(false);
-                    }}
+                    onClick={() => setCompare(v.n)}
                   >
-                    Load into the editor
+                    Compare with draft
                   </Button>
                 ) : null}
               </li>
             ))}
-          </ul>
+          </ul>}
         </DialogContent>
       </Dialog>
     </>
@@ -1045,8 +1087,11 @@ export default function TemplatesPage() {
   const [sel, setSel] = useState("morning_dm_master");
   const editorTop = useRef<HTMLDivElement>(null);
   const ws = useWorkspace();
-  const height = useFillHeight(editorTop, ws, 48); // 48: the shell's bottom padding
+  const [showList, setShowList] = useState(true);
+  const [choosing, setChoosing] = useState(false);
+  const height = useFillHeight(editorTop, ws, 32); // Match the shell’s bottom padding.
   const pick = (id: string) => {
+    setChoosing(false);
     setSel(id);
     if (ws) return;
     // Picking from low in the list shows the template's header, not the middle of the page.
@@ -1057,43 +1102,57 @@ export default function TemplatesPage() {
   const loaded = !!list.data;
   useEffect(() => {
     // Keep the selected template in view inside the list column, on load and when the selection changes.
-    if (ws && loaded) document.querySelector('nav[aria-label="Templates"] [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-  }, [ws, loaded, sel]);
+    if (ws && loaded && showList) document.querySelector('nav[aria-label="Templates"] [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [ws, loaded, sel, showList]);
   if (list.error) return <ErrorState error={list.error} />;
   const items = list.data ?? [];
   const groups = Array.from(new Set(items.map((t) => t.group)));
+  const library = (
+    <nav aria-label="Templates" className="flex flex-col">
+      {groups.map((g) => (
+        <ListGroup key={g} label={<span title={g}>{g.replace(/ \(.*\)$/, "")}</span>}>
+          {items
+            .filter((t) => t.group === g)
+            .map((t) => (
+              <ListItem
+                key={t.id}
+                icon={channelIcon(t.channels)}
+                title={t.title}
+                sub={t.when}
+                selected={sel === t.id}
+                onClick={() => pick(t.id)}
+                badge={t.edited ? <span className="rounded bg-cond px-1.5 py-0.5 text-[11px] font-semibold text-cond-ink">Edited</span> : null}
+              />
+            ))}
+        </ListGroup>
+      ))}
+    </nav>
+  );
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Message templates" />
-      {/* Research 8 Dec: at 1360 px and up an app-style workspace: list 248, editor the rest, preview 400; the page
-          doesn't scroll, each column does. Below that, the normal stacked page. */}
-      <div
-        ref={editorTop}
-        className={ws ? "grid grid-cols-[248px_minmax(0,1fr)_400px] gap-4" : "flex scroll-mt-20 flex-wrap items-start gap-4"}
+    <div className="flex min-w-0 flex-col gap-5">
+      <PageHeader title="Message templates">
+        <Popover open={choosing} onOpenChange={setChoosing}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className={cn(showList && "xl:hidden")}>
+              Switch template <ChevronDown className="size-4" aria-hidden />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" aria-label="Choose a template" className="md-scroll w-[340px] overscroll-contain">
+            {library}
+          </PopoverContent>
+        </Popover>
+        <Button type="button" variant="ghost" className="hidden xl:inline-flex"
+          aria-expanded={showList} aria-controls="template-library" onClick={() => setShowList(v => !v)}>
+          <PanelLeft aria-hidden className="size-4" /> {showList ? "Hide list" : "Show list"}
+        </Button>
+      </PageHeader>
+      <div ref={editorTop}
+        className={cn("grid min-w-0 scroll-mt-24 grid-cols-1 gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(356px,39%)] min-[960px]:gap-5",
+          showList && "xl:grid-cols-[244px_minmax(0,1fr)_minmax(380px,32%)]", ws && "grid-rows-[minmax(0,1fr)]")}
         style={ws && height ? { height } : undefined}
       >
-        <Panel className={ws ? "flex min-h-0 min-w-0 flex-col p-1.5" : "min-w-0 flex-[0_0_272px] p-1.5 max-md:flex-[1_1_100%]"}>
-          <ScrollColumn active={ws} label="Template list">
-          <nav aria-label="Templates" className="flex flex-col">
-            {groups.map((g) => (
-              <ListGroup key={g} label={<span title={g}>{g.replace(/ \(.*\)$/, "")}</span>}>
-                {items
-                  .filter((t) => t.group === g)
-                  .map((t) => (
-                    <ListItem
-                      key={t.id}
-                      icon={channelIcon(t.channels)}
-                      title={t.title}
-                      sub={t.when}
-                      selected={sel === t.id}
-                      onClick={() => pick(t.id)}
-                      badge={t.edited ? <span className="rounded bg-cond px-1.5 py-0.5 text-[11px] font-semibold text-cond-ink">Edited</span> : null}
-                    />
-                  ))}
-              </ListGroup>
-            ))}
-          </nav>
-          </ScrollColumn>
+        <Panel id="template-library" className={cn("hidden min-h-0 min-w-0 flex-col p-1.5", showList && "xl:flex")}>
+          <ScrollColumn active={ws} label="Template list">{library}</ScrollColumn>
         </Panel>
         {detail.error ? (
           <div className="min-w-0 flex-1">

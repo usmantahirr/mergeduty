@@ -9,6 +9,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import Link from "next/link";
+import { AuthFrame } from "@/components/shell/auth-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,37 +38,42 @@ function InviteInner() {
     if (mismatch) return;
     setBusy(true);
     setError("");
-    const { error: err, response } = await api.POST("/api/auth/link/{token}", { params: { path: { token } }, body: { password } });
-    setBusy(false);
-    if (response.ok) {
-      qc.clear();
-      router.replace("/");
-      return;
+    try {
+      const { error: err, response } = await api.POST("/api/auth/link/{token}", { params: { path: { token } }, body: { password } });
+      if (response.ok) {
+        qc.clear();
+        router.replace("/");
+        return;
+      }
+      const detail = (err as { detail?: unknown })?.detail;
+      setError(typeof detail === "string" ? detail : "Something went wrong. Try again.");
+    } catch {
+      setError("Couldn’t reach MergeDuty. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    const detail = (err as { detail?: unknown })?.detail;
-    setError(typeof detail === "string" ? detail : "Something went wrong. Try again.");
   };
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-ground px-6 py-12">
-      <div className="flex w-full max-w-[420px] flex-col gap-6 rounded-xl border border-line bg-panel p-8">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/mergeduty-icon.svg" alt="" width={32} height={32} className="rounded-md" />
-          <span className="text-[17px] font-bold">MergeDuty</span>
-        </div>
+    <AuthFrame>
         {!token ? (
-          <p className="text-[14px] text-muted-ink">This page needs the link a manager sent you.</p>
+          <div className="space-y-2">
+            <h1 className="dawn-title">Invitation required</h1>
+            <p className="text-sm text-muted-ink">Open the invitation link your manager sent you.</p>
+          </div>
         ) : !l ? (
-          <p className="text-[14px] text-muted-ink">{link.error ? "This link couldn't be checked. Try again." : "Checking the link…"}</p>
+          link.error ? <div className="space-y-3">
+            <h1 className="dawn-title">Couldn’t check your invitation</h1>
+            <Button variant="outline" onClick={() => link.refetch()}>Try again</Button>
+          </div> : <p role="status">Checking the link…</p>
         ) : l.problem ? (
           <div className="flex flex-col gap-2">
-            <h1 className="t-page">This link can&apos;t be used</h1>
+            <h1 className="dawn-title">This link can&apos;t be used</h1>
             <p className="text-[14px] text-muted-ink">{l.problem}</p>
           </div>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div>
-              <h1 className="t-page">{TITLE[l.kind] ?? TITLE.invite}</h1>
+              <h1 className="dawn-title">{TITLE[l.kind] ?? TITLE.invite}</h1>
               <p className="mt-1 text-[14px] text-muted-ink">
                 {l.name ? `${l.name} · ` : ""}
                 {l.email}
@@ -95,8 +102,8 @@ function InviteInner() {
             </Button>
           </form>
         )}
-      </div>
-    </div>
+        <Link href="/sign-in" className="text-sm font-semibold text-action">Back to sign-in</Link>
+    </AuthFrame>
   );
 }
 

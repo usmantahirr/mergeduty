@@ -195,6 +195,10 @@ class MRState(BaseModel):
 
 
 class DayRecord(BaseModel):
+    # DW-21. A local override changes the displayed pair without advancing the underlying rotation.
+    local: bool = False
+    anchor: str | None = None
+    resume: str | None = None
     date: date
     master: str | None
     secondary: str | None
@@ -293,6 +297,8 @@ class SwapRequest(BaseModel):
     requester_date: date
     other: str
     other_date: date
+    requester_role: str | None = None
+    other_role: str | None = None
     state: Literal["pending", "accepted", "declined"] = "pending"
     at: datetime
 
@@ -387,6 +393,8 @@ class TemplateVersion(BaseModel):
 
 
 class State(BaseModel):
+    availability_requests: dict[str, str] = Field(default_factory=dict)
+    declined_shifts: list[str] = Field(default_factory=list)
     confirmations: dict[str, str] = Field(default_factory=dict)
     pending_arrivals: dict[str, list[str]] = Field(default_factory=dict)
     batch_started: dict[str, datetime] = Field(default_factory=dict)

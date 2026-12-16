@@ -14,6 +14,9 @@ from a short summary; authors learn what a complete MR looks like; the manager s
 Non-goals (v1): blocking merges, approving MRs, changing the Git host's approval rules or CODEOWNERS file,
 running the AI code review itself (we consume its output), replacing the ticket tracker.
 
+The [persona audit](PERSONA-AUDIT-2026-12-15.md) walks through the portal by job, including authors and
+reviewers working outside their area. See the proposed acceptance checks at the end of this document.
+
 ## 1. Repos and rotations
 
 | ID | P | Requirement | Acceptance check |
@@ -360,3 +363,70 @@ See [the workflow audit and implementation notes](DAWN.md). These acceptance cri
 - DW-6 (decisions 1–2, 14 Dec) Top nav for everyone: Today · My duty · Rotation · All MRs · Insights, then a divider and Manage for managers and admins. Team overview is the Team tab of Insights (`/team` redirects to `/insights?tab=team`). Manage has a side nav grouped by job (Team, Repositories, Messages, Rules, System); old Settings is split into its pages and the old routes redirect. A breadcrumb sits above each title; the only status in the side nav is a dot on Connections. Admin-only accounts land on Manage › Managers and access; engineers never see Manage. Test `test_dw6_links_open_the_manage_area`.
 - DW-7 (decisions 3–4, 14 Dec) Today opens with one slim band (~76 px): date, sun mark, serif headline, partner line, See week and one primary action per role; the founder later kept the whole landscape at the band's right end as decoration, actions beside the partner line, and dropped the sun mark; the band is about 140 px (14 Dec). "On duty / backup" replaces "merge master", "secondary" and "primary" in UI, messages, templates, help and docs; config keys and API fields keep their names. Test `test_dw7_on_duty_and_backup_wording`.
 - DW-8 (Dawn fixes, 14 Dec) The queue opens on the first non-empty scope (I own, Also reviewing, Team) for every role, and the header never repeats the queue's empty text. A request ready under a minute ago shows "New", not "0 m since ready". Every top-level page shares one container (1368 px) and left edge; Manage tables read as cards below 640 px; Insights › Team switches sections with a segmented control on the period row; every team member (Ada to Ivy, Max) has an illustrated avatar. Test `test_dw1_just_ready_reads_new`.
+- DW-9 Personal actions. Feature current, confirmed risk only for the owner and urgent support. Keep team risk visible without assigning work to observers. Show reassignment only to the owner or a manager on a managed repo. Check Dee, Eli, Ada and admin on !919 and !920.
+- DW-10 Review evidence. Show the reviewer, plan provenance, affected resource and independent GitLab approval count before action. Keep supporting detail accessible. All MRs must support a filtered, shareable list and a readable phone view.
+- DW-11 Rotation. Jump to the next personal shift and the earliest upcoming coverage problem. Distinguish missing coverage, calendar uncertainty and a manual confirmation for one person, date and role.
+- DW-12 First run. Distinguish sample accounts and simulated delivery from real sign-in. Direct the operator to outstanding setup tasks, retain links for completed steps and respect access boundaries. Check static export, isolated role journeys and local configuration without live credentials.
+- DW-13 Weekly drill-down. Use the rotation’s local ready date for digest links. Keep opening and ready dates distinct, filterable and available in exports. Test a draft opened in one week and ready in the next.
+
+## DW-14 through DW-18 · Detail surfaces
+
+See DETAIL-AUDIT-2026-12-15.md for the original walkthrough and examples.
+
+- DW-14 · Reviewer changes use one eligibility rule. Check that unavailable, author and self assignments never move work or send misleading notices. Preview the actual bulk delta and reject stale confirmations.
+- DW-15 · Preview swaps on request and acceptance, including roles, dates and workload. Reject absences and changed roles. Show distant edits even outside the notice window. Reopening an absence starts with the newly selected date and person.
+- DW-16 · Separate passing checks, pending approvals, unknowns and problems. Show current evidence, previous evidence, GitLab reviewers and latest decisions. Verify the author comment, shortcuts and return to the originating filtered list.
+- DW-17 · Make impacts and recipients scannable. Keep People searchable, distinguish access from rotation, label simulations and compare template, ownership and audit changes. Link weekly review evidence to the corresponding ready-date list.
+- DW-18 · Keep dialogs operable in both themes at narrow widths, zoom and keyboard navigation. Test dismissal order, focus return, preview errors, retries and duplicate submits.
+
+## DW-19 · Visual consistency across roles
+
+Give each screen one clear title, group related actions and keep emphasis on duty, risk and the next decision. Preserve the Dawn landscape, portraits and role-specific navigation. Keep administration usable on short screens and narrow tablets.
+
+Acceptance checks cover one primary heading per screen, no repeated page title as a section heading, contrast in both themes and no document overflow at 320, 390, 768, 1024 and 1440 pixels. Check the duty agenda with one day, multiple days and no partner.
+
+## DW-20 · Manager decisions on Today
+
+Check ownership must distinguish follow-up from GitLab review, show the MR, evidence quality, resource, reviewers and proposed owner, and allow inspection before confirmation. Check availability must identify each person, date and duty role, start with no shifts selected and support confirming only the shifts verified directly. Keep remaining checks open. Preserve version checks, preview, recipients and audit history. Test the seeded risk, partial and full confirmation, empty and invalid selections, stale state, cancellation and narrow screens.
+
+## DW-21 · Rotation planning
+
+Managers can preview, stage and publish a set of date changes together. Preserve unrelated assignments by default. Allow an explicit recalculation after showing its full effects. Compare both roles by date, current work, risk, workload, follow-ups, checks and delivery destinations. Keep the two-week notification window explicit. Test 7–8 December with both modes, cross-month moves, duplicate or invalid edits, permissions, stale versions, preview isolation and undo.
+
+Week, fortnight, month and quarter navigation share the same selection and coverage breakdown. Test period-specific counts, horizon limits, per-role assignments, availability and load. Allow a manager to request confirmation or record a verified shift in Rotation. Engineers can reply from My duty. Test access, duplicate and outdated requests, declines and unchanged calendar access. Use simulated delivery only.
+
+## Persona review · 15 December 2026
+
+Implemented in the local portal with simulated delivery. See [the implementation notes](DAWN.md) for verification and limits.
+The three access roles in §14 stay unchanged.
+One developer can be on duty, act as backup, author an MR or have prior experience with the affected code.
+Show relevant development history inline. No additional role, workflow or setup is needed. Managers can also take shifts.
+The MR assignee coordinates the review. An escalation has a separate follow-up owner. GitLab governs approval.
+
+| ID | Status | Requirement | Acceptance check |
+|---|---|---|---|
+| PX-1 | Implemented | Use the same actor-aware escalation outcome in the dialog, confirmation, timeline and queues (E-3, E-4). | On !918, Dee escalating shows Eli following up. Eli escalating shows Dee. In both cases Dee retains the MR. Recheck a changed duty pair before sending. |
+| PX-2 | Implemented | Make personal work explicit on Today (DW-1, DW-8). | Pia sees one author update on !919 and no invitation to join duty as her primary task. Eli sees that Dee follows up on !624. After Dee escalates !918, Eli sees a personal follow-up on !918. Show each MR once per work category and explain the action. |
+| PX-3 | Implemented | Show who worked on the affected code in the existing MR drawer and full page (D-7). Keep the current MR author visible. When useful, add one quiet line linking to a previous change. | On !918, retain Sam as author. For `modules/workers/main.tf`, show “Previous change · Lou · !908 · 1 Dec”. Use the latest accessible merged MR for the same repository and exact path. Omit duplicate names and omit the line when history is unavailable. Never infer original authorship from CODEOWNERS. No assignment, notification or approval changes. |
+| PX-7 | Implemented | Reconcile throughput (M-1 to M-4, D-5, MI-1, AC-5). | For a selected week and repo, reconcile arrivals, resolutions and backup resolutions to their MRs. Keep personal reporting scoped. |
+
+PX-4 through PX-6 were withdrawn during review. A developer’s prior work is context for the reviewer.
+The existing actions for requesting information, passing a review and escalating remain available.
+
+### Acceptance details
+
+- ROT-5, DW-21 and PX-1. “Hand over today” preserves the automatic schedule after today. Verify both pairs, the names of retained and moving reviews, separate escalation transfers and actual recipients. A started review stays with the current reviewer on a normal handover. Marking someone absent is a separate action.
+- DW-1 and PX-2. Test an author without shifts, a reviewer returning after a handover and the backup with a mixture of follow-ups and ordinary second reviews. An updated MR may need another review even after the author has completed the requested change.
+- D-5 and PX-7. Weekly activity uses the existing first-decision definition of resolved. The first approval in GitLab, information request or escalation counts once in the decision week. A decision and a merge are different events. A first decision can still leave an MR open. Verify the repository, ready week, decision week, backup on the decision date, drill-down lists and CSV period. Current open work has its own breakdown independent of the selected date range.
+
+## Insights · 15 December 2026
+
+The [decision audit](INSIGHTS-AUDIT-2026-12-15.md) supersedes the earlier chart layout and default launch comparison. The following acceptance criteria apply to the existing portal and sample data.
+
+| ID | Priority | Requirement | Acceptance check |
+|---|---|---|---|
+| IN-1 | M | Apply one local completed period, repository and clock across sections. Compare with the previous equal period when covered. | Last week gives 22 arrivals across both endpoints. Exclude Monday. Keep open work outside date bounds. Hide working targets in wall time. |
+| IN-2 | M | Show wait distribution, pending age, weekly first decisions, actual finishes and exact evidence. | Eight waiting of 22, first decisions include !624 while it remains open. Check cross-week work, personal filters, sparse weeks and export. |
+| IN-3 | M | Use measured end-to-end medians and show recurring checklist gaps with examples. | The 50 information-request cases have 6.4 working hours median. Check team and developer views, denominators and missing data. Move arrival timing to hours settings. |
+| IN-4 | M | Report staff capacity with duty context and separate persistent concentration. | A single high week cannot produce an all-clear or a repeated warning. Check days, backup contribution, leave and permissions. |
+| IN-5 | M | Distinguish risk interventions, approvals and no decision. Keep live risk and selected history distinct. | Four completed weeks contain 11 interventions, one initial approval and two undecided undeclared MRs. Check multiple resources on one MR, old unresolved risk and filtered evidence. |

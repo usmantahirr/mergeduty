@@ -55,6 +55,7 @@ const COLUMNS: { key: string; label: string; sort: string | null; cls?: string; 
   { key: "cm", label: "CM", sort: "cm" },
   { key: "effort", label: "Effort", sort: "effort", hidden: true },
   { key: "approvals", label: "Approvals", sort: "approvals", hidden: true },
+  { key: "ready", label: "Ready", sort: "ready", hidden: true },
   { key: "opened", label: "Opened", sort: "opened", hidden: true },
   { key: "waited", label: "Waited", sort: "waited", cls: "text-right" },
   { key: "state", label: "State", sort: "state" },
@@ -91,8 +92,9 @@ function useColumns(): [Set<string>, (k: string) => void] {
 }
 
 function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  // Both timestamps use the rotation offset. Keep the date seen by the weekly digest.
+  const d = new Date(iso.slice(0, 10) + "T12:00:00Z");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 function hours(min: number | null | undefined): string {
@@ -252,6 +254,8 @@ function cell(key: string, r: Row, labels: Map<string, string>): React.ReactNode
           ))}
         </span>
       );
+    case "ready":
+      return <span className="num whitespace-nowrap">{fmtDate(r.ready_at)}</span>;
     case "opened":
       return <span className="num whitespace-nowrap">{fmtDate(r.opened_at)}</span>;
     case "waited":
@@ -397,6 +401,7 @@ function AllMrs() {
   const apiQuery = useMemo(() => {
     const out = new URLSearchParams(params.toString());
     out.delete("mr");
+    out.delete("action");
     return out;
   }, [params]);
   const queryObj = useMemo(() => {
@@ -409,6 +414,9 @@ function AllMrs() {
   }, [apiQuery]);
   const data = useApiQuery(["mrs", apiQuery.toString()], () => unwrap(api.GET("/api/mrs", { params: { query: queryObj as never } })), { keepPrevious: true });
   const [search, setSearch] = useState(q);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  useEffect(() => setSearch(q), [q]);
   const t = data.data;
   const labels = useMemo(() => new Map((t?.facets.flags ?? []).map((f) => [f.value, f.label])), [t]);
   const keys = sort.split(",").filter(Boolean);
@@ -418,8 +426,9 @@ function AllMrs() {
   // A column you sort by is always visible.
   const visible = new Set([...shownCols, "status", "mr", ...COLUMNS.filter((c) => c.sort && c.key !== "status" && sortedCols.has(c.sort)).map((c) => c.key)]);
   const cols = COLUMNS.filter((c) => visible.has(c.key));
+  const readyRange = params.get("ready_from") || params.get("ready_to");
   const moreActive =
-    lists.flag.length + lists.reviewer.length + lists.group.length + (params.get("opened_from") || params.get("opened_to") ? 1 : 0) + (destroys ? 1 : 0);
+    (readyRange ? 1 : 0) + lists.flag.length + lists.reviewer.length + lists.group.length + (params.get("opened_from") || params.get("opened_to") ? 1 : 0) + (destroys ? 1 : 0);
 
   const onSort = (col: string, multi: boolean) => {
     const cur = keys.find((k) => k.replace(/^-/, "") === col);
@@ -428,13 +437,21 @@ function AllMrs() {
     set({ sort: (multi ? [...rest, flipped] : [flipped]).join(",") });
   };
   const exportCsv = async () => {
-    const res = await fetch(`${API_BASE}/api/mrs/export.csv?${apiQuery.toString()}`, { headers: sessionHeaders(), credentials: "include" });
-    const blob = await res.blob();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "mergeduty-mrs.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    setExporting(true);
+    setExportError(false);
+    try {
+      const res = await fetch(`${API_BASE}/api/mrs/export.csv?${apiQuery.toString()}`, { headers: sessionHeaders(), credentials: "include" });
+      if (!res.ok) throw new Error();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = "mergeduty-mrs.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExporting(false);
+    }
   };
   const options: Record<ListKey, { value: string; label: string }[]> = {
     repo: (t?.facets.repos ?? []).map((v) => ({ value: v, label: v })),
@@ -446,33 +463,46 @@ function AllMrs() {
     group: GROUP_OPTIONS,
   };
   const active = LIST_KEYS.flatMap((k) => lists[k].map((v) => ({ k, v, label: options[k].find((o) => o.value === v || (k === "state" && v === "open" && o.value === "opened"))?.label ?? STATE_LABEL[v] ?? v })));
-  const anyFilter = active.length || q || destroys || params.get("opened_from") || params.get("opened_to") || params.get("waited_min") || params.get("waited_max");
+  const anyFilter = active.length || readyRange || q || destroys || params.get("opened_from") || params.get("opened_to") || params.get("waited_min") || params.get("waited_max");
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="All MRs">
+      <PageHeader title="All MRs" sub={t && !data.error && (data.isPlaceholderData ? "Updating…" :
+        t.total.toLocaleString() + (t.total === 1 ? " merge request" : " merge requests") + (anyFilter ? " matching your filters" : " across all states"))}>
         {t ? <SavedViews views={t.views} query={apiQuery.toString()} /> : null}
-        <Button variant="outline" className="gap-1.5" onClick={exportCsv} disabled={!t?.total}>
+        <Button variant="outline" className="gap-1.5" onClick={exportCsv} disabled={!t?.total || exporting || data.isPlaceholderData || !!data.error}>
           <Download className="size-4" aria-hidden />
-          Export CSV
+          {exporting ? "Exporting…" : "Export CSV"}
         </Button>
         <HelpButton id="mrs.table" />
       </PageHeader>
 
+      {exportError && <p role="alert" className="text-sm text-bad">CSV export failed. Check your connection and try again.</p>}
+      <nav className="dawn-scopes" aria-label="Review status">
+        {[{value: "all", label: "All states"}, {value: "open", label: "Open"}, ...GROUP_OPTIONS].map(({value, label}) => {
+          const open = lists.state.length === 1 && ["open", "opened"].includes(lists.state[0]);
+          const active = value === "all" ? !lists.state.length && !lists.group.length :
+            open && (value === "open" ? !lists.group.length : lists.group.length === 1 && lists.group[0] === value);
+          return <button key={value} aria-pressed={active} onClick={() => set({
+            state: value === "all" ? null : "opened", group: ["all","open"].includes(value) ? null : value,
+          })}>{label}</button>;
+        })}
+      </nav>
       <div className="flex flex-wrap items-center gap-2">
         <form
+          className="max-sm:w-full"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
             set({ q: search || null });
           }}
         >
-          <Input type="search" aria-label="Search MRs" placeholder="Number or title" value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => search !== q && set({ q: search || null })} className="h-8 w-[200px]" />
+          <Input type="search" aria-label="Search MRs" placeholder="Search by number or title" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 w-full sm:w-[250px]" />
         </form>
         {(["repo", "team", "env", "state"] as const).map((k) => (
           <MultiFilter key={k} k={k} options={options[k]} selected={lists[k]} onChange={(v) => set({ [k]: v })} />
         ))}
-        <RangeFilter label="Waited" type="number" unit="h" from={params.get("waited_min") ?? ""} to={params.get("waited_max") ?? ""} onApply={(a, b) => set({ waited_min: a || null, waited_max: b || null })} />
+        <RangeFilter key={[params.get("waited_min"), params.get("waited_max")].join("-")} label="Waited" type="number" unit="h" from={params.get("waited_min") ?? ""} to={params.get("waited_max") ?? ""} onApply={(a, b) => set({ waited_min: a || null, waited_max: b || null })} />
         {/* Research 8 Dec: the rarer filters behind one button, with how many are active. */}
         <Popover>
           <PopoverTrigger asChild>
@@ -482,19 +512,27 @@ function AllMrs() {
               <ChevronDown className="size-3.5" aria-hidden />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-auto flex-wrap items-center gap-2 p-3">
+          <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-24px)] flex-wrap items-center gap-2 p-3">
             {(["flag", "reviewer", "group"] as const).map((k) => (
               <MultiFilter key={k} k={k} options={options[k]} selected={lists[k]} onChange={(v) => set({ [k]: v })} />
             ))}
-            <RangeFilter label="Opened" type="date" from={params.get("opened_from") ?? ""} to={params.get("opened_to") ?? ""} onApply={(a, b) => set({ opened_from: a || null, opened_to: b || null })} />
+            <RangeFilter key={"ready" + [params.get("ready_from"), params.get("ready_to")].join("-")} label="Ready" type="date" from={params.get("ready_from") ?? ""} to={params.get("ready_to") ?? ""} onApply={(a, b) => set({ ready_from: a || null, ready_to: b || null })} />
+            <RangeFilter key={[params.get("opened_from"), params.get("opened_to")].join("-")} label="Opened" type="date" from={params.get("opened_from") ?? ""} to={params.get("opened_to") ?? ""} onApply={(a, b) => set({ opened_from: a || null, opened_to: b || null })} />
             <Button variant="outline" size="sm" aria-pressed={destroys} onClick={() => set({ destroys: destroys ? null : "true" })} className={cn(destroys && "border-action text-action")}>
               Destroys
             </Button>
           </PopoverContent>
         </Popover>
+        <select className="rounded-md border border-line bg-panel p-2 text-sm md:hidden" aria-label="Sort requests" value={primary}
+          onChange={e => set({sort: e.target.value})}>
+          {COLUMNS.filter(c => c.sort).map(c => <optgroup key={c.key} label={c.label}>
+            <option value={c.sort!}>{c.sort === "priority" ? "Priority" : c.label} ↑</option>
+            <option value={"-" + c.sort}>{c.sort === "priority" ? "Priority" : c.label} ↓</option>
+          </optgroup>)}
+        </select>
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="sm" className="ml-auto gap-1.5">
+            <Button variant="ghost" size="sm" className="ml-auto hidden gap-1.5 md:flex">
               Columns
               <ChevronDown className="size-3.5" aria-hidden />
             </Button>
@@ -518,6 +556,10 @@ function AllMrs() {
       </div>
       {anyFilter ? (
         <div className="flex flex-wrap items-center gap-1.5">
+          {readyRange && <span className="inline-flex items-center gap-1 rounded-md bg-tint px-2 py-0.5 text-xs font-semibold text-pill-ink">
+            Ready · {params.get("ready_from") || "Any date"} – {params.get("ready_to") || "Any date"}
+            <button type="button" aria-label="Remove ready dates" onClick={() => set({ready_from: null, ready_to: null})}><X size={14} /></button>
+          </span>}
           {active.map((a) => (
             <span key={`${a.k}-${a.v}`} className="inline-flex items-center gap-1 rounded-md bg-tint px-2 py-0.5 text-[12px] font-semibold text-pill-ink">
               {LIST_LABEL[a.k]}: {a.label}
@@ -542,14 +584,33 @@ function AllMrs() {
           </div>
         ) : !t.items.length ? (
           <Empty>
-            No MRs match these filters ·{" "}
+            {anyFilter ? "No requests match these filters. " : t.total ? "This page is empty. " : "No requests yet. "}
+            {(!!anyFilter || !!t.total) &&
             <button type="button" className="font-semibold text-action" onClick={() => router.replace("/mrs", { scroll: false })}>
-              Clear filters
-            </button>
+              {anyFilter ? "Clear filters" : "First page"}
+            </button>}
           </Empty>
         ) : (
           <>
-            <div className={cn("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
+            <ul className="divide-y divide-line md:hidden" aria-label="Merge requests" aria-busy={data.isPlaceholderData}>
+              {t.items.map(r => <li key={r.id}>
+                <button data-request={r.id} className="grid w-full gap-1.5 p-4 text-left text-[13px] hover:bg-hover [overflow-wrap:anywhere]" onClick={() => {
+                  const next = new URLSearchParams(params.toString());
+                  next.set("mr", r.id);
+                  router.push("/mrs?" + next, { scroll: false });
+                }}>
+                  <span className="flex items-center justify-between gap-2">
+                    <StatusCell r={r} labels={labels} />
+                    <span className="text-muted-ink">{r.state === "opened" ? "Ready " + fmtDate(r.ready_at) : fmtDate(r.opened_at)}</span>
+                  </span>
+                  <strong className="text-[15px] leading-snug">{r.title}</strong>
+                  <span className="text-muted-ink">{r.repo} · {r.ref} · {r.author} {r.envs.length > 0 && "· " + r.envs.join(", ")}</span>
+                  <span>Reviewers · {r.reviewers.join(", ") || "Unassigned"}</span>
+                  {r.plan_label && <span>{r.plan_label}</span>}
+                </button>
+              </li>)}
+            </ul>
+            <div role="region" aria-label="Request columns" tabIndex={0} aria-busy={data.isPlaceholderData} className={cn("mr-columns hidden overflow-x-auto transition-opacity md:block", data.isPlaceholderData && "opacity-60")}>
               <table className="w-full text-[13px]" aria-label="All merge requests" aria-rowcount={t.total}>
                 <thead>
                   <tr className="border-b border-line text-left text-[12px] text-muted-ink">
@@ -557,13 +618,13 @@ function AllMrs() {
                       const k = keys.find((x) => x.replace(/^-/, "") === c.sort);
                       const dir = k ? (k.startsWith("-") ? "descending" : "ascending") : undefined;
                       return (
-                        <th key={c.key} scope="col" aria-sort={c.sort && c.sort === primary.replace(/^-/, "") ? dir : undefined} className={cn("h-10 bg-panel px-3 font-semibold whitespace-nowrap first:pl-4", c.cls, ci === 0 && "sticky left-0 z-10", ci === 1 && "sticky left-[200px] z-10")}>
+                        <th key={c.key} scope="col" aria-sort={c.sort && c.sort === primary.replace(/^-/, "") ? dir : undefined} className={cn("h-11 bg-inset px-3 font-semibold whitespace-nowrap first:pl-4", c.cls, ci < 2 && "z-10")}>
                           {c.sort ? (
                             <button
                               type="button"
                               title="Click to sort; shift-click to add a second sort"
                               onClick={(e) => onSort(c.sort!, e.shiftKey)}
-                              className={cn("inline-flex items-center gap-1 hover:text-ink", k && "text-ink")}
+                              className={cn("inline-flex min-h-9 items-center gap-1 hover:text-ink", k && "text-action")}
                             >
                               {c.label}
                               {k ? k.startsWith("-") ? <ArrowDown className="size-3" aria-hidden /> : <ArrowUp className="size-3" aria-hidden /> : null}
@@ -581,6 +642,7 @@ function AllMrs() {
                   {t.items.map((r) => (
                     <tr
                       key={r.id}
+                      data-request={r.id}
                       tabIndex={0}
                       onClick={() => {
                         const next = new URLSearchParams(params.toString());
@@ -594,7 +656,7 @@ function AllMrs() {
                           router.push(`/mrs?${next.toString()}`, { scroll: false });
                         }
                       }}
-                      className="group h-14 cursor-pointer border-b border-line-soft outline-none hover:bg-hover focus-visible:bg-tint"
+                      className="group h-14 cursor-pointer border-b border-line-soft hover:bg-hover focus-visible:bg-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action"
                     >
                       {cols.map((c, ci) => (
                         <td
@@ -602,9 +664,7 @@ function AllMrs() {
                           className={cn(
                             "px-3 first:pl-4",
                             c.cls,
-                            (ci === 0 || ci === 1) && "sticky z-[5] bg-panel group-hover:bg-hover",
-                            ci === 0 && "left-0",
-                            ci === 1 && "left-[200px]",
+                            ci < 2 && "z-[5] bg-panel group-hover:bg-hover group-focus-visible:bg-tint",
                           )}
                         >
                           {cell(c.key, r, labels)}
@@ -615,7 +675,7 @@ function AllMrs() {
                 </tbody>
               </table>
             </div>
-            <div className="sticky bottom-0 z-20 bg-panel">
+            <div className="mr-pager sticky bottom-0 z-20 bg-panel">
               <Pager page={t.page} per={t.per_page} total={t.total} onPage={(n) => set({ page: String(n) }, true)} onPer={(n) => set({ per_page: String(n) })} />
             </div>
           </>

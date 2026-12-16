@@ -177,3 +177,24 @@ def fair_band(working_days: int, pool_size: int) -> tuple[int, int]:
         return 0, 0
     lo = working_days // pool_size
     return lo, lo + (1 if working_days % pool_size else 0)
+
+
+def recommend(pool: Sequence[str], unavailable: set[str], unknown: set[str], load: dict[str, int],
+              turns: dict[str, int], limit: int) -> str | None:
+    """DW-21. Prefer verified cover below the soft limit, then fewer turns and fewer open reviews."""
+    eligible = [p for p in pool if p not in unavailable and p not in unknown and load.get(p, 0) < limit]
+    return min(eligible, key=lambda p: (turns.get(p, 0), load.get(p, 0)), default=None)
+
+
+Pair = tuple[str | None, str | None]
+
+
+def exchange(kind: str, left: Pair, right: Pair) -> tuple[Pair, Pair]:
+    """The two sides of a schedule edit must use the same pre-edit rotation."""
+    if kind == "swap":
+        return right, left
+    if kind == "master":
+        return (right[0], left[1]), (left[0], right[1])
+    if kind == "secondary":
+        return (left[0], right[1]), (right[0], left[1])
+    raise ValueError("Unknown duty role")

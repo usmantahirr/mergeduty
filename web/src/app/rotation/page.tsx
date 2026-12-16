@@ -1,29 +1,18 @@
 "use client";
 
-/**
- * Rotation (redesign 8 Dec): two views behind a switch, Timeline (people × days) and List (one row per day), with one
- * side panel for the selected day. Both views only render GET /api/rotation/days for the month, so a day's on-duty person and
- * backup always match between them and Today. The pool order is edited in Manage › People and pool, not here.
- *
- * Default view: the person's own saved choice (saved only when they click the switch); otherwise List on screens
- * under 1024 px or when the pool has more than `timeline_max_people` (rotation setting, 10), Timeline otherwise.
- */
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
-import { FairBars } from "@/components/charts/insight-charts";
+import { bounds, defaultPeriod, type Period, periods, plus, validDate } from "@/components/rotation/period";
+import { PlanDialog, describe, type Edit } from "@/components/rotation/plan-dialog";
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
-import { ConfirmAction } from "@/components/md/confirm";
-import { HelpButton } from "@/components/md/help";
 import { DayList } from "@/components/rotation/day-list";
 import { DayPanel, dayLabel } from "@/components/rotation/day-panel";
 import { MarkOutDialog } from "@/components/rotation/mark-out";
-import { type Move, Timeline } from "@/components/rotation/timeline";
+import { Timeline } from "@/components/rotation/timeline";
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -64,21 +53,8 @@ function useSavedView(person: string | null): [View | null, (v: View) => void] {
   return [saved, save];
 }
 
-function monthBounds(month: string): { start: string; end: string; title: string } {
-  const [y, m] = month.split("-").map(Number);
-  const start = new Date(Date.UTC(y, m - 1, 1));
-  const end = new Date(Date.UTC(y, m, 0));
-  return {
-    start: start.toISOString().slice(0, 10),
-    end: end.toISOString().slice(0, 10),
-    title: start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
-  };
-}
-
-function shiftMonth(month: string, n: number): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
-}
+type Summary = "coverage" | "checks" | "out" | "load";
+const inRange = (x: string, a: string, b: string) => x < a ? a : x > b ? b : x;
 
 function RotationInner() {
   const me = useMe();
@@ -87,200 +63,178 @@ function RotationInner() {
   const narrow = useNarrow();
   const person = me?.person?.id ?? null;
   const [saved, saveView] = useSavedView(person);
-  const todayIso = me?.now?.slice(0, 10) ?? "";
-  const month = params.get("month") ?? todayIso.slice(0, 7);
-  const bounds = month ? monthBounds(month) : null;
-  const q = useApiQuery(
-    ["rotation", month],
-    () => unwrap(api.GET("/api/rotation/days", { params: { query: { start: bounds!.start, end: bounds!.end } } })),
-    { enabled: !!bounds, keepPrevious: true },
-  );
-  const next30 = useApiQuery(["rotation"], () => unwrap(api.GET("/api/rotation/days")));
-  const [selected, setSelected] = useState<string | null>(params.get("date"));
-  const [sheet, setSheet] = useState(false);
-  const [mine, setMine] = useState(false);
-  const [fairOpen, setFairOpen] = useState(false);
-  const [move, setMove] = useState<Move | null>(null);
-  const [markOut, setMarkOut] = useState<string | null>(params.get("action") === "mark-out" ? todayIso || "" : null);
+  const today = me?.now.slice(0, 10) ?? "";
+  const requested = params.get("date") ?? "";
+  const legacy = (params.get("month") ?? "") + "-01";
   const editable = can(me, "rotation.reassign");
-  const data = q.data;
-  const unreadable = useMemo(() => new Set(data?.calendar_unreadable ?? []), [data]);
-
+  const periodParam = params.get("period");
+  const period: Period = periodParam && Object.hasOwn(periods, periodParam) ? periodParam as Period :
+    validDate(legacy) ? "month" : defaultPeriod(editable);
+  const max = today ? plus(today, 120) : "";
+  const min = today ? plus(today, -90) : "";
+  const selected = inRange(validDate(requested) ? requested : validDate(legacy) ? legacy : today, min, max);
+  const startParam = params.get("start") ?? "";
+  const anchor = validDate(startParam) && selected >= startParam && selected <= bounds(startParam, period).end ? startParam : selected;
+  const range = bounds(anchor || "2000-01-01", period);
+  const start = range.start < min ? min : range.start;
+  const end = range.end > max ? max : range.end;
+  const q = useApiQuery(["rotation", start, end], () => unwrap(api.GET("/api/rotation/days", {
+    params: { query: { start, end } },
+  })), { enabled: !!today });
+  const upcoming = useApiQuery(["rotation", today, max], () => unwrap(api.GET("/api/rotation/days", {
+    params: { query: { start: today, end: max } },
+  })), { enabled: !!today && editable });
+  const [sheet, setSheet] = useState(() => validDate(requested) && !params.has("period"));
+  useEffect(() => { if (!narrow && window.matchMedia("(min-width: 1024px)").matches) setSheet(false); }, [narrow]);
+  const [mine, setMine] = useState(false);
+  const [filter, setFilter] = useState<Summary | null>(null);
+  const [review, setReview] = useState<Edit[] | null>(null);
+  const [markOut, setMarkOut] = useState<string | null>(params.get("action") === "mark-out" ? selected : null);
+  const [draft, setDraft] = useState<Edit[]>([]);
+  const storage = "mergeduty.planner." + person;
   useEffect(() => {
-    if (!selected && data) setSelected(data.days.some((d) => d.date === data.today) ? data.today : (data.days.find((d) => d.is_workday)?.date ?? null));
-  }, [data, selected]);
-
+    if (!editable) return;
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(storage) ?? "null");
+      if (Array.isArray(stored) && stored.every(e => validDate(e.day))) setDraft(stored);
+    } catch { /* Session storage may be unavailable. */ }
+  }, [storage, editable]);
+  function saveDraft(next: Edit[]) {
+    setDraft(next);
+    try { sessionStorage.setItem(storage, JSON.stringify(next)); } catch { /* Keep the in-memory draft. */ }
+  }
   if (q.error) return <ErrorState error={q.error} />;
-  if (!data || !bounds) return <Loading rows={5} />;
-
-  const sizeDefault = data.size_view as View;
-  const view: View = saved ?? (narrow ? "list" : sizeDefault);
-  const inPool = !!person && data.pool.some((p) => p.id === person);
-  const people = mine && person ? data.pool.filter((p) => p.id === person) : data.pool;
-  const day = data.days.find((d) => d.date === selected);
-  const setMonth = (m: string) => {
-    const next = new URLSearchParams(params.toString());
-    next.set("month", m);
-    router.replace(`/rotation?${next.toString()}`, { scroll: false });
-    setSelected(null);
+  const data = q.data;
+  if (!data || !me) return <Loading rows={5} />;
+  const view = saved ?? (narrow || period === "quarter" ? "list" : data.size_view);
+  const inPool = data.pool.some(p => p.id === person);
+  const unreadable = new Set(data.calendar_unreadable);
+  const missing = data.days.filter(d => d.is_workday && d.is_past && !d.source);
+  const visible = data.days.filter(d => !missing.includes(d));
+  const workdays = visible.filter(d => d.is_workday);
+  const assigned = workdays.filter(d => !d.understaffed && !d.clash.length && !d.declined?.length);
+  const gaps = workdays.filter(d => !d.is_past && !assigned.includes(d));
+  const checks = workdays.filter(d => !d.is_past && d.unverified.some(pid => !d.declined?.includes(pid)));
+  const absences = workdays.filter(d => d.out.length);
+  const due = workdays.find(d => !d.is_past && (d.master?.id === person || d.secondary?.id === person));
+  const checkCount = checks.reduce((n, d) => n + d.unverified.filter(pid => !d.declined?.includes(pid)).length, 0);
+  const awayDays = absences.length;
+  const summary: [Summary, string, string, boolean][] = [
+    ["coverage", "Coverage", gaps.length ? gaps.length + (gaps.length === 1 ? " day needs cover" : " days need cover") : workdays.length ? assigned.length + " of " + workdays.length + " days assigned" : "No recorded shifts", !!gaps.length],
+    ["checks", "Availability", checkCount + (checkCount === 1 ? " shift to check" : " shifts to check"), !!checks.length],
+    ["out", "Time off", new Set(absences.flatMap(d => d.out.map(o => o.id))).size + " away · " + awayDays + (awayDays === 1 ? " day" : " days"), false],
+    ["load", "Workload", data.fairness.filter(f => (f.open_mrs ?? 0) >= data.limit).length + " at limit now · " + data.fair_share + " target", false],
+  ];
+  const filtered = filter === "coverage" && gaps.length ? gaps : filter === "checks" ? checks : filter === "out" ? absences : visible;
+  const days = mine ? filtered.filter(d => d.master?.id === person || d.secondary?.id === person) : filtered;
+  const day = days.find(d => d.date === selected) ?? days.find(d => d.is_workday);
+  const go = (date: string, periodNext = period, rangeStart = start, focus = false) => {
+    const next = new URLSearchParams({ period: periodNext, date });
+    if (periodNext === "fortnight") next.set("start", rangeStart);
+    if (!focus) {setFilter(null);setMine(false);setSheet(false);}
+    router.replace("/rotation?" + next, { scroll: false });
+    if (focus && narrow) setSheet(true);
   };
-  const select = (d: string) => {
-    setSelected(d);
-    if (narrow) setSheet(true);
+  const shift = (delta: number) => {
+    const next = bounds(anchor, period, delta);
+    go(inRange(next.start, min, max), period, next.start);
   };
-  const panel = (
-    <DayPanel day={day} pool={data.pool} days={data.days} editable={editable} unreadable={unreadable} onMarkOut={(d) => setMarkOut(d)} />
-  );
-  const timelineHint = !saved && sizeDefault === "list" ? `Timeline fits up to ${data.timeline_max_people} people; switch any time` : null;
-  const tab = (v: View, label: string) => {
-    const btn = (
-      <button
-        type="button"
-        role="tab"
-        aria-selected={view === v}
-        onClick={() => saveView(v)}
-        className={cn("min-h-[30px] rounded-md px-3 text-[13px] font-semibold", view === v ? "bg-panel text-ink shadow-xs" : "text-muted-ink hover:text-ink")}
-      >
-        {label}
-      </button>
-    );
-    return v === "timeline" && timelineHint ? (
-      <Tooltip key={v}>
-        <TooltipTrigger asChild>{btn}</TooltipTrigger>
-        <TooltipContent>{timelineHint}</TooltipContent>
-      </Tooltip>
-    ) : (
-      <span key={v}>{btn}</span>
-    );
-  };
-
-  return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Rotation">
-        <div role="tablist" aria-label="View" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
-          {tab("timeline", "Timeline")}
-          {tab("list", "List")}
-        </div>
-        {inPool ? (
-          <div role="group" aria-label="Show" className="inline-flex gap-0.5 rounded-lg bg-subtle p-[3px]">
-            {(
-              [
-                [false, "Everyone"],
-                [true, "My days"],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={mine === v}
-                onClick={() => setMine(v)}
-                className={cn("min-h-[30px] rounded-md px-3 text-[13px] font-semibold", mine === v ? "bg-panel text-ink shadow-xs" : "text-muted-ink hover:text-ink")}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
-            ←
-          </Button>
-          <span className="num min-w-[120px] text-center text-[14px] font-semibold">{bounds.title}</span>
-          <Button variant="outline" size="sm" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
-            →
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setMonth(todayIso.slice(0, 7))}>
-            Today
-          </Button>
-        </div>
-        {can(me, "rotation.mark_out") || can(me, "rotation.mark_out_self") ? (
-          <Button variant="outline" onClick={() => setMarkOut(selected && selected >= todayIso ? selected : todayIso)}>
-            {can(me, "rotation.mark_out") ? "Mark someone out" : "Mark myself out"}
-          </Button>
-        ) : null}
-      </PageHeader>
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Panel className={cn("min-w-0 overflow-hidden transition-opacity", q.isPlaceholderData && "opacity-60")}>
-          <PanelHeader help="rotation.calendar" title={view === "timeline" ? "Who is on when" : "Duty days"} />
-          {view === "timeline" ? (
-            <Timeline
-              days={data.days}
-              people={people}
-              selected={selected}
-              onSelect={select}
-              editable={editable}
-              unreadable={unreadable}
-              fair={[data.range_fair[0] ?? 0, data.range_fair[1] ?? 0]}
-              onMove={setMove}
-            />
-          ) : (
-            <DayList
-              days={data.days}
-              selected={selected}
-              onSelect={select}
-              unreadable={unreadable}
-              unreadableNames={data.pool.filter((p) => unreadable.has(p.id)).map((p) => p.name)}
-              mine={mine ? person : null}
-            />
-          )}
-        </Panel>
-        {!narrow ? <aside className="lg:sticky lg:top-[73px]">{panel}</aside> : null}
+  const select = (d: string) => go(d, period, range.start, true);
+  const panel = day && <DayPanel key={day.date + ":" + data.version + ":" + draft.length}
+    narrow={narrow} sheet={sheet} setSheet={setSheet} day={day} data={data} choices={upcoming.data?.days ?? data.days}
+    editable={editable} onMarkOut={setMarkOut} onReview={setReview} />;
+  const draftDates = draft.flatMap(e => e.other ? [e.day, e.other] : [e.day]);
+  return <div className="flex min-w-0 flex-col gap-5">
+    <PageHeader title="Rotation" sub={data.rotation_name + " · " + data.time_zone}>
+      {due && <Button variant="ghost" onClick={() => {setMine(false);setFilter(null);select(due.date);}}>My next shift · {dayLabel(due.date)}</Button>}
+      {(can(me,"rotation.mark_out") || can(me,"rotation.mark_out_self")) && <Button onClick={() => setMarkOut(day && day.date >= today ? day.date : today)}>
+        {can(me,"rotation.mark_out") ? "Mark someone out" : "Mark myself out"}
+      </Button>}
+    </PageHeader>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-1">
+        <Button size="sm" variant="outline" aria-label="Previous period" disabled={start <= min} onClick={() => shift(-1)}><ChevronLeft /></Button>
+        <h2 className="num px-1 text-[15px] font-semibold sm:px-3">{range.title}</h2>
+        <Button size="sm" variant="outline" aria-label="Next period" disabled={end >= max} onClick={() => shift(1)}><ChevronRight /></Button>
+        <Button size="sm" variant="ghost" onClick={() => go(today,period,today)}>Today</Button>
       </div>
-
-      <Panel>
-        <div className="flex items-center gap-2 px-5 py-4">
-          <button type="button" aria-expanded={fairOpen} onClick={() => setFairOpen(!fairOpen)} className="flex flex-1 items-center gap-2 text-left">
-            <span className="t-card">Next 30 days per person</span>
-            <ChevronDown aria-hidden className={cn("size-4 text-muted-ink transition-transform", fairOpen && "rotate-180")} />
-          </button>
-          <HelpButton id="rotation.fairness" />
-        </div>
-        {fairOpen && next30.data ? (
-          <div className="border-t border-line-soft px-5 py-3">
-            <FairBars
-              lo={Number(next30.data.fair_share.split(" to ")[0])}
-              hi={Number(next30.data.fair_share.split(" to ").at(-1))}
-              rows={next30.data.fairness.map((f) => ({ id: f.person.id, name: f.person.name, value: f.master, outDays: f.out_days }))}
-            />
-          </div>
-        ) : null}
-      </Panel>
-
-      {narrow ? (
-        <Sheet open={sheet && !!day} onOpenChange={setSheet}>
-          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl border-line bg-ground p-3">
-            <SheetTitle className="sr-only">{day ? dayLabel(day.date) : "Day"}</SheetTitle>
-            {panel}
-          </SheetContent>
-        </Sheet>
-      ) : null}
-
-      {move ? (
-        <ConfirmAction
-          open
-          onOpenChange={(o) => !o && setMove(null)}
-          title={`Move ${move.person.name}'s ${move.role === "master" ? "on-duty" : "backup"} day from ${dayLabel(move.from)} to ${dayLabel(move.to)}?`}
-          body={`Whoever has that role on ${dayLabel(move.to)} takes ${dayLabel(move.from)}. Both days are pinned; the people whose duty changes get a Slack DM.`}
-          confirmLabel="Move and notify"
-          run={(preview) => unwrap(api.POST("/api/rotation/move", { body: { from_date: move.from, to_date: move.to, role: move.role, preview } }))}
-        />
-      ) : null}
-      <MarkOutDialog
-        open={markOut !== null}
-        onOpenChange={(o) => !o && setMarkOut(null)}
-        people={data.pool}
-        fixedPerson={can(me, "rotation.mark_out") ? null : me?.person}
-        defaultDate={markOut || todayIso}
-      />
+      <div className="rotation-switch" role="group" aria-label="Planning period">
+        {(Object.keys(periods) as Period[]).map(p => <button key={p} aria-pressed={p === period}
+          onClick={() => go(day?.date ?? selected, p, day?.date ?? selected)}>{periods[p]}</button>)}
+      </div>
     </div>
-  );
+    {(start !== range.start || end !== range.end) && <p className="t-helper">Showing the available schedule from {dayLabel(start)} to {dayLabel(end)}. Planning extends 120 days ahead.</p>}
+    <section className="rotation-summary" aria-label="Coverage in selected period">
+      {summary.map(([key,title,value,warn]) => <button type="button" key={key} aria-pressed={filter === key} onClick={() => {
+        setFilter(filter === key ? null : key);setMine(false);
+      }}>
+        <span className="text-[13px] text-muted-ink">{title}</span>
+        <strong className={cn("text-[15px] font-semibold", warn && (key === "coverage" ? "text-bad" : "text-warn"))}>{value}</strong>
+      </button>)}
+    </section>
+    {filter === "load" && <Panel>
+      <PanelHeader help="rotation.fairness" title="Duty distribution" meta={"Fair share · " + data.fair_share + " on duty"} />
+      <div className="overflow-x-auto"><table className="w-full text-right text-[13px] whitespace-nowrap">
+        <thead className="text-muted-ink"><tr>{["Reviewer","On duty","Backup","Days out","Open now"].map(h => <th key={h} className="px-4 py-2 font-medium first:text-left">{h}</th>)}</tr></thead>
+        <tbody>{data.fairness.map(f => <tr key={f.person.id} className="num border-t border-line-soft [&>td]:px-4 [&>td]:py-2">
+          <td className="text-left">{f.person.full_name}</td><td>{f.master}</td><td>{f.secondary}</td><td>{f.out_days}</td>
+          <td className={(f.open_mrs ?? 0) >= data.limit ? "font-semibold text-warn" : ""}>{f.open_mrs} / {data.limit}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </Panel>}
+    {editable && !!draft.length && <section className="rounded-lg border border-line bg-tint p-4 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong className="mr-auto font-semibold">Draft · {draftDates.length} dates</strong>
+        <Button size="sm" variant="outline" onClick={() => saveDraft([])}>Discard</Button>
+        <Button size="sm" onClick={() => setReview([])}>Review draft</Button>
+      </div>
+      <p className="my-2 text-[13px]">Saved in this tab. The calendar shows published assignments.</p>
+      {draft.map((e,i) => <div key={e.day} className="flex items-center justify-between gap-1 text-[13px]">
+        {describe(e)}{e.kind === "set" && " · " + [e.master,e.secondary].map(id => data.pool.find(p => p.id === id)?.name ?? id).join(" / ")}
+        <Button size="icon-sm" variant="ghost" aria-label={"Remove " + describe(e)} onClick={() => saveDraft(draft.filter((_,idx) => i !== idx))}><X /></Button>
+      </div>)}
+    </section>}
+    <div className="flex flex-wrap items-center gap-3">
+      <div role="group" aria-label="View" className="rotation-switch">
+        {(["timeline","list"] as const).map(v => <button key={v} aria-pressed={view === v} onClick={() => saveView(v)}>{v === "timeline" ? "Timeline" : "List"}</button>)}
+      </div>
+      {inPool && <button className="text-[13px] font-medium text-action" aria-pressed={mine} onClick={() => {setMine(!mine);setFilter(null);}}>{mine ? "Show everyone" : "My days"}</button>}
+      {filter && <button className="flex items-center gap-1 text-[13px] text-action" onClick={() => setFilter(null)}>{summary.find(s => s[0] === filter)?.[1]} <X size={14} /></button>}
+      <label className="ml-auto flex max-w-full items-center gap-2 text-[13px] text-muted-ink">
+        <CalendarDays size={16} /><input type="date" aria-label="Jump to date" className="min-w-0 rounded-md border border-line bg-panel p-2 text-ink"
+          min={min} max={max} value={day?.date ?? selected} onChange={e => {
+            const v = e.target.value;
+            if (validDate(v) && v >= min && v <= max) go(v, period, v);
+          }} />
+      </label>
+    </div>
+    {!!missing.length && <p className="t-helper">{missing.length} past working days without saved assignments are excluded from this view.</p>}
+    {upcoming.error && <p role="alert" className="text-warn">Other dates couldn’t load. Only dates in this period are available for swaps.</p>}
+    {!days.some(d => d.is_workday) ? <p className="dawn-empty">No matching duty days in this period.</p> :
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_clamp(308px,29vw,340px)]">
+        <Panel className="min-w-0 overflow-hidden">
+          <PanelHeader help="rotation.calendar" title={view === "timeline" ? "Duty calendar" : "Duty days"} meta={days.filter(d => d.is_workday).length + " working days"} />
+          {view === "timeline" ? <Timeline
+            key={start + end + filter + String(mine)}
+            days={days} people={mine ? data.pool.filter(p => p.id === person) : data.pool}
+            selected={day?.date ?? null} onSelect={select} editable={editable} unreadable={unreadable}
+            fair={filter && filter !== "load" ? [0,days.length] : [data.range_fair[0] ?? 0,data.range_fair[1] ?? 0]}
+            onMove={m => setReview([{kind:m.role,day:m.from,other:m.to}])} /> :
+            <DayList days={days} selected={day?.date ?? null} onSelect={select} unreadable={unreadable}
+              canManage={can(me,"read.connections")} mine={mine ? person : null}
+              unreadableNames={data.pool.filter(p => days.some(d => !d.is_past && d.unverified.includes(p.id))).map(p => p.name)} />}
+        </Panel>
+        {panel}
+      </div>}
+    {editable && review && <PlanDialog edits={[...draft,...review]} onClose={() => setReview(null)}
+      onStage={review.length ? () => {saveDraft([...draft,...review]);setReview(null);setSheet(false);} : undefined}
+      onPublished={() => {saveDraft([]);setSheet(false);}} />}
+    <MarkOutDialog open={markOut !== null} onOpenChange={o => !o && setMarkOut(null)} people={data.pool}
+      fixedPerson={can(me,"rotation.mark_out") ? null : me.person} defaultDate={markOut || today} />
+  </div>;
 }
 
 export default function RotationPage() {
-  return (
-    <Suspense>
-      <RotationInner />
-    </Suspense>
-  );
+  const me = useMe();
+  return <Suspense fallback={<Loading rows={5} />}><RotationInner key={me?.role + ":" + me?.person?.id} /></Suspense>;
 }

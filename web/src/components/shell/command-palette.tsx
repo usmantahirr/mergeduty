@@ -13,7 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { api, unwrap } from "@/lib/api";
+import { api, unwrap, useApiQuery } from "@/lib/api";
 import { usePrefetchRoute } from "@/lib/prefetch";
 import { can, useMe } from "./providers";
 import { manageGroups, navItems, todayHref } from "./nav";
@@ -24,6 +24,8 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
   const prefetch = usePrefetchRoute();
   const me = useMe();
   const [q, setQ] = useState("");
+  const today = useApiQuery(["today"], () => unwrap(api.GET("/api/today")), { enabled: open && can(me, "rotation.handover") });
+  const leading = !!me?.person && me.person.id === today.data?.today?.master?.id;
   const mrs = useQuery({
     queryKey: ["search", me?.role, me?.person?.id, q],
     queryFn: () => unwrap(api.GET("/api/mrs/search", { params: { query: { q } } })),
@@ -31,24 +33,30 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
   });
 
   useEffect(() => {
-    let g = false;
+    let prefixUntil = 0;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (e.defaultPrevented || e.isComposing || e.repeat) return;
+      if (performance.now() >= prefixUntil && !e.metaKey && !e.ctrlKey && e.key !== "g") return;
+      const target = e.target instanceof Element ? e.target : null;
+      const overlay = document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && (open || !overlay)) {
         e.preventDefault();
         setOpen(!open);
         return;
       }
-      if (typing) return;
-      if (g) {
-        g = false;
+      if (open || overlay || e.metaKey || e.ctrlKey || e.altKey ||
+          target?.closest('input,textarea,select,[contenteditable],[role="combobox"],[role="textbox"]')) {
+        prefixUntil = 0;
+        return;
+      }
+      if (performance.now() < prefixUntil) {
+        prefixUntil = 0;
         const to = { t: "/", c: "/rotation", i: "/insights", p: "/manage/people", a: "/manage/audit", m: "/my-duty" }[e.key];
         const pages = [...navItems(me).map(n => n.href), ...manageGroups(me).flatMap(g => g.items.map(i => i.href))];
         if (to && pages.includes(to)) router.push(to === "/" ? todayHref(me) : to);
         return;
       }
-      if (e.key === "g") g = true;
+      if (e.key === "g") prefixUntil = performance.now() + 1200;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,7 +84,13 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
         <CommandEmpty>Nothing matches. Try an MR number like 919.</CommandEmpty>
         <CommandGroup heading="Merge requests">
           {(mrs.data ?? []).slice(0, 8).map((m) => (
-            <CommandItem key={m.id} value={`${m.ref} ${m.title}`} onSelect={() => go(`/?mr=${m.id}`)}>
+            <CommandItem key={m.id} value={`${m.ref} ${m.title}`} onSelect={() => {
+              const next = new URLSearchParams(window.location.search);
+              next.set("mr", m.id);
+              next.delete("action");
+              setOpen(false);
+              router.push("?" + next, { scroll: false });
+            }}>
               <span className="num w-12 shrink-0 font-mono text-[12px] text-muted-ink">{m.ref}</span>
               <span className="min-w-0 flex-1 truncate">{m.title}</span>
               <span className="t-meta w-14 shrink-0 text-right">{m.state === "opened" ? "open" : m.state}</span>
@@ -84,7 +98,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: 
           ))}
         </CommandGroup>
         <CommandGroup heading="Actions">
-          {can(me, "rotation.handover") ? (
+          {leading && can(me, "rotation.handover") ? (
             <CommandItem onSelect={() => go("/?action=handover")}>Hand over today</CommandItem>
           ) : null}
           {can(me, "rotation.mark_out") ? (

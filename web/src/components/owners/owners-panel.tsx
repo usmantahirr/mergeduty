@@ -6,11 +6,11 @@ import { ErrorState, Loading, Panel, PanelHeader, Tag } from "@/components/md/bi
 import { can, useMe } from "@/components/shell/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConfirmAction } from "@/components/md/confirm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { api, type Schemas, unwrap, useAction, useApiQuery } from "@/lib/api";
+import { api, type Schemas, unwrap, useApiQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Rule = Schemas["OwnerRuleRow"];
@@ -21,31 +21,28 @@ function RuleDialog({ repo, rule, onClose }: { repo: string; rule: Rule | "new" 
   const [pattern, setPattern] = useState(editing?.pattern ?? "");
   const [owners, setOwners] = useState<string[]>(editing?.owners.map((o) => o.id) ?? []);
   const [override, setOverride] = useState(editing?.override ?? false);
-  const save = useAction(() =>
-    editing && editing.source === "portal"
-      ? unwrap(api.PUT("/api/owners/{rule_id}", { params: { path: { rule_id: editing.id } }, body: { repo, pattern, owners, override } }))
-      : unwrap(api.POST("/api/owners", { body: { repo, pattern, owners, override: editing?.source === "codeowners" ? true : override } })),
-  );
   if (!rule) return null;
   const people = me?.personas?.engineer ?? [];
   const isOverride = editing?.source === "codeowners";
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isOverride ? `Override ${editing?.pattern}` : editing ? "Edit owner rule" : "Add owner rule"}</DialogTitle>
-          <DialogDescription>
-            Saved in MergeDuty only. The CODEOWNERS file in GitLab is never changed.
-          </DialogDescription>
-        </DialogHeader>
+    <ConfirmAction open onOpenChange={onClose} confirmLabel="Save rule"
+      title={isOverride ? "Override " + editing?.pattern : editing ? "Edit owner rule" : "Add owner rule"}
+      body="Only MergeDuty rules change. The preview compares paths seen in sample MRs."
+      ready={!!pattern.trim() && !!owners.length} inputsKey={JSON.stringify([repo, pattern, owners, override])}
+      run={(preview, version) => {
+        const body = { repo, pattern, owners, override: isOverride || override, preview, version };
+        return editing?.source === "portal"
+          ? unwrap(api.PUT("/api/owners/{rule_id}", { params: { path: { rule_id: editing.id } }, body }))
+          : unwrap(api.POST("/api/owners", { body }));
+      }}>
         <div className="space-y-1.5">
           <Label htmlFor="o-pattern">Path pattern</Label>
           <Input id="o-pattern" className="font-mono" placeholder="modules/billing/**" value={pattern} onChange={(e) => setPattern(e.target.value)} disabled={isOverride} />
           <p className="text-[12px] text-muted-ink">** matches any folders, * one name. Later rules win, as in CODEOWNERS.</p>
         </div>
         <div className="space-y-1.5">
-          <Label>Owners</Label>
-          <div className="grid grid-cols-3 gap-1.5">
+          <span className="font-medium">Owners</span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {people.map((p) => (
               <label key={p.id} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[13px]">
                 <Checkbox checked={owners.includes(p.id)} onCheckedChange={(v) => setOwners(v ? [...owners, p.id] : owners.filter((x) => x !== p.id))} />
@@ -60,14 +57,7 @@ function RuleDialog({ repo, rule, onClose }: { repo: string; rule: Rule | "new" 
             Replace the CODEOWNERS rule with the same pattern
           </label>
         ) : null}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!pattern.trim() || !owners.length || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: onClose })}>
-            Save rule
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </ConfirmAction>
   );
 }
 
@@ -117,16 +107,16 @@ export function OwnersPanel() {
   const [dialog, setDialog] = useState<Rule | "new" | null>(null);
   const [raw, setRaw] = useState(false);
   const q = useApiQuery(["owners", repo], () => unwrap(api.GET("/api/owners", { params: { query: { repo } } })));
-  const del = useAction((id: string) => unwrap(api.DELETE("/api/owners/{rule_id}", { params: { path: { rule_id: id } } })));
+  const [remove, setRemove] = useState<Rule>();
   const edit = can(me, "owners.edit");
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto text-[13px] text-muted-ink">Read from each repo&apos;s CODEOWNERS file, plus rules set here. Escalations tag these owners.</span>
+        <span className="text-[13px] font-medium text-muted-ink">Repository</span>
         <Select value={repo} onValueChange={setRepo}>
-          <SelectTrigger className="h-9 w-[220px] bg-panel" aria-label="Repository"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full bg-panel sm:w-[260px]" aria-label="Repository"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(d?.repos ?? [{ id: "messaging", path: "infra/messaging-terraform" }]).map((r) => <SelectItem key={r.id} value={r.id}>{r.path}</SelectItem>)}
           </SelectContent>
@@ -170,7 +160,7 @@ export function OwnersPanel() {
                           <>
                             <Button variant="ghost" size="sm" onClick={() => setDialog(r)}>{r.source === "codeowners" ? "Override" : "Edit"}</Button>
                             {r.source === "portal" ? (
-                              <Button variant="ghost" size="sm" onClick={() => del.mutate(r.id)}>Remove</Button>
+                              <Button variant="ghost" size="sm" onClick={() => setRemove(r)}>Remove</Button>
                             ) : null}
                           </>
                         ) : null}
@@ -184,6 +174,11 @@ export function OwnersPanel() {
           <PathTester repo={repo} />
         </div>
       )}
+      {remove && <ConfirmAction open destructive onOpenChange={() => setRemove(undefined)} title={"Remove " + remove.pattern + "?"}
+        confirmLabel="Remove rule" body="Compare affected paths from sample MRs before removing this rule."
+        run={(preview, version) => unwrap(api.DELETE("/api/owners/{rule_id}", {
+          params: { path: { rule_id: remove.id }, query: { preview, version } },
+        }))} />}
       {dialog ? <RuleDialog key={dialog === "new" ? "new" : dialog.id} repo={repo} rule={dialog} onClose={() => setDialog(null)} /> : null}
     </div>
   );

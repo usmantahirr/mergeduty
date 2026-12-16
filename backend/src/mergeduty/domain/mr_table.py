@@ -29,6 +29,7 @@ class Row:
     approvals_given: int
     approvals_required: int
     opened_at: datetime
+    ready_at: datetime
     waited_minutes: int | None  # working minutes to the first review; None if not reviewed yet
     state: str  # opened | merged | closed
     outcome: str
@@ -52,6 +53,8 @@ class Filters:
     destroys: bool = False
     opened_from: date | None = None
     opened_to: date | None = None
+    ready_from: date | None = None
+    ready_to: date | None = None
     waited_min: int | None = None  # minutes
     waited_max: int | None = None
 
@@ -71,13 +74,16 @@ def matches(r: Row, f: Filters) -> bool:
     d = r.opened_at.date()
     if (f.opened_from and d < f.opened_from) or (f.opened_to and d > f.opened_to):
         return False
+    ready = r.ready_at.date()
+    if (f.ready_from and ready < f.ready_from) or (f.ready_to and ready > f.ready_to):
+        return False
     if f.waited_min is not None and (r.waited_minutes is None or r.waited_minutes < f.waited_min):
         return False
     return not (f.waited_max is not None and (r.waited_minutes is None or r.waited_minutes > f.waited_max))
 
 
 SORTABLE = ("priority", "ref", "title", "repo", "author", "team", "env", "size", "cm", "effort", "approvals",
-            "opened", "waited", "state", "outcome")
+            "opened", "ready", "waited", "state", "outcome")
 _SIZE = {"XS": 0, "S": 1, "M": 2, "L": 3, "XL": 4}
 _EFFORT = {"low": 0, "medium": 1, "high": 2}
 
@@ -94,6 +100,7 @@ def _key(r: Row, name: str) -> tuple:
         "team": r.team.lower(), "env": ("prod" not in r.envs, ",".join(r.envs)),
         "size": _SIZE.get(r.size or ""), "cm": r.cm, "effort": _EFFORT.get(r.effort or ""),
         "approvals": (r.approvals_given >= r.approvals_required, r.approvals_given), "opened": r.opened_at,
+        "ready": r.ready_at,
         "waited": r.waited_minutes, "state": r.state, "outcome": r.outcome.lower(),
     }[name]
     return (v is None, v if v is not None else 0)

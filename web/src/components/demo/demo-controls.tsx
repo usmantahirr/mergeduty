@@ -60,7 +60,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
         <span className="text-[13px] font-semibold">Inject an MR</span>
         <div className="flex flex-wrap items-center gap-1.5">
           <Select value={scenario} onValueChange={setScenario}>
-            <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="MR scenario" className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               {d.scenarios.map((s) => (
                 <SelectItem key={s.key} value={s.key} disabled={!s.remaining}>

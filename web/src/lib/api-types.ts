@@ -339,6 +339,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rotation/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Plan */
+        post: operations["publish_plan_api_rotation_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rotation/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Availability */
+        post: operations["availability_api_rotation_availability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rotation/handover": {
         parameters: {
             query?: never;
@@ -1699,6 +1733,9 @@ export interface components {
         };
         /** ActionResult */
         ActionResult: {
+            plan?: components["schemas"]["PlanImpact"] | null;
+            /** Version */
+            version?: number | null;
             /**
              * Ok
              * @default true
@@ -1720,6 +1757,13 @@ export interface components {
         };
         /** ActiveBody */
         ActiveBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /** Active */
             active: boolean;
         };
@@ -1743,6 +1787,13 @@ export interface components {
         };
         /** AddPersonBody */
         AddPersonBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /** Email */
             email: string;
             /**
@@ -1757,24 +1808,28 @@ export interface components {
             role?: string;
             /** Position */
             position?: number | null;
-            /**
-             * Preview
-             * @default false
-             */
-            preview?: boolean;
         };
         /** AddToPoolBody */
         AddToPoolBody: {
-            /** Position */
-            position?: number | null;
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** Position */
+            position?: number | null;
         };
         /** ApproveBody */
         ApproveBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /**
              * Note
              * @default
@@ -1785,11 +1840,6 @@ export interface components {
              * @default false
              */
             checked_dependents?: boolean;
-            /**
-             * Preview
-             * @default false
-             */
-            preview?: boolean;
         };
         /** AreaRuleModel */
         AreaRuleModel: {
@@ -1845,6 +1895,10 @@ export interface components {
         };
         /** AuditView */
         AuditView: {
+            /** Names */
+            names: {
+                [key: string]: string;
+            };
             /** Rows */
             rows: components["schemas"]["AuditRow"][];
             /** Actors */
@@ -1879,6 +1933,39 @@ export interface components {
             team_groups: {
                 [key: string]: string;
             }[];
+        };
+        /** AvailabilityBody */
+        AvailabilityBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** Keys */
+            keys: string[];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "request" | "confirm" | "decline";
+        };
+        /** AvailabilityCheck */
+        AvailabilityCheck: {
+            /** Key */
+            key: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "backup";
+            person: components["schemas"]["PersonRef"];
         };
         /**
          * BotsBlock
@@ -1972,15 +2059,6 @@ export interface components {
              */
             email?: boolean;
         };
-        /** ChartAnswer */
-        ChartAnswer: {
-            /** Question */
-            question: string;
-            /** Answer */
-            answer: string;
-            /** Use It */
-            use_it: string;
-        };
         /** CheckItemView */
         CheckItemView: {
             /** Text */
@@ -2015,15 +2093,6 @@ export interface components {
             /** Detail */
             detail: string;
         };
-        /** ChecklistView */
-        ChecklistView: {
-            /** Before Share */
-            before_share: number | null;
-            /** Recent Share */
-            recent_share: number | null;
-            /** Rates */
-            rates: components["schemas"]["FieldRate"][];
-        };
         /** ClockBody */
         ClockBody: {
             /**
@@ -2053,6 +2122,8 @@ export interface components {
         };
         /** ConfirmIssue */
         ConfirmIssue: {
+            /** Shift Keys */
+            shift_keys?: string[] | null;
             /** Key */
             key: string;
             /** Version */
@@ -2079,13 +2150,15 @@ export interface components {
         };
         /** DeactivateBody */
         DeactivateBody: {
-            /** Off */
-            off: boolean;
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** Off */
+            off: boolean;
         };
         /** DeadLetterView */
         DeadLetterView: {
@@ -2198,6 +2271,8 @@ export interface components {
         };
         /** EscalatePreview */
         EscalatePreview: {
+            /** Version */
+            version: number;
             /** Channel */
             channel: string;
             /** Owners */
@@ -2244,6 +2319,11 @@ export interface components {
         };
         /** FairRow */
         FairRow: {
+            /**
+             * Open Mrs
+             * @default 0
+             */
+            open_mrs?: number;
             person: components["schemas"]["PersonRef"];
             /** Master */
             master: number;
@@ -2272,17 +2352,6 @@ export interface components {
             group: string;
             /** Kind */
             kind: string;
-        };
-        /** FieldRate */
-        FieldRate: {
-            /** Field */
-            field: string;
-            /** Label */
-            label: string;
-            /** Before */
-            before: number;
-            /** Recent */
-            recent: number;
         };
         /** FindingRow */
         FindingRow: {
@@ -2388,29 +2457,6 @@ export interface components {
              */
             count?: number;
         };
-        /** InsightTile */
-        InsightTile: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Value */
-            value: string;
-            /** Change */
-            change: string | null;
-            /** Sub */
-            sub: string;
-            /** Spark */
-            spark: (number | null)[];
-            /** N */
-            n: string;
-            /** Hover */
-            hover: string;
-            /** Tone */
-            tone: string;
-            /** Href */
-            href?: string | null;
-        };
         /** InsightsView */
         InsightsView: {
             /** Period */
@@ -2428,23 +2474,23 @@ export interface components {
              * Format: date
              */
             launch: string;
-            /** Since Label */
-            since_label: string;
-            /** Tiles */
-            tiles: components["schemas"]["InsightTile"][];
+            current: components["schemas"]["PeriodSummary"];
+            previous: components["schemas"]["PeriodSummary"] | null;
+            /** Launch Comparison */
+            launch_comparison: components["schemas"]["PeriodSummary"][];
+            /** Zone */
+            zone: string;
             /** Trend */
             trend: components["schemas"]["TrendWeek"][];
+            /** Open Work */
+            open_work: {
+                [key: string]: components["schemas"]["OpenWork"][];
+            };
             /** Target Hours */
             target_hours: number | null;
             /** Split */
             split: components["schemas"]["SplitBarView"][];
-            checklist: components["schemas"]["ChecklistView"];
-            quality: components["schemas"]["QualityView"];
             heatmap: components["schemas"]["Heatmap"];
-            /** Answers */
-            answers: {
-                [key: string]: components["schemas"]["ChartAnswer"];
-            };
             load: components["schemas"]["LoadView"] | null;
             /** Repos */
             repos: {
@@ -2453,6 +2499,9 @@ export interface components {
         };
         /** Intervention */
         Intervention: {
+            risk?: components["schemas"]["WatchedRisk"] | null;
+            /** Checks */
+            checks?: components["schemas"]["AvailabilityCheck"][];
             /** Key */
             key: string;
             /** Kind */
@@ -2511,6 +2560,9 @@ export interface components {
         };
         /** LinkResult */
         LinkResult: {
+            plan?: components["schemas"]["PlanImpact"] | null;
+            /** Version */
+            version?: number | null;
             /**
              * Ok
              * @default true
@@ -2552,8 +2604,22 @@ export interface components {
             decisions: number;
             /** Days Master */
             days_master: number;
+            /** Days Backup */
+            days_backup: number;
+            /** Backup Reviews */
+            backup_reviews: number;
+            /** On Duty Reviews */
+            on_duty_reviews: number;
+            /** Open Now */
+            open_now: number;
+            /** Reviews */
+            reviews: components["schemas"]["ReviewEvidence"][];
             /** Out Days */
             out_days: number;
+            /** Weeks Above */
+            weeks_above: number;
+            /** Assignments */
+            assignments: components["schemas"]["ReviewEvidence"][];
             /**
              * Weeks Outside
              * @default 0
@@ -2592,6 +2658,10 @@ export interface components {
         };
         /** MRDetail */
         MRDetail: {
+            /** Previous Changes */
+            previous_changes: components["schemas"]["PreviousChange"][];
+            /** Updated After Request */
+            updated_after_request: boolean;
             followup: components["schemas"]["PersonRef"] | null;
             /** Id */
             id: string;
@@ -2667,6 +2737,9 @@ export interface components {
             owners: components["schemas"]["OwnerRow"][];
             /** Timeline */
             timeline: components["schemas"]["TimelineItem"][];
+            latest_outcome: components["schemas"]["TimelineItem"] | null;
+            /** Can Take */
+            can_take: boolean;
             /** Assignments */
             assignments: components["schemas"]["AssignmentView"][];
             /** Decisions */
@@ -2682,6 +2755,8 @@ export interface components {
             /** Description */
             description: string;
             bots: components["schemas"]["BotsBlock"];
+            /** Pass Candidates */
+            pass_candidates: components["schemas"]["PersonRef"][];
             /** Answer */
             answer: string;
             /** Answer Tone */
@@ -2785,6 +2860,11 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            /**
+             * Ready At
+             * Format: date-time
+             */
+            ready_at: string;
             /** Waited Minutes */
             waited_minutes: number | null;
             /** State */
@@ -2814,6 +2894,13 @@ export interface components {
         };
         /** MarkOutBody */
         MarkOutBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /** Person */
             person: string;
             /**
@@ -2831,14 +2918,11 @@ export interface components {
              * @default
              */
             title?: string;
-            /**
-             * Preview
-             * @default false
-             */
-            preview?: boolean;
         };
         /** Me */
         Me: {
+            /** Rotation Name */
+            rotation_name: string;
             /** Role */
             role: string;
             person: components["schemas"]["PersonRef"] | null;
@@ -2865,6 +2949,13 @@ export interface components {
          */
         MoveDutyBody: {
             /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /**
              * From Date
              * Format: date
              */
@@ -2876,19 +2967,23 @@ export interface components {
             to_date: string;
             /** Role */
             role: string;
+        };
+        /** MoveMRsBody */
+        MoveMRsBody: {
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
-        };
-        /** MoveMRsBody */
-        MoveMRsBody: {
+            /** Version */
+            version?: number | null;
             /** To */
             to?: string | null;
         };
         /** MyDuty */
         MyDuty: {
+            /** Availability */
+            availability?: components["schemas"]["AvailabilityCheck"][];
             person: components["schemas"]["PersonRef"] | null;
             /**
              * In Pool
@@ -2927,15 +3022,17 @@ export interface components {
         /** NoteBody */
         NoteBody: {
             /**
-             * Note
-             * @default
-             */
-            note?: string;
-            /**
              * Preview
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
         };
         /** OOOView */
         OOOView: {
@@ -2959,6 +3056,25 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /** OpenWork */
+        OpenWork: {
+            /** Mode */
+            mode: string;
+            /** Waiting */
+            waiting: boolean;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Repo */
+            repo: string;
+            /** Ref */
+            ref: string;
+            /** Responsible */
+            responsible: string;
+            /** Elapsed */
+            elapsed: string;
+        };
         /** OwnerRow */
         OwnerRow: {
             /** Path */
@@ -2972,6 +3088,13 @@ export interface components {
         };
         /** OwnerRuleBody */
         OwnerRuleBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /** Repo */
             repo: string;
             /** Pattern */
@@ -3030,13 +3153,15 @@ export interface components {
         };
         /** PassBody */
         PassBody: {
-            /** To */
-            to: string;
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** To */
+            to: string;
         };
         /** PasswordBody */
         PasswordBody: {
@@ -3045,6 +3170,10 @@ export interface components {
         };
         /** PeopleView */
         PeopleView: {
+            /** Available Reviewers */
+            available_reviewers: components["schemas"]["PersonRef"][];
+            master: components["schemas"]["PersonRef"] | null;
+            secondary: components["schemas"]["PersonRef"] | null;
             /** Version */
             version: number;
             /** Pool */
@@ -3059,6 +3188,37 @@ export interface components {
             others: components["schemas"]["PersonFull"][];
             /** Out Of Office */
             out_of_office: components["schemas"]["OOOView"][];
+        };
+        /** PeriodSummary */
+        PeriodSummary: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Count */
+            count: number;
+            /** Pending */
+            pending: number;
+            /** Median */
+            median: number | null;
+            /** P90 */
+            p90: number | null;
+            /** Completed Median */
+            completed_median: number | null;
+            /** Completed P90 */
+            completed_p90: number | null;
+            /** Samples */
+            samples: number;
+            /** Merged */
+            merged: number;
+            /** Merge Median */
+            merge_median: number | null;
         };
         /** PersonFull */
         PersonFull: {
@@ -3101,12 +3261,66 @@ export interface components {
             /** Initials */
             initials: string;
         };
+        /** PlanBody */
+        PlanBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** Edits */
+            edits: components["schemas"]["PlanEdit"][];
+            /**
+             * Recalculate
+             * @default false
+             */
+            recalculate?: boolean;
+        };
         /** PlanCount */
         PlanCount: {
             /** Action */
             action: string;
             /** Count */
             count: number;
+        };
+        /** PlanDate */
+        PlanDate: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Before */
+            before: string[];
+            /** After */
+            after: string[];
+            /** Selected */
+            selected: boolean;
+            /** Pinned */
+            pinned: boolean;
+            /** Checks */
+            checks: string[];
+        };
+        /** PlanEdit */
+        PlanEdit: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "swap" | "master" | "secondary" | "set";
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Other */
+            other?: string | null;
+            /** Master */
+            master?: string | null;
+            /** Secondary */
+            secondary?: string | null;
         };
         /**
          * PlanEnvView
@@ -3134,6 +3348,38 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** PlanImpact */
+        PlanImpact: {
+            /** Dates */
+            dates: components["schemas"]["PlanDate"][];
+            /** Loads */
+            loads: components["schemas"]["PlanLoad"][];
+            /** Work */
+            work: components["schemas"]["PlanWork"][];
+            /** Retained */
+            retained: components["schemas"]["PlanWork"][];
+            /** People */
+            people: string[];
+            /** Channels */
+            channels: string[];
+            /** Limit */
+            limit: number;
+            /** Late */
+            late: number;
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+        };
+        /** PlanLoad */
+        PlanLoad: {
+            person: components["schemas"]["PersonRef"];
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+        };
         /** PlanRowView */
         PlanRowView: {
             /** Action */
@@ -3160,15 +3406,36 @@ export interface components {
             /** Envs */
             envs: components["schemas"]["PlanEnvView"][];
         };
+        /** PlanWork */
+        PlanWork: {
+            /** Id */
+            id: string;
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Risk */
+            risk: string | null;
+            /** Reason */
+            reason: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Followup */
+            followup: string | null;
+        };
         /** PoolOrderBody */
         PoolOrderBody: {
-            /** Order */
-            order: string[];
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /** Order */
+            order: string[];
         };
         /** PoolRow */
         PoolRow: {
@@ -3204,6 +3471,23 @@ export interface components {
              * @default false
              */
             preview?: boolean;
+            /** Version */
+            version?: number | null;
+        };
+        /** PreviousChange */
+        PreviousChange: {
+            /** Path */
+            path: string;
+            author: components["schemas"]["PersonRef"];
+            /** Ref */
+            ref: string;
+            /**
+             * Merged
+             * Format: date
+             */
+            merged: string;
+            /** Url */
+            url: string;
         };
         /** ProfileAccount */
         ProfileAccount: {
@@ -3276,28 +3560,6 @@ export interface components {
             /** Time Zone */
             time_zone: string;
         };
-        /** QualityView */
-        QualityView: {
-            /** Weeks */
-            weeks: components["schemas"]["QualityWeek"][];
-            /** Approved Missing Before */
-            approved_missing_before: number[];
-            /** Approved Missing After */
-            approved_missing_after: number[];
-            /** High Open Before */
-            high_open_before: number;
-            /** High Open After */
-            high_open_after: number;
-        };
-        /** QualityWeek */
-        QualityWeek: {
-            /** Label */
-            label: string;
-            /** Caught */
-            caught: number;
-            /** Approved Anyway */
-            approved_anyway: number;
-        };
         /** QueueItem */
         QueueItem: {
             /** Plan Exact */
@@ -3314,6 +3576,8 @@ export interface components {
             elapsed: string;
             /** Clock */
             clock: string;
+            /** Updated After Request */
+            updated_after_request: boolean;
             /** Owner Followup */
             owner_followup: string | null;
             followup: components["schemas"]["PersonRef"] | null;
@@ -3396,6 +3660,16 @@ export interface components {
             status: components["schemas"]["Flag"];
             /** More */
             more: string[];
+            /**
+             * Review In Gitlab
+             * @default false
+             */
+            review_in_gitlab?: boolean;
+            /**
+             * Featured
+             * @default false
+             */
+            featured?: boolean;
             /** Next Step */
             next_step: string;
             /** Next Urgent */
@@ -3440,6 +3714,13 @@ export interface components {
         /** ReassignBody */
         ReassignBody: {
             /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /**
              * Date
              * Format: date
              */
@@ -3448,11 +3729,6 @@ export interface components {
             master: string | null;
             /** Secondary */
             secondary: string | null;
-            /**
-             * Preview
-             * @default false
-             */
-            preview?: boolean;
         };
         /** RecoveryCodes */
         RecoveryCodes: {
@@ -3617,6 +3893,77 @@ export interface components {
             /** Taken Over */
             taken_over: string;
         };
+        /** Resolution */
+        Resolution: {
+            /** Actor */
+            actor: string | null;
+            /** Followup */
+            followup: string | null;
+            /** State */
+            state: string;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Repo */
+            repo: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Decision */
+            decision: string;
+            /** By Backup */
+            by_backup: boolean;
+        };
+        /** ReviewEvidence */
+        ReviewEvidence: {
+            /** Supporting */
+            supporting: string[];
+            /** Finished On */
+            finished_on: string | null;
+            /** Wait Minutes */
+            wait_minutes: number | null;
+            /** Merge Minutes */
+            merge_minutes: number | null;
+            /** Mine */
+            mine: boolean;
+            /** Authored */
+            authored: boolean;
+            /** Team */
+            team: string;
+            /** Missing */
+            missing: string[];
+            /** Risk */
+            risk: string | null;
+            /** Undeclared */
+            undeclared: boolean;
+            /** First */
+            first: string | null;
+            /** State */
+            state: string;
+            /** Mode */
+            mode: string;
+            /** Followup */
+            followup: string | null;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Repo */
+            repo: string;
+            /** Ref */
+            ref: string;
+            /** Duration */
+            duration: string | null;
+            /** Waiting */
+            waiting: boolean;
+            /** Reviewer */
+            reviewer: string | null;
+        };
         /** RiskRulesModel */
         RiskRulesModel: {
             /** Protected Types */
@@ -3648,6 +3995,21 @@ export interface components {
         };
         /** RotationDay */
         RotationDay: {
+            /** Checks */
+            checks?: components["schemas"]["AvailabilityCheck"][];
+            /** Recommendations */
+            recommendations?: {
+                [key: string]: string;
+            };
+            /** Pending */
+            pending?: string[];
+            /** Declined */
+            declined?: string[];
+            /**
+             * Editable
+             * @default false
+             */
+            editable?: boolean;
             /**
              * Date
              * Format: date
@@ -3671,6 +4033,10 @@ export interface components {
             reason: string;
             /** Out */
             out: components["schemas"]["PersonRef"][];
+            /** Unverified */
+            unverified: string[];
+            /** Confirmed */
+            confirmed: string[];
             /** Understaffed */
             understaffed: boolean;
             /** Skipped */
@@ -3768,6 +4134,13 @@ export interface components {
         };
         /** RotationView */
         RotationView: {
+            /** Limit */
+            limit: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
             /** Version */
             version: number;
             /**
@@ -3833,22 +4206,6 @@ export interface components {
             env_rules: {
                 [key: string]: string;
             }[];
-        };
-        /** SankeyLink */
-        SankeyLink: {
-            /** Source */
-            source: number;
-            /** Target */
-            target: number;
-            /** Value */
-            value: number;
-        };
-        /** SankeyNode */
-        SankeyNode: {
-            /** Name */
-            name: string;
-            /** Kind */
-            kind: string;
         };
         /** SaveViewBody */
         SaveViewBody: {
@@ -3919,6 +4276,13 @@ export interface components {
         };
         /** SlackActionBody */
         SlackActionBody: {
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
             /** Message Id */
             message_id: string;
             /** Action */
@@ -4026,6 +4390,8 @@ export interface components {
         };
         /** SplitBarView */
         SplitBarView: {
+            /** Ids */
+            ids: string[];
             /** Key */
             key: string;
             /** Label */
@@ -4049,6 +4415,13 @@ export interface components {
         /** SwapBody */
         SwapBody: {
             /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Version */
+            version?: number | null;
+            /**
              * A
              * Format: date
              */
@@ -4058,14 +4431,16 @@ export interface components {
              * Format: date
              */
             b: string;
+        };
+        /** SwapRequestBody */
+        SwapRequestBody: {
             /**
              * Preview
              * @default false
              */
             preview?: boolean;
-        };
-        /** SwapRequestBody */
-        SwapRequestBody: {
+            /** Version */
+            version?: number | null;
             /**
              * My Date
              * Format: date
@@ -4095,6 +4470,10 @@ export interface components {
              * Format: date
              */
             other_date: string;
+            /** Requester Role */
+            requester_role?: string | null;
+            /** Other Role */
+            other_role?: string | null;
             /** State */
             state: string;
         };
@@ -4130,10 +4509,8 @@ export interface components {
             watch: components["schemas"]["WatchRow"][];
             /** Teams */
             teams: components["schemas"]["TeamRow"][];
-            /** Sankey Nodes */
-            sankey_nodes: components["schemas"]["SankeyNode"][];
-            /** Sankey Links */
-            sankey_links: components["schemas"]["SankeyLink"][];
+            /** Live Watch */
+            live_watch: components["schemas"]["WatchRow"][];
             /** Risk Weeks */
             risk_weeks: components["schemas"]["RiskWeek"][];
             load: components["schemas"]["LoadView"];
@@ -4143,13 +4520,11 @@ export interface components {
             };
             /** Bot Reviewed */
             bot_reviewed: number;
-            /** Answers */
-            answers: {
-                [key: string]: components["schemas"]["ChartAnswer"];
-            };
         };
         /** TeamRow */
         TeamRow: {
+            /** Reviews */
+            reviews: components["schemas"]["ReviewEvidence"][];
             /** Team */
             team: string;
             /** Mrs */
@@ -4365,6 +4740,8 @@ export interface components {
             urgent_support: string[];
             /** Author Tasks */
             author_tasks: string[];
+            /** Author Waiting */
+            author_waiting: string[];
             /** Ranked */
             ranked: components["schemas"]["QueueItem"][];
             /** Week */
@@ -4422,6 +4799,14 @@ export interface components {
         };
         /** TrendWeek */
         TrendWeek: {
+            /** Finished */
+            finished: components["schemas"]["ReviewEvidence"][];
+            /** Resolved */
+            resolved: components["schemas"]["Resolution"][];
+            /** Open Ids */
+            open_ids: string[];
+            /** Reviews */
+            reviews: components["schemas"]["ReviewEvidence"][];
             /**
              * Week
              * Format: date
@@ -4488,6 +4873,16 @@ export interface components {
         };
         /** WatchRow */
         WatchRow: {
+            /** Source */
+            source: string;
+            /** Repo */
+            repo: string;
+            /** Exact */
+            exact: boolean;
+            /** Responsible */
+            responsible: string;
+            /** Protected */
+            protected: boolean;
             /** Mr Id */
             mr_id: string;
             /** Ref */
@@ -4516,6 +4911,23 @@ export interface components {
             outcome: string;
             /** Open */
             open: boolean;
+        };
+        /** WatchedRisk */
+        WatchedRisk: {
+            /** Ref */
+            ref: string;
+            /** Repo */
+            repo: string;
+            /** Title */
+            title: string;
+            /** Env */
+            env: string;
+            /** Resource */
+            resource: string;
+            /** Plan Exact */
+            plan_exact: boolean;
+            /** Reviewers */
+            reviewers: components["schemas"]["PersonRef"][];
         };
         /** WebhookUrlBody */
         WebhookUrlBody: {
@@ -4756,6 +5168,8 @@ export interface operations {
                 destroys?: boolean;
                 opened_from?: string | null;
                 opened_to?: string | null;
+                ready_from?: string | null;
+                ready_to?: string | null;
                 waited_min?: number | null;
                 waited_max?: number | null;
             };
@@ -4803,6 +5217,8 @@ export interface operations {
                 destroys?: boolean;
                 opened_from?: string | null;
                 opened_to?: string | null;
+                ready_from?: string | null;
+                ready_to?: string | null;
                 waited_min?: number | null;
                 waited_max?: number | null;
             };
@@ -5240,6 +5656,78 @@ export interface operations {
             };
         };
     };
+    publish_plan_api_rotation_plan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    availability_api_rotation_availability_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-mergeduty-role"?: string | null;
+                "x-mergeduty-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     handover_api_rotation_handover_post: {
         parameters: {
             query?: never;
@@ -5469,7 +5957,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PreviewBody"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -5565,6 +6057,8 @@ export interface operations {
         parameters: {
             query?: {
                 period?: string;
+                repo?: string;
+                clock?: string;
             };
             header?: {
                 "x-mergeduty-role"?: string | null;
@@ -6524,7 +7018,10 @@ export interface operations {
     };
     delete_owner_rule_api_owners__rule_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                preview?: boolean;
+                version?: number | null;
+            };
             header?: {
                 "x-mergeduty-role"?: string | null;
                 "x-mergeduty-user"?: string | null;

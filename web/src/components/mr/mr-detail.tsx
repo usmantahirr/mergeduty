@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, Clock, Maximize2, X } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, FileCode2, Maximize2, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 
 import { Avatar, ErrorState, Loading, Panel, PanelHeader, RiskChip, Tag } from "@/components/md/bits";
 import { IconButton, IconLink } from "@/components/md/icon-button";
@@ -25,7 +26,7 @@ const ANSWER_TONE: Record<string, string> = { red: "text-bad", amber: "text-warn
 
 function Chip({ children, title }: { children: React.ReactNode; title?: string }) {
   return (
-    <span title={title} className="num inline-flex items-center gap-1 rounded-md bg-subtle px-2 py-0.5 text-[12px] font-semibold text-muted-ink">
+    <span title={title} className="num inline-flex items-center gap-1 text-[13px] text-muted-ink">
       {children}
     </span>
   );
@@ -39,52 +40,93 @@ export function useMr(id: string | null) {
 
 export function MrDetailView({ id, inDrawer }: { id: string; inDrawer?: boolean }) {
   const q = useMr(id);
-  if (q.isLoading) return <Loading rows={4} />;
-  if (q.error || !q.data) return <ErrorState error={q.error} />;
-  return <MrBody mr={q.data} inDrawer={inDrawer} />;
+  if (q.isLoading || q.error || !q.data) return <>
+    {inDrawer && <SheetClose asChild><IconButton className="self-end" icon={X} label="Close (Esc)" /></SheetClose>}
+    {q.isLoading ? <Loading rows={4} /> : <ErrorState error={q.error} />}
+  </>;
+  return <MrBody key={id} mr={q.data} inDrawer={inDrawer} />;
+}
+
+const historyDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function DevelopmentHistory({ mr }: { mr: Schemas["MRDetail"] }) {
+  const changes = mr.previous_changes;
+  if (!changes.length) return null;
+  const line = (change: Schemas["PreviousChange"]) => {
+    const owners = mr.owners.find(row => row.path === change.path)?.owners ?? [];
+    return <div key={change.path} className="flex items-start gap-2.5 text-[13px] leading-5 text-muted-ink">
+      <FileCode2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0">
+        <code className="block text-xs leading-5 text-ink [overflow-wrap:anywhere]">{change.path}</code>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <span>Previous change · <span title={change.author.full_name} className="font-medium text-ink">{change.author.name}</span> ·{" "}
+            <a className="font-medium text-action hover:underline" href={change.url} target="_blank" rel="noreferrer"
+              aria-label={`Open ${change.ref} by ${change.author.full_name} in GitLab`}>{change.ref}</a>
+            {" · "}<time dateTime={change.merged}>{historyDate.format(new Date(change.merged))}</time>
+          </span>
+          {!!owners.length && <span>Area {owners.length === 1 ? "owner" : "owners"} · {owners.map(p => p.name).join(", ")}</span>}
+        </div>
+      </div>
+    </div>;
+  };
+  return <section aria-label="Previous changes">
+    <div className="px-4 py-3 sm:px-5">
+      <h2 className="t-card mb-2">File history</h2>
+      {line(changes[0])}
+      {changes.length > 1 && <details className="group mt-1.5 space-y-3">
+        <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1 pl-[26px] text-[13px] font-medium text-action hover:underline [&::-webkit-details-marker]:hidden">
+          Other contributors · {changes.length - 1}
+          <ChevronDown aria-hidden className="size-3.5 group-open:rotate-180" />
+        </summary>
+        {changes.slice(1).map(line)}
+      </details>}
+    </div>
+  </section>;
 }
 
 function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean }) {
+  const path = usePathname();
+  const origin = new URLSearchParams(useSearchParams().toString());
+  origin.delete("mr");
+  origin.delete("action");
+  const back = path + (origin.size ? "?" + origin : "");
   const [showComment, setShowComment] = useState(false);
   const [allChanges, setAllChanges] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const destroys = mr.changes.filter((c) => c.action === "delete" || c.action === "replace");
-  const shown = allChanges ? mr.changes : destroys;
+  const shown = allChanges ? mr.changes : destroys.length ? destroys : mr.changes.slice(0, 5);
+  const resource = useRef<HTMLTableRowElement>(null);
+  const evidence = evidenceLabel(mr);
+  const escalation = mr.escalation;
+  const focus = destroys.find(c => c.declared === false) ?? destroys[0];
   return (
-    <div className="flex flex-col gap-5">
-      {/* MR drawer readability pass (8 Dec): title, one answer line, chips, one primary action. Nothing is said twice. */}
-      <header className="flex flex-col gap-2.5">
+    <div className="dawn-detail flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
+      <header className="dawn-brief">
         <div className="flex items-center gap-2">
-          <span className="num t-meta font-mono" title={mr.repo_path}>
-            {mr.ref} · {mr.repo}
+          <span className="dawn-date" title={mr.repo_path}>
+            {mr.repo} / {mr.ref} {mr.envs.length > 0 && " · " + mr.envs.join(", ")}
           </span>
         </div>
         {/* Research 8 Dec: expand and close are one IconButton style, centred on the title's first line, 4 px apart. */}
         <div className="flex items-start gap-3">
-          <h1 className={cn("t-page min-w-0 flex-1", inDrawer && "text-[20px] leading-7")}>{mr.title}</h1>
+          <h1 className="dawn-title min-w-0 flex-1">{mr.title}</h1>
           {inDrawer ? (
             <div className="-mr-1 flex h-7 shrink-0 items-center gap-1">
-              <IconLink icon={Maximize2} label="Open the full page" href={`/mr?id=${mr.id}`} />
+              <IconLink icon={Maximize2} label="Open the full page" href={"/mr?" + new URLSearchParams({ id: mr.id, back })} />
               <SheetClose asChild>
                 <IconButton icon={X} label="Close (Esc)" />
               </SheetClose>
             </div>
           ) : null}
         </div>
-        <p className={cn("text-[14px] leading-5 font-semibold", ANSWER_TONE[mr.answer_tone] ?? "text-ink")}>{compactDuration(mr.answer)}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Chip title={`${mr.author.full_name}, ${mr.author_team} team`}>
-            {mr.author.name} ({mr.author_team})
+            By {mr.author.name} · {mr.author_team}
           </Chip>
-          {mr.reviewers.length ? (
-            <span className="inline-flex -space-x-1.5" title={`Reviewers: ${mr.reviewers.map((r) => r.full_name).join(", ")}`}>
-              {mr.reviewers.map((r) => (
-                <Avatar key={r.id} person={r} size={24} />
-              ))}
-            </span>
-          ) : (
-            <Chip>no reviewer yet</Chip>
-          )}
+          {mr.assignee && <Chip title={mr.assignment_reason ?? undefined}>Review owner · {mr.assignee.name}</Chip>}
+          {mr.bots.repo_mode === "watching" ?
+            <Chip>GitLab reviewers · {mr.reviewers.map(r => r.full_name).join(", ") || "Unassigned"}</Chip>
+            : !mr.assignee && <Chip>No reviewer yet</Chip>}
           <Chip title="Working hours since it was ready">
             <Clock className="size-3" aria-hidden /> {compactDuration(mr.age_label)}
           </Chip>
@@ -94,24 +136,52 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
             </Chip>
           ) : null}
         </div>
-          {mr.escalation ? (
-            <Panel className="px-5 py-3 text-[13px]">
-              <span className={mr.escalation.state === "open" ? "font-semibold text-bad" : "font-semibold text-good"}>
-                Escalation {mr.escalation.state}
-              </span>{" "}
-              · owner {mr.escalation.owner?.name ?? "the team channel"} · tagged {mr.escalation.tagged.map((p) => p.name).join(", ")}
-              {mr.escalation.note ? <div className="mt-1 text-muted-ink">{mr.escalation.note}</div> : null}
-            </Panel>
-          ) : null}
+        <div className="border-t border-line pt-3">
+          {evidence.warning && <p className="mb-1 text-[15px] font-semibold text-warn">{evidence.warning}</p>}
+          {evidence.warning && !mr.plan_exact && <p className="text-sm">Verify the current plan in GitLab before deciding.</p>}
+          {(!evidence.warning || mr.plan_exact || escalation?.state === "open") &&
+            <p className={cn("text-[15px] font-semibold", ANSWER_TONE[mr.answer_tone] ?? "text-ink")}>
+              {compactDuration(mr.answer)}
+            </p>}
+          {escalation?.state === "open" && <div className="mt-1.5 space-y-1 text-[13px] leading-5">
+            {escalation.note && <p>{escalation.note}</p>}
+            {!!escalation.tagged.length && <p className="text-muted-ink">Tagged · {escalation.tagged.map(p => p.name).join(", ")}</p>}
+          </div>}
+          {focus && <p className="mt-1 text-sm">
+            {focus.risk && <RiskChip level={focus.risk} />} <button type="button" className="text-left font-mono text-[13px] text-action underline underline-offset-2 [overflow-wrap:anywhere]"
+              onClick={() => { resource.current?.focus({ preventScroll: true }); resource.current?.scrollIntoView({ block: "center" }); }}>
+              {focus.address}
+            </button>
+            {destroys.length > 1 && <span className="text-muted-ink"> +{destroys.length - 1} more</span>}
+          </p>}
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-ink">
+            <span title={mr.plan_note}>{evidence.source}</span>
+            <span>GitLab approvals · <strong className="text-ink">{mr.approvals_given} / {mr.approvals_required}</strong></span>
+          </div>
+        </div>
+        {mr.updated_after_request && <p className="text-sm font-medium text-action">
+          Updated since the request · Review the latest evidence
+        </p>}
+        {escalation && escalation.state !== "open" && <p className="text-[13px] text-muted-ink">
+          <strong className="text-good">Escalation {escalation.state}</strong>
+          {" · "}Follow-up by {escalation.owner?.name ?? "the team channel"}
+          {!!escalation.tagged.length && " · Tagged " + escalation.tagged.map(p => p.name).join(", ")}
+        </p>}
+        {mr.latest_outcome && <div className="border-l-2 border-action pl-3 text-sm">
+          <p>{mr.latest_outcome.text}</p>
+          <time className="text-xs text-muted-ink" dateTime={mr.latest_outcome.at}>{mr.latest_outcome.label} · GitLab approvals unchanged</time>
+        </div>}
         {mr.followup && mr.escalation?.state !== "open" &&
           <p className="text-sm text-muted-ink">{mr.followup.full_name} is following up with the GitLab reviewers.</p>}
         <MrActions mr={mr} />
       </header>
 
-      <div className={cn("grid gap-5", !inDrawer && "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
+      <div className={cn("dawn-evidence grid", !inDrawer && "dawn-evidence-wide xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
         <div className="flex min-w-0 flex-col gap-5">
+          <DevelopmentHistory mr={mr} />
           {inDrawer ? <ChecksPanel mr={mr} /> : null}
-          <Panel>
+          <details className="dawn-disclosure">
+            <summary>Summary and MR comment</summary>
             <PanelHeader help="mr.summary" title="Approver summary">
               <button type="button" className="md-hit text-[12px] font-semibold text-action hover:underline" onClick={() => setShowComment((v) => !v)}>
                 {showComment ? "Show summary" : "Show the MR comment"}
@@ -139,23 +209,23 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                 </>
               )}
             </div>
-          </Panel>
+          </details>
 
-          {destroys.length ? (
+          {mr.changes.length ? (
           <Panel>
             <PanelHeader help="mr.plan"
-              title={allChanges ? "Plan changes" : "Destroys and replacements"}
+              title={allChanges || !destroys.length ? "Plan changes" : "Destroys and replacements"}
               meta={`${shown.length} of ${mr.changes.length}${mr.plan_source === "plan-summary bot" ? " · from the plan-summary bot" : mr.plan_exact ? "" : " · estimated"}`}
             >
-              {mr.changes.length > destroys.length ? (
+              {mr.changes.length > (destroys.length || 5) ? (
                 <Button variant="ghost" size="sm" onClick={() => setAllChanges((v) => !v)}>
-                  {allChanges ? "Show destroys only" : `Show all ${mr.changes.length} changes`}
+                  {allChanges ? (destroys.length ? "Show destroys only" : "Show fewer") : `Show all ${mr.changes.length} changes`}
                 </Button>
               ) : null}
             </PanelHeader>
             {shown.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-[13px]">
+                <table className="dawn-resources w-full text-[13px]">
                   <thead>
                     <tr className="text-left text-[12px] text-muted-ink">
                       <th className="px-5 py-2 font-semibold">Resource</th>
@@ -166,7 +236,8 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                   </thead>
                   <tbody>
                     {shown.map((c) => (
-                      <tr key={c.address} className="border-t border-line-soft align-top">
+                      <tr key={c.address} ref={c === focus ? resource : null} tabIndex={-1}
+                        className="border-t border-line-soft align-top focus:bg-tint focus:outline-2 focus:outline-action">
                         <td className="px-5 py-2.5 font-mono text-[12px] break-all">
                           {c.address}
                           {c.why ? (
@@ -180,7 +251,7 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                           <Tag tone={ACTION_TONE[c.action] ?? "grey"}>{c.action === "delete" ? "destroy" : c.action}</Tag>
                         </td>
                         <td className="px-2 py-2.5">{c.risk ? <RiskChip level={c.risk} /> : <span className="text-muted-ink">-</span>}</td>
-                        <td className="px-5 py-2.5 pl-2">
+                        <td className="px-5 py-2.5 pl-2"><span className="sm:hidden">Declared · </span>
                           {c.declared === null ? (
                             <span className="text-muted-ink">n/a</span>
                           ) : c.declared ? (
@@ -199,14 +270,15 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
           ) : null}
 
           {mr.comments.length ? (
-            <Panel>
+            <details className="dawn-disclosure">
+              <summary>Comments sent to {mr.author.name} · {mr.comments.length}</summary>
               <PanelHeader help="mr.comments" title="Comments MergeDuty posted" />
               {mr.comments.map((c, i) => (
                 <pre key={i} className="border-t border-line-soft px-5 py-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap first:border-0">
                   {c.body.replace(/<\/?sub>/g, "")}
                 </pre>
               ))}
-            </Panel>
+            </details>
           ) : null}
         </div>
 
@@ -245,7 +317,9 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-muted-ink">Not assigned yet: it waits for the next 08:45 run.</p>
+                <p className="text-[13px] text-muted-ink">{mr.bots.repo_mode === "watching"
+                  ? "GitLab controls assignment on this watched repository. Reviewers · " + (mr.reviewers.map(r => r.full_name).join(", ") || "none")
+                  : "No recorded assignment changes."}</p>
               )}
             </div>
             </>
@@ -258,6 +332,9 @@ function MrBody({ mr, inDrawer }: { mr: Schemas["MRDetail"]; inDrawer?: boolean 
 }
 
 function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
+  const hintParams = new URLSearchParams(useSearchParams().toString());
+  hintParams.set("mr", mr.hint?.past_id ?? "");
+  hintParams.delete("action");
   const me = useMe();
   const vote = useAction((useful: boolean) =>
     unwrap(api.POST("/api/mrs/{mr_id}/hint-feedback", { params: { path: { mr_id: mr.id } }, body: { useful } })),
@@ -272,7 +349,7 @@ function HintPanel({ mr }: { mr: Schemas["MRDetail"] }) {
             <span key={i}>
               {part}
               {i < arr.length - 1 ? (
-                <Link href={`?mr=${mr.hint!.past_id}`} scroll={false} className="font-semibold">
+                <Link replace href={"?" + hintParams} scroll={false} className="font-semibold">
                   {mr.hint!.ref}
                 </Link>
               ) : null}
@@ -411,19 +488,29 @@ type CheckLine = {
   value: string;
   tone: "good" | "warn" | "bad" | "off";
   detail?: React.ReactNode;
-  dots?: { given: number; required: number };
 };
 
-const CHECK_DOT: Record<CheckLine["tone"], string> = { good: "bg-good", warn: "bg-warn-strong", bad: "bg-bad", off: "bg-muted-ink/50" };
+const CHECK_STATUS = {
+  Failed: [CircleX, "text-bad"], Check: [CircleAlert, "text-warn"], Passed: [CircleCheck, "text-good"],
+  Pending: [Clock, "text-muted-ink"], Unknown: [CircleHelp, "text-muted-ink"],
+} as const;
 
-/**
- * Text audit (MR detail): one "Checks" card instead of Claude review, Bots and Minimum information. One line per
- * check with a dot; each line opens for its detail. Bot text stays a quote; nothing here blocks a merge.
- */
+function evidenceLabel(mr: Schemas["MRDetail"]) {
+  const previous = mr.plan_summary?.covers_head === false;
+  const unreadable = mr.plan_summary?.envs.filter(e => !e.readable).map(e => e.label === "PROD" ? "Production" : e.label);
+  if (!mr.plan_exact || previous) {
+    const risk = mr.changes.some(c => c.action === "delete" || c.action === "replace");
+    return { warning: "Current plan unavailable" + (risk ? " · possible deletion in diff" : ""), source: "Estimated from diff" };
+  }
+  if (unreadable?.length) return { warning: unreadable.join(", ") + " plan unreadable", source: "Partial coverage · " + mr.plan_source };
+  return { warning: null, source: "Latest plan · " + mr.plan_source };
+}
+
 function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [passOpen, setPassOpen] = useState(false);
   const b = mr.bots;
+  const evidence = evidenceLabel(mr);
   const destroys = mr.changes.filter((c) => c.action === "delete" || c.action === "replace");
   const undeclared = destroys.filter((c) => c.declared === false);
   const missing = mr.checklist.filter((c) => !c.ok);
@@ -436,9 +523,12 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
       ? {
           key: "plan",
           label: "Plan",
-          value: mr.plan_summary.row_label,
-          tone: undeclared.length ? "bad" : (mr.plan_summary.tone as CheckLine["tone"]),
-          detail: <PlanBlocks ps={mr.plan_summary} source={mr.plan_source_label ?? ""} undeclared={undeclared.length} />,
+          value: evidence.warning ?? mr.plan_summary.row_label,
+          tone: evidence.warning ? "off" : undeclared.length ? "bad" : (mr.plan_summary.tone as CheckLine["tone"]),
+          detail: mr.plan_summary.covers_head === false
+            ? <details><summary className="cursor-pointer">Previous evidence · {mr.plan_summary.row_label}</summary>
+                <PlanBlocks ps={mr.plan_summary} source={mr.plan_source_label ?? ""} undeclared={0} /></details>
+            : <PlanBlocks ps={mr.plan_summary} source={mr.plan_source_label ?? ""} undeclared={undeclared.length} />,
         }
       : {
           key: "plan",
@@ -446,7 +536,7 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
           value: destroys.length
             ? `${destroys.length} destroy${destroys.length === 1 ? "" : "s"}${undeclared.length ? ", undeclared" : ""}${mr.plan_exact ? "" : " (estimated)"}`
             : mr.changes.length ? `${mr.changes.length} ${mr.changes.length === 1 ? "update" : "changes"}, no destroys` : "not found",
-          tone: undeclared.length ? "bad" : destroys.length ? "warn" : mr.changes.length ? "good" : "off",
+          tone: !mr.plan_exact ? "off" : undeclared.length ? "bad" : destroys.length ? "warn" : mr.changes.length ? "good" : "off",
           detail: <span>{mr.plan_source_label || mr.plan_note}.</span>,
         },
     {
@@ -474,7 +564,7 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
       key: "cm",
       label: "Change management",
       value: b.cm_score != null ? `CM ${b.cm_score}/5${b.cm_stale ? ", before the last push" : ""}` : b.cm_readable ? "no score" : "couldn't read",
-      tone: !b.cm_readable || b.cm_stale || (b.cm_score ?? 5) <= 3 ? "warn" : b.cm_score != null ? "good" : "off",
+      tone: !b.cm_readable ? "off" : b.cm_stale || (b.cm_score ?? 5) <= 3 ? "warn" : b.cm_score != null ? "good" : "off",
       detail: (
         <>
           {b.cm_checklist ? <p>{ticked} of {b.cm_checklist.length} ticked{b.cm_score_from === "note" ? " · score from the note (no label)" : ""}</p> : <p>Couldn&apos;t read the checklist.</p>}
@@ -487,7 +577,7 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
       key: "info",
       label: "Information",
       value: `${mr.checklist.length - missing.length} of ${mr.checklist.length}`,
-      tone: missing.length ? "warn" : "good",
+      tone: missing.length ? "warn" : mr.checklist.length ? "good" : "off",
       detail: missing.length ? (
         <ul className="space-y-1">
           {missing.map((c) => (
@@ -504,8 +594,7 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
     {
       key: "approvals",
       label: "Approvals",
-      value: b.reset_by_push.length ? "reset by a push" : "",
-      dots: { given: mr.approvals_given, required: mr.approvals_required },
+      value: b.reset_by_push.length ? "Reset by a push" : b.approvals_met ? "Met" : "Awaiting approval",
       tone: b.reset_by_push.length || b.committed.length ? "warn" : b.approvals_met ? "good" : "off",
       detail: (
         <>
@@ -519,54 +608,55 @@ function ChecksPanel({ mr }: { mr: Schemas["MRDetail"] }) {
     {
       key: "pipeline",
       label: "Pipeline",
-      value: b.pipeline ?? "none",
-      tone: b.pipeline === "passed" ? "good" : b.pipeline === "failed" ? "bad" : b.pipeline ? "warn" : "off",
+      value: b.pipeline ? b.pipeline.charAt(0).toUpperCase() + b.pipeline.slice(1) : "Not reported",
+      tone: b.pipeline === "passed" ? "good" : b.pipeline === "failed" ? "bad" : "off",
       detail: <p className="num">{b.size ? `Size ${b.size}: ${b.size_text}` : "No diff stats."} Effort {b.effort ?? "unknown"}.</p>,
     },
   ];
   // Readability pass: problems first (red, then amber), then one folded row for everything that passes.
   const rank = { bad: 0, warn: 1, off: 2, good: 3 } as const;
   const problems = lines.filter((l) => l.tone === "bad" || l.tone === "warn").sort((a, b) => rank[a.tone] - rank[b.tone]);
-  const rest = lines.filter((l) => !problems.includes(l));
-  const row = (l: CheckLine) => (
-    <li key={l.key}>
+  const rest = lines.filter(l => l.tone === "good");
+  const pending = lines.filter(l => l.tone === "off");
+  const state = (l: CheckLine) => l.tone === "bad" ? "Failed" : l.tone === "warn" ? "Check"
+    : l.tone === "good" ? "Passed" : l.key === "approvals" || l.key === "review" ||
+      (l.key === "pipeline" && ["pending", "running", "created"].includes(b.pipeline ?? "")) ? "Pending" : "Unknown";
+  const row = (l: CheckLine) => {
+    const status = state(l);
+    const [Icon, color] = CHECK_STATUS[status];
+    return <li key={l.key}>
       <button
         type="button"
         aria-expanded={open === l.key}
         onClick={() => setOpen(open === l.key ? null : l.key)}
-        className="flex min-h-10 w-full items-center gap-3 px-5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+        className="grid min-h-11 w-full grid-cols-[16px_minmax(0,1fr)_16px] items-center gap-x-2.5 gap-y-0.5 px-4 py-2 text-left hover:bg-hover focus-visible:bg-hover @min-[500px]/detail:grid-cols-[16px_auto_minmax(0,1fr)_16px] sm:px-5"
       >
-        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", CHECK_DOT[l.tone])} />
-        <span className="text-[14px] font-semibold text-ink">{l.label}</span>
-        <span className={cn("num ml-auto flex items-center gap-2 truncate text-[13px]", l.tone === "bad" ? "font-semibold text-bad" : l.tone === "warn" ? "font-semibold text-warn" : "text-muted-ink")}>
+        <Icon aria-hidden className={cn("size-4", color)} />
+        <span className="text-sm font-semibold text-ink"><span className="sr-only">{status} · </span>{l.label}</span>
+        <span className={cn("num col-start-2 text-[13px] @min-[500px]/detail:col-start-3 @min-[500px]/detail:text-right", l.tone === "bad" || l.tone === "warn" ? color : "text-muted-ink")}>
           {l.value}
-          {l.dots ? (
-            <span role="img" aria-label={`${l.dots.given} of ${l.dots.required} approvals`} className="inline-flex gap-1">
-              {Array.from({ length: Math.max(l.dots.required, l.dots.given) }, (_, i) => (
-                <span key={i} className={cn("size-2 rounded-full", i < l.dots!.given ? "bg-good" : "border border-muted-ink/50")} />
-              ))}
-            </span>
-          ) : null}
         </span>
+        <ChevronDown aria-hidden className={cn("col-start-3 row-start-1 size-4 text-muted-ink transition-transform @min-[500px]/detail:col-start-4", open === l.key && "rotate-180")} />
       </button>
-      {open === l.key && l.detail ? <div className="space-y-1.5 px-5 pt-1 pb-3 pl-10 text-[13px] text-ink">{l.detail}</div> : null}
-    </li>
-  );
+      {open === l.key && l.detail ? <div className="space-y-1.5 px-[42px] pb-3 text-[13px] leading-5 text-ink sm:px-[46px]">{l.detail}</div> : null}
+    </li>;
+  };
   return (
-    <Panel>
+    <Panel className="@container/detail">
       <PanelHeader help="mr.checklist" title="Checks" />
       <ul className="py-1.5">
         {problems.map(row)}
+        {pending.map(row)}
         {rest.length ? (
           <li>
             <button
               type="button"
               aria-expanded={passOpen}
               onClick={() => setPassOpen(!passOpen)}
-              className="flex min-h-10 w-full items-center gap-3 px-5 text-left text-[13px] text-muted-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+              className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-[13px] text-muted-ink hover:bg-hover focus-visible:bg-hover sm:px-5"
             >
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-good" />
-              {rest.length} {rest.length === 1 ? "check passes" : "checks pass"}
+              <CircleCheck aria-hidden className="size-4 shrink-0 text-good" />
+              {rest.length} {rest.length === 1 ? "check" : "checks"} passed
               <ChevronDown className={cn("ml-auto size-4 transition-transform", passOpen && "rotate-180")} aria-hidden />
             </button>
             {passOpen ? <ul>{rest.map(row)}</ul> : null}

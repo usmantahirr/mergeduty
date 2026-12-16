@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrivalHeatmap } from "@/components/charts/insight-charts";
+
 /**
  * Settings, split into Manage pages (Dawn decisions, 14 Dec). Each panel saves as before: switches and fields that
  * need it show Save once something changed; the Slack mode and webhook URLs save on their own.
@@ -38,7 +40,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 export function Row({ label, hint, id, children }: { label: string; hint?: string; id?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2 border-t border-line-soft px-5 py-3.5 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
+    <div className="grid gap-2 border-t border-line-soft px-4 py-4 first:border-0 sm:grid-cols-[minmax(160px,28%)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:px-5">
       {/* Shared list text (design round 8 Dec): title 14/600 text-1, subline 12 text-3, 2 px apart. */}
       <div className="flex flex-col gap-0.5">
         <div id={id ? `${id}-label` : undefined} className="text-[14px] leading-5 font-semibold text-ink">{label}</div>
@@ -146,7 +148,7 @@ export function SettingsPanel({
   const save = useAction((changes: Partial<Rot>) => unwrap(api.PATCH("/api/settings", { body: changes as Record<string, unknown> })));
   const dirtyKeys = keys.filter((k) => JSON.stringify(v[k]) !== JSON.stringify(rot[k]));
   return (
-    <Panel>
+    <Panel className="rounded-none border-x-0">
       <PanelHeader help={help} title={title}>
         {!readOnly && dirtyKeys.length ? (
           <Button disabled={save.isPending} onClick={() => save.mutate(Object.fromEntries(dirtyKeys.map((k) => [k, v[k]])) as Partial<Rot>)}>
@@ -155,12 +157,12 @@ export function SettingsPanel({
         ) : null}
       </PanelHeader>
       {before}
-      <fieldset disabled={readOnly}>{children(v, setV)}</fieldset>
+      <fieldset className="min-w-0" disabled={readOnly}>{children(v, setV)}</fieldset>
     </Panel>
   );
 }
 
-const HOURS = ["time_zone", "notify_at", "working_days", "overflow_max_open", "secondary_max_open", "turnaround_target_minutes", "timeline_max_people"] as const;
+const HOURS = ["name", "time_zone", "notify_at", "working_days", "overflow_max_open", "secondary_max_open", "turnaround_target_minutes", "timeline_max_people"] as const;
 
 /** Manage › System › Rotation and hours. */
 export function HoursPanel({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
@@ -173,21 +175,28 @@ export function HoursPanel({ rot, readOnly }: { rot: Rot; readOnly: boolean }) {
         const notifyShare = arrivals.data && v.notify_at ? shareAfter(arrivals.data.heatmap.slots, v.notify_at) : null;
         return (
           <>
+            <Row label="Rotation name">
+              <Input aria-label="Rotation name" className="max-w-[320px]" value={v.name} maxLength={60}
+                onChange={e => setV({ ...v, name: e.target.value })} />
+            </Row>
             <Row label="Time zone">
               <Select value={v.time_zone} onValueChange={(z) => setV({ ...v, time_zone: z })} disabled={readOnly}>
-                <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Time zone" className="w-[240px]"><SelectValue /></SelectTrigger>
                 <SelectContent>{ZONES.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
               </Select>
             </Row>
             <Row label="Morning message time">
               <div className="flex flex-col gap-3">
                 <Input type="time" className="w-[140px]" value={v.notify_at} onChange={(e) => setV({ ...v, notify_at: e.target.value })} />
-                {/* Research 8 Dec: one computed line, following the time being edited; amber at 70% or less. */}
-                {notifyShare != null ? (
-                  <p className={cn("text-[13px]", notifyShare <= 70 ? "font-semibold text-warn" : "text-muted-ink")}>
-                    Goes out before {notifyShare}% of MRs arrive{notifyShare <= 70 ? ": many arrive before the message, so whoever is on duty starts late" : ""}.
-                  </p>
-                ) : null}
+                {notifyShare != null && arrivals.data && (
+                  <details className="text-[13px]">
+                    <summary className="cursor-pointer font-medium text-action">
+                      About {notifyShare}% of weekday MRs arrive at or after this time
+                    </summary>
+                    <p className="my-3 text-muted-ink">Average arrivals per hour over the last 12 complete weeks · {arrivals.data.zone}</p>
+                    <ArrivalHeatmap heat={{ ...arrivals.data.heatmap, notify_at: v.notify_at }} period="last 12 complete weeks" />
+                  </details>
+                )}
               </div>
             </Row>
             <Row label="Working days">
@@ -290,7 +299,7 @@ export function WritingPanel({ rot, readOnly }: { rot: Rot; readOnly: boolean })
         <>
           <Row label="Summary writer" hint="The LLM writes only summary line 1 and the hint sentence; everything else is computed">
             <Select value={v.llm ?? "off"} onValueChange={(l) => setV({ ...v, llm: l as Rot["llm"] })} disabled={readOnly}>
-              <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Summary writer" className="w-[240px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="off">Off: templates only</SelectItem>
                 <SelectItem value="bedrock">Bedrock (company account)</SelectItem>
@@ -319,7 +328,7 @@ export function SettingsPage({ title, sub, children }: { title: string; sub?: st
   const { q, readOnly } = useSettings();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={title} sub={readOnly ? "Read only: managers change these." : sub} />
+      <PageHeader title={title} sub={readOnly ? "Only managers can change these settings." : sub} />
       {q.error ? <ErrorState error={q.error} /> : !q.data ? <Loading rows={3} /> : children(q.data, readOnly)}
     </div>
   );
@@ -332,7 +341,7 @@ export function RequiredFields({ rot, readOnly }: { rot: Rot; readOnly: boolean 
   const dirty = JSON.stringify(fields) !== JSON.stringify(rot.required_fields);
   return (
     <Panel>
-      <PanelHeader help="settings.fields" title="Required fields">
+      <PanelHeader help="settings.fields" title="MR description">
         {!readOnly ? <Button disabled={!dirty || !fields.length || save.isPending} onClick={() => save.mutate(undefined)}>Save fields</Button> : null}
       </PanelHeader>
       <div className="grid gap-2 px-5 py-4 sm:grid-cols-2">
@@ -390,9 +399,9 @@ export function RulesSection({ repos, readOnly }: { repos: Repo[]; readOnly: boo
   );
   return (
     <Panel>
-      <PanelHeader help="settings.paths" title="Areas and environments">
+      <PanelHeader help="settings.paths" title="Path rules">
         <Select value={repoId} onValueChange={setRepoId}>
-          <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Repository" className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
           <SelectContent>{repos.map((r) => <SelectItem key={r.id} value={r.id}>{r.project_path}</SelectItem>)}</SelectContent>
         </Select>
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
@@ -438,23 +447,23 @@ export function RiskSection({ rot, readOnly }: { rot: Rot; readOnly: boolean }) 
   );
   return (
     <Panel>
-      <PanelHeader help="settings.risk" title="Protected resource rules">
+      <PanelHeader help="settings.risk" title="Risk rules">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save rules</Button> : null}
       </PanelHeader>
       <div className="grid gap-5 px-5 py-4 md:grid-cols-3">
         <div className="space-y-1.5">
-          <Label>Protected resource types</Label>
-          <Textarea rows={9} className="font-mono text-[12px]" value={types} disabled={readOnly} onChange={(e) => setTypes(e.target.value)} />
+          <Label htmlFor="protected-types">Protected resource types</Label>
+          <Textarea id="protected-types" rows={9} className="font-mono text-[12px]" value={types} disabled={readOnly} onChange={(e) => setTypes(e.target.value)} />
           <p className="text-[12px] text-muted-ink">Critical in prod, High elsewhere. * works as a wildcard.</p>
         </div>
         <div className="space-y-1.5">
-          <Label>Protected addresses or modules</Label>
-          <Textarea rows={9} className="font-mono text-[12px]" placeholder="module.shared.*" value={addrs} disabled={readOnly} onChange={(e) => setAddrs(e.target.value)} />
+          <Label htmlFor="protected-addresses">Protected addresses or modules</Label>
+          <Textarea id="protected-addresses" rows={9} className="font-mono text-[12px]" placeholder="module.shared.*" value={addrs} disabled={readOnly} onChange={(e) => setAddrs(e.target.value)} />
           <p className="text-[12px] text-muted-ink">Treated like protected types.</p>
         </div>
         <div className="space-y-1.5">
-          <Label>Stateful types (may hold data)</Label>
-          <Textarea rows={9} className="font-mono text-[12px]" value={stateful} disabled={readOnly} onChange={(e) => setStateful(e.target.value)} />
+          <Label htmlFor="stateful-types">Stateful types (may hold data)</Label>
+          <Textarea id="stateful-types" rows={9} className="font-mono text-[12px]" value={stateful} disabled={readOnly} onChange={(e) => setStateful(e.target.value)} />
           <p className="text-[12px] text-muted-ink">High in prod, Medium elsewhere. Undeclared moves one level up.</p>
         </div>
       </div>
@@ -468,7 +477,7 @@ export function TeamGroupsSection({ rot, readOnly }: { rot: Rot; readOnly: boole
   const save = useAction(() => unwrap(api.PATCH("/api/settings", { body: { team_groups: rows.filter((r) => r.group && r.team) } })));
   return (
     <Panel>
-      <PanelHeader help="settings.teams" title="Requesting teams">
+      <PanelHeader help="settings.teams" title="GitLab groups">
         {!readOnly ? <Button disabled={save.isPending} onClick={() => save.mutate(undefined)}>Save teams</Button> : null}
       </PanelHeader>
       <div className="space-y-2 px-5 py-4">

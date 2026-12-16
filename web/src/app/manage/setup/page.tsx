@@ -1,104 +1,66 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 
 import { ErrorState, Loading, PageHeader, Panel, PanelHeader } from "@/components/md/bits";
 import { Progress } from "@/components/animate-ui/components/radix/progress";
 import { Button } from "@/components/ui/button";
 import { api, unwrap, useApiQuery } from "@/lib/api";
-import { EASE_OUT, dur } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 
-/** SU-1: the first-run checklist. Each step is judged from the live state; nothing is ticked by hand. */
+/** SU-1. The server checks actual state on every visit. Never persist a second set of ticks. */
 export default function SetupPage() {
   const q = useApiQuery(["setup"], () => unwrap(api.GET("/api/setup")));
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
   if (!d) return <Loading rows={3} />;
-  const complete = d.done === d.total;
-  // Stepper: the first step not done is the current one; a line joins the steps and fills as they complete.
-  const current = d.steps.findIndex((s) => !s.done);
+  const [next, ...pending] = d.steps.filter(step => !step.done);
+  const completed = d.steps.filter(step => step.done);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Set up MergeDuty"
-        sub={`${d.total} steps, about 20 minutes. Nothing is posted to GitLab or Slack until you switch off shadow mode in the last step.`}
-      />
-      <Panel>
-      <PanelHeader help="setup.steps" title="Steps" meta={`${d.done} of ${d.total} done`} />
-      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <ol className="flex flex-col">
-          {d.steps.map((s, i) => (
-            <li key={s.title} className="relative flex items-start gap-3 pb-5 last:pb-0" aria-current={i === current ? "step" : undefined}>
-              {i < d.steps.length - 1 ? (
-                <span aria-hidden className="absolute top-8 bottom-0 left-[13px] w-0.5 overflow-hidden rounded-full bg-line-soft">
-                  <motion.span
-                    className="block w-full bg-good"
-                    initial={false}
-                    animate={{ height: s.done ? "100%" : "0%" }}
-                    transition={{ duration: dur.panel(), ease: EASE_OUT }}
-                  />
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  "relative inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition-colors duration-[var(--md-dur-base)]",
-                  s.done
-                    ? "bg-good-soft text-good"
-                    : i === current
-                      ? "bg-action text-white ring-4 ring-tint"
-                      : "bg-tint text-pill-ink",
-                )}
-                aria-label={s.done ? "Done" : `Step ${i + 1}`}
-              >
-                <AnimatePresence initial={false} mode="popLayout">
-                  {s.done ? (
-                    <motion.span
-                      key="done"
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: dur.base(), ease: EASE_OUT }}
-                    >
-                      <Check className="size-4" strokeWidth={3} />
-                    </motion.span>
-                  ) : (
-                    <motion.span key="n" exit={{ opacity: 0 }} transition={{ duration: dur.fast() }}>
-                      {i + 1}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </span>
-              <div className="min-w-0 flex-1 pt-0.5">
-                <div className={cn("text-[14px] font-semibold", s.done && "text-muted-ink")}>{s.title}</div>
-                <div className="text-[13px] text-muted-ink">{s.note}</div>
-              </div>
-              {!s.done ? (
-                <Button size="sm" variant={i === current ? "default" : "outline"} asChild>
-                  <Link href={s.href} className="no-underline">{s.action}</Link>
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-col items-center justify-center gap-3 text-center">
-          {complete ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/setup-complete.svg" alt="" className="w-full max-w-[240px]" />
-          ) : null}
-          <span className="num text-[15px] font-semibold">
-            {complete ? "Setup complete. MergeDuty is live." : `${d.done} of ${d.total} done`}
-          </span>
-          {!complete ? (
-            <Progress
-              value={(d.done / d.total) * 100}
-              aria-label="Setup progress"
-              className="h-1.5 max-w-[240px] bg-line-soft [&>*]:bg-good"
-            />
-          ) : null}
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Set up MergeDuty" sub="Local workspace · Connection checks and message delivery are simulated.">
+        <Button variant="outline" asChild><Link href="/manage/hours">Name and working hours</Link></Button>
+      </PageHeader>
+      <section className="dawn-brief" aria-labelledby="setup-current">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="dawn-date">{d.done} of {d.total} complete</span>
+          <Progress value={100 * d.done / d.total} aria-label="Setup progress"
+            className="h-1.5 max-w-[190px] bg-line [&>*]:bg-good" />
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="mr-auto min-w-0">
+            <h2 id="setup-current" className="text-lg font-semibold">{next?.title ?? "Your workspace is ready to preview"}</h2>
+            <p className="text-sm text-muted-ink">{next?.note ?? "Check today’s assignments and try a handover."}</p>
+          </div>
+          <Button asChild><Link href={next?.href ?? "/"}>{next?.action ?? "Open Today"} <ArrowRight aria-hidden /></Link></Button>
+        </div>
+      </section>
+      <Panel>
+        <PanelHeader help="setup.steps" title={pending.length ? "Remaining steps" : "Setup checklist"} />
+        {pending.length > 0 && <ol className="divide-y divide-line">
+          {pending.map(s => <li key={s.title}>
+            <Link href={s.href} className="flex flex-wrap items-center gap-2 px-5 py-4 hover:bg-hover">
+              <span className="mr-auto min-w-0 text-sm font-semibold">{s.title}
+                <span className="block font-normal text-muted-ink">{s.note}</span>
+              </span>
+              <span className="text-sm font-semibold text-action">{s.action} →</span>
+            </Link>
+          </li>)}
+        </ol>}
+        {!!completed.length && <details open={!pending.length} className="border-t border-line">
+          <summary className="cursor-pointer px-5 py-3 text-sm font-semibold">Completed · {completed.length}</summary>
+          <ul className="divide-y divide-line-soft">
+            {completed.map(s => <li key={s.title}>
+              <Link href={s.href} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-hover">
+                <Check className="size-4 shrink-0 text-good" aria-hidden />
+                <span className="mr-auto min-w-0 font-medium">{s.title}
+                  <span className="block text-[13px] font-normal text-muted-ink">{s.note}</span>
+                </span>
+                <span className="text-action">Review</span>
+              </Link>
+            </li>)}
+          </ul>
+        </details>}
       </Panel>
     </div>
   );

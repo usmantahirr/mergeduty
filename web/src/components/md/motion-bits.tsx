@@ -142,14 +142,17 @@ export function HoldButton({
     timer.current = null;
     setHolding(false);
   };
-  useEffect(() => stop, []);
+  useEffect(() => stop, [disabled]);
   return (
     <button
       type="button"
       disabled={disabled}
       title={label}
       aria-live="polite"
-      onPointerDown={start}
+      onPointerCancel={stop}
+      onBlur={stop}
+      onContextMenu={e => e.preventDefault()}
+      onPointerDown={e => { if (e.isPrimary && e.button === 0) start(); }}
       onPointerUp={stop}
       onPointerLeave={stop}
       onKeyDown={(e) => {
@@ -160,7 +163,7 @@ export function HoldButton({
       }}
       onKeyUp={(e) => (e.key === " " || e.key === "Enter") && stop()}
       className={cn(
-        "relative inline-flex h-9 items-center justify-center overflow-hidden rounded-md border border-bad-line bg-bad-soft px-3.5 text-[13px] font-semibold text-bad select-none disabled:opacity-50",
+        "relative inline-flex touch-none h-9 items-center justify-center overflow-hidden rounded-md border border-bad-line bg-bad-soft px-3.5 text-[13px] font-semibold text-bad select-none disabled:opacity-50",
         className,
       )}
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import { useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -29,9 +30,9 @@ export function HelpButton({ id, extra }: { id: HelpId; extra?: React.ReactNode 
             <button
               type="button"
               aria-label="What is this?"
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-line text-[12px] font-semibold text-muted-ink hover:border-action hover:text-action focus-visible:outline-2 focus-visible:outline-action"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-ink hover:bg-subtle hover:text-action focus-visible:outline-2 focus-visible:outline-action"
             >
-              ?
+              <CircleHelp size={16} strokeWidth={1.7} aria-hidden />
             </button>
           </PopoverTrigger>
         </TooltipTrigger>
@@ -39,7 +40,7 @@ export function HelpButton({ id, extra }: { id: HelpId; extra?: React.ReactNode 
           {h.short}
         </TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-[320px] space-y-2 p-4 text-[13px] leading-snug">
+      <PopoverContent align="end" className="w-[min(320px,calc(100vw-2rem))] space-y-3 p-4 text-[13px] leading-relaxed">
         <p>
           <strong className="font-semibold">What it shows.</strong> {h.what}
         </p>

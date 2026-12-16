@@ -7,7 +7,7 @@ import { can, useMe } from "@/components/shell/providers";
 export default function ManageTeams() {
   const me = useMe();
   return (
-    <SettingsPage title="Requesting teams" sub="Which team each author works for, from GitLab groups or set here.">
+    <SettingsPage title="Requesting teams" sub="Match GitLab groups to teams or assign individual authors below.">
       {(d, readOnly) => (
         <>
           <TeamGroupsSection rot={d.rotation} readOnly={readOnly} />

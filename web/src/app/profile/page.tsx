@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { BentoGrid, BentoItem } from "@/components/md/bento";
 import { AccountCard } from "@/components/profile/account-card";
 import { can, useAuthMode, useMe } from "@/components/shell/providers";
-import { ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
+import { Avatar, ErrorState, Loading, Panel, PanelHeader } from "@/components/md/bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { HelpId } from "@/help/registry";
@@ -79,10 +79,12 @@ export default function ProfilePage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-4">
-        <span className="inline-flex size-16 items-center justify-center rounded-full bg-navy text-[22px] font-bold text-white">{p.initials}</span>
+        {me?.person ? <Avatar person={me.person} size={56} /> : (
+          <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-navy text-xl font-semibold text-white">{p.initials}</span>
+        )}
         <div className="mr-auto flex min-w-0 flex-col gap-1">
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em] text-ink">{p.name}</h1>
-          <span className="text-[13px] text-muted-ink">{p.email}</span>
+          <h1 className="dawn-title">{p.name}</h1>
+          <span className="wrap-anywhere text-[13px] text-muted-ink">{p.email}</span>
           <span className="flex flex-wrap gap-1.5">
             {p.roles.map((r) => (
               <span key={r} className="rounded bg-tint px-2 py-0.5 text-[12px] font-semibold text-pill-ink">

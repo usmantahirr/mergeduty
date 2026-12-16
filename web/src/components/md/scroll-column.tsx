@@ -26,23 +26,23 @@ export function ScrollColumn({ children, className, active = true, label }: { ch
       ro.disconnect();
     };
   }, [active]);
-  if (!active) return <div className={className}>{children}</div>;
+  // Keep the editor DOM, caret and undo stack when the window crosses either threshold.
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={ref} aria-label={label} className={cn("md-scroll min-h-0 flex-1", className)}>
+    <div className={active ? "relative flex min-h-0 flex-1 flex-col" : undefined}>
+      <div ref={ref} aria-label={label} className={cn(active && "md-scroll min-h-0 flex-1", className)}>
         <div>{children}</div>
       </div>
-      <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-black/10 to-transparent transition-opacity dark:from-black/40", edge.top ? "opacity-100" : "opacity-0")} />
-      <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-black/10 to-transparent transition-opacity dark:from-black/40", edge.bottom ? "opacity-100" : "opacity-0")} />
+      {active && <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-black/10 to-transparent transition-opacity dark:from-black/40", edge.top ? "opacity-100" : "opacity-0")} />}
+      {active && <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-black/10 to-transparent transition-opacity dark:from-black/40", edge.bottom ? "opacity-100" : "opacity-0")} />}
     </div>
   );
 }
 
-/** True at 1360 px and up, where list-plus-detail screens become fixed-height workspaces. */
+/** Use independent scroll regions only when there is room for the editor header, content and save bar. */
 export function useWorkspace(): boolean {
   const [wide, setWide] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1360px)");
+    const mq = window.matchMedia("(min-width: 960px) and (min-height: 700px)");
     const on = () => setWide(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -58,7 +58,7 @@ export function useFillHeight(ref: React.RefObject<HTMLElement | null>, on: bool
     if (!on) return setH(undefined);
     const measure = () => {
       const el = ref.current;
-      if (el) setH(Math.max(420, window.innerHeight - el.getBoundingClientRect().top - bottom));
+      if (el) setH(Math.max(420, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - bottom));
     };
     measure();
     window.addEventListener("resize", measure);

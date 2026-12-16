@@ -163,3 +163,11 @@ def test_fair_band_floor_and_one_more() -> None:
     assert R.fair_band(23, 9) == (2, 3)
     assert R.fair_band(18, 9) == (2, 2)
     assert R.fair_band(5, 0) == (0, 0)
+
+
+def test_dw21_recommendation_and_exchange() -> None:
+    from mergeduty.domain.rotation import exchange, recommend
+
+    assert recommend(POOL, {"ada"}, {"bo"}, {"cy": 8, "dee": 7}, {"eli": 3}, 8) == "fay"
+    assert recommend(["ada"], {"ada"}, set(), {}, {}, 8) is None
+    assert exchange("secondary", ("dee", "eli"), ("fay", "gus")) == (("dee", "gus"), ("fay", "eli"))

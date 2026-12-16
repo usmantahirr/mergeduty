@@ -21,17 +21,19 @@ export default function ManagersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Managers and access"
-        sub="Managers run MergeDuty: rotation, people, repositories, rules, templates. Engineers act on their own work. Managers create accounts in People and pool."
+        sub={edit
+          ? "Grant manager access to let someone change the rotation, repositories and rules."
+          : "Managers control the rotation, repositories and rules. Create accounts in People and pool."}
       />
       <Panel className="max-w-[720px]">
         <PanelHeader help="managers.list" title="Managers" meta={`· ${q.data.managers.length}`} />
         <ul className="divide-y divide-line-soft">
           {q.data.managers.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 px-5 py-3">
+            <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
               <PersonChip person={m} variant="master" />
               {q.data.admins.some((a) => a.id === m.id) ? <span className="text-[12px] text-muted-ink">also admin</span> : null}
               {edit ? (
-                <Button className="ml-auto" size="sm" variant="outline" disabled={q.data.managers.length === 1} onClick={() => set.mutate({ pid: m.id, on: false })}>
+                <Button className="sm:ml-auto" size="sm" variant="outline" disabled={q.data.managers.length === 1} onClick={() => set.mutate({ pid: m.id, on: false })}>
                   Remove as manager
                 </Button>
               ) : null}
@@ -44,14 +46,14 @@ export default function ManagersPage() {
         {edit ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
             <Select value={pick} onValueChange={setPick}>
-              <SelectTrigger className="h-9 w-[240px]"><SelectValue placeholder="Pick an engineer" /></SelectTrigger>
+              <SelectTrigger className="h-9 w-full sm:w-[240px]" aria-label="Engineer to promote"><SelectValue placeholder="Pick an engineer" /></SelectTrigger>
               <SelectContent>{q.data.candidates.map((c) => <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>)}</SelectContent>
             </Select>
             <Button disabled={!pick || set.isPending} onClick={() => set.mutate({ pid: pick, on: true }, { onSuccess: () => setPick("") })}>
               Make manager
             </Button>
-            <span className="text-[12px] text-muted-ink">
-              {!pick ? "Pick an engineer first. " : ""}They get a DM; the change is in the audit log.
+            <span className="w-full text-[13px] text-muted-ink">
+              MergeDuty sends the new manager a DM and records the change in the audit log.
             </span>
           </div>
         ) : (

@@ -1,10 +1,24 @@
 # Dawn · Today and the daily review workflow
 
-**14 December 2026 · Implementation handoff · DW-1 through DW-5**
+**15 December 2026 · Implementation handoff · DW-1 through DW-13**
 
 Read the [original usefulness audit](../design/usefulness/MergeDuty-Audit.html) for the walkthrough, initial measurements and rationale. It opens offline with its illustrations embedded. The engineer and manager reference images and the direction board (Relay, Signal, Daybreak, Dawn) were moved out of the repository on 14 December to keep it small; they are in git history before that date. The running app uses the API, local SVG art and live session permissions.
 
 Start with [PRD acceptance criteria](PRD.md#dawn-workflow-milestone--14-december-2026), then the tests named `test_dw` in [test_api.py](../backend/tests/test_api.py). These notes take precedence over earlier descriptions of Today, its sidebar and its local approval action. Keep the existing rules in [CLAUDE.md](../CLAUDE.md), particularly the boundary around GitLab approvals and watched repositories.
+
+## What changed on 15 December
+
+Keep the founder’s navigation and full Today landscape. The common page title uses the same serif as Today. Dense tables, filters and controls keep the existing sans serif. The sign-in and invite pages use the local landscape and mark. No artwork depends on an external host.
+
+| Decision | Why | How to check |
+|---|---|---|
+| DW-9 · Personal priority | The Team fallback gave Ada and Nia the same red instruction as Dee. Eli saw a reassignment action he could not use. | On !919, only the assigned reviewer and urgent support get the prominent plan. Team observers still see the risk and owner. On !920, compare Dee’s available pass recipients with Eli’s read action. Managers may reassign in the drawer. |
+| DW-10 · MR detail and search | Engineers need the person, evidence and approval count before choosing an action. Large tables were cumbersome on phones. | Compare !919 with the estimate on !301. Check approval counts, disclosure panels, deep links, mobile cards, state and review filters, saved views and CSV. |
+| DW-11 · Shift planning | A broken calendar does not establish that someone is away. Earlier confirmations disappeared outside Today. | Open a date from My duty or the upcoming coverage summary. Confirm the affected shifts from Today and check the same dates again. A new role, person or date needs its own confirmation. |
+| DW-12 · Getting started | Sample users need a clear way to try either side of the workflow. A green local checklist previously claimed live delivery. | Compare dev and password sign-in. Manage → Connections → Setup checklist shows the next outstanding check and keeps completed links. Manage → Rotation and hours changes the display name for the current installation. |
+| DW-13 · Digest reconciliation | The list labelled the ready date as the opening date. Drafts can span two reporting weeks. | Open the digest link. The ready interval uses the rotation time zone. Opened uses creation time. Both are filters and sortable columns, and the CSV appends ready_at. |
+
+The supported local model uses one process and state directory per workspace. The display name does not create an isolation boundary. The export smoke check uses temporary state files, restarts the application and verifies that changing one workspace leaves the other unchanged. See [local verification](DEPLOYMENT.md#local-verification) for the commands and limits.
 
 ## Decisions after review (14 Dec 2026, founder)
 
@@ -96,4 +110,57 @@ Use `make dev` and open the dashboard served on port 3000. The HTML audit is sta
 - This repository runs against a persisted demo and simulated time. Real GitLab polling, plan ingestion, calendar verification, live delivery guarantees and concurrent production workers still need adapter-level validation. Recompute facts and evaluate alerts on each relevant inbound update. The included author simulation handles a missing declaration on a trusted plan.
 - Approval state is authoritative in GitLab. Historical events are retained. The demo cannot reconstruct previously closed escalations or recall messages that a real provider has already delivered. Preview and undo operate on local state.
 - The ten-minute grouping, backup capacity threshold and ranking are product defaults. Measure duplicate contacts, messages per assignment, alert latency, uncovered follow-ups and p90 first review against comparable weekdays during a two-week watching period. Check whether a reviewer can name their next action within ten seconds and a manager can explain uncertain coverage in thirty. These are pilot goals.
-- The digest links to a weekly list and team overview. The list filter uses opening date, while the review cohort uses ready date. A dedicated ready-date drill-down would make draft-heavy weeks easier to reconcile. The available-day comparison uses the current pool and recorded absences.
+- The digest links to the ready-date list and the team overview. The available-day comparison uses the current pool and recorded absences.
+
+## Detail surfaces · 15 December 2026
+
+DW-14 through DW-18 implement the follow-up in [DETAIL-AUDIT-2026-12-15.md](DETAIL-AUDIT-2026-12-15.md). Preserve the distinction between an unreadable calendar and a known absence, a recent bot note and a readable current plan, and a recorded dependency check and a GitLab approval. Preview versions are compared under the runtime lock. Swap acceptance requires the preview revision. The two-week notice limit is independent of which edited dates the preview shows. Keep integration work separate from the sample workflows.
+
+Use the audit's verification section for the remaining browser checks. Run the journey suite against a fresh demo with a separate state file. The rejected-action and hold tests intercept submissions.
+
+## Visual review · 15 December 2026
+
+DW-19 keeps the landscape, illustrated people and serif titles as the recognizable parts of MergeDuty. The queue leads with risk in plain language. Only the environment and MR reference need the red label. On My duty the partner is named in full and yellow marks today. Future shifts are regular rows. The demo clock stays neutral.
+
+Use a page title for the destination and a section title for the thing being edited. Avoid repeating both titles or filling the page with instructions. Keep the primary action near its context. Manage keeps its list scrollable on short screens. See the [laptop layout](LAPTOP-AUDIT-2026-12-16.md) for section picker behaviour. Route changes no longer replay a staggered animation or remount page content to animate it.
+
+The sample render review covered 30 views across three roles. Static markup can verify content and heading hierarchy. Browser verification remains open for layout, focus, contrast and the live trend chart. Run make a11y against the running demo in both themes. Inspect the 1024 px navigation and the template editor with a long message.
+
+## Manager decisions · 15 December 2026
+
+DW-20 separates the two questions behind the Today actions. A manager can take follow-up for a watched risk while the GitLab reviewers and warning stay in place. The dialog shows the evidence quality, the resource, the proposed owner and a link to the MR. The decision carries its own facts even when the ranked queue is capped.
+
+A manager may hear back from one reviewer before the others. Each availability checkbox refers to one person, day and role. All start clear. The client sends only the selected keys and previews the same selection it saves. The server validates them against the current version and pending checks, records only those shifts in the audit log and leaves the rest on Today. Omitting shift_keys preserves the earlier whole-group API. An explicit empty list is rejected. Neither action contacts anyone.
+
+See test_dw20_manager_decision_details and the manager steps in web/scripts/journeys.mjs. Browser checks for these dialogs remain open because Chrome aborted at launch in the development sandbox.
+
+## Rotation planning · 15 December 2026
+
+DW-21 starts with the 7–8 December manager example. Moving Dee’s on-duty assignment promotes Eli on Monday. Fay fills the vacant backup role. A whole-day swap also changes Tuesday’s backup, which used to change the starting reviewer for every subsequent automatic day. The demo then changed 75 dates and 64 fell outside the two-week notification window.
+
+- The manager starts on a week. Week, two weeks, month and calendar quarter share one date selection and a separate Timeline/List preference. The displayed range is clipped to 90 days back and 120 days ahead. Historical working days with no record are excluded. Open reviews are live counts. Duty, backup and absence totals are for the displayed period.
+- Date edits preserve the automatic rotation unless the manager explicitly chooses recalculation. A local pin overrides the displayed pair while the underlying sequence still advances normally. A pre-existing pin keeps its original successor. Absences still affect availability and can change the calculated rotation. The absence preview includes those additional dates.
+- The manager can stage independent edits in this browser tab, inspect a combined preview and publish once. The server validates all dates and roles before writing, rejects overlapping dates and checks the preview version under the state lock. The preview separates individual recipients from channels, shows the notification cutoff, and distinguishes direct changes from subsequent changes. Assignments, escalation follow-up and high-risk work are shown together.
+- Suggestions use the displayed period, verified calendar access, current workload and the configured capacity limits. Known absences are disabled. A manager can ask for a reply in My duty or record a confirmation after direct verification. Declining flags the shift for cover and preserves the assignment until a replacement is chosen. Requests are scoped to one person, date and role. Changing the assignment invalidates the response. No production delivery adapters were added.
+- See domain/rotation.py, services/planning.py, services/facts.py, tests matching dw21 and the Rotation components. Run make check, make build and make smoke. Browser regression scenarios in web/scripts/journeys.mjs and web/scripts/a11y.mjs still need an environment where Chrome launches. The sample preview is an offline review aid, separate from the live workflow.
+
+## Persona follow-up · 15 December 2026
+
+The [persona walkthrough](PERSONA-AUDIT-2026-12-15.md) is the baseline. This pass implements the retained PX requirements in [the PRD](PRD.md). The developer who worked on a file is useful context for a reviewer. We deliberately kept this within MR detail and retained the existing three access roles.
+
+- **PX-1.** The MR detail response and the escalation write share the actor-aware owner rule. The backup escalating sends follow-up to the on-duty reviewer. An outdated confirmation is rejected. Today shows who actually follows up. Handover now uses the structured rotation preview, including started reviews that stay behind. It preserves the next automatic assignment. The Monday example previously shifted 74 later dates. Test with and without a question on !919.
+- **PX-2.** An author can see their change request and return for the updated state without joining the rotation. The backup sees urgent work first. On !624, Dee follows up even though Eli opened the escalation. Today carries its filters into MR links and the full page links back to the originating list. Insights preserves the selected period, repository and team section during navigation.
+- **PX-3.** History uses merged MRs in the same project touching the exact path. It skips the current author and repeated contributors. On !918, Sam is the author, Lou authored !908 and Gus owns the shared workers path. No new notifications, assignments, lookups or permission grants. The demo has workspace-wide MR visibility. Any future per-repository access controls must also govern historical matches.
+- **PX-7.** Current open work is grouped by the next step. The drill-down shows the responsible person and elapsed time. Weekly arrivals and remaining open items use the local ready date. Resolutions use the local date of the first recorded decision, including escalations. Backup decisions are a subset, based on the recorded duty pair for that date. These counts do not imply GitLab approval or merge. The weekly CSV follows the selected period and repository. Existing trend charts retain their 12-week context.
+- **Checks.** Run make check, make build and make smoke. Regression tests are in backend/tests/test_api.py under test_px. Browser journeys and accessibility scenarios include the author, backup, handover, history and weekly drill-down. The local sandbox could not start a browser or bind a listening socket. Repeat make journeys and make a11y against a running demo before claiming browser validation. All data and delivery in this review were simulated.
+
+## Insights · 15 December 2026
+
+[Decision audit](INSIGHTS-AUDIT-2026-12-15.md) · [Requirements IN-1 through IN-5](PRD.md#insights--15-december-2026)
+
+- **Scope.** The portal opens on the last completed Monday–Sunday week. Filters for 1, 4 and 12 weeks, repository and clock travel between tabs and into MR detail. The context chart always shows 12 weeks. Working targets disappear in clock hours. A comparison needs a covered period and at least five measured waits in each window. Five is a presentation choice, not a significance test. Launch comparison has its own dates.
+- **Overview.** Wait is measured from ready until the first human approval or request for information. Pending reviews use current age. Closed items without review are excluded from wait statistics. Completed-only median and p90 explain how unresolved work affects the distribution. Weekly CSV uses the selected dates. First decisions, backup decisions and finishes use event dates. Arrivals, waits, risk and still-open arrivals use ready dates. A finish needs a merge timestamp or recorded close event. Open now uses the current stage regardless of arrival date.
+- **Bottlenecks.** Measure whole-journey medians independently from stage medians. Information request through approval can involve several people. Checklist gaps reflect the available description and rules. They suggest examples for coaching without claiming causation. The author filter applies to submissions. Notification timing now lives beside the message time in Manage › Rotation and hours.
+- **Team & capacity.** Managers can sort requesting teams and inspect the records behind counts. Team gaps use information-request-first arrivals. Load counts first reviews by review date for the rotation pool. Per day uses only first reviews during primary shifts. Weekly concentration uses the larger of ±25% or two reviews around the pool mean, rounded to whole reviews. Two high weeks in the selected window are highlighted. Leave and duty context are visible because counts alone cannot determine fairness.
+- **Risk & quality.** All reviewers can inspect the three first-decision groups and subsequent merge status. Each severity counts distinct MRs at their highest risk. Managers also see live risk by repository across all dates, separate from the selected arrival history. Both lists group resources by MR and show the plan source, responsibility and reasons.
+- **Validation.** See test_in1 through test_in5 in backend/tests/test_api.py, plus web/scripts/journeys.mjs and web/scripts/a11y.mjs. Run make check, make build and make smoke. Browser checks require a running demo with Chrome. The offline preview uses simulated data and cannot validate interaction, keyboard focus or contrast.

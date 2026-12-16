@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useSidebarMode } from "@/lib/sidebar";
@@ -20,23 +20,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // ⌘\ (Ctrl+\ elsewhere) collapses or expands navigation labels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
-        e.preventDefault();
-        setMode(collapsed ? "expanded" : "icons");
-      }
+      if (e.key !== "\\" || !(e.metaKey || e.ctrlKey) || e.defaultPrevented || e.repeat || e.isComposing) return;
+      if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role="textbox"]')) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      e.preventDefault();
+      setMode(collapsed ? "expanded" : "icons");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [collapsed, setMode]);
-  // Animated Content: sections rise once on in-app navigation, never on the first load or a reload.
-  // Compare with the last path (not a "first run" flag) so React's dev double-run of effects can't trigger it.
-  const last = useRef(path);
-  const [entered, setEntered] = useState<string | null>(null);
-  useEffect(() => {
-    if (last.current === path) return;
-    last.current = path;
-    setEntered(path);
-  }, [path]);
   // Sign-in and invite acceptance are full-page, outside the shell.
   if (path === "/sign-in" || path === "/invite") return <>{children}</>;
   return (
@@ -49,10 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar compact={collapsed} onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
-        <main
-          key={entered ?? "first-load"}
-          className={`mx-auto w-full flex-1 px-4 pt-6 pb-12 sm:px-7 max-w-[1368px] ${entered ? "md-enter" : ""}`}
-        >
+        <main tabIndex={-1} className="dawn-main mx-auto w-full min-w-0 max-w-[1368px] flex-1">
           {children}
         </main>
       </div>

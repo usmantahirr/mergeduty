@@ -17,6 +17,19 @@ from .config import Settings, settings
 from .services.runtime import Runtime
 
 
+def dashboard_file(web: Path, path: str) -> Path:
+    """DW-12. Restrict static files to the public export, including resolved links."""
+    root = web.resolve()
+    for candidate in (root / path, root / f"{path}.html", root / path / "index.html"):
+        try:
+            resolved = candidate.resolve()
+            if resolved.is_relative_to(root) and resolved.is_file():
+                return resolved
+        except (OSError, ValueError, RuntimeError):
+            continue
+    return root / "index.html"
+
+
 def create_app(cfg: Settings | None = None) -> FastAPI:
     cfg = cfg or settings
     app = FastAPI(title="MergeDuty", version="0.1.0",
@@ -40,10 +53,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
-            for candidate in (web / path, web / f"{path}.html", web / path / "index.html"):
-                if candidate.is_file():
-                    return FileResponse(candidate)
-            return FileResponse(web / "index.html")
+            return FileResponse(dashboard_file(web, path))
 
     return app
 
