@@ -30,6 +30,7 @@ export function HelpButton({ id, extra }: { id: HelpId; extra?: React.ReactNode 
             <button
               type="button"
               aria-label="What is this?"
+              data-help-trigger
               className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-ink hover:bg-subtle hover:text-action focus-visible:outline-2 focus-visible:outline-action"
             >
               <CircleHelp size={16} strokeWidth={1.7} aria-hidden />

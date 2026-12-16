@@ -197,9 +197,13 @@ try {
           check();
         }));
         if (width < 1024) {
-          // OPEN (16 Dec): after a fast mark-out preview, Escape can fail to close the day sheet; tracked in PRD.
-          await sheet.getByRole("button", { name: "Close" }).click();
-          await sheet.waitFor({state: "hidden"});
+          // DW-23. Escape closes the day sheet; opening it must not focus the "?" whose tooltip would take Escape.
+          await page.keyboard.press("Escape");
+          await sheet.waitFor({state: "hidden", timeout: 3000});
+          await page.locator(".dawn-days").getByText(label, { exact: true }).click();
+          assert.notEqual(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "What is this?");
+          await page.keyboard.press("Escape");
+          await sheet.waitFor({state: "hidden", timeout: 3000});
         }
       }
     } else if (person === "pia") {
