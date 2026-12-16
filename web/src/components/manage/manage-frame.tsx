@@ -3,7 +3,7 @@
 /**
  * The Manage area (Dawn decisions, 14 Dec): a slim side nav grouped by job, and a breadcrumb ("Manage › Team")
  * above each page title. The only status in the side nav is a dot on Connections when something needs attention.
- * In a narrow window the breadcrumb opens the section picker.
+ * In a narrow window (and on Templates) a separate Sections button opens the same list.
  */
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -83,20 +83,26 @@ export function ManageFrame({ children }: { children: React.ReactNode }) {
         {list()}
       </nav>}
       <div className="min-w-0">
+        {/* PM review 16 Dec: the breadcrumb is plain text ("Manage › Team"); the section switcher and its attention
+            dot are a separate control, shown in narrow windows and on Templates (no side nav there). */}
         <div className="mb-1 flex min-h-8 items-center gap-2 text-[13px] text-muted-ink" data-words-skip>
-          {sidebar && <Link href={manageHome(me) ?? "/manage"} className="hidden hover:underline min-[1120px]:inline">Manage</Link>}
+          <p>
+            <Link href={manageHome(me) ?? "/manage"} className="text-muted-ink no-underline hover:underline">Manage</Link>
+            {here && <> <span aria-hidden>›</span> {here.group.label}</>}
+          </p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <button type="button" className={cn("inline-flex min-h-8 items-center gap-1 rounded font-medium text-action hover:underline", sidebar && "min-[1120px]:hidden")} aria-label="Manage sections">
-                Manage <ChevronDown size={14} aria-hidden />
+              <button type="button" aria-label="Manage sections"
+                className={cn("ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line px-2.5 font-medium text-ink hover:bg-subtle", sidebar && "min-[1120px]:hidden")}>
+                Sections
                 {attention && <span role="img" aria-label="Connections need attention" className="size-1.5 rounded-full bg-warn-strong" />}
+                <ChevronDown size={14} aria-hidden />
               </button>
             </PopoverTrigger>
-            <PopoverContent align="start" aria-label="Manage sections" className="md-scroll w-[284px] overscroll-contain">
-              <nav aria-label="Manage">{list(true)}</nav>
+            <PopoverContent align="end" className="md-scroll w-[284px] overscroll-contain">
+              <nav aria-label="Manage sections">{list(true)}</nav>
             </PopoverContent>
           </Popover>
-          {here && <><span aria-hidden>›</span>{here.group.label}</>}
         </div>
         {children}
       </div>

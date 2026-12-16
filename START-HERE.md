@@ -2,12 +2,23 @@
 
 MergeDuty has two independent ways to run locally. The **review comparison** can read one GitLab.com project on an authorised laptop. The **full dashboard** runs synthetic workflows. Neither path requires AI. Keep company settings, reports, screenshots and logs on the internal machine.
 
-## One-way Git updates on an internal laptop
+## Transfer by ZIP (the default)
 
-Use a clean upstream clone for incoming updates. Keep the company working copy separate. The public repository can be cloned over HTTPS without adding a personal GitHub write credential. Run these commands from a parent directory approved for internal development.
+The ZIP is the primary way to bring MergeDuty to an internal laptop. It needs no GitHub access and no credentials of any kind. Use the approved transfer channel for the ZIP. Get the outer `MergeDuty-internal.zip.sha256` checksum **through a different channel** than the ZIP itself (for example, read it to the recipient or post it where only your team can see it), so a changed ZIP can't arrive with a matching checksum. Compare the ZIP's SHA-256 with that checksum before extracting, then extract the entire ZIP into a new local directory. Open a terminal in the folder containing this guide. Replace `python3` below with `py -3.12` on Windows.
 
 ```sh
-git clone --single-branch --branch master -c push.default=nothing -c remote.origin.pushurl=disabled://origin -c protocol.disabled.allow=never https://github.com/usmantahirr/mergeduty.git mergeduty-upstream
+python3 start.py verify
+python3 start.py rehearse
+```
+
+These commands work offline with Python 3.11 or newer. The first checks the packaged files against the manifest inside the ZIP. The second prints a local HTML file path. Open it in your browser. Expect three ready MRs, one without reviewers, one excluded draft and a matching pair for !101. The rehearsal only writes synthetic results under your home directory.
+
+## Git updates (only with an approved read-only route)
+
+Use this route only when the repository is public, or when your company has approved a **read-only deploy key** for it. Never add a personal GitHub token, password or SSH key to a company laptop; if neither condition holds, use the ZIP. Replace `REPOSITORY_URL` with the address your administrator gives you. Use a clean upstream clone for incoming updates and keep the company working copy separate. Run these commands from a parent directory approved for internal development.
+
+```sh
+git clone --single-branch --branch master -c push.default=nothing -c remote.origin.pushurl=disabled://origin -c protocol.disabled.allow=never REPOSITORY_URL mergeduty-upstream
 git clone --no-local -c push.default=nothing -c remote.origin.pushurl=disabled://origin -c protocol.disabled.allow=never ./mergeduty-upstream mergeduty-work
 git -C mergeduty-work remote -v
 cd mergeduty-work
@@ -39,18 +50,7 @@ backend/.venv/bin/python start.py smoke
 backend/.venv/bin/python start.py demo
 ```
 
-On Windows use `py -3.12` for the portable commands and `backend\.venv\Scripts\python.exe` for the last two commands. The review comparison needs only Python 3.11 or newer. Jump to [Compare one repository](#compare-one-repository-on-the-internal-laptop) to set it up. The manifest verification command and prebuilt frontend below apply only to the ZIP.
-
-## Alternative transfer by ZIP
-
-Use the approved transfer channel. Compare the ZIP's SHA-256 with the supplied checksum before extracting, then extract the entire ZIP into a new local directory. Open a terminal in the folder containing this guide. Replace `python3` below with `py -3.12` on Windows.
-
-```sh
-python3 start.py verify
-python3 start.py rehearse
-```
-
-These commands work offline with Python 3.11 or newer. The first checks the packaged files. The second prints a local HTML file path. Open it in your browser. Expect three ready MRs, one without reviewers, one excluded draft and a matching pair for !101. The rehearsal only writes synthetic results under your home directory.
+On Windows use `py -3.12` for the portable commands and `backend\.venv\Scripts\python.exe` for the last two commands. The review comparison needs only Python 3.11 or newer. Jump to [Compare one repository](#compare-one-repository-on-the-internal-laptop) to set it up. The manifest verification command and prebuilt frontend apply only to the ZIP.
 
 ## Compare one repository on the internal laptop
 
@@ -106,7 +106,7 @@ py -3.12 -m venv .venv
 
 The sample calendar uses Europe/Amsterdam. If system timezone data is unavailable, install the approved `tzdata` package into the virtual environment before running smoke. When package downloads are blocked, ask IT to prepare Python 3.12 wheels matching the target OS and CPU from `requirements.txt`. Add `--no-index --find-links PATH_TO_WHEELS` to the pip install command. The ZIP does not carry a Python interpreter or third-party wheels.
 
-Smoke checks the API, role permissions, reset isolation, restart and exported assets without listening on a port. Demo serves [sign-in](http://127.0.0.1:8000/sign-in) on this laptop only. Stop with Ctrl+C. Each demo session uses temporary sample state. Restart for a clean run. Keep real credentials out of the dashboard.
+Smoke checks the API, role permissions, the featured review, a restart, separate local state files and the exported assets without listening on a port. Demo serves [sign-in](http://127.0.0.1:8000/sign-in) on this laptop only. Stop with Ctrl+C. Each demo session uses temporary sample state. Restart for a clean run. Keep real credentials out of the dashboard.
 
 ## Manual acceptance without AI or Node
 
@@ -125,12 +125,13 @@ For automation with Node and local Chrome, install the locked frontend dependenc
 
 | Symptom | Action |
 |---|---|
-| Verification fails | Extract a fresh copy. Compare the ZIP digest again. |
+| Verification fails | Extract a fresh copy. Compare the ZIP digest again with the checksum you received separately. |
 | Port in use | Run `start.py demo --port 8010` with the virtual environment's Python and use the printed address. |
 | Invalid configuration | Check the numeric ID, dates, timezone, distinct usernames and spelling of fields. Compare with `pilot.example.toml`. |
 | 401, 403 or 404 | Check token expiry, SSO access, membership and project ID with the internal administrator. |
 | 429 or server error | Wait at least the indicated interval. Run watch again. |
 | TLS or connection error | Verify the approved network and certificate trust with IT. This client connects directly to gitlab.com. |
+| Behind a proxy, or a TLS inspection certificate | `watch` connects directly to gitlab.com and does not read proxy variables. Ask IT for a network path to gitlab.com, or for the company root certificate to be trusted by this Python (for example in the system store). Never turn certificate checks off. |
 | An old report is still displayed | Check its timestamp. Failed GitLab reads preserve the previous report. Reload after a successful read. |
 
 ## Boundaries for engineering

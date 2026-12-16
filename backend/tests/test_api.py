@@ -1203,3 +1203,12 @@ def test_in5_older_risk_and_multiple_resources(client: TestClient, monkeypatch: 
     assert len(rows) == 2 and all(r["responsible"] and r["exact"] for r in rows)
     assert m.id not in {r["mr_id"] for r in d["watch"]}
     assert d["tiles"][-1]["numeric"] == len({r["mr_id"] for r in d["live_watch"]})
+
+
+def test_dw8_one_wording_for_a_long_wait(client: TestClient) -> None:
+    """DW-8 (16 Dec): an MR waiting long reads the same on Today and in All MRs (!906: "No first review yet")."""
+    today = {i["ref"]: i for i in client.get("/api/today", headers=MAX).json()["ranked"]}
+    table = client.get("/api/mrs?q=906", headers=MAX).json()
+    labels = {f["value"]: f["label"] for f in table["facets"]["flags"]}
+    row = next(r for r in table["items"] if r["ref"] == "!906")
+    assert today["!906"]["reason"] == "No first review yet" == labels[row["flags"][0]]

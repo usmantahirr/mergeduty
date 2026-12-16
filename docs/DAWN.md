@@ -35,6 +35,8 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
    - System: Connections · Rotation and hours (time zone, morning time, working days, thresholds) · Audit log
    The only status in the side nav is a dot on Connections when something needs attention. A breadcrumb
    ("Manage › Team") sits above each page title. On phones the side nav becomes a section list at the top of the page.
+   *PM review, 16 Dec:* the breadcrumb is plain text. Narrow windows (below 1120 px) and Templates get a separate
+   "Sections" button, labelled "Manage sections", that opens the same list and carries the attention dot.
    Admin-only accounts land on Manage › Managers and access. Engineers never see Manage.
 3. **Slim Today header.** One band, about 76 px: date label, a small sun mark, the serif headline ("You're on duty,
    Dee."), the partner line ("Eli Novak is your backup"), See week and the one primary action (Hand over / Swap or
@@ -50,7 +52,7 @@ These replace the matching parts above. Mock: [design/ia/index.html](../design/i
 Built on 14 Dec (DW-6 to DW-8 in the PRD): routes are `/manage/people`, `/manage/managers`, `/manage/repositories`,
 `/manage/owners`, `/manage/templates`, `/manage/delivery`, `/manage/chat`, `/manage/fields`, `/manage/areas`,
 `/manage/protected`, `/manage/teams`, `/manage/connections`, `/manage/hours`, `/manage/audit` (and `/manage/setup`,
-reached from Connections and Rotation and hours). `/settings`, `/people` (with `#repos`, `#owners`), `/templates`,
+reached from Connections). `/settings`, `/people` (with `#repos`, `#owners`), `/templates`,
 `/connections`, `/audit`, `/managers`, `/owners`, `/setup` and `/team` redirect. `/slack` stays the demo chat for
 engineers and opens Manage › Chat preview for managers. Delivery also holds the summary writer and tone switch
 ("Writing"); Requesting teams also holds the authors table. The nav model is `web/src/components/shell/nav.ts`; the

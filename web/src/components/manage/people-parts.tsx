@@ -509,15 +509,15 @@ export function PoolPage() {
                         <tr key={w.person.id} className="border-t border-line-soft">
                           <td className="px-3 py-2.5 text-muted-ink">–</td>
                           <td className="md-card-grow px-2 py-2.5"><span title={w.person.email} className="font-semibold">{w.person.display_name}</span></td>
-                          <td className="px-2 py-2.5"><span title={w.status_label} className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">Not in the rotation</span></td>
-                          <td className="px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
+                          <td className="md-card-last px-2 py-2.5"><span title={w.status_label} className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warn">Not in the rotation</span></td>
+                          <td className="md-card-last px-4 py-2.5 text-right">{manager ? <Button size="sm" onClick={() => setJoining(w)}>Add to rotation</Button> : null}</td>
                         </tr>
                       ))}
                       {q.data.others.filter((o) => o.role === "manager" && (!search || (o.display_name + " " + o.email).toLowerCase().includes(search.toLowerCase()))).map((o) => (
                         <tr key={o.id} className="border-t border-line-soft text-muted-ink">
                           <td className="px-3 py-2.5">–</td>
                           <td className="md-card-grow px-2 py-2.5"><span title={o.email} className="font-semibold text-ink">{o.display_name}</span> <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] font-semibold text-ink">Manager</span></td>
-                          <td className="px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
+                          <td className="md-card-last px-2 py-2.5"><span className="rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-semibold">Not in the pool</span></td>
                           <td />
                         </tr>
                       ))}
