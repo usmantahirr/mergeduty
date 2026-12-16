@@ -49,8 +49,13 @@ class Snapshot:
 
 def compare(roster: Roster, today: date, requests: list[Request]) -> Snapshot:
     """Compare the current reviewer set to today's base rotation if every ready MR arrived now."""
-    if not 0 <= (today - roster.starts).days <= 3660:
-        raise ValueError("Choose a rotation start date within the past ten years, including today.")
+    gap = (today - roster.starts).days
+    if gap > 3660:
+        raise ValueError("Choose a rotation start date within the past ten years.")
+    if gap < -366:
+        raise ValueError("Choose a rotation start date within the next year.")
+    # A rotation that hasn't started yet compares against its first duty day (security review 16 Dec).
+    today = max(today, roster.starts)
     dates: list[date] = []
     cursor = roster.starts
     # Include the following workday to let ROT-2 choose a backup who can lead tomorrow.

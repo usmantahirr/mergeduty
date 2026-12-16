@@ -45,10 +45,10 @@ export function DemoControls({ compact }: { compact?: boolean }) {
           {!compact ? <Button size="sm" variant="outline" onClick={() => clock.mutate({ action: "play_week" })}>Play a week</Button> : null}
         </div>
         {!compact ? (
-          <div className="flex items-end gap-2">
-            <div className="space-y-1">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 space-y-1">
               <Label htmlFor="demo-at" className="text-[12px]">Or set a time (forward only)</Label>
-              <Input id="demo-at" type="datetime-local" className="h-9 w-[220px]" value={at} onChange={(e) => setAt(e.target.value)} />
+              <Input id="demo-at" type="datetime-local" className="h-9 w-[220px] max-w-full" value={at} onChange={(e) => setAt(e.target.value)} />
             </div>
             <Button size="sm" variant="outline" disabled={!at} onClick={() => clock.mutate({ action: "set", to: at })}>Set clock</Button>
             {!at ? <span className="pb-2"><Why>Pick a time first</Why></span> : null}
@@ -89,7 +89,7 @@ export function DemoControls({ compact }: { compact?: boolean }) {
         <div className={section}>
           <span className="text-[13px] font-semibold">Older bot still running on a taken-over repo</span>
           <div>
-            <Button size="sm" variant="outline" disabled={olderBot.isPending} onClick={() => olderBot.mutate(undefined)}>
+            <Button size="sm" variant="outline" className="h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal" disabled={olderBot.isPending} onClick={() => olderBot.mutate(undefined)}>
               Open an MR, then let the older bot change its reviewer
             </Button>
           </div>

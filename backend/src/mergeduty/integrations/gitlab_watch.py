@@ -78,9 +78,12 @@ class GitLabReader:
             connection.close()
 
     def opened(self) -> list[Request]:
+        """Offset pages can skip an MR that closes mid-fetch, so the count must match GitLab's x-total on the first
+        and the last page (security review 16 Dec). Any mismatch fails the whole snapshot."""
         found: dict[int, Request] = {}
+        total: int | None = None
         for page in range(1, 101):
-            path = (f"/api/v4/projects/{self.project}/merge_requests?scope=all&state=opened"
+            path = (f"/api/v4/projects/{self.project}/merge_requests?state=opened"
                     f"&order_by=created_at&sort=asc&per_page=100&page={page}")
             status, headers, body = self._fetch(path)
             if status != 200:
@@ -92,6 +95,11 @@ class GitLabReader:
                 }.get(status, f"Retry in {wait}s." if wait else "Expected GitLab JSON. Redirects are disabled.")
                 raise WatchError(f"GitLab HTTP {status}. {reason}")
             rows = parse_page(body, self.project)
+            reported = headers.get("x-total", "")
+            if not reported.isdigit():
+                raise WatchError("GitLab did not report the queue size. No partial results saved.")
+            if total is None:
+                total = int(reported)
             for row in rows:
                 if row.iid in found:
                     raise WatchError("Queue changed during pagination. Retry the snapshot.")
@@ -101,5 +109,7 @@ class GitLabReader:
                 if next_page != str(page + 1) or not rows:
                     raise WatchError("Unexpected pagination. No partial results saved.")
             elif next_page == "" or len(rows) < 100:
+                if int(reported) != total or len(found) != total:
+                    raise WatchError("Queue changed during the snapshot. Retry; no partial results saved.")
                 return list(found.values())
         raise WatchError("More than 100 pages. No partial results saved.")

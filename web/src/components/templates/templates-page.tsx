@@ -830,11 +830,9 @@ function Editor({ d, readOnly, ws }: { d: Detail; readOnly: boolean; ws: boolean
             </h3>
             {!readOnly ? (
               <>
-                <span className="text-[12px] text-muted-ink">
-                  Type <kbd className="rounded bg-subtle px-1.5 font-mono">{"{"}</kbd> or
-                </span>
+                {/* make words (16 Dec): the "Type { or" hint moved into the button's tooltip. */}
                 <FieldPicker d={d} open={picker} onOpenChange={setPicker} onPick={insertField} used={used}>
-                  <Button variant="outline" aria-expanded={picker}>
+                  <Button variant="outline" aria-expanded={picker} title="Or type { in the message">
                     <Plus className="size-3.5" aria-hidden />
                     Insert a field
                   </Button>

@@ -1,6 +1,6 @@
 # MergeDuty (working name)
 
-For one-way Git updates or the portable ZIP, start with [START-HERE.md](START-HERE.md). The dashboard uses synthetic data. A separate read-only command compares one GitLab.com project's current reviewer sets against a locally configured rotation. Only run it on the authorised internal laptop.
+For the portable ZIP (the default transfer) or approved read-only Git updates, start with [START-HERE.md](START-HERE.md). The dashboard uses synthetic data. A separate read-only command compares one GitLab.com project's current reviewer sets against a locally configured rotation. Only run it on the authorised internal laptop.
 
 For the current Today experience, see the [Dawn workflow handoff](docs/DAWN.md) and [illustrated usefulness audit](design/usefulness/MergeDuty-Audit.html).
 

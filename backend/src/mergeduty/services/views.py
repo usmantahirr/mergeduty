@@ -71,12 +71,14 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     h = ctx.hint(mr)
     decided = next((d.kind for d in reversed(mr.decisions) if d.kind == "escalate" or d.source == "git"), None)
     bf = ctx.bot_facts(mr)
+    first = ctx.first_review(mr)
     flags = queue.flags_for(escalated=ctx.open_escalation(mr), undeclared=len(f.plan.undeclared),
                             max_risk=f.max_risk, missing_labels=[field_label(m) for m in f.check.missing],
                             hint_ref=h.ref if h else None, wait_minutes=wait, long_wait_minutes=target_minutes(ctx),
-                            bot_reasons=bf.reasons, prod_like=prod_labels(ctx))
+                            bot_reasons=bf.reasons, prod_like=prod_labels(ctx),
+                            first_review_pending=first is None)
     if (bf.approvals_required and bf.approvals_given >= bf.approvals_required and not ctx.open_escalation(mr)
-            and all(x.kind in ("ready", "long_wait", "similar") for x in flags)):
+            and all(x.kind in ("ready", *queue.LONG, "similar") for x in flags)):
         # GitLab approvals are met (EXISTING-BOTS §3): nothing left to review.
         flags = [queue.Flag("approved", "Approvals met, merge in GitLab", "green")]
     question = ctx.question(mr)
@@ -101,7 +103,6 @@ def queue_item(ctx: Ctx, mr: MRState) -> S.QueueItem:
     just_ready = clock == "since ready" and ctx.bm(start, ctx.now) < 1
     risk = next((r for r in f.risks if not r.declared), f.risks[0] if f.risks else None)
     resource = risk.address if risk else ""
-    first = ctx.first_review(mr)
     row = _row(ctx, mr, flags, bf, decided, wait, f.areas, f.envs)
     kind = row["status"].kind
     reason = queue.reason(kind, row["status"].label, f.plan.found, resource, first is None, ctx.s.name(mr.author))
@@ -215,7 +216,7 @@ def _row(ctx: Ctx, mr: MRState, flags: list, bf, decided: str | None, wait: int,
     real = [x for x in queue.ordered(fl) if x.kind not in ("ready", "approved")]
     if group == "merge":
         status = S.Flag(kind="approved", label="Approvals met", tone="green")
-        more = [x.label for x in real if x.kind != "long_wait"]
+        more = [x.label for x in real if x.kind not in queue.LONG]
     elif group == "review":
         status = S.Flag(kind="new" if wait < 5 else "to_review", label="New" if wait < 5 else "To review", tone="blue")
         more = [x.label for x in real]

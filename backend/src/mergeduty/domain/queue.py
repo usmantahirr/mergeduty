@@ -17,7 +17,7 @@ class Flag:
 _WEIGHT = {"escalated": 0, "undeclared_destroy": 1, "critical_destroy": 2, "destroy": 3, "missing": 4,
            "churn_destroy": 2, "plan_outdated": 4, "approval_reset": 4,
            "reviewer_committed": 4, "cm_outdated": 4, "review_outdated": 4, "two_systems": 4,
-           "long_wait": 5, "similar": 6, "ready": 9}
+           "long_wait": 5, "long_review": 5, "similar": 6, "ready": 9}
 
 # EXISTING-BOTS §6 reasons -> short amber flags on the queue row.
 BOT_FLAGS = (("Approval reset", "approval_reset", "Approval reset"),
@@ -30,7 +30,8 @@ BOT_FLAGS = (("Approval reset", "approval_reset", "Approval reset"),
 
 def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing_labels: Sequence[str],
               hint_ref: str | None, wait_minutes: int, long_wait_minutes: int,
-              bot_reasons: Sequence[str] = (), prod_like: Sequence[str] = ("prod",)) -> list[Flag]:
+              bot_reasons: Sequence[str] = (), prod_like: Sequence[str] = ("prod",),
+              first_review_pending: bool = True) -> list[Flag]:
     out: list[Flag] = []
     if escalated:
         out.append(Flag("escalated", "Escalated", "red"))
@@ -53,7 +54,9 @@ def flags_for(*, escalated: bool, undeclared: int, max_risk: str | None, missing
         if hit:
             out.append(Flag(hit[1], hit[2], "amber"))
     if wait_minutes >= long_wait_minutes and not escalated:
-        out.append(Flag("long_wait", "Waiting long", "amber"))
+        # DW-8 (16 Dec): one wording with Today's reason line, from review_wait().
+        out.append(Flag("long_wait" if first_review_pending else "long_review", review_wait(first_review_pending),
+                        "amber"))
     if hint_ref:
         out.append(Flag("similar", f"Similar to {hint_ref}", "blue"))
     if not out:
@@ -75,8 +78,14 @@ def is_flagged(flags: Sequence[Flag]) -> bool:
 # Flag priority, most important first. The first one is the row's status; the rest sit behind "+N".
 PRIORITY = ("info_requested", "critical_destroy", "escalated", "undeclared_destroy", "churn_destroy", "approval_reset",
             "reviewer_committed", "destroy", "missing", "cm_outdated", "review_outdated",
-            "plan_outdated", "two_systems", "long_wait", "similar")
-_ATTENTION = set(PRIORITY) - {"long_wait", "similar"}
+            "plan_outdated", "two_systems", "long_wait", "long_review", "similar")
+_ATTENTION = set(PRIORITY) - {"long_wait", "long_review", "similar"}
+LONG = ("long_wait", "long_review")
+
+
+def review_wait(pending: bool) -> str:
+    """One wording for an MR waiting on review, on Today and in All MRs: before or after its first review."""
+    return "No first review yet" if pending else "Review in progress"
 
 
 def ordered(flags: Sequence[Flag]) -> list[Flag]:
@@ -213,7 +222,7 @@ def reason(kind: str, label: str, exact: bool, resource: str, pending: bool, aut
     if kind == "reviewer_committed":
         return "A reviewer pushed a commit"
     if kind in ("new", "to_review"):
-        return "No first review yet" if pending else "Review in progress"
+        return review_wait(pending)
     return label
 
 

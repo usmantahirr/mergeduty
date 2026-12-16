@@ -67,7 +67,7 @@ for (const theme of ["light", "dark"]) for (const [width, height] of windows) fo
       await page.getByText(/Confirm the destroy/).waitFor();
     }
     if (path.endsWith("#person")) {
-      await page.getByRole("button", { name: /Dee Tanaka/ }).first().click();
+      await page.getByRole("button", { name: /^Dee Tanaka/ }).first().click(); // not the "Move Dee Tanaka" drag handle
       await page.locator('[data-slot="sheet-content"]').getByText(/7 open MRs/).waitFor();
     }
     if (path.endsWith("#exchange")) {

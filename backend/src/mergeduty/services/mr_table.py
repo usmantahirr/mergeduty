@@ -9,6 +9,7 @@ from datetime import date
 
 from .. import schemas as S
 from ..domain import mr_table as T
+from ..domain import queue
 from . import views
 from .facts import Ctx
 from .ops import ref
@@ -38,7 +39,7 @@ def rows(ctx: Ctx, labels: dict[str, str] | None = None) -> list[T.Row]:
             opened_at=m.created_at.astimezone(ctx.tz), ready_at=m.ready_at.astimezone(ctx.tz),
             waited_minutes=ctx.bm(m.ready_at, fr.at) if fr else None, state=m.state,
             outcome=views.outcome(ctx, m), flags=tuple(dict.fromkeys(
-                x.kind for x in qi.flags if x.kind != "ready" and (m.state == "opened" or x.kind != "long_wait"))),
+                x.kind for x in qi.flags if x.kind != "ready" and (m.state == "opened" or x.kind not in queue.LONG))),
             group=qi.group if m.state == "opened" else None, age_minutes=qi.age_minutes,
             destroys=sum(1 for c in f.plan.changes if c.action in ("delete", "replace")), plan=qi.plan_label))
     return out

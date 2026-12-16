@@ -32,7 +32,7 @@ export default function ConnectionsPage() {
   const webhook = slack?.mode === "webhook";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Connections" sub="Simulated checks using local data. Tests stay in this workspace.">
+      <PageHeader title="Connections" sub="Simulated checks on local data.">
         <Button variant="outline" asChild><Link href="/manage/setup" className="no-underline">Setup checklist</Link></Button>
       </PageHeader>
       {d.banner.length ? (
@@ -52,17 +52,18 @@ export default function ConnectionsPage() {
                 <li key={s.key} id={s.key} className="scroll-mt-20 px-5 py-2.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <span role="img" aria-label={CHIP[s.status][1]} title={CHIP[s.status][1]} className={cn("size-2 shrink-0 rounded-full", DOT[s.status])} />
-                    <button type="button" title={s.role} className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-action" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
+                    <button type="button" title={s.role} className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-action max-sm:basis-[calc(100%-20px)]" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={expanded}>
                       <span className="text-[14px] leading-5 font-semibold text-ink">{s.name}{s.status === "off" ? <span className="t-meta"> · off</span> : null}</span>
                       {fix && !expanded ? <span className="text-[13px] font-semibold text-warn">{fix.text}</span> : null}
                     </button>
-                    <span className="num t-meta">{s.when}</span>
+                    {/* PM review 16 Dec: on phones the name and status take the whole line; time and action go below. */}
+                    <span className="num t-meta max-sm:ml-5">{s.when}</span>
                     {s.key === "okta" || !s.action || (s.key === "slack" && webhook) ? null : s.key === "reviewers" ? (
-                      <Button size="sm" variant="outline" asChild>
+                      <Button size="sm" variant="outline" className="max-sm:ml-auto" asChild>
                         <Link href="/manage/repositories" className="no-underline">{s.action}</Link>
                       </Button>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => test.mutate(s.key)} disabled={test.isPending}>{s.action}</Button>
+                      <Button size="sm" variant="outline" className="max-sm:ml-auto" onClick={() => test.mutate(s.key)} disabled={test.isPending}>{s.action}</Button>
                     )}
                   </div>
                   {s.key === "slack" && webhook && slack ? (

@@ -34,6 +34,7 @@ def dashboard(command: str, port: int) -> None:
     for key in list(os.environ):
         if key.upper().startswith("MERGEDUTY_"):
             del os.environ[key]
+    cwd = os.getcwd()
     with tempfile.TemporaryDirectory(prefix="mergeduty-rehearsal-") as work:
         os.chdir(work)
         os.environ.update(MERGEDUTY_DEMO_MODE="true", MERGEDUTY_AUTH_MODE="dev",
@@ -52,6 +53,23 @@ def dashboard(command: str, port: int) -> None:
                 uvicorn.run(app, host="127.0.0.1", port=port, access_log=False)
         except ModuleNotFoundError as e:
             raise SystemExit(f"Missing {e.name}. Install the locked runtime as described in START-HERE.md.") from None
+        finally:
+            # Leave the temporary folder before it is removed (Windows can't delete the current directory).
+            os.chdir(cwd)
+
+
+def private_home(home: Path) -> None:
+    """The pilot folder holds settings and reports: owner-only on POSIX, also when it already exists."""
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(home, 0o700)
+
+
+def create_private(path: Path, text: str) -> None:
+    """Create a new owner-only file; refuse to overwrite (security review 16 Dec)."""
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as file:
+        file.write(text)
 
 
 def main() -> None:
@@ -82,9 +100,8 @@ def main() -> None:
     config = home / "pilot.toml"
     try:
         if args.command == "init":
-            home.mkdir(mode=0o700, parents=True, exist_ok=True)
-            with config.open("x", encoding="utf-8") as file:
-                file.write((ROOT / "pilot.example.toml").read_text(encoding="utf-8"))
+            private_home(home)
+            create_private(config, (ROOT / "pilot.example.toml").read_text(encoding="utf-8"))
             print(f"Edit {config} on the internal laptop. Then run check.")
         elif args.command == "check":
             roster = read_config(config)
@@ -92,6 +109,7 @@ def main() -> None:
             result = compare(roster, day, [])
             print(f"Local configuration valid. Duty date {result.day.date}. No network requests.")
         else:
+            private_home(home)
             pilot(home, live=args.command == "watch")
     except FileExistsError:
         parser.error("Configuration already exists. Edit the existing pilot.toml.")

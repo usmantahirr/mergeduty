@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AtSign, ChevronDown, ExternalLink, Hash, MoreHorizontal, UserCheck } from "lucide-react";
 
@@ -22,6 +22,8 @@ type Kind = "resolve" | "request" | "escalate" | "approve" | "take" | null;
 
 /** N-13: a link from a webhook post or an email opens the confirm with the action ready. Nothing runs on load. */
 const FROM_LINK: Record<string, Kind> = { take: "take", request_info: "request", escalate: "escalate" };
+/** MR id and action of links whose dialog has already opened in this page load. */
+const OPENED_FROM_LINK = new Set<string>();
 
 /** Take, Request information, Escalate, Record approval, Pass on, Open in GitLab (E-1..E-5, RK-5, A-7). */
 export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
@@ -57,13 +59,27 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
   // The API checks the owner, repository mode, active pool and today's absences.
   const canPass = can(me, "mr.reassign") && pool.length > 0;
 
-  const [open, setOpen] = useState<Kind>(() => {
+  const linked = (): Kind => {
     const intent = FROM_LINK[params.get("action") ?? ""];
     if (intent === "take" && canTake) return intent;
     if (intent === "request" && canDecide && !waiting) return intent;
     if (intent === "escalate" && canDecide && !escalated) return intent;
     return null;
+  };
+  // A link's ?action= opens its dialog once per page load, also when the signed-in person loads after the MR and
+  // when the drawer remounts these actions (closing the dialog must not bring it back).
+  const linkKey = `${id}:${params.get("action") ?? ""}`;
+  const [open, setOpen] = useState<Kind>(() => {
+    const intent = OPENED_FROM_LINK.has(linkKey) ? null : linked();
+    if (intent) OPENED_FROM_LINK.add(linkKey);
+    return intent;
   });
+  const fromLink = linked();
+  useEffect(() => {
+    if (!fromLink || OPENED_FROM_LINK.has(linkKey)) return;
+    OPENED_FROM_LINK.add(linkKey);
+    setOpen(fromLink);
+  }, [fromLink, linkKey]);
 
   const start = (k: Kind) => {
     decide.reset();
@@ -184,7 +200,11 @@ export function MrActions({ mr }: { mr: Schemas["MRDetail"] }) {
       </ConfirmAction>}
       <Dialog open={open !== null && open !== "request" && open !== "take"} onOpenChange={(o) => !o && setOpen(null)}>
         {open && open !== "request" && open !== "take" ? (
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md" onOpenAutoFocus={(e) => {
+            // Start in the note, not on the "?" help button: its tooltip opens on focus and would take the first Escape.
+            e.preventDefault();
+            document.getElementById("note")?.focus();
+          }}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 {titles[open][0]} · {mr.ref}

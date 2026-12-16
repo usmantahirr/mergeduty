@@ -72,7 +72,7 @@ try {
   await page.getByRole("heading", {name:"People and pool"}).waitFor();
   await resize(1119, 560);
   await page.getByRole("button", {name:"Manage sections"}).click();
-  await page.getByRole("navigation", {name:"Manage", exact:true}).getByRole("link", {name:"Audit log"}).focus();
+  await page.getByRole("navigation", {name:"Manage sections", exact:true}).getByRole("link", {name:"Audit log"}).focus();
   await page.keyboard.press("Escape");
   await resize(1120, 560);
   assert(await page.getByRole("navigation", {name:"Manage", exact:true}).isVisible());

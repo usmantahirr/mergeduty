@@ -430,3 +430,17 @@ The [decision audit](INSIGHTS-AUDIT-2026-12-15.md) supersedes the earlier chart 
 | IN-3 | M | Use measured end-to-end medians and show recurring checklist gaps with examples. | The 50 information-request cases have 6.4 working hours median. Check team and developer views, denominators and missing data. Move arrival timing to hours settings. |
 | IN-4 | M | Report staff capacity with duty context and separate persistent concentration. | A single high week cannot produce an all-clear or a repeated warning. Check days, backup contribution, leave and permissions. |
 | IN-5 | M | Distinguish risk interventions, approvals and no decision. Keep live risk and selected history distinct. | Four completed weeks contain 11 interventions, one initial approval and two undecided undeclared MRs. Check multiple resources on one MR, old unresolved risk and filtered evidence. |
+
+## Pilot and handoff safety · 16 December 2026
+
+From the security review of the pilot round. The `watch` command stays read-only (GET only, token from a hidden prompt, never stored or logged).
+
+| ID | Priority | Requirement | Acceptance check |
+|---|---|---|---|
+| HS-1 | M | The ZIP is the default transfer. Git updates only when the repository is public or through an approved read-only deploy key; no guide step asks for a personal GitHub token, password or key on a company laptop. The outer checksum travels by a different channel than the ZIP. | START-HERE has no personal repository URL and puts the ZIP first. |
+| HS-2 | M | The handoff package is built from `git archive HEAD`. A dirty tree is refused unless `--allow-dirty` is given. Dated `docs/*-AUDIT-*.md` notes are excluded. Every file is scanned for credential shapes (GitHub, GitLab, AWS, Slack, Anthropic, private keys, `.env`-style secret assignments). | `test_handoff_scans_for_credentials_and_skips_audits`. |
+| HS-3 | M | The pilot folder is owner-only (0700, also when it exists); `pilot.toml` is created new with 0600. Smoke and demo return to the caller's directory. | `test_init_writes_owner_only_files`, `test_dashboard_restores_the_working_directory`. |
+| HS-4 | M | A snapshot is complete or fails: the MR count must equal GitLab's `x-total` on the first and last page. A rotation that starts in the future compares against its first duty day. | `test_snapshot_fails_when_the_queue_moves`, `test_future_rotation_start_is_allowed`. |
+| DW-22 | M | One fact, one answer: a long-waiting MR reads "No first review yet" (or "Review in progress" once reviewed) on Today and in All MRs, from `domain/queue.review_wait`. | `test_dw8_one_wording_for_a_long_wait` (!906). |
+
+OPEN (16 Dec): below 1024 px, on Rotation, choosing a person in "Mark someone out" within a moment of opening it can leave Escape unable to close the day sheet afterwards (the Close button still works). Journeys closes the sheet with its button meanwhile. Likely a Radix layer left registered by a Select opened during the dialog's opening; needs a focused fix and a journey step that presses Escape again.

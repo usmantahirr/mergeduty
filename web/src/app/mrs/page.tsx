@@ -282,7 +282,8 @@ const SHORT: Record<string, string> = {
   approval_reset: "Approval reset",
   reviewer_committed: "Reviewer committed",
   two_systems: "Two reviewer bots",
-  long_wait: "Waiting long",
+  long_wait: "No first review yet",
+  long_review: "Review in progress",
   info_requested: "Waiting on author",
 };
 

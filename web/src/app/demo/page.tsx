@@ -17,7 +17,7 @@ export default function DemoPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Demo controls" sub="All integrations are simulated. Changes affect only this demo workspace." />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Panel>
           <PanelHeader help="demo.controls" title="Clock and scenarios" />
           <div className="p-5"><DemoControls /></div>

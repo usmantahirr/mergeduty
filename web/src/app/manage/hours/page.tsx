@@ -1,20 +1,12 @@
 "use client";
 
-import Link from "next/link";
-
 import { HoursPanel, SettingsPage } from "@/components/manage/settings-parts";
 
+// make words (16 Dec): the setup checklist link lives on Connections only.
 export default function ManageHours() {
   return (
-    <SettingsPage title="Rotation and hours" sub="Set the working week, morning message time and review limits.">
-      {(d, readOnly) => (
-        <>
-          <HoursPanel rot={d.rotation} readOnly={readOnly} />
-          <p className="t-meta">
-            Getting started? <Link href="/manage/setup">Open the setup checklist</Link>.
-          </p>
-        </>
-      )}
+    <SettingsPage title="Rotation and hours" sub="Working week, morning message and review limits.">
+      {(d, readOnly) => <HoursPanel rot={d.rotation} readOnly={readOnly} />}
     </SettingsPage>
   );
 }

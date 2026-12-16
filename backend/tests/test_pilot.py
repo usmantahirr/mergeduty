@@ -51,11 +51,11 @@ def test_only_get_exact_project_paginated_no_redirects() -> None:
 
     def fetch(path: str) -> tuple[int, dict[str, str], bytes]:
         calls.append(path)
-        assert path.startswith("/api/v4/projects/42/merge_requests?") and "scope=all" in path
+        assert path.startswith("/api/v4/projects/42/merge_requests?") and "scope=" not in path
         iid = len(calls)
         payload = [{"iid": iid, "project_id": 42, "state": "opened", "draft": False,
                     "author": {"username": "Ada"}, "reviewers": [{"username": "BO"}]}]
-        return 200, {"x-next-page": "2" if iid == 1 else ""}, json.dumps(payload).encode()
+        return 200, {"x-next-page": "2" if iid == 1 else "", "x-total": "2"}, json.dumps(payload).encode()
 
     rows = GitLabReader(42, "dummy", fetch=fetch).opened()
     assert [r.iid for r in rows] == [1, 2]
@@ -108,7 +108,7 @@ def test_partial_results_never_published(tmp_path: Path) -> None:
         if "page=2" in path:
             return 429, {"retry-after": "120"}, b""
         row = dict(iid=1, project_id=42, state="opened", draft=False, author={"username": "ada"}, reviewers=[])
-        return 200, {"x-next-page": "2"}, json.dumps([row]).encode()
+        return 200, {"x-next-page": "2", "x-total": "2"}, json.dumps([row]).encode()
 
     with pytest.raises(WatchError, match="120s"):
         run_once(POOL, GitLabReader(42, "dummy", fetch=fetch), tmp_path, datetime(2026, 12, 7, tzinfo=UTC))
@@ -127,3 +127,95 @@ def test_dashboard_only_serves_files_from_export(tmp_path: Path) -> None:
     private = tmp_path / "state.json"
     private.write_text("{}")
     assert dashboard_file(web, str(private)) == web / "index.html"
+
+
+@pytest.mark.parametrize("first,last", [("3", "3"), ("2", "1"), ("", "")])
+def test_snapshot_fails_when_the_queue_moves(first: str, last: str) -> None:
+    """Security review 16 Dec: an MR closing mid-fetch shifts offset pages. The count must match x-total."""
+    def fetch(path: str) -> tuple[int, dict[str, str], bytes]:
+        page = 2 if "page=2" in path else 1
+        row = dict(iid=page, project_id=42, state="opened", draft=False, author={"username": "ada"}, reviewers=[])
+        headers = {"x-next-page": "2" if page == 1 else "", "x-total": first if page == 1 else last}
+        return 200, headers, json.dumps([row]).encode()
+
+    with pytest.raises(WatchError):
+        GitLabReader(42, "dummy", fetch=fetch).opened()
+
+
+def test_future_rotation_start_is_allowed() -> None:
+    """Security review 16 Dec: a rotation that starts next week compares against its first duty day."""
+    starts = date(2026, 12, 14)
+    result = compare(Roster(42, POOL.pool, starts, "UTC", frozenset(), {}), MON, FakeReader().opened())
+    assert result.day.date == starts
+
+
+def _launcher():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("mergeduty_start", Path(__file__).resolve().parents[2] / "start.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX permissions")
+def test_init_writes_owner_only_files(tmp_path: Path) -> None:
+    """Security review 16 Dec: pilot.toml is 0600 and the folder 0700, even when the folder already existed."""
+    import os
+    import stat
+
+    start = _launcher()
+    home = tmp_path / "pilot"
+    home.mkdir(mode=0o755)
+    os.chmod(home, 0o755)
+    start.private_home(home)
+    start.create_private(home / "pilot.toml", "project_id = 1\n")
+    assert stat.S_IMODE(home.stat().st_mode) == 0o700
+    assert stat.S_IMODE((home / "pilot.toml").stat().st_mode) == 0o600
+    with pytest.raises(FileExistsError):
+        start.create_private(home / "pilot.toml", "overwrite")
+
+
+def test_dashboard_restores_the_working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Security review 16 Dec: smoke and demo leave their temporary folder (Windows can't remove a current dir)."""
+    import os
+    import sys
+    import types
+
+    start = _launcher()
+    (tmp_path / "web/out").mkdir(parents=True)
+    (tmp_path / "web/out/index.html").write_text("ok")
+    monkeypatch.setattr(start, "ROOT", tmp_path)
+    monkeypatch.setattr(os, "environ", dict(os.environ))  # dashboard() rewrites MERGEDUTY_* variables
+    monkeypatch.setitem(sys.modules, "mergeduty.tools.check_dashboard", types.SimpleNamespace(main=lambda: None))
+    before = os.getcwd()
+    start.dashboard("smoke", 8123)
+    assert os.getcwd() == before
+
+
+def _handoff():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / "tools" / "build_handoff.py"
+    spec = importlib.util.spec_from_file_location("mergeduty_handoff", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_handoff_scans_for_credentials_and_skips_audits() -> None:
+    """Security review 16 Dec: wider credential scan; dated audit notes stay out of the package."""
+    handoff = _handoff()
+    samples = ["gh" "p_" + "A" * 36, "github" "_pat_" + "1" * 40, "AK" "IA" + "ABCDEFGHIJKLMNOP",
+               "xo" "xp-1234567890-ab", "xa" "pp-1-A0B1-123456", "sk-" "ant-api03-abcdefgh",
+               "GITLAB_TOKEN=abcd1234efgh",
+               "export SIGNING_SECRET='s3cr3tvalue1'", "-----BEGIN " "OPENSSH PRIVATE KEY-----"]
+    for sample in samples:
+        assert handoff.secret_hits(sample.encode()), sample
+    for fine in ["DB_PASSWORD=<your password>", "API_TOKEN=${TOKEN}", "token = getpass.getpass()",
+                 "_TOKENS = re.compile(r'x')"]:
+        assert not handoff.secret_hits(fine.encode()), fine
+    assert not handoff.wanted("docs/PERSONA-AUDIT-2026-12-15.md")
+    assert handoff.wanted("docs/PRD.md") and handoff.wanted("START-HERE.md")
